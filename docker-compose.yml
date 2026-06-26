@@ -1,0 +1,91 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: typer-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-typer}
+      POSTGRES_USER: ${POSTGRES_USER:-typer}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set up}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-typer} -d ${POSTGRES_DB:-typer}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: typer-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  kc-postgres:
+    image: postgres:16-alpine
+    container_name: typer-kc-postgres
+    environment:
+      POSTGRES_DB: ${KC_POSTGRES_DB:-keycloak}
+      POSTGRES_USER: ${KC_POSTGRES_USER:-keycloak}
+      POSTGRES_PASSWORD: ${KC_POSTGRES_PASSWORD:?set up}
+    volumes:
+      - kc-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${KC_POSTGRES_USER:-keycloak} -d ${KC_POSTGRES_DB:-keycloak}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: typer-keycloak
+    command: start-dev
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set up}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://kc-postgres:5432/${KC_POSTGRES_DB:-keycloak}
+      KC_DB_USERNAME: ${KC_POSTGRES_USER:-keycloak}
+      KC_DB_PASSWORD: ${KC_POSTGRES_PASSWORD:?set up}
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "8081:8080"
+    depends_on:
+      kc-postgres:
+        condition: service_healthy
+
+  app:
+    build: .
+    container_name: typer-app
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-typer}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-typer}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set up}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8080/realms/typer
+      API_FOOTBALL_KEY: ${API_FOOTBALL_KEY:?set up}
+      API_FOOTBALL_BASE_URL: ${API_FOOTBALL_KEY:-https://v3.football.api-sports.io}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+
+volumes:
+  pg-data:
+  redis-data:
+  kc-pg-data:
