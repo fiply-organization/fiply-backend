@@ -199,18 +199,51 @@ docker compose up -d
 
 ## 10. Stan obecny vs TODO
 Jest: docker-compose, Dockerfile, struktura modułów (package-info), klasa główna,
-application.yml, SecurityConfig, placeholdery Flyway.
+`application.yaml`, SecurityConfig, `build.gradle` z zależnościami, Flyway V1
+(`event_publication`), test granic modułów + generacja PlantUML, test kontekstu
+na Testcontainers (Postgres + Redis, stub `JwtDecoder`).
+**Rdzeń klienta API-Football + komplet DTO (22 endpointy)** — patrz §10a.
 
 Do zrobienia (kolejność sugerowana):
-1. `build.gradle` z zależnościami (web, data-jpa, postgresql, flyway, data-redis,
-   oauth2-resource-server, actuator, validation, lombok, modulith).
+1. ~~`build.gradle` z zależnościami~~ — zrobione.
 2. DDL ze schematu UML → `V2__schema.sql` (z unique/partial/CHECK z sekcji 6).
 3. Encje JPA + repozytoria per moduł.
-4. Klient API-Football + scheduler syncu w `football` (uwaga na limity API → cache).
+4. Klient API-Football w `football`: ~~rdzeń transportu + DTO~~ zrobione; zostają
+   **gatewaye per zasób** (`FixtureApiClient`…), **mappery DTO→encja**, **scheduler
+   syncu** (uwaga na limity API → cache). Test parsujący próbki z `api.txt` — TODO.
 5. Flow typowania w `predictions` (deadline = start meczu, zamrożenie `oddSnapshot`).
 6. Rozliczanie w `scoring` (idempotentne, na zdarzeniach z `football`).
 7. Leaderboardy na Redis sorted sets.
 8. FCM device tokens w `notifications`.
+
+---
+
+## 10a. Warstwa klienta API-Football (konwencje — TRZYMAJ SIĘ ich)
+Wszystko w `com.typer.football.internal.client` (niewidoczne dla innych modułów).
+
+Warstwy: **API JSON → DTO → mapper → encja JPA**. Żelazna zasada: **DTO ≠ encja.**
+DTO odwzorowuje brzydki kształt API (nullable, snake_case), encja to nasz czysty
+model (§4). Nigdy nie używaj DTO jako encji.
+
+Struktura pakietu:
+- `ApiFootballClient` (rdzeń transportu, publiczny), `ApiResponse<T>`, `Paging` — w korzeniu.
+- `config/` — `ApiFootballClientConfig` (bean `RestClient` na JDK `HttpClient`,
+  nagłówek `x-apisports-key`, timeouty), `ApiFootballProperties` (`apifootball.*`),
+  `ApiFootballLoggingInterceptor` (loguje rate-limit, NIGDY klucza).
+- `exception/` — `ApiFootballException`, `ApiFootballRateLimitException` (429).
+- `dto/<zasób>/` — DTO per zasób; `dto/common/` — współdzielone refy (`TeamRef`,
+  `LeagueRef`, `PlayerRef`, `VenueDto`, `GoalsDto`, `ScoreDto`, `BirthDto`).
+
+Reguły DTO (pod pułapki API i scoring §5/§6):
+- **`odd` zostaje `String`** w DTO → `BigDecimal` dopiero w mapperze (nigdy float/double).
+- **`value` w oddsach i `fixtures/statistics` = `Object`** (raz liczba, raz string, raz null).
+- `@JsonIgnoreProperties(ignoreUnknown = true)` na każdym rekordzie.
+- Pole JSON `for` (słowo kluczowe Javy) → `@JsonProperty("for")` **na komponencie
+  rekordu** (nie jawny konstruktor — Sonar S6207). Daty: `OffsetDateTime`/`LocalDate`.
+- Kształty specyficzne dla zasobu = rekordy zagnieżdżone; powtarzalne kubełki
+  (minuty, over/under) jako `Map<String, …>`.
+- Każdy nowy zasób = nowy gateway, który zna swój `path` + parametry i woła
+  `ApiFootballClient.get(path, query, ParameterizedTypeReference<ApiResponse<…>>)`.
 
 ---
 
