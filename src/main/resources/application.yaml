@@ -34,7 +34,9 @@ spring:
 
 apifootball:
   key: ${API_FOOTBALL_KEY:}
-  base-url: ${API_FOOTBALL_BASE_URL:}
+  base-url: ${API_FOOTBALL_BASE_URL:https://v3.football.api-sports.io}
+  connect-timeout: 5s
+  read-timeout: 15s
 
 server:
   shutdown: graceful
