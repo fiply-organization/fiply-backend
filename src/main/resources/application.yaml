@@ -32,6 +32,12 @@ spring:
         jwt:
           issuer-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI:http://localhost:8081/realms/typer}
 
+keycloak:
+  server-url: ${KEYCLOAK_SERVER_URL:http://localhost:8081}
+  realm: ${KEYCLOAK_REALM:typer}
+  client-id: ${KEYCLOAK_CLIENT_ID:typer-backend}
+  client-secret: ${KEYCLOAK_CLIENT_SECRET:}
+
 apifootball:
   key: ${API_FOOTBALL_KEY:}
   base-url: ${API_FOOTBALL_BASE_URL:https://v3.football.api-sports.io}

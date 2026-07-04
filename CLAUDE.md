@@ -142,11 +142,67 @@ zmiana wyniku po fakcie ma przeliczyć punkty i skorygować rankingi.
 
 ## 7. Bezpieczeństwo
 - Keycloak = OIDC provider. Backend waliduje JWT przez `issuer-uri` (pobiera JWKS sam).
-- `SecurityConfig`: STATELESS, bez sesji, każdy request authenticated poza `/api/public/**`
-  i health. CSRF off (API + JWT).
+- `SecurityConfig`: STATELESS, bez sesji, każdy request authenticated poza: health
+  (`/actuator/health`,`/info`), `/api/auth/**`, `GET /api/public/**`, Swagger
+  (`/swagger-ui/**`,`/swagger-ui.html`,`/v3/api-docs/**`). CSRF off (API + JWT).
 - **`User` w bazie trzyma `externalId` (Keycloak `sub`), nie hasła.** Profil/punkty/
   ranking żyją u nas; Keycloak odpowiada tylko za „kto to jest".
 - Mapowanie ról Keycloaka na uprawnienia → osobny `JwtAuthenticationConverter` (do dorobienia).
+
+---
+
+## 7a. Auth (model B — nasz backend fronts Keycloak) — ZROBIONE
+Frontend gada **tylko z naszym API** (`/api/auth/*`); Keycloak jest schowany za backendem
+i za interfejsem (`IdentityProvider`), więc wymienialny (§2a). Hasła nigdy u nas.
+
+Moduł `com.typer.users.internal`:
+- `domain/` — `User` (encja, tabela `users`; `externalId`=KC `sub`, `login`, `email`,
+  `role` `UserGlobalRole`, `status` `UserStatus`, `points`, timestampy; factory
+  `User.provision(...)`), `UserRepository` (`findByExternalId`, `existsByEmail/Login`).
+- `identity/` — `IdentityProvider` (interfejs) + `NewIdentity`, `AuthTokens`; impl
+  `identity/keycloak/KeycloakIdentityProvider` (Admin API + token endpoint przez
+  `keycloakRestClient`), `KeycloakProperties`/`KeycloakClientConfig`,
+  `KeycloakTokenResponse`; wyjątki `IdentityConflict`(409)/`InvalidCredentials`(401)/
+  `IdentityProvider`(502).
+- `AuthService` — orkiestracja; `web/` — `AuthController` (`POST /api/auth/register`
+  201+auto-login, `/login`, `/refresh`), DTO (`RegisterRequest` z walidacją itd.),
+  `AuthExceptionHandler` (odpowiedzi bez PII).
+
+Flow `register`: `existsByEmail/Login` → `createUser` (KC Admin API, token service-account
+przez client_credentials) → `save User` (provision, `externalId=sub`) → `authenticate`
+(password grant) → tokeny. **Kompensacja**: gdy zapis do bazy padnie → `deleteUser` w KC.
+**NIE `@Transactional`** — wywołania KC są zdalne, trzymamy je poza transakcją DB.
+
+Keycloak — wymagana konfiguracja (realm `typer`, client `typer-backend`):
+- **Client authentication: ON** (confidential) → secret do `KEYCLOAK_CLIENT_SECRET` w `.env`.
+- **Direct access grants: ON** (password grant = `/login`).
+- **Service accounts: ON** + rola `realm-management: manage-users` (Admin API = `/register`).
+- **PUŁAPKA KC 26 — User Profile:** `firstName`/`lastName` są domyślnie *required* + akcja
+  „Verify Profile" → user utworzony przez Admin API bez imienia/nazwiska dostaje przy
+  password grancie `invalid_grant: "Account is not fully set up"`. **Fix (w realmie):**
+  Realm settings → User profile → `firstName`/`lastName` → Required: OFF (albo Authentication
+  → Required actions → „Verify Profile": OFF). Musi trafić do eksportu realmu (patrz §9).
+- Config: blok `keycloak.*` w `application.yaml` (przez `${}`); w compose serwis `app`
+  dostaje `KEYCLOAK_SERVER_URL=http://keycloak:8080` (adres w sieci Dockera!) + realm/
+  client-id/secret.
+
+Pułapki techniczne (Boot 4.1):
+- **Dwa beany `RestClient`** (`apiFootballRestClient`, `keycloakRestClient`) — wstrzykuj
+  **po nazwie pola = nazwie beana** (Lombok `@RequiredArgsConstructor` nie kopiuje
+  `@Qualifier` na parametr konstruktora).
+- **Boot 4.1 nie wystawia `RestClient.Builder`** do wstrzyknięcia w configach → buduj
+  klienty statycznym `RestClient.builder()`.
+
+Provisioning: explicit przy rejestracji — zrobiony. **JIT fallback** (User przy 1. requeście
+z ważnym JWT) + `JwtAuthenticationConverter` (role KC → authorities) — TODO (§7).
+
+Migracja: `V2__users.sql` (tabela `users`, unique na `external_id`/`login`/`email`).
+
+OpenAPI/Swagger: **springdoc-openapi 2.8.6** (oficjalnie pod Boot 3, ale **zweryfikowane
+testem kontekstu, że wstaje na Boot 4.1/Spring 7**). Spec generowana z kontrolerów;
+UI: `/swagger-ui.html`, JSON: `/v3/api-docs`. `OpenApiConfig` ustawia tytuł/wersję.
+Prod: wyłącz (`SPRINGDOC_API_DOCS_ENABLED=false`, `SPRINGDOC_SWAGGER_UI_ENABLED=false`
+lub profil). Bonus: `http/auth.http` — requesty do odpalenia w IntelliJ.
 
 ---
 
@@ -184,37 +240,72 @@ klucz FCM):
 
 ## 9. Infra (docker-compose)
 Serwisy: `app` (8080), `postgres` (5432), `redis` (6379), `keycloak` (8081 — bo 8080
-zajmuje app), `kc-postgres` (osobna baza dla Keycloaka). Sekrety/klucze przez `.env`
-(`API_FOOTBALL_KEY`, hasła) — NIE commituj.
+zajmuje app), `kc-postgres` (osobna baza dla Keycloaka), `api-football-mock` (8090).
+Sekrety/klucze przez `.env` (`API_FOOTBALL_KEY`, hasła) — NIE commituj.
+
+**Mock API-Football** (`mock-api-football/`, pełny opis w jego README): lokalny,
+deterministyczny symulator API-Football v3 (Node, zero zależności, bez bazy — świat
+= funkcja `(seed, czas)`). 2 ligi (1001/1002) × 10 drużyn, sezony = rok kalendarzowy
+(bieżący + poprzedni), mecz w lidze co `MOCK_CYCLE_MINUTES` (domyślnie 120 min, ligi
+przesunięte o pół cyklu → ~2 mecze zawsze live, progresują w czasie rzeczywistym;
+wynik/eventy/tabele spójne). Przełączenie backendu na mock w `.env`:
+`API_FOOTBALL_BASE_URL=http://api-football-mock:8080` + dowolny niepusty
+`API_FOOTBALL_KEY` (z hosta: `http://localhost:8090`). Klucz `force-429` wymusza
+HTTP 429 (test `ApiFootballRateLimitException`).
 
 Komendy:
 ```
-cp .env.example .env      # uzupełnij API_FOOTBALL_KEY i hasła
-docker compose up -d
+cp .env.example .env      # uzupełnij API_FOOTBALL_KEY, hasła, KEYCLOAK_CLIENT_SECRET
+docker compose up -d --build
 ./gradlew bootJar
 ./gradlew test            # w tym test granic modułów (Spring Modulith)
 ```
 
+**Realm Keycloaka nie jest jeszcze automatyczny.** `keycloak` startuje `start-dev` bez
+importu → domyślnie tylko realm `master`. Realm `typer` + client `typer-backend` na razie
+zakłada się **ręcznie w konsoli** (http://localhost:8081, admin/`KEYCLOAK_ADMIN_PASSWORD`) —
+wymagania w §7a. Eksport realmu (zawiera secret + **prywatne klucze podpisujące** →
+`keycloak/realm/*.json` jest w `.gitignore`, NIE commituj surowego eksportu):
+```
+docker exec typer-keycloak /opt/keycloak/bin/kc.sh export --dir /tmp/export --realm typer
+docker cp typer-keycloak:/tmp/export/typer-realm.json ./keycloak/realm/typer-realm.json
+```
+TODO: podmienić `command` na `start-dev --import-realm` + montaż `keycloak/realm` (po
+zsanityzowaniu kluczy) — wtedy realm stawia się sam.
+
+Swagger UI: http://localhost:8080/swagger-ui.html (patrz §7a).
+
 ---
 
 ## 10. Stan obecny vs TODO
-Jest: docker-compose, Dockerfile, struktura modułów (package-info), klasa główna,
-`application.yaml`, SecurityConfig, `build.gradle` z zależnościami, Flyway V1
-(`event_publication`), test granic modułów + generacja PlantUML, test kontekstu
-na Testcontainers (Postgres + Redis, stub `JwtDecoder`).
-**Rdzeń klienta API-Football + komplet DTO (22 endpointy)** — patrz §10a.
+Jest: docker-compose (z env Keycloaka dla `app`), Dockerfile, struktura modułów
+(package-info), klasa główna, `application.yaml`, SecurityConfig, `build.gradle`
+z zależnościami (+ springdoc), Flyway V1 (`event_publication`) + **V2 (`users`)**,
+test granic modułów + generacja PlantUML, test kontekstu na Testcontainers.
+- **Rdzeń klienta API-Football + komplet DTO (22 endpointy)** — patrz §10a.
+- **Moduł `users` — auth model B (register/login/refresh) + Swagger** — patrz §7a.
+- **Mock API-Football** (`mock-api-football/`, serwis w composie na 8090) — patrz §9.
+
+Uwaga wersjonowania Flyway: **`V2` zajęte przez `users`**; pełny DDL football/game
+idzie jako **`V3__schema.sql`** (nie `V2`).
+
+**NAJBLIŻSZY BLOKER:** auto-login po rejestracji zwraca 401 (`"Account is not fully
+set up"`), dopóki w realmie `typer` nie odznaczysz *Required* na `firstName`/`lastName`
+(User Profile) — patrz PUŁAPKA KC 26 w §7a. Bez tego `register`/`login` nie wydają tokenów.
 
 Do zrobienia (kolejność sugerowana):
-1. ~~`build.gradle` z zależnościami~~ — zrobione.
-2. DDL ze schematu UML → `V2__schema.sql` (z unique/partial/CHECK z sekcji 6).
-3. Encje JPA + repozytoria per moduł.
-4. Klient API-Football w `football`: ~~rdzeń transportu + DTO~~ zrobione; zostają
+1. **Realm `typer`: `firstName`/`lastName` → Required OFF** (odblokowuje auto-login),
+   potem re-export realmu → `keycloak/realm` → `--import-realm` w compose (§9).
+2. `JwtAuthenticationConverter` (role KC → authorities) + **JIT provisioning** usera.
+3. DDL ze schematu UML → **`V3__schema.sql`** (z unique/partial/CHECK z sekcji 6).
+4. Encje JPA + repozytoria per moduł.
+5. Klient API-Football w `football`: ~~rdzeń transportu + DTO~~ zrobione; zostają
    **gatewaye per zasób** (`FixtureApiClient`…), **mappery DTO→encja**, **scheduler
    syncu** (uwaga na limity API → cache). Test parsujący próbki z `api.txt` — TODO.
-5. Flow typowania w `predictions` (deadline = start meczu, zamrożenie `oddSnapshot`).
-6. Rozliczanie w `scoring` (idempotentne, na zdarzeniach z `football`).
-7. Leaderboardy na Redis sorted sets.
-8. FCM device tokens w `notifications`.
+6. Flow typowania w `predictions` (deadline = start meczu, zamrożenie `oddSnapshot`).
+7. Rozliczanie w `scoring` (idempotentne, na zdarzeniach z `football`).
+8. Leaderboardy na Redis sorted sets.
+9. FCM device tokens w `notifications`.
 
 ---
 
@@ -258,6 +349,9 @@ Reguły DTO (pod pułapki API i scoring §5/§6):
 ---
 
 ## 12. Styl pracy z tym repo
+- **ŻADNYCH komentarzy w kodzie** — zero `//`, `/* */`, `/** */`. Kod ma być
+  samoopisowy. Tekst nieunikniony w kodzie (logi, komunikaty wyjątków, identyfikatory,
+  nazwy testów) → po angielsku. Proza/dokumentacja/`CLAUDE.md` → po polsku.
 - Trzymaj kod w odpowiednim module; nie przeciekaj logiki do `shared`.
 - Nowy schemat = nowa migracja Flyway (nie edytuj już zaaplikowanych).
 - Każda zmiana w modelu pieniędzy/kursów → sprawdź, czy to `BigDecimal`/`NUMERIC`.

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.modulith.core.ApplicationModules;
 import org.springframework.modulith.docs.Documenter;
 
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 class ModularityTests {
@@ -12,9 +13,9 @@ class ModularityTests {
 
     @Test
     void verifiesModularStructure() {
-        assertDoesNotThrow(() -> {
-            modules.verify();
-        }, "Borders of modules are untouchable.");
+        assertThatCode(modules::verify)
+                .as("Borders of modules are untouchable.")
+                .doesNotThrowAnyException();
     }
 
     @Test

@@ -63,6 +63,15 @@ services:
       kc-postgres:
         condition: service_healthy
 
+  api-football-mock:
+    build: ./mock-api-football
+    container_name: typer-api-football-mock
+    environment:
+      MOCK_SEED: ${MOCK_API_FOOTBALL_SEED:-42}
+      MOCK_CYCLE_MINUTES: ${MOCK_API_FOOTBALL_CYCLE_MINUTES:-120}
+    ports:
+      - "8090:8080"
+
   app:
     build: .
     container_name: typer-app
@@ -73,8 +82,12 @@ services:
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8080/realms/typer
+      KEYCLOAK_SERVER_URL: http://keycloak:8080
+      KEYCLOAK_REALM: typer
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-typer-backend}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?set up}
       API_FOOTBALL_KEY: ${API_FOOTBALL_KEY:?set up}
-      API_FOOTBALL_BASE_URL: ${API_FOOTBALL_KEY:-https://v3.football.api-sports.io}
+      API_FOOTBALL_BASE_URL: ${API_FOOTBALL_BASE_URL:-https://v3.football.api-sports.io}
     ports:
       - "8080:8080"
     depends_on:

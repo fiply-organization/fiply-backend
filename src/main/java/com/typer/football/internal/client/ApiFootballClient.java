@@ -15,14 +15,14 @@ import org.springframework.web.client.RestClient;
 @RequiredArgsConstructor
 public class ApiFootballClient {
 
-    private final RestClient restClient;
+    private final RestClient apiFootballRestClient;
 
     public <T> ApiResponse<T> get(String path,
                                   MultiValueMap<String, String> query,
                                   ParameterizedTypeReference<ApiResponse<T>> type) {
         MultiValueMap<String, String> params = query != null ? query : new LinkedMultiValueMap<>();
 
-        ApiResponse<T> body = restClient.get()
+        ApiResponse<T> body = apiFootballRestClient.get()
                 .uri(uriBuilder -> uriBuilder.path(path).queryParams(params).build())
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, (request, response) -> {
