@@ -298,12 +298,18 @@ importuje każdy `*.json` z tego katalogu (pomija, gdy realm już istnieje). `ke
 zostaje w `.gitignore` (zawiera secret + **prywatne klucze podpisujące**) — plik realmu
 przekazuje się **poza gitem** (bezpośrednio), nie commituje.
 
-Eksport aktualnego stanu realmu (realm-only, bez userów):
+Eksport aktualnego stanu realmu — **`--users realm_file`, NIE `--users skip`**:
 ```
-docker exec typer-keycloak /opt/keycloak/bin/kc.sh export --dir /tmp/export --realm typer --users skip
+docker exec typer-keycloak /opt/keycloak/bin/kc.sh export --dir /tmp/export --realm typer --users realm_file
 docker cp typer-keycloak:/tmp/export/typer-realm.json ./keycloak/realm/typer-realm.json
 ```
 Łapie client `typer-backend` (+ secret), jego flagi i **User Profile firstName/lastName Required OFF**.
+**PUŁAPKA `--users skip`:** rola service-accountu (`realm-management: manage-users`, potrzebna do
+Admin API w `/register`) jest zapięta na userze `service-account-typer-backend` — `--users skip`
+go pomija → po imporcie `register` daje **502 / „user creation failed 403 FORBIDDEN"**. Dlatego
+`--users realm_file`; potem w JSON-ie w tablicy `"users"` **zostaw tylko** wpis z
+`"serviceAccountClientId": "typer-backend"` (skasuj testowych userów) — service-account z rolą
+odtworzy się przy imporcie.
 
 **Setup kolegi od zera** (pliki `.env` + `typer-realm.json` dostaje bezpośrednio, nie z gita):
 1. `git clone`, wrzuca otrzymany `.env` do roota i `typer-realm.json` do `keycloak/realm/`,
