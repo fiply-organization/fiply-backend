@@ -1,0 +1,62 @@
+package com.typer.predictions.internal.web;
+
+import com.typer.predictions.internal.CompetitionFixture;
+import com.typer.predictions.internal.FixtureFilter;
+import com.typer.predictions.internal.PredictionQueryService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@ExtendWith(MockitoExtension.class)
+class CompetitionFixturesControllerTest {
+
+    @Mock
+    PredictionQueryService queryService;
+
+    MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.standaloneSetup(new CompetitionFixturesController(queryService))
+                .setMessageConverters(new JacksonJsonHttpMessageConverter())
+                .build();
+    }
+
+    @Test
+    void fixtures_bindsParamsAndReturnsCards() throws Exception {
+        UUID groupId = UUID.randomUUID();
+        OffsetDateTime kickoff = OffsetDateTime.parse("2026-07-06T18:00:00Z");
+        when(queryService.competitionFixtures(eq(1001L), eq(LocalDate.parse("2026-07-06")), eq(FixtureFilter.LIVE), eq(groupId)))
+                .thenReturn(List.of(new CompetitionFixture(
+                        555L, 1001L,
+                        new CompetitionFixture.TeamCard(10L, "Home", "h"),
+                        new CompetitionFixture.TeamCard(20L, "Away", "a"),
+                        kickoff, kickoff, "live", 30,
+                        new CompetitionFixture.Score(1, 0), null)));
+
+        mockMvc.perform(get("/api/competitions/1001/fixtures")
+                        .param("date", "2026-07-06")
+                        .param("status", "LIVE")
+                        .param("groupId", groupId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].fixtureId").value(555))
+                .andExpect(jsonPath("$[0].status").value("live"))
+                .andExpect(jsonPath("$[0].liveMinute").value(30));
+    }
+}

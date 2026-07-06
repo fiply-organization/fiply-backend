@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Import;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-@SpringBootTest
+@SpringBootTest(properties = "football.sync.enabled=false")
 @Import(TestcontainersConfiguration.class)
 class TyperApplicationTests {
 
@@ -17,7 +17,7 @@ class TyperApplicationTests {
 
 	@Test
 	void contextLoads() {
-		assertNotNull(context, "Kontekst aplikacji powinien się podnieść");
+		assertNotNull(context, "Context should be up");
 	}
 
 }

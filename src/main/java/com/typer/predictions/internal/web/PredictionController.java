@@ -1,0 +1,60 @@
+package com.typer.predictions.internal.web;
+
+import com.typer.predictions.internal.MyPrediction;
+import com.typer.predictions.internal.PredictionCommandService;
+import com.typer.predictions.internal.PredictionQueryService;
+import com.typer.predictions.internal.PredictionResultView;
+import com.typer.predictions.internal.PredictionSummary;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@Tag(name = "Predictions", description = "Placing and reading match predictions: exact score plus scorer/assist/cards bonuses.")
+@RestController
+@RequestMapping("/api/fixtures/{fixtureId}")
+@RequiredArgsConstructor
+class PredictionController {
+
+    private final PredictionCommandService commandService;
+    private final PredictionQueryService queryService;
+
+    @Operation(summary = "Save (upsert) a match prediction",
+            description = "Full-replace of the user's bets for the fixture: exact score is required; scorer/assist/cards are optional and removed when omitted. Editable until kickoff.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "404", description = "Fixture not found"),
+            @ApiResponse(responseCode = "409", description = "Fixture is locked (started/finished) or a concurrent update conflict"),
+            @ApiResponse(responseCode = "422", description = "Scorer/assist player is not in either team's squad"),
+            @ApiResponse(responseCode = "400", description = "Validation failed (missing or negative score)")
+    })
+    @PutMapping("/prediction")
+    PredictionSummary savePrediction(@Parameter(description = "Fixture apiId") @PathVariable long fixtureId,
+                                     @Valid @RequestBody SavePredictionRequest request) {
+        return commandService.savePrediction(fixtureId, request.toCommand());
+    }
+
+    @Operation(summary = "My prediction for a fixture",
+            description = "The user's current bets, lock state and the groups this prediction counts in. Always returns 200 (empty bets when none placed).")
+    @ApiResponse(responseCode = "404", description = "Fixture not found")
+    @GetMapping("/my-prediction")
+    MyPrediction myPrediction(@Parameter(description = "Fixture apiId") @PathVariable long fixtureId) {
+        return queryService.myPrediction(fixtureId);
+    }
+
+    @Operation(summary = "Prediction result after settlement",
+            description = "Per-bet outcome, total global points and points per group (rulesets may differ). Available only after the match is settled.")
+    @ApiResponse(responseCode = "404", description = "Fixture not found, or the match is not settled yet")
+    @GetMapping("/prediction/result")
+    PredictionResultView predictionResult(@Parameter(description = "Fixture apiId") @PathVariable long fixtureId) {
+        return queryService.predictionResult(fixtureId);
+    }
+}

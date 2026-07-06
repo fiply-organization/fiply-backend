@@ -1,0 +1,166 @@
+package com.typer.football.internal.sync;
+
+import com.typer.football.internal.client.dto.common.GoalsDto;
+import com.typer.football.internal.client.dto.common.LeagueRef;
+import com.typer.football.internal.client.dto.common.PlayerRef;
+import com.typer.football.internal.client.dto.common.ScoreDto;
+import com.typer.football.internal.client.dto.common.TeamRef;
+import com.typer.football.internal.client.dto.fixture.FixtureDto;
+import com.typer.football.internal.client.dto.fixture.FixtureEventDto;
+import com.typer.football.internal.domain.Fixture;
+import com.typer.football.internal.domain.FixtureEventRepository;
+import com.typer.football.internal.domain.FixtureRepository;
+import com.typer.football.internal.domain.League;
+import com.typer.football.internal.domain.LeagueRepository;
+import com.typer.football.internal.domain.Season;
+import com.typer.football.internal.domain.SeasonRepository;
+import com.typer.football.internal.domain.Team;
+import com.typer.football.internal.domain.TeamRepository;
+import com.typer.football.internal.mapper.FixtureEventMapper;
+import com.typer.football.internal.mapper.FixtureMapper;
+import com.typer.shared.events.FixtureCancelledEvent;
+import com.typer.shared.events.FixtureFinishedEvent;
+import com.typer.shared.events.FixtureResultCorrectedEvent;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class FixtureSyncWriterTest {
+
+    @Mock
+    FixtureRepository fixtureRepository;
+
+    @Mock
+    FixtureEventRepository fixtureEventRepository;
+
+    @Mock
+    LeagueRepository leagueRepository;
+
+    @Mock
+    SeasonRepository seasonRepository;
+
+    @Mock
+    TeamRepository teamRepository;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
+    FixtureSyncWriter writer;
+
+    Fixture fixture;
+
+    static final OffsetDateTime NOW = OffsetDateTime.parse("2026-07-05T16:00:00+00:00");
+
+    @BeforeEach
+    void setUp() {
+        writer = new FixtureSyncWriter(fixtureRepository, fixtureEventRepository, leagueRepository,
+                seasonRepository, teamRepository, new FixtureMapper(), new FixtureEventMapper(),
+                new ResultSignatureCalculator(), eventPublisher);
+
+        League league = League.fromApi(1001L, "Mock Premier League", "League", null, "Mockland", null, null);
+        Season season = Season.fromApi(league, 2026, null, null, true);
+        Team home = Team.fromApi(2001L, "Mock United", null, null);
+        Team away = Team.fromApi(2002L, "Mock City", null, null);
+        fixture = Fixture.fromApi(9001L, season, home, away,
+                OffsetDateTime.parse("2026-07-05T14:00:00+00:00"), "Regular Season - 5");
+    }
+
+    private FixtureDto finishedDto(int goalsHome, int goalsAway) {
+        return new FixtureDto(
+                new FixtureDto.Fixture(9001L, null, "UTC",
+                        OffsetDateTime.parse("2026-07-05T14:00:00+00:00"), null, null, null,
+                        new FixtureDto.Status("Match Finished", "FT", 90, null)),
+                new LeagueRef(1001L, "Mock Premier League", "Mockland", null, null, 2026, "Regular Season - 5"),
+                new FixtureDto.Teams(
+                        new FixtureDto.Team(2001L, "Mock United", null, true),
+                        new FixtureDto.Team(2002L, "Mock City", null, false)),
+                new GoalsDto(goalsHome, goalsAway),
+                new ScoreDto(null, new GoalsDto(goalsHome, goalsAway), null, null)
+        );
+    }
+
+    private FixtureDto cancelledDto() {
+        return new FixtureDto(
+                new FixtureDto.Fixture(9001L, null, "UTC",
+                        OffsetDateTime.parse("2026-07-05T14:00:00+00:00"), null, null, null,
+                        new FixtureDto.Status("Match Cancelled", "CANC", null, null)),
+                new LeagueRef(1001L, "Mock Premier League", "Mockland", null, null, 2026, null),
+                new FixtureDto.Teams(
+                        new FixtureDto.Team(2001L, "Mock United", null, null),
+                        new FixtureDto.Team(2002L, "Mock City", null, null)),
+                new GoalsDto(null, null),
+                null
+        );
+    }
+
+    private FixtureEventDto goalEvent(long playerApiId, Long assistApiId) {
+        return new FixtureEventDto(
+                new FixtureEventDto.Time(12, null),
+                new TeamRef(2001L, "Mock United", null),
+                new PlayerRef(playerApiId, "Scorer", null),
+                new PlayerRef(assistApiId, assistApiId != null ? "Assist" : null, null),
+                "Goal", "Normal Goal", null);
+    }
+
+    @Test
+    void applyFinished_firstTime_announcesAndPublishesFinishedEvent() {
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(fixture));
+
+        writer.applyFinished(finishedDto(2, 1), List.of(goalEvent(4003L, 4002L)), NOW);
+
+        assertThat(fixture.finishAnnounced()).isTrue();
+        assertThat(fixture.getResultSignature()).isNotBlank();
+        verify(fixtureEventRepository).deleteByFixture(fixture);
+        verify(fixtureEventRepository).saveAll(any());
+        verify(eventPublisher).publishEvent(any(FixtureFinishedEvent.class));
+        verify(eventPublisher, never()).publishEvent(any(FixtureResultCorrectedEvent.class));
+    }
+
+    @Test
+    void applyFinished_rerunWithSameData_publishesNothingMore() {
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(fixture));
+        List<FixtureEventDto> events = List.of(goalEvent(4003L, 4002L));
+
+        writer.applyFinished(finishedDto(2, 1), events, NOW);
+        writer.applyFinished(finishedDto(2, 1), events, NOW.plusMinutes(5));
+
+        verify(eventPublisher, times(1)).publishEvent(any(FixtureFinishedEvent.class));
+        verify(eventPublisher, never()).publishEvent(any(FixtureResultCorrectedEvent.class));
+    }
+
+    @Test
+    void applyFinished_afterAnnouncementWithChangedResult_publishesCorrectedEvent() {
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(fixture));
+
+        writer.applyFinished(finishedDto(2, 1), List.of(goalEvent(4003L, 4002L)), NOW);
+        writer.applyFinished(finishedDto(2, 1), List.of(goalEvent(4005L, null)), NOW.plusMinutes(10));
+
+        verify(eventPublisher, times(1)).publishEvent(any(FixtureFinishedEvent.class));
+        verify(eventPublisher, times(1)).publishEvent(any(FixtureResultCorrectedEvent.class));
+    }
+
+    @Test
+    void applyCancelled_publishesEventOnlyOnTransition() {
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(fixture));
+
+        writer.applyCancelled(cancelledDto());
+        writer.applyCancelled(cancelledDto());
+
+        verify(eventPublisher, times(1)).publishEvent(any(FixtureCancelledEvent.class));
+    }
+}

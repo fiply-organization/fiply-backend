@@ -44,6 +44,15 @@ apifootball:
   connect-timeout: 5s
   read-timeout: 15s
 
+football:
+  sync:
+    enabled: ${FOOTBALL_SYNC_ENABLED:true}
+    league-api-ids: ${FOOTBALL_SYNC_LEAGUES:1001,1002}
+    correction-window: ${FOOTBALL_SYNC_CORRECTION_WINDOW:2h}
+
+app:
+  display-zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}
+
 server:
   shutdown: graceful
   forward-headers-strategy: framework

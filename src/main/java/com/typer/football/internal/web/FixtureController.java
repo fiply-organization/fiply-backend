@@ -1,0 +1,60 @@
+package com.typer.football.internal.web;
+
+import com.typer.football.FootballApi;
+import com.typer.football.PlayerCandidate;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+
+@Tag(name = "Fixtures", description = "Match detail, squads and per-competition match lists for the prediction screens.")
+@RestController
+@RequestMapping("/api/fixtures")
+@RequiredArgsConstructor
+class FixtureController {
+
+    private static final Map<String, Integer> POSITION_RANK = Map.of(
+            "Attacker", 0,
+            "Midfielder", 1,
+            "Defender", 2,
+            "Goalkeeper", 3
+    );
+    private static final int UNKNOWN_POSITION_RANK = 4;
+
+    private static final Comparator<PlayerCandidate> CANDIDATE_ORDER =
+            Comparator.comparingInt((PlayerCandidate candidate) -> candidate.seasonGoals() + candidate.seasonAssists()).reversed()
+                    .thenComparingInt(candidate -> POSITION_RANK.getOrDefault(candidate.position(), UNKNOWN_POSITION_RANK))
+                    .thenComparing(PlayerCandidate::shirtNumber, Comparator.nullsLast(Comparator.naturalOrder()));
+
+    private final FootballApi footballApi;
+
+    @Operation(summary = "Fixture detail",
+            description = "Match card data plus lockTime (equal to kickoff) for the prediction screen.")
+    @ApiResponse(responseCode = "404", description = "Fixture not found")
+    @GetMapping("/{id}")
+    FixtureDetailView fixture(@Parameter(description = "Fixture apiId") @PathVariable long id) {
+        return footballApi.fixture(id)
+                .map(FixtureDetailView::from)
+                .orElseThrow(() -> new FixtureNotFoundException(id));
+    }
+
+    @Operation(summary = "Squad candidates for scorer/assist bets",
+            description = "Players of both teams ranked as quick-pick candidates: by season goals + assists (from our own events), then position (ATT→MID→DEF→GK), then shirt number.")
+    @ApiResponse(responseCode = "404", description = "Fixture not found")
+    @GetMapping("/{id}/players")
+    List<PlayerCandidate> players(@Parameter(description = "Fixture apiId") @PathVariable long id) {
+        footballApi.fixture(id).orElseThrow(() -> new FixtureNotFoundException(id));
+        return footballApi.fixtureSquads(id).stream()
+                .sorted(CANDIDATE_ORDER)
+                .toList();
+    }
+}

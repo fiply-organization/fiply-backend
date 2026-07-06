@@ -1,0 +1,107 @@
+package com.typer.football.internal.web;
+
+import com.typer.football.FixtureInfo;
+import com.typer.football.FixtureStatus;
+import com.typer.football.FootballApi;
+import com.typer.football.PlayerCandidate;
+import com.typer.football.TeamInfo;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@ExtendWith(MockitoExtension.class)
+class FixtureControllerTest {
+
+    private static final OffsetDateTime KICKOFF = OffsetDateTime.parse("2026-07-06T18:00:00Z");
+
+    @Mock
+    FootballApi footballApi;
+
+    MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.standaloneSetup(new FixtureController(footballApi))
+                .setControllerAdvice(new FootballExceptionHandler())
+                .setMessageConverters(new JacksonJsonHttpMessageConverter())
+                .build();
+    }
+
+    @Test
+    void fixture_returnsDetailWithLockTimeEqualToKickoff() throws Exception {
+        when(footballApi.fixture(555L)).thenReturn(Optional.of(fixtureInfo(555L)));
+
+        mockMvc.perform(get("/api/fixtures/555"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.apiId").value(555))
+                .andExpect(jsonPath("$.kickoffAt").value("2026-07-06T18:00:00Z"))
+                .andExpect(jsonPath("$.lockTime").value("2026-07-06T18:00:00Z"))
+                .andExpect(jsonPath("$.home.name").value("Home"));
+    }
+
+    @Test
+    void fixture_unknown_returnsNotFound() throws Exception {
+        when(footballApi.fixture(999L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/fixtures/999"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void players_ranksByAttackingOutputThenPositionThenNumber() throws Exception {
+        when(footballApi.fixture(555L)).thenReturn(Optional.of(fixtureInfo(555L)));
+        when(footballApi.fixtureSquads(555L)).thenReturn(List.of(
+                candidate(1L, "Keeper", "Goalkeeper", 1, 0, 0),
+                candidate(2L, "Defender", "Defender", 4, 0, 0),
+                candidate(3L, "Striker", "Attacker", 9, 5, 2),
+                candidate(4L, "Playmaker", "Midfielder", 8, 1, 6)
+        ));
+
+        mockMvc.perform(get("/api/fixtures/555/players"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].apiId").value(3))
+                .andExpect(jsonPath("$[1].apiId").value(4))
+                .andExpect(jsonPath("$[2].apiId").value(2))
+                .andExpect(jsonPath("$[3].apiId").value(1));
+    }
+
+    @Test
+    void players_unknownFixture_returnsNotFound() throws Exception {
+        when(footballApi.fixture(999L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/fixtures/999/players"))
+                .andExpect(status().isNotFound());
+    }
+
+    private static FixtureInfo fixtureInfo(long id) {
+        return new FixtureInfo(
+                id,
+                1001L,
+                KICKOFF,
+                FixtureStatus.UPCOMING,
+                null,
+                new TeamInfo(10L, "Home", "homeLogo"),
+                new TeamInfo(20L, "Away", "awayLogo"),
+                null,
+                null
+        );
+    }
+
+    private static PlayerCandidate candidate(long id, String name, String position, Integer number, int goals, int assists) {
+        return new PlayerCandidate(id, name, position, number, "photo" + id, 10L, goals, assists);
+    }
+}

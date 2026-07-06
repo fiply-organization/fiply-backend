@@ -1,0 +1,84 @@
+package com.typer.predictions.internal.adapter;
+
+import com.typer.football.FixtureInfo;
+import com.typer.football.FixtureStatus;
+import com.typer.football.FootballApi;
+import com.typer.football.PlayerCandidate;
+import com.typer.football.TeamInfo;
+import com.typer.predictions.internal.port.FixturePort;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Component
+@RequiredArgsConstructor
+class FootballFixtureAdapter implements FixturePort {
+
+    private final FootballApi footballApi;
+
+    @Override
+    public Optional<FixtureView> find(long fixtureApiId) {
+        return footballApi.fixture(fixtureApiId).map(this::toView);
+    }
+
+    @Override
+    public Set<Long> squadPlayerApiIds(long fixtureApiId) {
+        return footballApi.fixtureSquads(fixtureApiId).stream()
+                .map(PlayerCandidate::apiId)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    @Override
+    public List<FixtureListItem> listFixtures(long leagueApiId, LocalDate date) {
+        return footballApi.fixtures(leagueApiId, date).stream()
+                .map(this::toListItem)
+                .toList();
+    }
+
+    @Override
+    public Optional<FixtureOutcome> fixtureOutcome(long fixtureApiId) {
+        return footballApi.fixture(fixtureApiId)
+                .map(fixture -> new FixtureOutcome(fixture.leagueApiId(), fixture.goalsHome(), fixture.goalsAway()));
+    }
+
+    private FixtureView toView(FixtureInfo fixture) {
+        return new FixtureView(
+                fixture.apiId(),
+                fixture.leagueApiId(),
+                fixture.kickoffAt(),
+                fixture.status() == FixtureStatus.UPCOMING
+        );
+    }
+
+    private FixtureListItem toListItem(FixtureInfo fixture) {
+        return new FixtureListItem(
+                fixture.apiId(),
+                fixture.kickoffAt(),
+                toState(fixture.status()),
+                fixture.elapsed(),
+                toTeamRef(fixture.home()),
+                toTeamRef(fixture.away()),
+                fixture.goalsHome(),
+                fixture.goalsAway()
+        );
+    }
+
+    private TeamRef toTeamRef(TeamInfo team) {
+        return new TeamRef(team.apiId(), team.name(), team.logo());
+    }
+
+    private FixtureState toState(FixtureStatus status) {
+        return switch (status) {
+            case UPCOMING -> FixtureState.UPCOMING;
+            case LIVE -> FixtureState.LIVE;
+            case FINISHED -> FixtureState.FINISHED;
+            case CANCELLED -> FixtureState.CANCELLED;
+            case POSTPONED -> FixtureState.POSTPONED;
+        };
+    }
+}

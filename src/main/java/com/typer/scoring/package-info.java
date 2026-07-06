@@ -1,5 +1,5 @@
 @org.springframework.modulith.ApplicationModule(
 		displayName = "Scoring",
-		allowedDependencies = { "shared" }
+		allowedDependencies = { "shared", "predictions", "football", "groups" }
 )
 package com.typer.scoring;

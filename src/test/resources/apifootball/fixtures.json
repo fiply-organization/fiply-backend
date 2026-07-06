@@ -1,0 +1,33 @@
+{
+  "get": "fixtures",
+  "parameters": { "league": "1001", "season": "2026", "from": "2026-07-04", "to": "2026-07-12" },
+  "errors": [],
+  "results": 1,
+  "paging": { "current": 1, "total": 1 },
+  "response": [
+    {
+      "fixture": {
+        "id": 9001,
+        "referee": "M. Mock",
+        "timezone": "UTC",
+        "date": "2026-07-05T14:00:00+00:00",
+        "timestamp": 1783346400,
+        "periods": { "first": 1783346400, "second": 1783350000 },
+        "venue": { "id": 3001, "name": "Mock Arena", "city": "Mocktown" },
+        "status": { "long": "Match Finished", "short": "FT", "elapsed": 90, "extra": null }
+      },
+      "league": { "id": 1001, "name": "Mock Premier League", "country": "Mockland", "logo": "https://mock/leagues/1001.png", "flag": "https://mock/flags/ml.svg", "season": 2026, "round": "Regular Season - 5" },
+      "teams": {
+        "home": { "id": 2001, "name": "Mock United", "logo": "https://mock/teams/2001.png", "winner": true },
+        "away": { "id": 2002, "name": "Mock City", "logo": "https://mock/teams/2002.png", "winner": false }
+      },
+      "goals": { "home": 2, "away": 1 },
+      "score": {
+        "halftime": { "home": 1, "away": 0 },
+        "fulltime": { "home": 2, "away": 1 },
+        "extratime": { "home": null, "away": null },
+        "penalty": { "home": null, "away": null }
+      }
+    }
+  ]
+}

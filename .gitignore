@@ -9,6 +9,8 @@ build/
 !.env.example
 .DS_Store
 *.log
+api.txt
+typowanie_opis_techniczny.md
 
 ### STS ###
 .apt_generated

@@ -1,0 +1,43 @@
+package com.typer.predictions.internal.port;
+
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+public interface FixturePort {
+
+    Optional<FixtureView> find(long fixtureApiId);
+
+    Set<Long> squadPlayerApiIds(long fixtureApiId);
+
+    List<FixtureListItem> listFixtures(long leagueApiId, LocalDate date);
+
+    Optional<FixtureOutcome> fixtureOutcome(long fixtureApiId);
+
+    record FixtureView(long apiId, long leagueApiId, OffsetDateTime kickoffAt, boolean upcoming) {
+    }
+
+    record FixtureOutcome(long leagueApiId, Integer goalsHome, Integer goalsAway) {
+    }
+
+    enum FixtureState {
+        UPCOMING, LIVE, FINISHED, CANCELLED, POSTPONED
+    }
+
+    record TeamRef(long apiId, String name, String logo) {
+    }
+
+    record FixtureListItem(
+            long apiId,
+            OffsetDateTime kickoffAt,
+            FixtureState state,
+            Integer liveMinute,
+            TeamRef home,
+            TeamRef away,
+            Integer goalsHome,
+            Integer goalsAway
+    ) {
+    }
+}

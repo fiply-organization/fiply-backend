@@ -1,0 +1,98 @@
+package com.typer.predictions.internal;
+
+import com.typer.predictions.BetOutcome;
+import com.typer.predictions.PredictionToScore;
+import com.typer.predictions.internal.domain.PredictionResult;
+import com.typer.predictions.internal.domain.UserPrediction;
+import com.typer.predictions.internal.domain.UserPredictionRepository;
+import com.typer.shared.events.UserPointsRecalculatedEvent;
+import com.typer.shared.game.BetType;
+import com.typer.shared.game.PredictionOutcome;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class PredictionScoringApiImplTest {
+
+    private static final long FIXTURE = 555L;
+    private static final UUID USER_A = UUID.randomUUID();
+    private static final UUID USER_B = UUID.randomUUID();
+    private static final Instant NOW = Instant.parse("2026-07-06T12:00:00Z");
+    private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
+
+    @Mock
+    UserPredictionRepository repository;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
+    private PredictionScoringApiImpl service() {
+        return new PredictionScoringApiImpl(repository, eventPublisher, CLOCK);
+    }
+
+    @Test
+    void applyOutcomes_writesOutcomesAndPublishesAbsoluteTotalPerUser() {
+        UserPrediction exact = UserPrediction.exactScore(USER_A, FIXTURE, 2, 1);
+        UserPrediction scorer = UserPrediction.scorer(USER_B, FIXTURE, 4003);
+        when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of(exact, scorer));
+        when(repository.sumGlobalPointsByUserId(USER_A)).thenReturn(3);
+        when(repository.sumGlobalPointsByUserId(USER_B)).thenReturn(0);
+
+        service().applyOutcomes(FIXTURE, List.of(
+                new BetOutcome(exact.getId(), PredictionOutcome.EXACT_HIT, 3),
+                new BetOutcome(scorer.getId(), PredictionOutcome.MISS, 0)));
+
+        assertThat(exact.getOutcome()).isEqualTo(PredictionOutcome.EXACT_HIT);
+        assertThat(exact.getResult()).isEqualTo(PredictionResult.WON);
+        assertThat(exact.getGlobalPoints()).isEqualTo(3);
+        assertThat(scorer.getResult()).isEqualTo(PredictionResult.LOST);
+        assertThat(scorer.getGlobalPoints()).isZero();
+
+        ArgumentCaptor<UserPointsRecalculatedEvent> events = ArgumentCaptor.forClass(UserPointsRecalculatedEvent.class);
+        verify(eventPublisher, times(2)).publishEvent(events.capture());
+        assertThat(events.getAllValues())
+                .containsExactlyInAnyOrder(
+                        new UserPointsRecalculatedEvent(USER_A, 3, NOW),
+                        new UserPointsRecalculatedEvent(USER_B, 0, NOW));
+    }
+
+    @Test
+    void applyOutcomes_isRerunnable_producingSameState() {
+        UserPrediction exact = UserPrediction.exactScore(USER_A, FIXTURE, 2, 1);
+        when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of(exact));
+        when(repository.sumGlobalPointsByUserId(USER_A)).thenReturn(3);
+        List<BetOutcome> outcomes = List.of(new BetOutcome(exact.getId(), PredictionOutcome.EXACT_HIT, 3));
+
+        service().applyOutcomes(FIXTURE, outcomes);
+        service().applyOutcomes(FIXTURE, outcomes);
+
+        assertThat(exact.getGlobalPoints()).isEqualTo(3);
+        assertThat(exact.getResult()).isEqualTo(PredictionResult.WON);
+    }
+
+    @Test
+    void findMatchPredictions_mapsToScoringView() {
+        UserPrediction exact = UserPrediction.exactScore(USER_A, FIXTURE, 2, 1);
+        when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of(exact));
+
+        List<PredictionToScore> result = service().findMatchPredictions(FIXTURE);
+
+        assertThat(result).containsExactly(new PredictionToScore(
+                exact.getId(), USER_A, BetType.EXACT_SCORE, 2, 1, null, null));
+    }
+}

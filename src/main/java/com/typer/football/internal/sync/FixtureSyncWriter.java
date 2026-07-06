@@ -1,0 +1,131 @@
+package com.typer.football.internal.sync;
+
+import com.typer.football.FixtureStatus;
+import com.typer.football.internal.client.dto.fixture.FixtureDto;
+import com.typer.football.internal.client.dto.fixture.FixtureEventDto;
+import com.typer.football.internal.domain.Fixture;
+import com.typer.football.internal.domain.FixtureEvent;
+import com.typer.football.internal.domain.FixtureEventRepository;
+import com.typer.football.internal.domain.FixtureRepository;
+import com.typer.football.internal.domain.League;
+import com.typer.football.internal.domain.LeagueRepository;
+import com.typer.football.internal.domain.Season;
+import com.typer.football.internal.domain.SeasonRepository;
+import com.typer.football.internal.domain.Team;
+import com.typer.football.internal.domain.TeamRepository;
+import com.typer.football.internal.mapper.FixtureEventMapper;
+import com.typer.football.internal.mapper.FixtureMapper;
+import com.typer.shared.events.FixtureCancelledEvent;
+import com.typer.shared.events.FixtureFinishedEvent;
+import com.typer.shared.events.FixtureResultCorrectedEvent;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+@Component
+@RequiredArgsConstructor
+@Slf4j
+class FixtureSyncWriter {
+
+    private final FixtureRepository fixtureRepository;
+    private final FixtureEventRepository fixtureEventRepository;
+    private final LeagueRepository leagueRepository;
+    private final SeasonRepository seasonRepository;
+    private final TeamRepository teamRepository;
+    private final FixtureMapper fixtureMapper;
+    private final FixtureEventMapper fixtureEventMapper;
+    private final ResultSignatureCalculator signatureCalculator;
+    private final ApplicationEventPublisher eventPublisher;
+
+    @Transactional
+    public void upsertFixture(FixtureDto dto) {
+        resolveFixture(dto).ifPresent(fixture -> fixtureMapper.update(fixture, dto));
+    }
+
+    @Transactional
+    public void applyFinished(FixtureDto dto, List<FixtureEventDto> eventDtos, OffsetDateTime now) {
+        Optional<Fixture> resolved = resolveFixture(dto);
+        if (resolved.isEmpty()) {
+            return;
+        }
+        Fixture fixture = resolved.get();
+        fixtureMapper.update(fixture, dto);
+        fixtureEventRepository.deleteByFixture(fixture);
+        List<FixtureEvent> events = new ArrayList<>();
+        for (FixtureEventDto eventDto : eventDtos) {
+            fixtureEventMapper.toEntity(eventDto, fixture).ifPresent(events::add);
+        }
+        fixtureEventRepository.saveAll(events);
+
+        Integer goalsHome = fixture.getFulltimeHome() != null ? fixture.getFulltimeHome() : fixture.getGoalsHome();
+        Integer goalsAway = fixture.getFulltimeAway() != null ? fixture.getFulltimeAway() : fixture.getGoalsAway();
+        String signature = signatureCalculator.compute(goalsHome, goalsAway, events);
+
+        if (!fixture.finishAnnounced()) {
+            fixture.announceFinished(signature, now);
+            eventPublisher.publishEvent(new FixtureFinishedEvent(fixture.getApiId(), Instant.now()));
+            log.info("Fixture apiId={} finished, result announced", fixture.getApiId());
+        } else if (!signature.equals(fixture.getResultSignature())) {
+            fixture.applyCorrectedSignature(signature);
+            eventPublisher.publishEvent(new FixtureResultCorrectedEvent(fixture.getApiId(), Instant.now()));
+            log.info("Fixture apiId={} result corrected after announcement", fixture.getApiId());
+        }
+    }
+
+    @Transactional
+    public void applyCancelled(FixtureDto dto) {
+        Optional<Fixture> resolved = resolveFixture(dto);
+        if (resolved.isEmpty()) {
+            return;
+        }
+        Fixture fixture = resolved.get();
+        boolean alreadyCancelled = fixture.getStatus() == FixtureStatus.CANCELLED;
+        fixtureMapper.update(fixture, dto);
+        if (!alreadyCancelled) {
+            eventPublisher.publishEvent(new FixtureCancelledEvent(fixture.getApiId(), Instant.now()));
+            log.info("Fixture apiId={} cancelled", fixture.getApiId());
+        }
+    }
+
+    private Optional<Fixture> resolveFixture(FixtureDto dto) {
+        Long apiId = dto.fixture() != null ? dto.fixture().id() : null;
+        if (apiId == null) {
+            return Optional.empty();
+        }
+        Optional<Fixture> existing = fixtureRepository.findByApiId(apiId);
+        if (existing.isPresent()) {
+            return existing;
+        }
+        return createFixture(dto, apiId);
+    }
+
+    private Optional<Fixture> createFixture(FixtureDto dto, Long apiId) {
+        if (dto.league() == null || dto.league().id() == null || dto.league().season() == null
+                || dto.teams() == null || dto.teams().home() == null || dto.teams().away() == null) {
+            log.warn("Skipping fixture apiId={} with incomplete payload", apiId);
+            return Optional.empty();
+        }
+        Optional<League> league = leagueRepository.findByApiId(dto.league().id());
+        if (league.isEmpty()) {
+            log.warn("Skipping fixture apiId={} for unknown league apiId={}", apiId, dto.league().id());
+            return Optional.empty();
+        }
+        Optional<Season> season = seasonRepository.findByLeagueAndYear(league.get(), dto.league().season());
+        Optional<Team> home = teamRepository.findByApiId(dto.teams().home().id());
+        Optional<Team> away = teamRepository.findByApiId(dto.teams().away().id());
+        if (season.isEmpty() || home.isEmpty() || away.isEmpty()) {
+            log.warn("Skipping fixture apiId={}, missing season or teams", apiId);
+            return Optional.empty();
+        }
+        return Optional.of(fixtureRepository.save(
+                fixtureMapper.toEntity(dto, season.get(), home.get(), away.get())));
+    }
+}

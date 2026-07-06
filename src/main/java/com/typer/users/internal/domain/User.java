@@ -56,6 +56,9 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
+    @Column(name = "points_calculated_at")
+    private OffsetDateTime pointsCalculatedAt;
+
     private User(UUID id, String externalId, String login, String email) {
         this.id = id;
         this.externalId = externalId;
@@ -68,5 +71,10 @@ public class User {
 
     public static User provision(String externalId, String login, String email) {
         return new User(UUID.randomUUID(), externalId, login, email);
+    }
+
+    public void applyPoints(int totalPoints, OffsetDateTime calculatedAt) {
+        this.points = totalPoints;
+        this.pointsCalculatedAt = calculatedAt;
     }
 }

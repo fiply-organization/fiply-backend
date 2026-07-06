@@ -48,7 +48,9 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
     container_name: typer-keycloak
-    command: start-dev
+    command: start-dev --import-realm
+    volumes:
+      - ./keycloak/realm:/opt/keycloak/data/import:ro
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set up}

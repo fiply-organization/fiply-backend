@@ -1,0 +1,17 @@
+{
+  "get": "teams",
+  "parameters": { "league": "1001", "season": "2026" },
+  "errors": [],
+  "results": 2,
+  "paging": { "current": 1, "total": 1 },
+  "response": [
+    {
+      "team": { "id": 2001, "name": "Mock United", "code": "MCU", "country": "Mockland", "founded": 1901, "national": false, "logo": "https://mock/teams/2001.png" },
+      "venue": { "id": 3001, "name": "Mock Arena", "address": "Mock Street 1", "city": "Mocktown", "capacity": 40000, "surface": "grass", "image": "https://mock/venues/3001.png" }
+    },
+    {
+      "team": { "id": 2002, "name": "Mock City", "code": "MCC", "country": "Mockland", "founded": 1905, "national": false, "logo": "https://mock/teams/2002.png" },
+      "venue": { "id": 3002, "name": "City Park", "address": "Mock Street 2", "city": "Mocktown", "capacity": 35000, "surface": "grass", "image": "https://mock/venues/3002.png" }
+    }
+  ]
+}
