@@ -27,7 +27,7 @@ Moduły (`com.typer.<moduł>`):
 | moduł           | odpowiedzialność |
 |-----------------|------------------|
 | `football`      | sync + odczyt danych z API-Football; scheduler, cache. Profil I/O-heavy. **Pierwszy kandydat do wydzielenia na osobny serwis** — trzymaj go najczystiej. |
-| `users`         | profil, rangi, osiągnięcia, ulubione. Tożsamość w Keycloak, tu `externalId` + dane domenowe. |
+| `users`         | profil, rangi, osiągnięcia, ulubione. Tożsamość passwordless: `user_identities` (Apple/Google/EMAIL) + tokeny wydawane u nas (§7a). |
 | `groups`        | grupy, członkostwo, ligi grupy, PointRuleset. |
 | `predictions`   | typy usera (UserPrediction); walidacja deadline'u, zamrażanie `oddSnapshot`. |
 | `scoring`       | rozliczanie po meczu: `result` + `globalPoints`, aktualizacja rankingów. |
@@ -69,7 +69,8 @@ Kandydat #1 do wyjścia: `football` — trzymaj go najczystszym z modułów.
     inne nazwy starterów/pakietów (kodbase rozbity na mniejsze jary, JSpecify).
 - PostgreSQL 16 (dane aplikacji), Flyway (migracje)
 - Redis 7 (leaderboardy, rate-limit, cache)
-- Keycloak 26 (OAuth2/OIDC) — backend jest **resource serverem**, nie loguje userów
+- **Auth passwordless** (Apple/Google/magic link) — backend **sam wystawia i waliduje JWT** (§7a),
+  brak zewnętrznego IdP. Mail (magic link): dev Mailpit, prod Amazon SES SMTP
 - Docker Compose (cała infra lokalnie)
 
 ---
@@ -147,7 +148,10 @@ i skorygować rankingi. Mecz odwołany → predykcje VOID (0 pkt).
 ---
 
 ## 7. Bezpieczeństwo
-- Keycloak = OIDC provider. Backend waliduje JWT przez `issuer-uri` (pobiera JWKS sam).
+- **Backend jest własnym wystawcą tokenów** (self-issued), NIE resource serverem cudzego IdP.
+  Access = podpisany **JWT RS256** (`JwtKeyConfig`: `JwtEncoder`+`JwtDecoder` z pary RSA — PEM
+  z sekretu na prodzie, efemeryczny keypair w dev). Resource server sam bierze nasz `JwtDecoder`
+  (Boot backoff `@ConditionalOnMissingBean`), waliduje podpis + `iss` (`app.auth.issuer`).
 - `SecurityConfig`: STATELESS, bez sesji, każdy request authenticated poza: health
   (`/actuator/health`,`/info`), `/api/auth/**`, `GET /api/public/**`, Swagger
   (`/swagger-ui/**`,`/swagger-ui.html`,`/v3/api-docs/**`), oraz **publiczny katalog bezosobowy**
@@ -161,81 +165,74 @@ i skorygować rankingi. Mecz odwołany → predykcje VOID (0 pkt).
   `/api/fixtures/{id}/my-prediction` ani `.../prediction/result` (2 segmenty → authenticated).
   Zablokowane testem `SecurityRulesTest` (`webAppContextSetup` + `springSecurity()`).
   Autoryzacja rolami: brak endpointów admin/`@PreAuthorize` — chronione wymagają tylko *authenticated*.
-- **`User` w bazie trzyma `externalId` (Keycloak `sub`), nie hasła.** Profil/punkty/
-  ranking żyją u nas; Keycloak odpowiada tylko za „kto to jest".
-- Mapowanie ról Keycloaka na uprawnienia → `config/KeycloakJwtAuthenticationConverter`
-  (`realm_access.roles` → `ROLE_<UPPER>`), podpięty w `SecurityConfig` — ZROBIONE (§10b faza 3).
+- **`User` w bazie NIE trzyma haseł ani `external_id`.** `sub` naszego JWT = `users.id` (UUID);
+  federowane tożsamości (Google/Apple/EMAIL) w tabeli `user_identities`. Profil/punkty/ranking u nas.
+- Role z claimu `roles` → `config/AppJwtAuthenticationConverter` (`roles` → `ROLE_<UPPER>`,
+  principal = `sub`), podpięty w `SecurityConfig`. Brak endpointów admin/`@PreAuthorize` —
+  chronione = tylko *authenticated*.
 
 ---
 
-## 7a. Auth (model B — nasz backend fronts Keycloak) — ZROBIONE
-Frontend gada **tylko z naszym API** (`/api/auth/*`); Keycloak jest schowany za backendem
-i za interfejsem (`IdentityProvider`), więc wymienialny (§2a). Hasła nigdy u nas.
+## 7a. Auth (passwordless — nasz backend wystawia tokeny) — ZROBIONE
+**DECYZJA (2026-07-18): Keycloak USUNIĘTY.** Logowanie/rejestracja = 3 metody passwordless
+(Apple, Google, magic link) na jednym ekranie („Kontynuuj z Apple / Google / e-mailem").
+Backend jest **własnym wystawcą tokenów**; hasła nigdy u nas. Pełny plan/decyzje: **`auth-plan.md`** w repo.
+
+Model: frontend robi natywne logowanie i posyła do NAS `id_token` (Apple/Google) albo email
+(magic link); backend weryfikuje i wydaje **własne** tokeny (access JWT RS256 + opaque refresh).
+Frontend gada tylko z `/api/auth/*`.
 
 Moduł `com.typer.users.internal`:
-- `domain/` — `User` (encja, tabela `users`; `externalId`=KC `sub`, `login`, `email`,
-  `role` `UserGlobalRole`, `status` `UserStatus`, `points`, timestampy; factory
-  `User.provision(...)`), `UserRepository` (`findByExternalId`, `existsByEmail/Login`).
-- `identity/` — `IdentityProvider` (interfejs) + `NewIdentity`, `AuthTokens`; impl
-  `identity/keycloak/KeycloakIdentityProvider` (Admin API + token endpoint przez
-  `keycloakRestClient`), `KeycloakProperties`/`KeycloakClientConfig`,
-  `KeycloakTokenResponse`; wyjątki `IdentityConflict`(409)/`InvalidCredentials`(401)/
-  `IdentityProvider`(502).
-- `AuthService` — orkiestracja; `web/` — `AuthController` (`POST /api/auth/register`
-  201+auto-login, `/login`, `/refresh`), DTO (`RegisterRequest` z walidacją itd.),
-  `AuthExceptionHandler` (odpowiedzi bez PII).
+- `domain/` — `User` (tabela `users`; `id`=principal, `login` auto-generowany, `email`, `role`,
+  `status`, `points`; `User.provision(login,email)`), `UserIdentity` (`user_identities`:
+  `provider`/`subject`/`email`, `UNIQUE(provider,subject)`), `RefreshToken` (`refresh_tokens`:
+  hash+`revoked_at`/`rotated_to`), `MagicLinkToken` (`magic_link_tokens`: hash+TTL+single-use); repozytoria.
+- `identity/` — `Provider{GOOGLE,APPLE,EMAIL}`, `VerifiedIdentity`, `Tokens` (random+SHA-256 hex),
+  `AuthProperties`(`app.auth.*`), `OAuthClientProperties`(`app.oauth.*`), `MagicLinkService`
+  (start=hash+mail, verify=single-use), `AuthTokens`, `exception/*` (Conflict 409/InvalidCredentials 401/Provider 502).
+  - `identity/social/` — `SocialIdentityVerifier` + `Google`/`AppleIdentityVerifier` (walidacja
+    natywnego `id_token` po JWKS dostawcy: `iss`+`aud∈client-ids`+podpis+`exp`), `SocialVerifiers` (registry).
+  - `identity/token/` — `JwtKeyConfig` (`JwtEncoder`/`JwtDecoder` z RSA), `TokenIssuer` (access JWT:
+    `sub`=userId/`preferred_username`/`email`/`roles`), `RefreshTokenService` (rotacja +
+    **reuse-detection** = rewokacja całej rodziny), `TokenService` (fasada → `AuthTokens`).
+- `AccountService` — resolve-or-create: po `(provider,subject)`, inaczej **link po zweryfikowanym
+  mailu** do istniejącego usera, inaczej nowy `User`+`UserIdentity`; idempotentne na wyścig; auto-`login` z maila.
+- `AuthService` — orkiestracja. **NIE `@Transactional`** wokół całości (JWKS/SMTP są zdalne); DB w wąskich tx.
+- `web/` — `AuthController`: `POST /api/auth/social {provider,idToken}`, `/email/start {email}`
+  (zawsze 200 — no-leak istnienia konta), `/email/verify {token}`, `/refresh {refreshToken}`,
+  `/logout {refreshToken}` (204); DTO + `AuthExceptionHandler` (bez PII).
 
-Flow `register`: `existsByEmail/Login` → `createUser` (KC Admin API, token service-account
-przez client_credentials) → `save User` (provision, `externalId=sub`) → `authenticate`
-(password grant) → tokeny. **Kompensacja**: gdy zapis do bazy padnie → `deleteUser` w KC.
-**NIE `@Transactional`** — wywołania KC są zdalne, trzymamy je poza transakcją DB.
+Config (`application.yaml`): `app.auth.{issuer, access-ttl 15m, refresh-ttl 30d, magic-link-ttl 10m,
+magic-link-base-url, mail-from, rsa-private-key}`, `app.oauth.{google,apple}.client-ids` (CSV
+akceptowanych `aud`), `spring.mail.*`. **Klucz podpisujący**: `AUTH_RSA_PRIVATE_KEY` (PKCS#8 PEM)
+na prodzie; pusty w dev → efemeryczny keypair na starcie (access krótki, refresh w bazie żyje niezależnie).
 
-Keycloak — wymagana konfiguracja (realm `typer`, client `typer-backend`):
-- **Client authentication: ON** (confidential) → secret do `KEYCLOAK_CLIENT_SECRET` w `.env`.
-- **Direct access grants: ON** (password grant = `/login`).
-- **Service accounts: ON** + rola `realm-management: manage-users` (Admin API = `/register`).
-- **PUŁAPKA KC 26 — User Profile:** `firstName`/`lastName` są domyślnie *required* + akcja
-  „Verify Profile" → user utworzony przez Admin API bez imienia/nazwiska dostaje przy
-  password grancie `invalid_grant: "Account is not fully set up"`. **Fix (w realmie):**
-  Realm settings → User profile → `firstName`/`lastName` → Required: OFF (albo Authentication
-  → Required actions → „Verify Profile": OFF). Musi trafić do eksportu realmu (patrz §9).
-- Config: blok `keycloak.*` w `application.yaml` (przez `${}`); w compose serwis `app`
-  dostaje `KEYCLOAK_SERVER_URL=http://keycloak:8080` (adres w sieci Dockera!) + realm/
-  client-id/secret.
+Provisioning: **przy logowaniu** (user powstaje zanim istnieje jakikolwiek token) — dawny JIT „przy
+1. requeście" zbędny. Adaptery `CurrentUserPort` (predictions/groups) czytają userId wprost z `sub`
+(`UUID.fromString(jwt.getSubject())`), bez `UsersApi`.
 
-Pułapki techniczne (Boot 4.1):
-- **Dwa beany `RestClient`** (`apiFootballRestClient`, `keycloakRestClient`) — wstrzykuj
-  **po nazwie pola = nazwie beana** (Lombok `@RequiredArgsConstructor` nie kopiuje
-  `@Qualifier` na parametr konstruktora).
-- **Boot 4.1 nie wystawia `RestClient.Builder`** do wstrzyknięcia w configach → buduj
-  klienty statycznym `RestClient.builder()`.
-
-Provisioning: explicit przy rejestracji — zrobiony. **JIT provisioning** — prymityw
-`UsersApi.getOrProvision` + `JwtAuthenticationConverter` (role KC → authorities) ZROBIONE
-(§10b faza 3); trigger „przy 1. requeście z ważnym JWT" wpina się w fazie 5 (adapter
-`CurrentUserPort` w predictions).
-
-Migracja: `V2__users.sql` (tabela `users`, unique na `external_id`/`login`/`email`).
+Migracja: `V2__users.sql` (users + user_identities + refresh_tokens + magic_link_tokens) — nowe
+tabele **wpięte do V2** (decyzja: migracje edytujemy w miejscu, bez nowych wersji; dev resetuje
+`docker compose down -v`).
 
 OpenAPI/Swagger: **springdoc-openapi 2.8.6** (oficjalnie pod Boot 3, ale **zweryfikowane
 testem kontekstu, że wstaje na Boot 4.1/Spring 7**). Spec generowana z kontrolerów;
 UI: `/swagger-ui.html`, JSON: `/v3/api-docs`. `OpenApiConfig` ustawia tytuł/wersję **oraz
 schemat bezpieczeństwa `bearer-jwt`** (HTTP bearer/JWT, globalny) → w Swaggerze jest przycisk
-**Authorize** (wklejasz `accessToken` z `/api/auth/login`). Endpointy i DTO są **udokumentowane
-adnotacjami springdoc** (`@Tag` per obszar: Auth/Sports/Competitions/Fixtures/Predictions/Groups,
-`@Operation`, `@ApiResponse` dla 4xx/5xx, `@Parameter`, `@Schema` na rekordach). **Konwencja:
-opisy po angielsku (§12 — tekst w kodzie), NIE Javadoc (zakaz komentarzy) — tylko adnotacje.**
-Prod: wyłącz (`SPRINGDOC_API_DOCS_ENABLED=false`, `SPRINGDOC_SWAGGER_UI_ENABLED=false`
-lub profil). Uwaga: katalog `http/` z requestami (auth + typing) jeszcze NIE istnieje
-w repo — do dodania w fazie 7 (§10b).
+**Authorize** (wklejasz `accessToken` z `/api/auth/social` lub `/api/auth/email/verify`). Endpointy
+i DTO są **udokumentowane adnotacjami springdoc** (`@Tag` per obszar: Auth/Sports/Competitions/
+Fixtures/Predictions/Groups, `@Operation`, `@ApiResponse` dla 4xx/5xx, `@Parameter`, `@Schema` na
+rekordach). **Konwencja: opisy po angielsku (§12 — tekst w kodzie), NIE Javadoc (zakaz komentarzy) —
+tylko adnotacje.** Prod: wyłącz (`SPRINGDOC_API_DOCS_ENABLED=false`, `SPRINGDOC_SWAGGER_UI_ENABLED=false`
+lub profil). Uwaga: katalog `http/` z requestami (auth + typing) jeszcze NIE istnieje w repo.
 
 ---
 
 ## 8. Sekrety i dane wrażliwe
 Trzy różne kategorie — nie mieszać:
 
-**Sekrety aplikacji** (klucz API-Football, hasła do baz, client-secret Keycloaka,
-klucz FCM):
+**Sekrety aplikacji** (klucz API-Football, hasła do baz, `AUTH_RSA_PRIVATE_KEY` = klucz
+podpisujący JWT, SMTP dostawcy maili, klucz FCM):
 - NIGDY w kodzie, w commitowanym `application.yml`, w `docker-compose.yml` z
   wartościami, ani w obrazie Dockera. `application.yml` czyta wszystko przez
   `${ZMIENNA}` — trzymaj tak.
@@ -245,8 +242,8 @@ klucz FCM):
   Docker/K8s Secrets przy self-hosted. Ten sam obraz na dev i prod — różni się
   tylko źródło zmiennych środowiskowych.
 
-**Hasła**: nie trzymamy żadnych. Tożsamość i hasła są w Keycloak; `User` ma tylko
-`externalId`. (patrz sekcja 7)
+**Hasła**: nie trzymamy żadnych i nie ma żadnych — auth jest passwordless (Apple/Google/magic
+link). `User` nie ma `external_id`; tożsamości federowane siedzą w `user_identities`. (patrz §7/§7a)
 
 **PII userów** (email, dateOfBirth, login) — siedzi w Postgresie, podlega RODO:
 - Szyfrowanie at-rest na poziomie wolumenu/dysku bazy (zwykle przełącznik hostingu).
@@ -264,9 +261,9 @@ klucz FCM):
 ---
 
 ## 9. Infra (docker-compose)
-Serwisy: `app` (8080), `postgres` (5432), `redis` (6379), `keycloak` (8081 — bo 8080
-zajmuje app), `kc-postgres` (osobna baza dla Keycloaka), `api-football-mock` (8090).
-Sekrety/klucze przez `.env` (`API_FOOTBALL_KEY`, hasła) — NIE commituj.
+Serwisy: `app` (8080), `postgres` (5432), `redis` (6379), `mailpit` (SMTP 1025 / UI 8025 —
+łapie magic-linki w dev), `api-football-mock` (8090). **Keycloak USUNIĘTY** (§7a).
+Sekrety/klucze przez `.env` (`API_FOOTBALL_KEY`, hasła, `AUTH_RSA_PRIVATE_KEY`) — NIE commituj.
 
 **Mock API-Football** (`mock-api-football/`, pełny opis w jego README): lokalny,
 deterministyczny symulator API-Football v3 (Node, zero zależności, bez bazy — świat
@@ -280,7 +277,7 @@ HTTP 429 (test `ApiFootballRateLimitException`).
 
 Komendy:
 ```
-cp .env.example .env      # uzupełnij API_FOOTBALL_KEY, hasła, KEYCLOAK_CLIENT_SECRET
+cp .env.example .env      # uzupełnij API_FOOTBALL_KEY, hasła; opcj. GOOGLE/APPLE_CLIENT_IDS + AUTH_RSA_PRIVATE_KEY
 docker compose up -d --build
 ./gradlew bootJar
 ./gradlew test            # w tym test granic modułów (Spring Modulith)
@@ -293,44 +290,31 @@ NOTHING`). Odpal po starcie stacku i po zarejestrowaniu userów:
 docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < dev/seed-dev-groups.sql
 ```
 
-**Realm Keycloaka — auto-import WPIĘTY.** `keycloak` startuje `start-dev --import-realm`
-z montażem `./keycloak/realm → /opt/keycloak/data/import:ro`. Na świeżym `kc-postgres`
-importuje każdy `*.json` z tego katalogu (pomija, gdy realm już istnieje). `keycloak/realm/*.json`
-zostaje w `.gitignore` (zawiera secret + **prywatne klucze podpisujące**) — plik realmu
-przekazuje się **poza gitem** (bezpośrednio), nie commituje.
+**Mail (magic link).** Dev: `mailpit` w composie (SMTP `1025`, UI `http://localhost:8025`) —
+`app` wskazuje `MAIL_HOST=mailpit`, magic-linki lądują w UI Mailpita, nic nie wychodzi na świat.
+Prod: **Amazon SES SMTP** (`MAIL_HOST`/`MAIL_USERNAME`/`MAIL_PASSWORD` + `MAIL_SMTP_AUTH=true`,
+`MAIL_SMTP_STARTTLS=true`) — **NIE wysyłać magic-linków z SMTP samego VPS-a** (Hetzner: IP na
+blacklistach, deliverability magic-linka jest krytyczna). Host aplikacji: Hetzner CX33.
 
-Eksport aktualnego stanu realmu — **`--users realm_file`, NIE `--users skip`**:
-```
-docker exec typer-keycloak /opt/keycloak/bin/kc.sh export --dir /tmp/export --realm typer --users realm_file
-docker cp typer-keycloak:/tmp/export/typer-realm.json ./keycloak/realm/typer-realm.json
-```
-Łapie client `typer-backend` (+ secret), jego flagi i **User Profile firstName/lastName Required OFF**.
-**PUŁAPKA `--users skip`:** rola service-accountu (`realm-management: manage-users`, potrzebna do
-Admin API w `/register`) jest zapięta na userze `service-account-typer-backend` — `--users skip`
-go pomija → po imporcie `register` daje **502 / „user creation failed 403 FORBIDDEN"**. Dlatego
-`--users realm_file`; potem w JSON-ie w tablicy `"users"` **zostaw tylko** wpis z
-`"serviceAccountClientId": "typer-backend"` (skasuj testowych userów) — service-account z rolą
-odtworzy się przy imporcie.
+**Klucz podpisujący JWT.** Dev: `AUTH_RSA_PRIVATE_KEY` pusty → efemeryczny keypair na starcie
+(tokeny nie przeżywają restartu, refresh w bazie żyje niezależnie). Prod: stały PKCS#8 PEM w sekrecie
+(ten sam dla wszystkich instancji). **Social login w dev**: ustaw `GOOGLE_CLIENT_IDS`/`APPLE_CLIENT_IDS`
+(CSV akceptowanych `aud`), inaczej weryfikacja `id_token` odrzuca wszystko (401).
 
-**Setup kolegi od zera** (pliki `.env` + `typer-realm.json` dostaje bezpośrednio, nie z gita):
-1. `git clone`, wrzuca otrzymany `.env` do roota i `typer-realm.json` do `keycloak/realm/`,
-2. `docker compose up -d --build`. Realm+client+secret stawiają się same; `.env` ma ten sam
-   `KEYCLOAK_CLIENT_SECRET` co secret w JSON-ie (oba z działającego setupu nadawcy) → zgodne.
-   Uwaga: JSON musi być na miejscu PRZED pierwszym startem; jeśli `kc-postgres` już istniał →
-   `docker compose down -v` (import wchodzi tylko na świeżą bazę). Klucze można zostawić
-   (share prywatny, dev) albo wyciąć blok `"components"` (KC wygeneruje świeże) jeśli plik może wyciec.
+**Setup kolegi od zera**: `git clone` → wrzuca otrzymany `.env` do roota → `docker compose up -d --build`.
+Zero ręcznej konfiguracji IdP (Keycloak zniknął). Reset lokalnej bazy po zmianie migracji: `docker compose down -v`.
 
 Swagger UI: http://localhost:8080/swagger-ui.html (patrz §7a).
 
 ---
 
 ## 10. Stan obecny vs TODO
-Jest: docker-compose (z env Keycloaka dla `app`), Dockerfile, struktura modułów
+Jest: docker-compose (`postgres`/`redis`/`mailpit`/`api-football-mock`/`app`), Dockerfile, struktura modułów
 (package-info), klasa główna, `application.yaml`, SecurityConfig, `build.gradle`
 z zależnościami (+ springdoc), Flyway V1 (`event_publication`) + **V2 (`users`)**,
 test granic modułów + generacja PlantUML, test kontekstu na Testcontainers.
 - **Rdzeń klienta API-Football + komplet DTO (22 endpointy)** — patrz §10a.
-- **Moduł `users` — auth model B (register/login/refresh) + Swagger** — patrz §7a.
+- **Moduł `users` — auth PASSWORDLESS (social + magic link, self-issued tokeny) + Swagger** — patrz §7a.
 - **Mock API-Football** (`mock-api-football/`, serwis w composie na 8090) — patrz §9.
 - **Rdzeń typowania — FAZY 1–6 ZROBIONE (cały rdzeń meczowy)** (shared, `V3__football.sql`,
   football domena/sync/web; `users.UsersApi` + `JwtAuthenticationConverter`; `V4__game.sql`
@@ -341,18 +325,19 @@ test granic modułów + generacja PlantUML, test kontekstu na Testcontainers.
   **Cały `./gradlew test` zielony łącznie z E2E scoringu i `contextLoads` (Testcontainers)
   — schemat V1–V5 + `validate` + rozliczanie meczu end-to-end zweryfikowane.**
 
-Uwaga wersjonowania Flyway: **`V2` zajęte przez `users`**, **`V3` zajęte przez `football`**,
+Uwaga wersjonowania Flyway: **`V2` = `users` + `user_identities`/`refresh_tokens`/`magic_link_tokens`**
+(bez `external_id` — auth passwordless, §7a), **`V3` zajęte przez `football`**,
 **`V4` zajęte przez `game`** (`V4__game.sql` = point_rulesets/groups/group_members/
 group_leagues/user_predictions). Dalej wg planu: **`V5__users_points_sync.sql`** (kolumna
 `points_calculated_at`).
 
-**NAJBLIŻSZY BLOKER:** auto-login po rejestracji zwraca 401 (`"Account is not fully
-set up"`), dopóki w realmie `typer` nie odznaczysz *Required* na `firstName`/`lastName`
-(User Profile) — patrz PUŁAPKA KC 26 w §7a. Bez tego `register`/`login` nie wydają tokenów.
+**Auth passwordless — ZROBIONE** (branch `feature/passwordless-auth`, cały `./gradlew test`
+zielony z Testcontainers). Dawny bloker realmu Keycloaka zniknął wraz z Keycloakiem. Plan/status
+w `auth-plan.md`. Zostaje: opcjonalny social E2E, hardening (rate-limit `/api/auth/**` + CORS),
+`http/auth.http`.
 
 Do zrobienia (kolejność sugerowana):
-1. **Realm `typer`: `firstName`/`lastName` → Required OFF** (odblokowuje auto-login),
-   potem re-export realmu → `keycloak/realm` → `--import-realm` w compose (§9).
+1. **Hardening auth** przed jakąkolwiek publiczną ekspozycją: rate-limit `/api/auth/**` (Redis) + CORS.
 2. **Faza 7 rdzenia typowania (szlif)** — patrz §10b (fazy 1–6 ZROBIONE; zostaje `http/typing.http`
    z requestami E2E). Rdzeń meczowy funkcjonalnie kompletny.
 3. Leaderboardy na Redis sorted sets (po rdzeniu typowania).
@@ -422,17 +407,12 @@ Stan faz:
    Testy: `SportControllerTest`/`CompetitionControllerTest`/`FixtureControllerTest`
    (standalone MockMvc + `@RestControllerAdvice`, bez kontekstu Springa). Granice zielone.
    **Endpoint `/api/competitions/{id}/fixtures?date=` NIE tu** — to faza 5 (predictions).
-3. **✅ ZROBIONA** — publiczne API modułu `users`: `com.typer.users.UsersApi`
-   (`getOrProvision(externalId, login, email)`) + `UserView(id UUID, externalId, login)`
-   (bez email — minimalizacja PII §8); impl `internal/UsersApiImpl` (`@Service`,
-   `@Transactional`): find-by-externalId → mapuj, else `User.provision` + save (to jest
-   JIT provisioning). **Idempotentne na wyścig**: `DataIntegrityViolationException`
-   (unique `external_id`) → re-fetch. `JwtAuthenticationConverter` (§7/§10 pkt 3):
-   `config/KeycloakJwtAuthenticationConverter` (`realm_access.roles` → `ROLE_<UPPER>`,
-   principal = `sub`), podpięty w `SecurityConfig` (`jwt.jwtAuthenticationConverter`).
-   Testy: `UsersApiImplTest` (find/provision/wyścig), `KeycloakJwtAuthenticationConverterTest`.
-   **Trigger JIT „przy 1. requeście"** dołączy w fazie 5 (adapter `CurrentUserPort`
-   w predictions czyta claims JWT i woła `UsersApi`).
+3. **✅ ZROBIONA — później zrewidowana w auth passwordless (§7a).** Pierwotnie: publiczne
+   `UsersApi.getOrProvision` + JIT provisioning + `KeycloakJwtAuthenticationConverter`
+   (`realm_access.roles`). **Po usunięciu Keycloaka (2026-07-18):** `UsersApi`/`getOrProvision`/JIT
+   **USUNIĘTE** (user provisionowany przy logowaniu, nie „przy 1. requeście"); konwerter →
+   `config/AppJwtAuthenticationConverter` (claim `roles` → `ROLE_<UPPER>`, principal=`sub`=userId);
+   adaptery `CurrentUserPort` (predictions/groups) czytają userId wprost z `sub`. Aktualny auth: §7a.
 4. **✅ ZROBIONA** — `V4__game.sql`: `point_rulesets` (+ seed default `...0001` 3/1/1/1/1/5,
    `odd_multiplier`/`odds_bookmaker_api_id` NULL forward-compat; partial unique na `is_default`),
    `groups`, `group_members` (`UNIQUE(group_id,user_id)`, `role`), `group_leagues`

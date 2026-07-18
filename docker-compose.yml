@@ -39,6 +39,15 @@ services:
     ports:
       - "8090:8080"
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: typer-mailpit
+    environment:
+      MP_MAX_MESSAGES: 500
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
   app:
     build: .
     container_name: typer-app
@@ -50,6 +59,13 @@ services:
       SPRING_DATA_REDIS_PORT: 6379
       API_FOOTBALL_KEY: ${API_FOOTBALL_KEY:?set up}
       API_FOOTBALL_BASE_URL: ${API_FOOTBALL_BASE_URL:-https://v3.football.api-sports.io}
+      AUTH_ISSUER: ${AUTH_ISSUER:-https://api.typer.local}
+      AUTH_RSA_PRIVATE_KEY: ${AUTH_RSA_PRIVATE_KEY:-}
+      AUTH_MAIL_FROM: ${AUTH_MAIL_FROM:-no-reply@typer.local}
+      GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
+      APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:-}
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
     ports:
       - "8080:8080"
     depends_on:
@@ -57,6 +73,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      mailpit:
+        condition: service_started
 
 volumes:
   pg-data:

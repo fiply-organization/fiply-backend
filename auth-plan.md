@@ -100,15 +100,20 @@ kontekst wstaje). Auth endpointy chwilowo NIE istnieją — odbudowa w Fazach 1�
   `/logout`) + DTO + `AuthExceptionHandler`.
 - **Faza 6 ✅** — własny `JwtDecoder` (auto-użyty przez resource server), konwerter
   `AppJwtAuthenticationConverter` (claim `roles`), usunięty `issuer-uri` KC z yaml.
-- **Faza 8 (część) ✅** — unit: `TokenIssuerTest`, `RefreshTokenServiceTest`, `MagicLinkServiceTest`,
-  `AccountServiceTest`, `AppJwtAuthenticationConverterTest`. **129/133 testów zielonych.**
-  Naprawiono kolizję beana `jwtDecoder` (usunięty stub z `TestcontainersConfiguration`).
-  **4 czerwone = tylko Testcontainers (contextLoads/SecurityRulesTest/ScoringIntegrationTest),
-  bo Docker Desktop nie jest podniesiony** ("Could not find a valid Docker environment") — nie błąd kodu.
+- **Faza 8 ✅ (bez social E2E)** — unit: `TokenIssuerTest`, `RefreshTokenServiceTest`,
+  `MagicLinkServiceTest`, `AccountServiceTest`, `AppJwtAuthenticationConverterTest`;
+  web slice `AuthControllerTest`; E2E `MagicLinkAuthIntegrationTest` (Testcontainers:
+  start→mail→verify→access token→protected endpoint 200, oraz 401 bez tokenu).
+  Naprawiono kolizję beana `jwtDecoder` (usunięty stub z `TestcontainersConfiguration`);
+  `management.health.mail.enabled=false` w E2E (kolizja `@MockitoBean JavaMailSender` z mail health).
+  **Cały `./gradlew test` zielony przy Dockerze** — walidacja `V2` z nowymi tabelami na realnym Postgresie.
+- **Faza 7 ✅** — Mailpit w `docker-compose.yml` (SMTP 1025 / UI 8025); `app` wskazuje
+  `MAIL_HOST=mailpit` + przekazuje `AUTH_*`/`GOOGLE_CLIENT_IDS`/`APPLE_CLIENT_IDS`. `compose config` OK.
+  Prod: ustawić `MAIL_HOST`/`MAIL_USERNAME`/`MAIL_PASSWORD` na Amazon SES SMTP + `MAIL_SMTP_AUTH/STARTTLS=true`.
 
 ### Zostaje
-- Uruchomić 4 testy Testcontainers przy Dockerze (walidacja `V2` z nowymi tabelami + `validate`
-  + realny kontekst z `JwtKeyConfig`/mail).
-- Faza 8 reszta: E2E magic-link + social (lokalny keypair/JWKS), web slice `AuthControllerTest`.
-- **Faza 7** — Mailpit w `docker-compose.yml` (dev); ustawić Amazon SES SMTP na prodzie.
-- **Faza 9** — rewrite `CLAUDE.md` §7/§7a/§9/§10/§10b; pogodzić `todo.md`.
+- **Social E2E** (opcjonalnie) — lokalny keypair + JWKS pod verifiery Google/Apple
+  (wymaga wstrzyknięcia JWKS URI do `JwksIdentityVerifier`; teraz stałe). Logika verifierów
+  to standardowy `NimbusJwtDecoder` — niskie ryzyko.
+- **Faza 9** — rewrite `CLAUDE.md` §7/§7a/§9/§10/§10b; pogodzić `todo.md` (B1/D1 o Keycloaku nieaktualne).
+- Hardening (z `todo.md`): rate-limit `/api/auth/**` (Redis) + CORS.
