@@ -116,7 +116,10 @@ kontekst wstaje). Auth endpointy chwilowo NIE istnieją — odbudowa w Fazach 1�
 - **CORS ✅** — `SecurityConfig.corsConfigurationSource` (whitelist `app.cors.allowed-origins`,
   `CORS_ALLOWED_ORIGINS`), test preflightu w `SecurityRulesTest`.
 
+- **Rate-limit `/api/auth/**` ✅** — `AuthRateLimitFilter` (Redis, fixed-window per IP,
+  `app.auth.rate-limit.{requests,window}`, fail-open gdy Redis padnie); test jednostkowy.
+
 ### Zostaje
-- **Rate-limit `/api/auth/**`** (Redis) — anty brute-force/enumeracja/spam magic-linków (todo B2).
 - **Social E2E** (opcjonalnie) — lokalny keypair + JWKS pod verifiery Google/Apple
   (wymaga wstrzyknięcia JWKS URI do `JwksIdentityVerifier`; teraz stałe). Niskie ryzyko.
+- Ewentualnie: rate-limit per-email na `/email/start` (dziś per-IP), `http/typing.http` (Faza 7 rdzenia).

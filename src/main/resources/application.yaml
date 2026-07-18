@@ -57,6 +57,9 @@ app:
     magic-link-base-url: ${AUTH_MAGIC_LINK_BASE_URL:typerapp://auth/magic}
     mail-from: ${AUTH_MAIL_FROM:no-reply@typer.local}
     rsa-private-key: ${AUTH_RSA_PRIVATE_KEY:}
+    rate-limit:
+      requests: ${AUTH_RATE_LIMIT_REQUESTS:20}
+      window: ${AUTH_RATE_LIMIT_WINDOW:60s}
   oauth:
     google:
       client-ids: ${GOOGLE_CLIENT_IDS:}
