@@ -1,0 +1,50 @@
+### Passwordless auth — manual request collection
+### Dev: app on :8080, Mailpit UI on http://localhost:8025 (magic-link emails land there).
+
+@host = http://localhost:8080
+
+### 1. Magic link — request the email (always 200, even for unknown emails)
+POST {{host}}/api/auth/email/start
+Content-Type: application/json
+
+{
+  "email": "dev@example.com"
+}
+
+### 2. Magic link — verify (copy the token= value from the link in Mailpit UI)
+# @name verify
+POST {{host}}/api/auth/email/verify
+Content-Type: application/json
+
+{
+  "token": "PASTE_TOKEN_FROM_MAILPIT"
+}
+
+### 3. Social login (Apple/Google) — id_token obtained natively by the client
+POST {{host}}/api/auth/social
+Content-Type: application/json
+
+{
+  "provider": "GOOGLE",
+  "idToken": "PASTE_PROVIDER_ID_TOKEN"
+}
+
+### 4. Refresh — rotate tokens (uses refreshToken from step 2/3 response)
+POST {{host}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{verify.response.body.refreshToken}}"
+}
+
+### 5. Logout — revoke a refresh token
+POST {{host}}/api/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{verify.response.body.refreshToken}}"
+}
+
+### 6. Call a protected endpoint with the access token
+GET {{host}}/api/me/groups
+Authorization: Bearer {{verify.response.body.accessToken}}

@@ -111,9 +111,12 @@ kontekst wstaje). Auth endpointy chwilowo NIE istnieją — odbudowa w Fazach 1�
   `MAIL_HOST=mailpit` + przekazuje `AUTH_*`/`GOOGLE_CLIENT_IDS`/`APPLE_CLIENT_IDS`. `compose config` OK.
   Prod: ustawić `MAIL_HOST`/`MAIL_USERNAME`/`MAIL_PASSWORD` na Amazon SES SMTP + `MAIL_SMTP_AUTH/STARTTLS=true`.
 
+- **Faza 9 ✅** — `CLAUDE.md` §2/§3/§7/§7a/§8/§9/§10/§10b przepisane pod passwordless;
+  `todo.md` pogodzone (B1/D1 oznaczone nieaktualne). `http/auth.http` (magic-link/social/refresh/logout).
+- **CORS ✅** — `SecurityConfig.corsConfigurationSource` (whitelist `app.cors.allowed-origins`,
+  `CORS_ALLOWED_ORIGINS`), test preflightu w `SecurityRulesTest`.
+
 ### Zostaje
+- **Rate-limit `/api/auth/**`** (Redis) — anty brute-force/enumeracja/spam magic-linków (todo B2).
 - **Social E2E** (opcjonalnie) — lokalny keypair + JWKS pod verifiery Google/Apple
-  (wymaga wstrzyknięcia JWKS URI do `JwksIdentityVerifier`; teraz stałe). Logika verifierów
-  to standardowy `NimbusJwtDecoder` — niskie ryzyko.
-- **Faza 9** — rewrite `CLAUDE.md` §7/§7a/§9/§10/§10b; pogodzić `todo.md` (B1/D1 o Keycloaku nieaktualne).
-- Hardening (z `todo.md`): rate-limit `/api/auth/**` (Redis) + CORS.
+  (wymaga wstrzyknięcia JWKS URI do `JwksIdentityVerifier`; teraz stałe). Niskie ryzyko.

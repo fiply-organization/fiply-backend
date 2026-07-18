@@ -64,6 +64,7 @@ services:
       AUTH_MAIL_FROM: ${AUTH_MAIL_FROM:-no-reply@typer.local}
       GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
       APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
       MAIL_HOST: mailpit
       MAIL_PORT: 1025
     ports:
