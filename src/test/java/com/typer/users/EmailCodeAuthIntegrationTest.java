@@ -30,10 +30,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "management.health.mail.enabled=false"
 })
 @Import(TestcontainersConfiguration.class)
-class MagicLinkAuthIntegrationTest {
+class EmailCodeAuthIntegrationTest {
 
-    private static final Pattern LINK_TOKEN = Pattern.compile("token=([A-Za-z0-9_-]+)");
+    private static final Pattern CODE = Pattern.compile("\\b(\\d{6})\\b");
     private static final Pattern ACCESS_TOKEN = Pattern.compile("\"accessToken\":\"([^\"]+)\"");
+    private static final String EMAIL = "e2e-code@example.com";
 
     @Autowired
     WebApplicationContext context;
@@ -51,20 +52,19 @@ class MagicLinkAuthIntegrationTest {
     }
 
     @Test
-    void magicLinkFlow_provisionsUserAndIssuesUsableAccessToken() throws Exception {
+    void emailCodeFlow_provisionsUserAndIssuesUsableAccessToken() throws Exception {
         mockMvc.perform(post("/api/auth/email/start")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"e2e-magic@example.com\"}"))
+                        .content("{\"email\":\"" + EMAIL + "\"}"))
                 .andExpect(status().isOk());
 
         ArgumentCaptor<SimpleMailMessage> captor = ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(mailSender).send(captor.capture());
-
-        String rawToken = extract(LINK_TOKEN, captor.getValue().getText());
+        String code = extract(CODE, captor.getValue().getText());
 
         String verifyBody = mockMvc.perform(post("/api/auth/email/verify")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"token\":\"" + rawToken + "\"}"))
+                        .content("{\"email\":\"" + EMAIL + "\",\"code\":\"" + code + "\"}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 

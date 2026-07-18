@@ -74,17 +74,17 @@ class AuthControllerTest {
     }
 
     @Test
-    void startMagicLink_returns200AndDelegates() throws Exception {
+    void startEmailCode_returns200AndDelegates() throws Exception {
         mockMvc.perform(post("/api/auth/email/start")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"jan@example.com\"}"))
                 .andExpect(status().isOk());
 
-        verify(authService).startMagicLink("jan@example.com");
+        verify(authService).startEmailCode("jan@example.com");
     }
 
     @Test
-    void startMagicLink_invalidEmail_returns400() throws Exception {
+    void startEmailCode_invalidEmail_returns400() throws Exception {
         mockMvc.perform(post("/api/auth/email/start")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"not-an-email\"}"))
@@ -92,14 +92,33 @@ class AuthControllerTest {
     }
 
     @Test
-    void verifyMagicLink_invalidToken_returns401() throws Exception {
-        when(authService.verifyMagicLink("bad"))
-                .thenThrow(new InvalidCredentialsException("Invalid or expired magic link"));
+    void verifyEmailCode_returnsTokens() throws Exception {
+        when(authService.verifyEmailCode("jan@example.com", "123456")).thenReturn(tokens());
 
         mockMvc.perform(post("/api/auth/email/verify")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"token\":\"bad\"}"))
+                        .content("{\"email\":\"jan@example.com\",\"code\":\"123456\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").value("access"));
+    }
+
+    @Test
+    void verifyEmailCode_invalidCode_returns401() throws Exception {
+        when(authService.verifyEmailCode("jan@example.com", "000000"))
+                .thenThrow(new InvalidCredentialsException("Invalid or expired code"));
+
+        mockMvc.perform(post("/api/auth/email/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"jan@example.com\",\"code\":\"000000\"}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void verifyEmailCode_badCodeFormat_returns400() throws Exception {
+        mockMvc.perform(post("/api/auth/email/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"jan@example.com\",\"code\":\"12\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

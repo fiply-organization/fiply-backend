@@ -1,8 +1,8 @@
 package com.typer.users.internal.web;
 
 import com.typer.users.internal.AuthService;
-import com.typer.users.internal.web.dto.MagicLinkStartRequest;
-import com.typer.users.internal.web.dto.MagicLinkVerifyRequest;
+import com.typer.users.internal.web.dto.EmailCodeStartRequest;
+import com.typer.users.internal.web.dto.EmailCodeVerifyRequest;
 import com.typer.users.internal.web.dto.RefreshRequest;
 import com.typer.users.internal.web.dto.SocialLoginRequest;
 import com.typer.users.internal.web.dto.TokenResponse;
@@ -39,24 +39,24 @@ class AuthController {
         return TokenResponse.from(authService.loginWithSocial(request.provider(), request.idToken()));
     }
 
-    @Operation(summary = "Request a magic-link sign-in email",
+    @Operation(summary = "Request a 6-digit sign-in code by email",
             description = "Always responds 200 regardless of whether an account exists, to avoid leaking account existence.")
     @ApiResponses(@ApiResponse(responseCode = "400", description = "Validation failed"))
     @PostMapping("/email/start")
     @ResponseStatus(HttpStatus.OK)
-    void startMagicLink(@Valid @RequestBody MagicLinkStartRequest request) {
-        authService.startMagicLink(request.email());
+    void startEmailCode(@Valid @RequestBody EmailCodeStartRequest request) {
+        authService.startEmailCode(request.email());
     }
 
-    @Operation(summary = "Exchange a magic-link token for tokens",
-            description = "Consumes the single-use magic-link token and returns access and refresh tokens.")
+    @Operation(summary = "Exchange an emailed 6-digit code for tokens",
+            description = "Verifies the code against the email and returns access and refresh tokens.")
     @ApiResponses({
-            @ApiResponse(responseCode = "401", description = "Magic-link token is invalid, expired or already used"),
+            @ApiResponse(responseCode = "401", description = "Code is invalid, expired or too many attempts"),
             @ApiResponse(responseCode = "400", description = "Validation failed")
     })
     @PostMapping("/email/verify")
-    TokenResponse verifyMagicLink(@Valid @RequestBody MagicLinkVerifyRequest request) {
-        return TokenResponse.from(authService.verifyMagicLink(request.token()));
+    TokenResponse verifyEmailCode(@Valid @RequestBody EmailCodeVerifyRequest request) {
+        return TokenResponse.from(authService.verifyEmailCode(request.email(), request.code()));
     }
 
     @Operation(summary = "Refresh tokens",

@@ -69,8 +69,8 @@ Kandydat #1 do wyjścia: `football` — trzymaj go najczystszym z modułów.
     inne nazwy starterów/pakietów (kodbase rozbity na mniejsze jary, JSpecify).
 - PostgreSQL 16 (dane aplikacji), Flyway (migracje)
 - Redis 7 (leaderboardy, rate-limit, cache)
-- **Auth passwordless** (Apple/Google/magic link) — backend **sam wystawia i waliduje JWT** (§7a),
-  brak zewnętrznego IdP. Mail (magic link): dev Mailpit, prod Amazon SES SMTP
+- **Auth passwordless** (Apple/Google/kod e-mail 6 cyfr) — backend **sam wystawia i waliduje JWT** (§7a),
+  brak zewnętrznego IdP. Mail (kod logowania): dev Mailpit, prod Amazon SES SMTP
 - Docker Compose (cała infra lokalnie)
 
 ---
@@ -175,21 +175,22 @@ i skorygować rankingi. Mecz odwołany → predykcje VOID (0 pkt).
 
 ## 7a. Auth (passwordless — nasz backend wystawia tokeny) — ZROBIONE
 **DECYZJA (2026-07-18): Keycloak USUNIĘTY.** Logowanie/rejestracja = 3 metody passwordless
-(Apple, Google, magic link) na jednym ekranie („Kontynuuj z Apple / Google / e-mailem").
+(Apple, Google, **kod e-mail 6-cyfrowy**) na jednym ekranie („Kontynuuj z Apple / Google / e-mailem").
 Backend jest **własnym wystawcą tokenów**; hasła nigdy u nas. Pełny plan/decyzje: **`auth-plan.md`** w repo.
 
-Model: frontend robi natywne logowanie i posyła do NAS `id_token` (Apple/Google) albo email
-(magic link); backend weryfikuje i wydaje **własne** tokeny (access JWT RS256 + opaque refresh).
+Model: frontend robi natywne logowanie i posyła do NAS `id_token` (Apple/Google) albo email +
+6-cyfrowy kod; backend weryfikuje i wydaje **własne** tokeny (access JWT RS256 + opaque refresh).
 Frontend gada tylko z `/api/auth/*`.
 
 Moduł `com.typer.users.internal`:
 - `domain/` — `User` (tabela `users`; `id`=principal, `login` auto-generowany, `email`, `role`,
   `status`, `points`; `User.provision(login,email)`), `UserIdentity` (`user_identities`:
   `provider`/`subject`/`email`, `UNIQUE(provider,subject)`), `RefreshToken` (`refresh_tokens`:
-  hash+`revoked_at`/`rotated_to`), `MagicLinkToken` (`magic_link_tokens`: hash+TTL+single-use); repozytoria.
-- `identity/` — `Provider{GOOGLE,APPLE,EMAIL}`, `VerifiedIdentity`, `Tokens` (random+SHA-256 hex),
-  `AuthProperties`(`app.auth.*`), `OAuthClientProperties`(`app.oauth.*`), `MagicLinkService`
-  (start=hash+mail, verify=single-use), `AuthTokens`, `exception/*` (Conflict 409/InvalidCredentials 401/Provider 502).
+  hash+`revoked_at`/`rotated_to`), `EmailLoginCode` (`email_login_codes`: `code_hash`+TTL+`attempts`); repozytoria.
+- `identity/` — `Provider{GOOGLE,APPLE,EMAIL}`, `VerifiedIdentity`, `Tokens` (random + SHA-256 hex + `sixDigitCode`),
+  `AuthProperties`(`app.auth.*`), `OAuthClientProperties`(`app.oauth.*`), `EmailCodeService`
+  (start=6-cyfrowy kod na mail, verify po `email`+`code` z limitem prób=5), `AuthTokens`,
+  `exception/*` (Conflict 409/InvalidCredentials 401/Provider 502).
   - `identity/social/` — `SocialIdentityVerifier` + `Google`/`AppleIdentityVerifier` (walidacja
     natywnego `id_token` po JWKS dostawcy: `iss`+`aud∈client-ids`+podpis+`exp`), `SocialVerifiers` (registry).
   - `identity/token/` — `JwtKeyConfig` (`JwtEncoder`/`JwtDecoder` z RSA), `TokenIssuer` (access JWT:
@@ -199,11 +200,11 @@ Moduł `com.typer.users.internal`:
   mailu** do istniejącego usera, inaczej nowy `User`+`UserIdentity`; idempotentne na wyścig; auto-`login` z maila.
 - `AuthService` — orkiestracja. **NIE `@Transactional`** wokół całości (JWKS/SMTP są zdalne); DB w wąskich tx.
 - `web/` — `AuthController`: `POST /api/auth/social {provider,idToken}`, `/email/start {email}`
-  (zawsze 200 — no-leak istnienia konta), `/email/verify {token}`, `/refresh {refreshToken}`,
+  (zawsze 200 — no-leak istnienia konta), `/email/verify {email,code}`, `/refresh {refreshToken}`,
   `/logout {refreshToken}` (204); DTO + `AuthExceptionHandler` (bez PII).
 
-Config (`application.yaml`): `app.auth.{issuer, access-ttl 15m, refresh-ttl 30d, magic-link-ttl 10m,
-magic-link-base-url, mail-from, rsa-private-key}`, `app.oauth.{google,apple}.client-ids` (CSV
+Config (`application.yaml`): `app.auth.{issuer, access-ttl 15m, refresh-ttl 30d, email-code-ttl 10m,
+mail-from, rsa-private-key, rate-limit.*}`, `app.oauth.{google,apple}.client-ids` (CSV
 akceptowanych `aud`), `spring.mail.*`. **Klucz podpisujący**: `AUTH_RSA_PRIVATE_KEY` (PKCS#8 PEM)
 na prodzie; pusty w dev → efemeryczny keypair na starcie (access krótki, refresh w bazie żyje niezależnie).
 
@@ -211,7 +212,7 @@ Provisioning: **przy logowaniu** (user powstaje zanim istnieje jakikolwiek token
 1. requeście" zbędny. Adaptery `CurrentUserPort` (predictions/groups) czytają userId wprost z `sub`
 (`UUID.fromString(jwt.getSubject())`), bez `UsersApi`.
 
-Migracja: `V2__users.sql` (users + user_identities + refresh_tokens + magic_link_tokens) — nowe
+Migracja: `V2__users.sql` (users + user_identities + refresh_tokens + email_login_codes) — nowe
 tabele **wpięte do V2** (decyzja: migracje edytujemy w miejscu, bez nowych wersji; dev resetuje
 `docker compose down -v`).
 
@@ -262,7 +263,7 @@ link). `User` nie ma `external_id`; tożsamości federowane siedzą w `user_iden
 
 ## 9. Infra (docker-compose)
 Serwisy: `app` (8080), `postgres` (5432), `redis` (6379), `mailpit` (SMTP 1025 / UI 8025 —
-łapie magic-linki w dev), `api-football-mock` (8090). **Keycloak USUNIĘTY** (§7a).
+łapie kody logowania w dev), `api-football-mock` (8090). **Keycloak USUNIĘTY** (§7a).
 Sekrety/klucze przez `.env` (`API_FOOTBALL_KEY`, hasła, `AUTH_RSA_PRIVATE_KEY`) — NIE commituj.
 
 **Mock API-Football** (`mock-api-football/`, pełny opis w jego README): lokalny,
@@ -290,11 +291,11 @@ NOTHING`). Odpal po starcie stacku i po zarejestrowaniu userów:
 docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < dev/seed-dev-groups.sql
 ```
 
-**Mail (magic link).** Dev: `mailpit` w composie (SMTP `1025`, UI `http://localhost:8025`) —
-`app` wskazuje `MAIL_HOST=mailpit`, magic-linki lądują w UI Mailpita, nic nie wychodzi na świat.
+**Mail (kod logowania).** Dev: `mailpit` w composie (SMTP `1025`, UI `http://localhost:8025`) —
+`app` wskazuje `MAIL_HOST=mailpit`, 6-cyfrowe kody lądują w UI Mailpita, nic nie wychodzi na świat.
 Prod: **Amazon SES SMTP** (`MAIL_HOST`/`MAIL_USERNAME`/`MAIL_PASSWORD` + `MAIL_SMTP_AUTH=true`,
-`MAIL_SMTP_STARTTLS=true`) — **NIE wysyłać magic-linków z SMTP samego VPS-a** (Hetzner: IP na
-blacklistach, deliverability magic-linka jest krytyczna). Host aplikacji: Hetzner CX33.
+`MAIL_SMTP_STARTTLS=true`) — **NIE wysyłać kodów z SMTP samego VPS-a** (Hetzner: IP na
+blacklistach, deliverability kodu logowania jest krytyczna). Host aplikacji: Hetzner CX33.
 
 **Klucz podpisujący JWT.** Dev: `AUTH_RSA_PRIVATE_KEY` pusty → efemeryczny keypair na starcie
 (tokeny nie przeżywają restartu, refresh w bazie żyje niezależnie). Prod: stały PKCS#8 PEM w sekrecie
@@ -314,7 +315,7 @@ Jest: docker-compose (`postgres`/`redis`/`mailpit`/`api-football-mock`/`app`), D
 z zależnościami (+ springdoc), Flyway V1 (`event_publication`) + **V2 (`users`)**,
 test granic modułów + generacja PlantUML, test kontekstu na Testcontainers.
 - **Rdzeń klienta API-Football + komplet DTO (22 endpointy)** — patrz §10a.
-- **Moduł `users` — auth PASSWORDLESS (social + magic link, self-issued tokeny) + Swagger** — patrz §7a.
+- **Moduł `users` — auth PASSWORDLESS (social + kod e-mail 6 cyfr, self-issued tokeny) + Swagger** — patrz §7a.
 - **Mock API-Football** (`mock-api-football/`, serwis w composie na 8090) — patrz §9.
 - **Rdzeń typowania — FAZY 1–6 ZROBIONE (cały rdzeń meczowy)** (shared, `V3__football.sql`,
   football domena/sync/web; `users.UsersApi` + `JwtAuthenticationConverter`; `V4__game.sql`
@@ -325,7 +326,7 @@ test granic modułów + generacja PlantUML, test kontekstu na Testcontainers.
   **Cały `./gradlew test` zielony łącznie z E2E scoringu i `contextLoads` (Testcontainers)
   — schemat V1–V5 + `validate` + rozliczanie meczu end-to-end zweryfikowane.**
 
-Uwaga wersjonowania Flyway: **`V2` = `users` + `user_identities`/`refresh_tokens`/`magic_link_tokens`**
+Uwaga wersjonowania Flyway: **`V2` = `users` + `user_identities`/`refresh_tokens`/`email_login_codes`**
 (bez `external_id` — auth passwordless, §7a), **`V3` zajęte przez `football`**,
 **`V4` zajęte przez `game`** (`V4__game.sql` = point_rulesets/groups/group_members/
 group_leagues/user_predictions). Dalej wg planu: **`V5__users_points_sync.sql`** (kolumna

@@ -1,8 +1,13 @@
-# Auth rework — passwordless (Apple / Google / magic link)
+# Auth rework — passwordless (Apple / Google / kod e-mail 6-cyfrowy)
 
+> **AKTUALIZACJA (2026-07-18): magic LINK → 6-cyfrowy KOD e-mail.** Na życzenie usera trzecia
+> metoda to kod OTP (nie klikalny link): `EmailCodeService`/`EmailLoginCode`/`email_login_codes`,
+> `/email/verify {email, code}`, weryfikacja po `email`+`code`, limit prób=5, `attempts` w bazie,
+> `email-code-ttl`. Niżej w dokumencie „magic link/MagicLink*" = historyczne nazwy tej samej metody.
+>
 > Zmiana kierunku (2026-07-18): rezygnacja z Keycloaka i modelu B (backend fronts
 > KC, password grant) na rzecz **własnego wystawcy tokenów** + federacji Apple/Google
-> i magic linka. Powód: przy trzech metodach passwordless Keycloak daje głównie
+> i kodu e-mail. Powód: przy trzech metodach passwordless Keycloak daje głównie
 > wydawanie tokenów, a kosztuje całym serwisem + jego pułapkami (§7a/§9 CLAUDE.md).
 > Ekran logowania = 3 własne przyciski: „Kontynuuj z Apple / Google / e-mailem".
 

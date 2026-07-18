@@ -2,7 +2,7 @@ package com.typer.users.internal;
 
 import com.typer.users.internal.domain.User;
 import com.typer.users.internal.identity.AuthTokens;
-import com.typer.users.internal.identity.MagicLinkService;
+import com.typer.users.internal.identity.EmailCodeService;
 import com.typer.users.internal.identity.Provider;
 import com.typer.users.internal.identity.VerifiedIdentity;
 import com.typer.users.internal.identity.social.SocialVerifiers;
@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 public class AuthService {
 
     private final SocialVerifiers socialVerifiers;
-    private final MagicLinkService magicLinkService;
+    private final EmailCodeService emailCodeService;
     private final AccountService accountService;
     private final TokenService tokenService;
 
@@ -25,12 +25,12 @@ public class AuthService {
         return tokenService.issueFor(user);
     }
 
-    public void startMagicLink(String email) {
-        magicLinkService.start(email);
+    public void startEmailCode(String email) {
+        emailCodeService.start(email);
     }
 
-    public AuthTokens verifyMagicLink(String token) {
-        VerifiedIdentity identity = magicLinkService.verify(token);
+    public AuthTokens verifyEmailCode(String email, String code) {
+        VerifiedIdentity identity = emailCodeService.verify(email, code);
         User user = accountService.resolveOrCreate(identity);
         return tokenService.issueFor(user);
     }

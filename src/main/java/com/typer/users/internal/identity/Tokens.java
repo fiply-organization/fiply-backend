@@ -20,6 +20,10 @@ public final class Tokens {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
+    public static String sixDigitCode() {
+        return String.format("%06d", RANDOM.nextInt(1_000_000));
+    }
+
     public static String sha256Hex(String raw) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8));

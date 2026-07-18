@@ -43,15 +43,15 @@ CREATE TABLE refresh_tokens (
 
 CREATE INDEX idx_refresh_tokens_user ON refresh_tokens (user_id);
 
-CREATE TABLE magic_link_tokens (
+CREATE TABLE email_login_codes (
     id          UUID         NOT NULL,
     email       VARCHAR(255) NOT NULL,
-    token_hash  VARCHAR(64)  NOT NULL,
+    code_hash   VARCHAR(64)  NOT NULL,
+    attempts    INTEGER      NOT NULL DEFAULT 0,
     created_at  TIMESTAMPTZ  NOT NULL,
     expires_at  TIMESTAMPTZ  NOT NULL,
     consumed_at TIMESTAMPTZ,
-    CONSTRAINT pk_magic_link_tokens PRIMARY KEY (id),
-    CONSTRAINT uq_magic_link_tokens_hash UNIQUE (token_hash)
+    CONSTRAINT pk_email_login_codes PRIMARY KEY (id)
 );
 
-CREATE INDEX idx_magic_link_tokens_email ON magic_link_tokens (email);
+CREATE INDEX idx_email_login_codes_email ON email_login_codes (email);

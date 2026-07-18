@@ -9,8 +9,7 @@ public record AuthProperties(
         String issuer,
         Duration accessTtl,
         Duration refreshTtl,
-        Duration magicLinkTtl,
-        String magicLinkBaseUrl,
+        Duration emailCodeTtl,
         String mailFrom,
         String rsaPrivateKey
 ) {

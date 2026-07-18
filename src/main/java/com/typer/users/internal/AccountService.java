@@ -24,7 +24,7 @@ class AccountService {
     @Transactional
     User resolveOrCreate(VerifiedIdentity identity) {
         return identityRepository.findByProviderAndSubject(identity.provider(), identity.subject())
-                .map(existing -> loadUser(existing))
+                .map(this::loadUser)
                 .orElseGet(() -> provision(identity));
     }
 
