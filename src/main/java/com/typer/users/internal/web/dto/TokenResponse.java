@@ -3,11 +3,11 @@ package com.typer.users.internal.web.dto;
 import com.typer.users.internal.identity.AuthTokens;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(description = "OAuth2 tokens issued by Keycloak.")
+@Schema(description = "Tokens issued by the backend.")
 public record TokenResponse(
         @Schema(description = "JWT access token; send as 'Authorization: Bearer <token>'")
         String accessToken,
-        @Schema(description = "Refresh token for /api/auth/refresh")
+        @Schema(description = "Opaque refresh token for /api/auth/refresh")
         String refreshToken,
         @Schema(description = "Access token lifetime in seconds")
         long expiresIn,

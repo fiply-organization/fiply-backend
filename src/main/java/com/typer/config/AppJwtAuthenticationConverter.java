@@ -9,15 +9,14 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 @Component
-class KeycloakJwtAuthenticationConverter implements Converter<Jwt, AbstractAuthenticationToken> {
+class AppJwtAuthenticationConverter implements Converter<Jwt, AbstractAuthenticationToken> {
 
-    private static final String REALM_ACCESS_CLAIM = "realm_access";
     private static final String ROLES = "roles";
     private static final String ROLE_PREFIX = "ROLE_";
 
@@ -27,12 +26,11 @@ class KeycloakJwtAuthenticationConverter implements Converter<Jwt, AbstractAuthe
     }
 
     private Collection<GrantedAuthority> extractAuthorities(Jwt jwt) {
-        Map<String, Object> realmAccess = jwt.getClaimAsMap(REALM_ACCESS_CLAIM);
-        if (realmAccess == null || !(realmAccess.get(ROLES) instanceof Collection<?> roles)) {
+        List<String> roles = jwt.getClaimAsStringList(ROLES);
+        if (roles == null) {
             return Set.of();
         }
         return roles.stream()
-                .map(Object::toString)
                 .map(role -> new SimpleGrantedAuthority(ROLE_PREFIX + role.toUpperCase(Locale.ROOT)))
                 .collect(Collectors.toUnmodifiableSet());
     }

@@ -26,11 +26,14 @@ spring:
     redis:
       host: ${SPRING_DATA_REDIS_HOST:localhost}
       port: ${SPRING_DATA_REDIS_PORT:6379}
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI:http://localhost:8081/realms/typer}
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_SMTP_STARTTLS:false}
 
 apifootball:
   key: ${API_FOOTBALL_KEY:}
@@ -46,6 +49,19 @@ football:
 
 app:
   display-zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}
+  auth:
+    issuer: ${AUTH_ISSUER:https://api.typer.local}
+    access-ttl: ${AUTH_ACCESS_TTL:15m}
+    refresh-ttl: ${AUTH_REFRESH_TTL:30d}
+    magic-link-ttl: ${AUTH_MAGIC_LINK_TTL:10m}
+    magic-link-base-url: ${AUTH_MAGIC_LINK_BASE_URL:typerapp://auth/magic}
+    mail-from: ${AUTH_MAIL_FROM:no-reply@typer.local}
+    rsa-private-key: ${AUTH_RSA_PRIVATE_KEY:}
+  oauth:
+    google:
+      client-ids: ${GOOGLE_CLIENT_IDS:}
+    apple:
+      client-ids: ${APPLE_CLIENT_IDS:}
 
 server:
   shutdown: graceful

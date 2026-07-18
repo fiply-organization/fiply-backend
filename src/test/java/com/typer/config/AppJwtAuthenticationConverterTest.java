@@ -6,23 +6,22 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 import java.util.List;
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class KeycloakJwtAuthenticationConverterTest {
+class AppJwtAuthenticationConverterTest {
 
-    private final KeycloakJwtAuthenticationConverter converter = new KeycloakJwtAuthenticationConverter();
+    private final AppJwtAuthenticationConverter converter = new AppJwtAuthenticationConverter();
 
     @Test
-    void convert_mapsRealmRolesToPrefixedAuthorities() {
+    void convert_mapsRolesToPrefixedAuthorities() {
         Jwt jwt = jwtBuilder()
-                .claim("realm_access", Map.of("roles", List.of("user", "admin")))
+                .claim("roles", List.of("user", "admin"))
                 .build();
 
         JwtAuthenticationToken token = (JwtAuthenticationToken) converter.convert(jwt);
 
-        assertThat(token.getName()).isEqualTo("kc-sub");
+        assertThat(token.getName()).isEqualTo("00000000-0000-0000-0000-000000000001");
         assertThat(token.getAuthorities())
                 .containsExactlyInAnyOrder(
                         new SimpleGrantedAuthority("ROLE_USER"),
@@ -30,7 +29,7 @@ class KeycloakJwtAuthenticationConverterTest {
     }
 
     @Test
-    void convert_withoutRealmAccess_hasNoAuthorities() {
+    void convert_withoutRoles_hasNoAuthorities() {
         Jwt jwt = jwtBuilder().build();
 
         JwtAuthenticationToken token = (JwtAuthenticationToken) converter.convert(jwt);
@@ -41,6 +40,6 @@ class KeycloakJwtAuthenticationConverterTest {
     private static Jwt.Builder jwtBuilder() {
         return Jwt.withTokenValue("token")
                 .header("alg", "none")
-                .subject("kc-sub");
+                .subject("00000000-0000-0000-0000-000000000001");
     }
 }

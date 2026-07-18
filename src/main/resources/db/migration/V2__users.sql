@@ -12,3 +12,46 @@ CREATE TABLE users (
     CONSTRAINT uq_users_login       UNIQUE (login),
     CONSTRAINT uq_users_email       UNIQUE (email)
 );
+
+CREATE TABLE user_identities (
+    id         UUID         NOT NULL,
+    user_id    UUID         NOT NULL,
+    provider   VARCHAR(16)  NOT NULL,
+    subject    VARCHAR(255) NOT NULL,
+    email      VARCHAR(255),
+    created_at TIMESTAMPTZ  NOT NULL,
+    CONSTRAINT pk_user_identities PRIMARY KEY (id),
+    CONSTRAINT fk_user_identities_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT uq_user_identities_provider_subject UNIQUE (provider, subject)
+);
+
+CREATE INDEX idx_user_identities_user ON user_identities (user_id);
+CREATE INDEX idx_user_identities_email ON user_identities (email);
+
+CREATE TABLE refresh_tokens (
+    id         UUID        NOT NULL,
+    user_id    UUID        NOT NULL,
+    token_hash VARCHAR(64) NOT NULL,
+    issued_at  TIMESTAMPTZ NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    revoked_at TIMESTAMPTZ,
+    rotated_to UUID,
+    CONSTRAINT pk_refresh_tokens PRIMARY KEY (id),
+    CONSTRAINT fk_refresh_tokens_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT uq_refresh_tokens_hash UNIQUE (token_hash)
+);
+
+CREATE INDEX idx_refresh_tokens_user ON refresh_tokens (user_id);
+
+CREATE TABLE magic_link_tokens (
+    id          UUID         NOT NULL,
+    email       VARCHAR(255) NOT NULL,
+    token_hash  VARCHAR(64)  NOT NULL,
+    created_at  TIMESTAMPTZ  NOT NULL,
+    expires_at  TIMESTAMPTZ  NOT NULL,
+    consumed_at TIMESTAMPTZ,
+    CONSTRAINT pk_magic_link_tokens PRIMARY KEY (id),
+    CONSTRAINT uq_magic_link_tokens_hash UNIQUE (token_hash)
+);
+
+CREATE INDEX idx_magic_link_tokens_email ON magic_link_tokens (email);

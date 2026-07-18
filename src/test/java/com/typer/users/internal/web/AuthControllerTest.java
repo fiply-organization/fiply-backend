@@ -1,0 +1,129 @@
+package com.typer.users.internal.web;
+
+import com.typer.users.internal.AuthService;
+import com.typer.users.internal.identity.AuthTokens;
+import com.typer.users.internal.identity.Provider;
+import com.typer.users.internal.identity.exception.InvalidCredentialsException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@ExtendWith(MockitoExtension.class)
+class AuthControllerTest {
+
+    @Mock
+    AuthService authService;
+
+    MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
+        validator.afterPropertiesSet();
+        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(authService))
+                .setControllerAdvice(new AuthExceptionHandler())
+                .setValidator(validator)
+                .setMessageConverters(new JacksonJsonHttpMessageConverter())
+                .build();
+    }
+
+    @Test
+    void social_returnsTokens() throws Exception {
+        when(authService.loginWithSocial(eq(Provider.GOOGLE), eq("id-token")))
+                .thenReturn(tokens());
+
+        mockMvc.perform(post("/api/auth/social")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provider\":\"GOOGLE\",\"idToken\":\"id-token\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").value("access"))
+                .andExpect(jsonPath("$.tokenType").value("Bearer"));
+    }
+
+    @Test
+    void social_invalidToken_returns401() throws Exception {
+        when(authService.loginWithSocial(eq(Provider.APPLE), eq("bad")))
+                .thenThrow(new InvalidCredentialsException("Invalid APPLE identity token"));
+
+        mockMvc.perform(post("/api/auth/social")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provider\":\"APPLE\",\"idToken\":\"bad\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void social_missingIdToken_returns400() throws Exception {
+        mockMvc.perform(post("/api/auth/social")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provider\":\"GOOGLE\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void startMagicLink_returns200AndDelegates() throws Exception {
+        mockMvc.perform(post("/api/auth/email/start")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"jan@example.com\"}"))
+                .andExpect(status().isOk());
+
+        verify(authService).startMagicLink("jan@example.com");
+    }
+
+    @Test
+    void startMagicLink_invalidEmail_returns400() throws Exception {
+        mockMvc.perform(post("/api/auth/email/start")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"not-an-email\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void verifyMagicLink_invalidToken_returns401() throws Exception {
+        when(authService.verifyMagicLink("bad"))
+                .thenThrow(new InvalidCredentialsException("Invalid or expired magic link"));
+
+        mockMvc.perform(post("/api/auth/email/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"bad\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void refresh_returnsTokens() throws Exception {
+        when(authService.refresh("refresh")).thenReturn(tokens());
+
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"refresh\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.refreshToken").value("refresh-new"));
+    }
+
+    @Test
+    void logout_returns204AndDelegates() throws Exception {
+        mockMvc.perform(post("/api/auth/logout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"refresh\"}"))
+                .andExpect(status().isNoContent());
+
+        verify(authService).logout("refresh");
+    }
+
+    private AuthTokens tokens() {
+        return new AuthTokens("access", "refresh-new", 900, 2592000, "Bearer");
+    }
+}

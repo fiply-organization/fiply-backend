@@ -42,3 +42,6 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Leftover local Keycloak realm export (contains secrets; Keycloak removed) ###
+keycloak/
