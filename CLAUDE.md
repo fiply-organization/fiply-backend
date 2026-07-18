@@ -226,7 +226,8 @@ adnotacjami springdoc** (`@Tag` per obszar: Auth/Sports/Competitions/Fixtures/Pr
 `@Operation`, `@ApiResponse` dla 4xx/5xx, `@Parameter`, `@Schema` na rekordach). **Konwencja:
 opisy po angielsku (§12 — tekst w kodzie), NIE Javadoc (zakaz komentarzy) — tylko adnotacje.**
 Prod: wyłącz (`SPRINGDOC_API_DOCS_ENABLED=false`, `SPRINGDOC_SWAGGER_UI_ENABLED=false`
-lub profil). Bonus: `http/auth.http` — requesty do odpalenia w IntelliJ.
+lub profil). Uwaga: katalog `http/` z requestami (auth + typing) jeszcze NIE istnieje
+w repo — do dodania w fazie 7 (§10b).
 
 ---
 

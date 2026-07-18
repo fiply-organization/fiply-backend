@@ -1,5 +1,5 @@
 @org.springframework.modulith.ApplicationModule(
 		displayName = "Groups",
-		allowedDependencies = { "shared", "users" }
+		allowedDependencies = { "shared" }
 )
 package com.typer.groups;

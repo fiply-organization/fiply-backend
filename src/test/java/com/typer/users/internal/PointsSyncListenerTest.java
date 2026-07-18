@@ -22,7 +22,7 @@ class PointsSyncListenerTest {
     UserRepository userRepository;
 
     private User user() {
-        return User.provision("kc-sub", "loki", "loki@example.com");
+        return User.provision("loki", "loki@example.com");
     }
 
     @Test

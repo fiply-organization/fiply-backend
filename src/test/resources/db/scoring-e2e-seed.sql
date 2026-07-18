@@ -18,8 +18,8 @@ INSERT INTO fixture_events (id, fixture_id, minute, team_api_id, player_api_id, 
 OVERRIDING SYSTEM VALUE VALUES (990001, 990001, 20, 990001, 970001, 'Scorer One', 'Goal', 'Normal Goal')
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO users (id, external_id, login, email, role, status, points, created_at, updated_at)
-VALUES ('e2e00000-0000-0000-0000-000000000001', 'ext-e2e-scoring', 'e2escoring', 'e2escoring@example.com', 'USER', 'ACTIVE', 0, now(), now())
+INSERT INTO users (id, login, email, role, status, points, created_at, updated_at)
+VALUES ('e2e00000-0000-0000-0000-000000000001', 'e2escoring', 'e2escoring@example.com', 'USER', 'ACTIVE', 0, now(), now())
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, type, predicted_home_goals, predicted_away_goals, result, global_points, created_at, updated_at)

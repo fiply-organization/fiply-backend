@@ -42,7 +42,3 @@ out/
 
 ### VS Code ###
 .vscode/
-
-### Keycloak ###
-# Raw realm exports contain the client secret AND realm private signing keys — never commit.
-keycloak/realm/*.json

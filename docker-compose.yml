@@ -30,41 +30,6 @@ services:
       timeout: 3s
       retries: 10
 
-  kc-postgres:
-    image: postgres:16-alpine
-    container_name: typer-kc-postgres
-    environment:
-      POSTGRES_DB: ${KC_POSTGRES_DB:-keycloak}
-      POSTGRES_USER: ${KC_POSTGRES_USER:-keycloak}
-      POSTGRES_PASSWORD: ${KC_POSTGRES_PASSWORD:?set up}
-    volumes:
-      - kc-pg-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${KC_POSTGRES_USER:-keycloak} -d ${KC_POSTGRES_DB:-keycloak}"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
-  keycloak:
-    image: quay.io/keycloak/keycloak:26.0
-    container_name: typer-keycloak
-    command: start-dev --import-realm
-    volumes:
-      - ./keycloak/realm:/opt/keycloak/data/import:ro
-    environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set up}
-      KC_DB: postgres
-      KC_DB_URL: jdbc:postgresql://kc-postgres:5432/${KC_POSTGRES_DB:-keycloak}
-      KC_DB_USERNAME: ${KC_POSTGRES_USER:-keycloak}
-      KC_DB_PASSWORD: ${KC_POSTGRES_PASSWORD:?set up}
-      KC_HEALTH_ENABLED: "true"
-    ports:
-      - "8081:8080"
-    depends_on:
-      kc-postgres:
-        condition: service_healthy
-
   api-football-mock:
     build: ./mock-api-football
     container_name: typer-api-football-mock
@@ -83,11 +48,6 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set up}
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8080/realms/typer
-      KEYCLOAK_SERVER_URL: http://keycloak:8080
-      KEYCLOAK_REALM: typer
-      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-typer-backend}
-      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?set up}
       API_FOOTBALL_KEY: ${API_FOOTBALL_KEY:?set up}
       API_FOOTBALL_BASE_URL: ${API_FOOTBALL_BASE_URL:-https://v3.football.api-sports.io}
     ports:
@@ -97,10 +57,7 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      keycloak:
-        condition: service_started
 
 volumes:
   pg-data:
   redis-data:
-  kc-pg-data:
