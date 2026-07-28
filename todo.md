@@ -1,21 +1,78 @@
 # TODO — pozostały zakres backendu „Typer/Hunch"
 
-> Dokument wyprowadzony z **głębokiej analizy** wszystkich plików opisowych:
-> `CLAUDE.md` (§10/§10b — stan i plan faz), `typowanie_opis_techniczny.md`
-> (spec frontu strony „Typowanie", w szczególności tabela endpointów §10) ,
-> `review.md` (audyt techniczny — dług i bugi) oraz **`widoki.pdf`** (makiety Figmy,
-> flow „Typy" — przegląd 2026-07-26). Metoda: cross-reference endpointów wymaganych
-> przez spec i makiety z tym, co realnie istnieje w kodzie (`src/main/java`,
-> migracje `V1–V5`).
->
-> **Zakres `widoki.pdf`:** jedna plansza Figmy (9882×20331 pt), wyłącznie flow
-> **„Typy"** (typowanie meczu + długoterminowe). Zakładki **Grupy / Ranking /
-> Profil** z dolnej nawigacji **nie mają jeszcze widoków** — ich zakres pozostaje
-> nieznany i nie jest tu wyceniany.
->
-> **Legenda statusu:** ✅ zrobione · 🟡 częściowe · ❌ brak
-> **Legenda źródła:** `[S]` = spec tekstowy · `[W]` = makiety `widoki.pdf`
-> **Nakład (zgrubnie):** S = kilka godzin · M = 1–3 dni · L = >3 dni
+> **Nowy w projekcie? Przeczytaj tę sekcję i §8, resztę czytaj na żądanie.**
+
+## START TUTAJ
+
+**Czym jest ten plik.** Jedyne źródło prawdy o **pozostałym zakresie** backendu.
+`CLAUDE.md` mówi, **jak** budujemy (architektura, konwencje, decyzje); ten plik mówi,
+**co** zostało do zbudowania i w jakiej kolejności. Po każdej domkniętej pozycji odhacz
+ją tutaj i zaktualizuj `CLAUDE.md` §10/§10b.
+
+### Stan na 2026-07-28
+
+| Etap | Zakres | Status |
+|---|---|:--:|
+| 0 | Decyzje produktowe i techniczne | ✅ wszystkie 8 rozstrzygnięte, patrz §7 |
+| 1 | Szlif kontraktu (kod drużyny, sezon, VOID, nazwy graczy, `/events`, niezależne zakłady) | ✅ |
+| 2 | Fundament danych (paginacja, `standings`, `player_statistics`, picker) | ✅ |
+| 3 | Pionowe ekranu meczu (Składy, Statystyki, Forma) | ✅ |
+| 4 | Warstwa społeczna + leaderboardy | ❌ **następny** |
+| 5 | Rynki długoterminowe (6 rynków) | ❌ dane gotowe |
+| 6 | Powiadomienia, CRUD grup, kalendarz, reszta długu | ❌ |
+
+**Cały ekran meczu i cała nawigacja z makiet są pokryte.** Zostały dwie funkcje:
+społeczność (rozkład %, ranking meczu, typy znajomego) i rynki sezonowe.
+
+### Co robić dalej
+
+Bierz **§8 → ETAP 4**, kroki po kolei. Wszystkie decyzje pod niego są podjęte (§7),
+więc nie ma na co czekać. Kolejność w etapie nie jest przypadkowa: `4.4` (ranking meczu)
+potrzebuje `4.3` (leaderboardy), a `4.5` to jedyny endpoint w projekcie ujawniający
+**cudze** dane — rób go świeżą głową i z testem bezpieczeństwa.
+
+### Pięć rzeczy, które ugryzą Cię pierwszego dnia
+
+1. **Migracje edytujemy W MIEJSCU.** Projekt nie jest na produkcji, więc zamiast dokładać
+   `V6`, `V7`… **dopisujemy do istniejących plików**. Konsekwencja: po każdej zmianie
+   schematu **`docker compose down -v`**, inaczej Flyway wywali się na checksumie.
+2. **`./gradlew test` wymaga Dockera** (Testcontainers). Bez Docker Desktop padnie
+   6 testów integracyjnych, reszta przejdzie. To nie jest błąd w kodzie.
+3. **Zero komentarzy w kodzie** — `//`, `/* */`, Javadoc. Kod ma być samoopisowy.
+   Tekst w kodzie (logi, wyjątki, nazwy testów) po angielsku, proza i te dokumenty po polsku.
+   Dokumentacja API = **adnotacje springdoc**, nie Javadoc. (`CLAUDE.md` §12)
+4. **Zasób listowy z API-Football → zawsze `client.getAllPages(...)`, nigdy `get(...)`.**
+   `/players` paginuje co 20 — `get` zwróciłby 1/25 ligi i wyglądałoby to na komplet danych,
+   nie na błąd. (`CLAUDE.md` §10a)
+5. **Część danych budujemy sami i mamy je dopiero od teraz:** czyste konta liczymy
+   ze składów, forma z naszych `fixtures` (okno syncu −1/+7 dni). Pierwsze tygodnie będą
+   niepełne i to jest oczekiwane, nie bug. Nie „naprawiaj" tego wołaniem API na odczycie.
+
+### Czego API-Football nie da (nie szukaj, nie ma)
+
+| Czego brakuje | Skutek |
+|---|---|
+| czyste konta per zawodnik | liczymy sami ze składów (§3.10) |
+| reguły tie-breaku tabeli | zostają tekstem we froncie (§3.9) |
+| statystyka „big chances" | wiersz „Sytuacje bramkowe" **wypada z projektu** (§7.15) |
+| podział statystyk na połowy | jeden zestaw na mecz (§3.4) |
+| skład „przewidywany" vs „oficjalny" | jest tylko potwierdzony (§3.3) |
+
+### Źródła prawdy
+
+- **`CLAUDE.md`** — architektura, konwencje, decyzje. Czytaj przed pisaniem kodu.
+- **ten plik** — pozostały zakres i plan (§8).
+- `widoki.pdf` — makiety Figmy, **jedna plansza** 9882×20331 pt, wyłącznie flow „Typy"
+  (typowanie meczu + długoterminowe). Zakładki **Grupy / Ranking / Profil nie mają widoków** —
+  ich zakres jest nieznany i nie jest tu wyceniany.
+- `typowanie_opis_techniczny.md` — spec frontu; **starszy niż makiety**, przy rozbieżności
+  wygrywa makieta, ale dopytaj.
+- `review.md` — audyt techniczny (dług, bugi); pozycje przeniesione do §6.
+- `http/auth.http`, `http/typing.http` — komplet requestów do ręcznego przeklikania.
+
+**Legenda statusu:** ✅ zrobione · 🟡 częściowe · ❌ brak
+**Legenda źródła:** `[S]` = spec tekstowy · `[W]` = makiety `widoki.pdf`
+**Nakład (zgrubnie):** S = kilka godzin · M = 1–3 dni · L = >3 dni
 
 ---
 
@@ -25,7 +82,7 @@
 |---|---|:--:|---|
 | Wybór sportu | `GET /api/sports` | ✅ | `SportController` |
 | Akordeon rozgrywek | `GET /api/sports/{id}/competitions` | ✅ | `SportController` |
-| Liczniki | `GET /api/competitions/counts?date=` | 🟡 | tylko `matchCount`, brak `marketCount` |
+| Liczniki | `GET /api/competitions/counts?date=` | 🟡 | brak `marketCount`; **ma dostać `status`+`groupId` i wypaść z publicznych** (§7.14, §3.12) |
 | Lista spotkań ligi | `GET /api/competitions/{id}/fixtures?date=&status=&groupId=` | ✅ | `CompetitionFixturesController` |
 | Szczegół meczu | `GET /api/fixtures/{id}` | ✅ | `FixtureController` |
 | Mój typ | `GET /api/fixtures/{id}/my-prediction` | ✅ | `PredictionController` |
@@ -36,30 +93,30 @@
 | **Forma** | `GET /api/fixtures/{id}/form` | ✅ | `FixtureFormAssembler`; H2H w tej samej odpowiedzi, bez osobnego `/h2h` |
 | **Składy** | `GET /api/fixtures/{id}/lineups` | ✅ | `FixtureController`, `LineupSyncService` |
 | **Statystyki** | `GET /api/fixtures/{id}/stats` + `/events` | ✅ | `FixtureController`, `FixtureStatisticsSyncService` |
-| **Rynki długoterminowe** | `GET /api/competitions/{id}/season-markets` | ❌ | — |
-| **Zapis typu długoterminowego** | `PUT /api/season-markets/{id}/prediction` | ❌ | — |
-| **Rozstrzygnięcie długoterminowego** | (`.../result`) | ❌ | — |
+| **Rynki długoterminowe** | `GET /api/competitions/{id}/season-markets` | ❌ | ETAP 5; **6 rynków** (§7.13) |
+| **Zapis typu długoterminowego** | `PUT /api/season-markets/{id}/prediction` | ❌ | ETAP 5 |
+| **Rozstrzygnięcie długoterminowego** | (`.../result`) | ❌ | ETAP 5, rozliczanie **auto** (§7.2) |
 | **Player/team picker (search)** | `GET .../players?search=` / `teams` | ✅ | `FixtureController`, `CompetitionController` |
 | Kalendarz (podświetlanie dni) | `GET .../fixtures/days?month=` | ❌ | opcjonalne |
-| **[W] Rozkład popularności typów (%)** | `GET /api/fixtures/{id}/predictions/distribution` | ❌ | — |
-| **[W] Ranking meczu (znajomi + trend)** | `GET /api/fixtures/{id}/ranking` | ❌ | `leaderboard` = pusty |
-| **[W] Typy innego usera („Widok wszystkich typów")** | `GET /api/fixtures/{id}/predictions/{userId}` | ❌ | — |
+| **[W] Rozkład popularności typów (%)** | `GET /api/fixtures/{id}/predictions/distribution` | ❌ | ETAP 4 krok 4.1 |
+| **[W] Ranking meczu (znajomi + trend)** | `GET /api/fixtures/{id}/ranking` | ❌ | ETAP 4 kroki 4.3–4.4; `leaderboard` = puste `package-info` |
+| **[W] Typy innego usera („Widok wszystkich typów")** | `GET /api/fixtures/{id}/predictions/{userId}` | ❌ | ETAP 4 krok 4.5 — **wrażliwy** |
 | **[W] Tabela rozgrywek (standings + strefy)** | `GET /api/competitions/{id}/standings` | ✅ | `CompetitionController`, `StandingSyncService` |
 | **[W] Statystyki rozgrywek (top 5 ×4)** | `GET /api/competitions/{id}/leaders` | ✅ | `CompetitionController`; czyste konta liczone z naszych składów (§3.10) |
 | **[W] Podział „grupowe / reszta turniejów"** | `GET /api/me/groups` → `leagueApiIds` | ✅ | `GroupsApiImpl.userGroups` |
 | **[W] Kod drużyny (FCB/REA) na karcie** | `code` w `TeamInfo`/`TeamCard` | ✅ | `FootballApiImpl`, `PredictionQueryService` |
 | **[W] Sezon („Sezon 26/27") na karcie rozgrywek** | `seasonYear`/`seasonLabel` | ✅ | `FootballApiImpl.competitions` |
 
-**Wniosek:** cały **rdzeń meczowy** ze spec (nawigacja + typ meczu + rozliczenie)
-jest gotowy i **makiety go nie wywracają** — żadna decyzja z `CLAUDE.md` §5/§10b nie
-jest przez widoki podważona. Brakuje **czterech pionowych** ze strony „Typowanie"
-(Forma, Składy, Statystyki, rynki długoterminowe), **pickera z wyszukiwarką**,
-**całej warstwy społecznej widocznej dopiero na makietach** (§3.8) oraz modułów
-wspierających spoza „Typowania" (leaderboardy, powiadomienia, CRUD grup).
+**Wniosek (2026-07-28):** rdzeń meczowy, **cały ekran meczu** (Typowanie / Statystyki /
+Forma / Składy), **tabela i statystyki rozgrywek** oraz **picker** są gotowe. Makiety
+niczego z `CLAUDE.md` §5/§10b nie podważyły. Zostały dokładnie **dwie funkcje**:
+**warstwa społeczna** (§3.8 — rozkład %, ranking meczu, typy znajomego) i **rynki
+długoterminowe** (§3.1). Poza „Typowaniem" czekają: powiadomienia (§4.2), CRUD grup (§4.3)
+i dług z §6.
 
 ---
 
-## 1. Blokery — zrobić NAJPIERW
+## 1. Blokery — ✅ BRAK, wszystkie zdjęte (zostawione jako historia)
 
 - [x] **B1. ~~Realm Keycloak~~ — NIEAKTUALNE.** Keycloak usunięty (2026-07-18), auth passwordless
   (Apple/Google/magic link, self-issued tokeny) — patrz `auth-plan.md` + `CLAUDE.md` §7a. Dawny bloker
@@ -72,7 +129,7 @@ wspierających spoza „Typowania" (leaderboardy, powiadomienia, CRUD grup).
 
 ---
 
-## 2. Domknięcie rdzenia meczowego — Faza 7 (`CLAUDE.md` §10b)
+## 2. Domknięcie rdzenia meczowego — Faza 7 · ✅ ZAMKNIĘTA (historia)
 
 - [x] **F7.1. ~~`http/typing.http`~~ ZROBIONE** — komplet requestów E2E (auth: `/api/auth/social` lub
   `/email/start`+`/email/verify` → list → save prediction → my-prediction → (rozliczenie) →
@@ -498,29 +555,31 @@ Z `CLAUDE.md` §11 + spec §11 + wynikające z tej analizy:
 ## 8. Plan krok po kroku
 
 **Zasady wspólne (DoD każdego kroku):**
-`./gradlew test` zielony (w tym `ApplicationModules.verify()` i `contextLoads` na
-Testcontainers) · nowy schemat = **nowa** migracja `V6+` (nie edytujemy zaaplikowanych;
-wyjątek z `CLAUDE.md` §7a dotyczył tylko `V2` w trakcie prac nad auth) · **zero komentarzy
-w kodzie**, teksty w kodzie po angielsku (`CLAUDE.md` §12) · nowy endpoint = adnotacje
-springdoc + request w `http/` · po kroku: odhaczenie tutaj + aktualizacja `CLAUDE.md`
-(§10/§10b).
+
+- `./gradlew test` zielony — w tym `ModularityTests` (granice modułów) i `contextLoads`
+  na Testcontainers, który waliduje schemat na realnym Postgresie. **Wymaga Dockera.**
+- **Schemat dopisujemy do istniejących migracji w miejscu** (decyzja usera 2026-07-28:
+  projekt nie jest na produkcji). Nie dokładaj `V6`, `V7`… Po zmianie: `docker compose down -v`.
+- **Zero komentarzy w kodzie**; teksty w kodzie po angielsku (`CLAUDE.md` §12).
+- Nowy endpoint = adnotacje springdoc + reguła w `SecurityConfig` + wpis w `SecurityRulesTest`
+  + request w `http/typing.http`.
+- Zasób listowy z API-Football = `getAllPages`, nigdy `get` (`CLAUDE.md` §10a).
+- Po kroku: odhaczenie tutaj + aktualizacja `CLAUDE.md` (§10/§10b).
 
 ---
 
-### ETAP 0 — Decyzje (blokują kształt kodu, nie kod) · **0,5 dnia**
+### ETAP 0 — Decyzje · ✅ ZAMKNIĘTY 2026-07-28
 
-- [ ] **0.1.** Potwierdzić z produktem/projektantem: **§7.11** (czy 4 zakłady meczowe są
-  niezależne → Z1), **§7.9** (zakres % — globalny czy grupowy → W1), **§7.10** („znajomi”
-  = członkowie grup? → W3/W4), **§7.12** (kiedy widać cudze typy), **§7.13** (ile rynków
-  długoterminowych w MVP: 4 czy 6).
-- [ ] **0.2.** Decyzja techniczna **§7.1**: `SeasonMarketType` jako nowy enum czy poszerzenie
-  `BetType`. Nie blokuje etapów 1–4, ale blokuje `V*` pod rynki sezonowe.
+- [x] **0.1 + 0.2.** Wszystkie 8 decyzji rozstrzygniętych — pełna lista z uzasadnieniami
+  w **§7**, skrót w `CLAUDE.md` §11. Etapy 4 i 5 są odblokowane, nie ma na co czekać.
 
-> Etapy 1–2 można zacząć **bez** 0.2. Bez **0.1/§7.11** nie ruszaj kroku 1.7.
+> Zostały 4 pytania, które **niczego nie blokują**: §7.3 (jak pokazać rozstrzygnięty rynek),
+> §7.4 (`Achievement.rewardPoints`), §7.5 (właściciel grupy — blokuje dopiero CRUD grup),
+> §7.8 (czy CRUD grup wchodzi w tym etapie).
 
 ---
 
-### ETAP 1 — Szlif kontraktu · **1–2 dni** · zero nowych tabel
+### ETAP 1 — Szlif kontraktu · ✅ ZAMKNIĘTY
 
 Cel: doprowadzić **istniejące** API do stanu, w którym front może przeciw niemu kodować
 ekran listy i ekran meczu bez obejść. Najlepszy stosunek wartości do nakładu w całym pliku.
@@ -566,7 +625,7 @@ ekran listy i ekran meczu bez obejść. Najlepszy stosunek wartości do nakładu
 
 ---
 
-### ETAP 2 — Fundament danych pod wszystkie kolejne ekrany · **4–6 dni**
+### ETAP 2 — Fundament danych · ✅ ZAMKNIĘTY
 
 Cel: jeden wspólny fundament syncu, z którego żyją **Tabela, Statystyki rozgrywek, Forma,
 picker i rynki sezonowe**. Kolejność jest tu istotna — `D8` musi być pierwsze.
@@ -598,7 +657,7 @@ picker i rynki sezonowe**. Kolejność jest tu istotna — `D8` musi być pierws
 
 ---
 
-### ETAP 3 — Pionowe ekranu meczu · **5–8 dni**
+### ETAP 3 — Pionowe ekranu meczu · ✅ ZAMKNIĘTY
 
 Kolejność wg wartości dla makiety. Wszystkie trzy: **200 z pustą treścią + `availableFrom`,
 nigdy 404** (`Z8`).
@@ -620,31 +679,51 @@ nigdy 404** (`Z8`).
 
 ---
 
-### ETAP 4 — Warstwa społeczna (§3.8) + leaderboardy (§4.1) · **6–10 dni**
+### ETAP 4 — Warstwa społeczna (§3.8) + leaderboardy (§4.1) · **6–10 dni** · ⬅ **TU ZACZNIJ**
 
-Robić **razem** — W3 to pierwszy realny konsument `leaderboard`, dziś pustego modułu.
+Wszystkie decyzje podjęte (§7.9, §7.10, §7.12). Kolejność jest wiążąca: `4.4` konsumuje
+`4.3`, a `4.5` rób świeżą głową — to jedyny endpoint ujawniający cudze dane.
 
-- [ ] **4.1. W1** — rozkład popularności typów (agregat po `user_predictions`, cache
-  w Redis, invalidacja przy locku i przy rozliczeniu).
-- [ ] **4.2. W2** — prowizoryczny stan rynków na meczu live z `resultSnapshot`.
-  **Nie dotykać `ScoringService`** — rozliczenie dalej wyłącznie na `FINISHED`.
-- [ ] **4.3. `§4.1`** — listener `UserPointsRecalculatedEvent` → Redis sorted sets
-  (global + per grupa) + endpointy rankingów. Przy okazji **K2** (wyścig lost-update
-  na `User.points`).
-- [ ] **4.4. W3** — `GET /api/fixtures/{id}/ranking` + **snapshot poprzedniej pozycji**
-  pod strzałki trendu (sam sorted-set nie wystarczy).
-- [ ] **4.5. W4** — `GET /api/fixtures/{id}/predictions/{userId}` + reguła widoczności
-  (po locku, tylko współczłonek grupy). **Test bezpieczeństwa jest tu obowiązkowy** —
-  to jedyny endpoint w projekcie ujawniający cudze dane.
+- [ ] **4.1. W1 — rozkład popularności typów.** Agregat po `user_predictions` per `BetType`,
+  top-N opcji z `%` i `count`. **Zakres GLOBALNY** (§7.9), ale endpoint od początku przyjmuje
+  `?groupId=` (dziś ignorowany) — inaczej późniejsze wejście zakresu grupowego złamie front.
+  Cache w Redis, invalidacja przy locku i przy rozliczeniu. Widoczne **dopiero po locku**. (M)
+- [ ] **4.2. W2 — marker „to się właśnie dzieje".** Na meczu live ptaszek przy opcji, która
+  aktualnie jest prawdą (aktualny wynik, strzelec, kubełek kartek). Dane są:
+  `FootballApi.resultSnapshot(...)` — dziś nigdzie nie wystawiony. **Nie dotykaj
+  `ScoringService`**: rozliczenie zostaje wyłącznie na `FINISHED` (`CLAUDE.md` §5). (S/M)
+- [ ] **4.3. Leaderboardy (§4.1).** Moduł `leaderboard` to dziś **puste `package-info`**,
+  a `UserPointsRecalculatedEvent` jest publikowany i **nikt go nie konsumuje**. Listener →
+  Redis sorted sets (global + per grupa) + endpointy rankingów. Przy okazji **K2** (wyścig
+  lost-update na `User.points`). (M)
+- [ ] **4.4. W3 — ranking meczu.** `GET /api/fixtures/{id}/ranking?limit=&cursor=`.
+  „Znajomi" = **członkowie moich grup, suma bez duplikatów** (§7.10).
+  **Strzałki trendu wymagają poprzedniej pozycji** — sam sorted-set nie wystarczy, potrzebny
+  snapshot (np. sprzed rozliczenia meczu). (M/L)
+- [ ] **4.5. W4 — typy innego gracza.** `GET /api/fixtures/{id}/predictions/{userId}`.
+  **Reguła widoczności: po locku (§7.12) I tylko dla współczłonka grupy (§7.10).**
+  Przed lockiem = 403/404 nawet dla współczłonka. **Test bezpieczeństwa obowiązkowy**,
+  bo pomyłka tutaj to wyciek typów przed meczem, czyli zepsuta gra. (M)
 
 ---
 
 ### ETAP 5 — Rynki długoterminowe (§3.1) · **L**
 
-Po decyzjach 0.2 i §7.13. Kandydaci i rozstrzyganie „auto” jadą z danych z etapu 2
-(`standings` → zwycięzca/spadkowicz, `player_statistics` → gole/asysty/czyste konta),
-więc **wcześniej się nie opłaca**. Wraz z tym: `Z5` (`MATCH_BET_TOTAL`), `§3.6`
-(`marketCount`), wygaszanie typów niedostępnych w pucharach.
+Decyzje podjęte (§7.1, §7.2, §7.13). Dane pod wszystkie 6 rynków **już są** z etapu 2:
+`standings` → zwycięzca i spadkowicz, `player_statistics` → gole, asysty, czyste konta.
+
+- [ ] **5.1.** Enum `SeasonMarketType` (6 wartości) + `season_markets` **dopisane do `V4` w miejscu**;
+  CHECK scope/typ. **Bez tabeli kandydatów** — drużyny i graczy daje picker z §3.5.
+- [ ] **5.2.** `GET /api/competitions/{id}/season-markets` (z dostępnością typu per rozgrywka:
+  puchar nie ma tabeli, więc nie ma spadkowicza) + `PUT /api/season-markets/{id}/prediction`
+  + `GET .../result`.
+- [ ] **5.3.** Rozliczanie **auto** po zamknięciu sezonu (§7.2), idempotentne jak w meczach.
+- [ ] **5.4.** `Z5` — `MATCH_BET_TOTAL` przestaje być stałą (mecz 4, sezon 6) + `§3.6`
+  (`marketCount` w licznikach).
+
+> **Uwaga przy 5.3:** czyste konta liczymy z **naszych** składów, zbieranych od 2026-07-28,
+> więc pierwszy sezon będzie niepełny. Albo zakomunikować to w UI, albo pominąć te dwa
+> rynki w pierwszym sezonie — do decyzji.
 
 ---
 
@@ -657,14 +736,15 @@ Powiadomienia + FCM (§4.2), CRUD grup (§4.3), kalendarz (§3.7), pozostały d�
 
 ### Ścieżka krytyczna w jednym zdaniu
 
-**0 (decyzje) → 1 (szlif kontraktu) → 2.1 (paginacja) → 2.2–2.5 (standings +
-player_statistics) → 3 (pionowe meczu) → 4 (społeczność + leaderboardy) → 5 (rynki
-sezonowe) → 6.**
+~~0 (decyzje) → 1 (szlif kontraktu) → 2 (fundament danych) → 3 (pionowe meczu)~~ **ZROBIONE**
+→ **4 (społeczność + leaderboardy)** ⬅ tu jesteśmy → 5 (rynki sezonowe) → 6 (reszta).
 
 ---
 
 *Podstawa: `CLAUDE.md`, `typowanie_opis_techniczny.md`, `review.md`, **`widoki.pdf`**
-(przegląd makiet 2026-07-26) oraz cross-reference z kodem (`src/main/java`, `V1–V5`).
-Statusy odzwierciedlają stan repo na dziś; przy każdej domkniętej pozycji aktualizować ten
-plik i `CLAUDE.md` (§12). Pozycje `[W]` pochodzą wyłącznie z makiet i **nie mają
-odpowiednika w spec tekstowym** — przy rozbieżności spec vs makieta dopytać, nie zgadywać.*
+(przegląd makiet 2026-07-26) oraz cross-reference z kodem. Statusy odzwierciedlają stan repo
+na **2026-07-28**; przy każdej domkniętej pozycji aktualizuj ten plik i `CLAUDE.md` (§12).*
+
+*Pozycje `[W]` pochodzą **wyłącznie z makiet** i nie mają odpowiednika w spec tekstowym —
+przy rozbieżności spec vs makieta **dopytaj, nie zgaduj**. Sekcje §1 i §2 są już zamknięte
+i zostają wyłącznie jako historia; przy planowaniu patrz na **§8**.*
