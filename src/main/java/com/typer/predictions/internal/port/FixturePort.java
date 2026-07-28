@@ -2,7 +2,9 @@ package com.typer.predictions.internal.port;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -16,6 +18,8 @@ public interface FixturePort {
 
     Optional<FixtureOutcome> fixtureOutcome(long fixtureApiId);
 
+    Map<Long, String> playerNames(long fixtureApiId, Collection<Long> playerApiIds);
+
     record FixtureView(long apiId, long leagueApiId, OffsetDateTime kickoffAt, boolean upcoming) {
     }
 
@@ -26,7 +30,7 @@ public interface FixturePort {
         UPCOMING, LIVE, FINISHED, CANCELLED, POSTPONED
     }
 
-    record TeamRef(long apiId, String name, String logo) {
+    record TeamRef(long apiId, String name, String code, String logo) {
     }
 
     record FixtureListItem(

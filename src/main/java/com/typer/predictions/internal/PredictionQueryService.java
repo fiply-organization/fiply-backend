@@ -17,6 +17,8 @@ import java.time.OffsetDateTime;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -82,7 +84,10 @@ public class PredictionQueryService {
         if (predictions.isEmpty() || !resolved) {
             throw new PredictionResultNotReadyException(fixtureApiId);
         }
-        List<PredictionResultView.BetResult> bets = predictions.stream().map(this::toBetResult).toList();
+        Map<Long, String> playerNames = fixturePort.playerNames(fixtureApiId, pickedPlayerIds(predictions));
+        List<PredictionResultView.BetResult> bets = predictions.stream()
+                .map(prediction -> toBetResult(prediction, playerNames))
+                .toList();
         int totalGlobalPoints = predictions.stream().mapToInt(UserPrediction::getGlobalPoints).sum();
         List<PredictionResultView.GroupPoints> pointsPerGroup = groupContextPort.scoringGroups(userId, outcome.leagueApiId()).stream()
                 .map(group -> new PredictionResultView.GroupPoints(group.id(), group.name(),
@@ -96,18 +101,36 @@ public class PredictionQueryService {
                 pointsPerGroup);
     }
 
-    private PredictionResultView.BetResult toBetResult(UserPrediction prediction) {
+    private Set<Long> pickedPlayerIds(List<UserPrediction> predictions) {
+        return predictions.stream()
+                .map(UserPrediction::getPredictedPlayerApiId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+    }
+
+    private PredictionResultView.BetResult toBetResult(UserPrediction prediction, Map<Long, String> playerNames) {
+        PredictionResultView.PlayerRef player = toPlayerRef(prediction, playerNames);
         return new PredictionResultView.BetResult(
                 prediction.getType().name(),
-                predictedLabel(prediction),
-                prediction.getResult() == PredictionResult.WON,
+                predictedLabel(prediction, player),
+                player,
+                prediction.getOutcome(),
+                prediction.getResult(),
                 prediction.getGlobalPoints());
     }
 
-    private String predictedLabel(UserPrediction prediction) {
+    private PredictionResultView.PlayerRef toPlayerRef(UserPrediction prediction, Map<Long, String> playerNames) {
+        Long playerApiId = prediction.getPredictedPlayerApiId();
+        if (playerApiId == null) {
+            return null;
+        }
+        return new PredictionResultView.PlayerRef(playerApiId, playerNames.get(playerApiId));
+    }
+
+    private String predictedLabel(UserPrediction prediction, PredictionResultView.PlayerRef player) {
         return switch (prediction.getType()) {
             case EXACT_SCORE -> prediction.getPredictedHomeGoals() + ":" + prediction.getPredictedAwayGoals();
-            case SCORER, ASSIST -> String.valueOf(prediction.getPredictedPlayerApiId());
+            case SCORER, ASSIST -> player.name() == null ? String.valueOf(player.id()) : player.name();
             case CARDS -> prediction.getPredictedCardsBucket().name();
         };
     }
@@ -150,8 +173,8 @@ public class PredictionQueryService {
         return new CompetitionFixture(
                 item.apiId(),
                 competitionApiId,
-                new CompetitionFixture.TeamCard(item.home().apiId(), item.home().name(), item.home().logo()),
-                new CompetitionFixture.TeamCard(item.away().apiId(), item.away().name(), item.away().logo()),
+                toTeamCard(item.home()),
+                toTeamCard(item.away()),
                 item.kickoffAt(),
                 item.kickoffAt(),
                 statusLabel(item.state()),
@@ -159,6 +182,10 @@ public class PredictionQueryService {
                 score,
                 summary
         );
+    }
+
+    private CompetitionFixture.TeamCard toTeamCard(FixturePort.TeamRef team) {
+        return new CompetitionFixture.TeamCard(team.apiId(), team.name(), team.code(), team.logo());
     }
 
     private String statusLabel(FixturePort.FixtureState state) {

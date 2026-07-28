@@ -4,10 +4,19 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
 public interface GroupRepository extends JpaRepository<Group, UUID> {
+
+    @Query("""
+            select new com.typer.groups.internal.domain.GroupLeagueRow(gl.group.id, gl.leagueApiId)
+            from GroupLeague gl
+            where gl.group.id in :groupIds
+            order by gl.leagueApiId
+            """)
+    List<GroupLeagueRow> findLeaguesByGroupIds(@Param("groupIds") Collection<UUID> groupIds);
 
     @Query("select gm.group from GroupMember gm where gm.userId = :userId order by gm.group.name")
     List<Group> findGroupsByMember(@Param("userId") UUID userId);

@@ -10,7 +10,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -46,6 +48,11 @@ class FootballFixtureAdapter implements FixturePort {
                 .map(fixture -> new FixtureOutcome(fixture.leagueApiId(), fixture.goalsHome(), fixture.goalsAway()));
     }
 
+    @Override
+    public Map<Long, String> playerNames(long fixtureApiId, Collection<Long> playerApiIds) {
+        return footballApi.playerNames(fixtureApiId, playerApiIds);
+    }
+
     private FixtureView toView(FixtureInfo fixture) {
         return new FixtureView(
                 fixture.apiId(),
@@ -69,7 +76,7 @@ class FootballFixtureAdapter implements FixturePort {
     }
 
     private TeamRef toTeamRef(TeamInfo team) {
-        return new TeamRef(team.apiId(), team.name(), team.logo());
+        return new TeamRef(team.apiId(), team.name(), team.code(), team.logo());
     }
 
     private FixtureState toState(FixtureStatus status) {

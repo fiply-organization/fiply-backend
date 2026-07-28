@@ -1,5 +1,6 @@
 package com.typer.football.internal.web;
 
+import com.typer.football.FixtureEventInfo;
 import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
 import io.swagger.v3.oas.annotations.Operation;
@@ -56,5 +57,14 @@ class FixtureController {
         return footballApi.fixtureSquads(id).stream()
                 .sorted(CANDIDATE_ORDER)
                 .toList();
+    }
+
+    @Operation(summary = "Match timeline",
+            description = "Goals, cards and substitutions of the match, ordered by minute. Empty until the match kicks off.")
+    @ApiResponse(responseCode = "404", description = "Fixture not found")
+    @GetMapping("/{id}/events")
+    List<FixtureEventInfo> events(@Parameter(description = "Fixture apiId") @PathVariable long id) {
+        footballApi.fixture(id).orElseThrow(() -> new FixtureNotFoundException(id));
+        return footballApi.fixtureEvents(id);
     }
 }

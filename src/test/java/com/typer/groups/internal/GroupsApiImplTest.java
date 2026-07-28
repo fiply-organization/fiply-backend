@@ -3,6 +3,7 @@ package com.typer.groups.internal;
 import com.typer.groups.GroupInfo;
 import com.typer.groups.GroupWithRuleset;
 import com.typer.groups.internal.domain.Group;
+import com.typer.groups.internal.domain.GroupLeagueRow;
 import com.typer.groups.internal.domain.GroupRepository;
 import com.typer.groups.internal.domain.PointRuleset;
 import com.typer.groups.internal.domain.PointRulesetRepository;
@@ -36,14 +37,37 @@ class GroupsApiImplTest {
     GroupsApiImpl groupsApi;
 
     @Test
-    void userGroups_mapsGroupsToInfo() {
+    void userGroups_mapsGroupsToInfoWithTrackedLeagues() {
         UUID groupId = UUID.randomUUID();
         Group group = mock(Group.class);
         when(group.getId()).thenReturn(groupId);
         when(group.getName()).thenReturn("Ekipa z pracy");
         when(groupRepository.findGroupsByMember(USER_ID)).thenReturn(List.of(group));
+        when(groupRepository.findLeaguesByGroupIds(List.of(groupId)))
+                .thenReturn(List.of(new GroupLeagueRow(groupId, 1001L), new GroupLeagueRow(groupId, 1002L)));
 
-        assertThat(groupsApi.userGroups(USER_ID)).containsExactly(new GroupInfo(groupId, "Ekipa z pracy"));
+        assertThat(groupsApi.userGroups(USER_ID))
+                .containsExactly(new GroupInfo(groupId, "Ekipa z pracy", List.of(1001L, 1002L)));
+    }
+
+    @Test
+    void userGroups_returnsEmptyLeagues_whenGroupTracksNoCompetition() {
+        UUID groupId = UUID.randomUUID();
+        Group group = mock(Group.class);
+        when(group.getId()).thenReturn(groupId);
+        when(group.getName()).thenReturn("Studia");
+        when(groupRepository.findGroupsByMember(USER_ID)).thenReturn(List.of(group));
+        when(groupRepository.findLeaguesByGroupIds(List.of(groupId))).thenReturn(List.of());
+
+        assertThat(groupsApi.userGroups(USER_ID))
+                .containsExactly(new GroupInfo(groupId, "Studia", List.of()));
+    }
+
+    @Test
+    void userGroups_returnsEmpty_withoutQueryingLeagues_whenUserHasNoGroups() {
+        when(groupRepository.findGroupsByMember(USER_ID)).thenReturn(List.of());
+
+        assertThat(groupsApi.userGroups(USER_ID)).isEmpty();
     }
 
     @Test

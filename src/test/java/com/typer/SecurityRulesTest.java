@@ -40,6 +40,7 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/competitions/counts").param("date", "2026-07-06")).andExpect(status().isOk());
         mockMvc.perform(get("/api/fixtures/999999")).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/fixtures/999999/players")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/fixtures/999999/events")).andExpect(status().isNotFound());
     }
 
     @Test

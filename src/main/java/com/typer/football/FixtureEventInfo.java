@@ -1,0 +1,17 @@
+package com.typer.football;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "A single match event for the timeline.")
+public record FixtureEventInfo(
+        @Schema(description = "Minute of the match") int minute,
+        @Schema(description = "Added time on top of the minute, null when none") Integer extraMinute,
+        @Schema(description = "apiId of the team the event belongs to") long teamApiId,
+        Long playerApiId,
+        String playerName,
+        @Schema(description = "Assisting player for goals, substituted-in player for substitutions") Long assistPlayerApiId,
+        String assistName,
+        @Schema(description = "Raw API-Football event type: Goal/Card/subst/Var", example = "Goal") String type,
+        @Schema(description = "Raw API-Football detail, e.g. Normal Goal, Yellow Card, Own Goal") String detail
+) {
+}

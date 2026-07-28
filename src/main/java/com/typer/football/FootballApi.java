@@ -1,7 +1,9 @@
 package com.typer.football;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface FootballApi {
@@ -15,6 +17,10 @@ public interface FootballApi {
     Optional<FixtureInfo> fixture(long fixtureApiId);
 
     List<PlayerCandidate> fixtureSquads(long fixtureApiId);
+
+    List<FixtureEventInfo> fixtureEvents(long fixtureApiId);
+
+    Map<Long, String> playerNames(long fixtureApiId, Collection<Long> playerApiIds);
 
     Optional<FixtureResultSnapshot> resultSnapshot(long fixtureApiId);
 }

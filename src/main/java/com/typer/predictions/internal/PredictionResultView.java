@@ -1,5 +1,7 @@
 package com.typer.predictions.internal;
 
+import com.typer.predictions.internal.domain.PredictionResult;
+import com.typer.shared.game.PredictionOutcome;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
@@ -21,10 +23,16 @@ public record PredictionResultView(
     @Schema(description = "Outcome of a single bet.")
     public record BetResult(
             @Schema(description = "Bet type: EXACT_SCORE/SCORER/ASSIST/CARDS") String type,
-            @Schema(description = "The user's pick") String predicted,
-            @Schema(description = "Whether the bet was won") boolean hit,
+            @Schema(description = "The user's pick, ready to display", example = "3:1") String predicted,
+            @Schema(description = "Picked player for SCORER/ASSIST bets, null for the other types") PlayerRef player,
+            @Schema(description = "Granular outcome: EXACT_HIT/WINNER_HIT/HIT/MISS/VOID") PredictionOutcome outcome,
+            @Schema(description = "WON / LOST / VOID (match cancelled) / PENDING") PredictionResult result,
             @Schema(description = "Points from the default ruleset") int points
     ) {
+    }
+
+    @Schema(description = "A picked player: apiId and name resolved at read time.")
+    public record PlayerRef(long id, String name) {
     }
 
     @Schema(description = "Points earned within one group.")

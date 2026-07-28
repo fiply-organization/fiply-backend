@@ -18,8 +18,13 @@ public record CompetitionFixture(
         @Schema(description = "The user's prediction summary, null if none placed") Summary prediction
 ) {
 
-    @Schema(description = "Team card: id, name, crest.")
-    public record TeamCard(long id, String name, String crest) {
+    @Schema(description = "Team card: id, name, short code, crest.")
+    public record TeamCard(
+            long id,
+            String name,
+            @Schema(description = "Short code shown on match cards", example = "FCB") String code,
+            String crest
+    ) {
     }
 
     @Schema(description = "Score line.")

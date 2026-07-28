@@ -2,6 +2,7 @@ package com.typer.football.internal;
 
 import com.typer.football.CompetitionDayCount;
 import com.typer.football.CompetitionInfo;
+import com.typer.football.FixtureEventInfo;
 import com.typer.football.FixtureInfo;
 import com.typer.football.FixtureResultSnapshot;
 import com.typer.football.FootballApi;
@@ -16,6 +17,9 @@ import com.typer.football.internal.domain.LeagueRepository;
 import com.typer.football.internal.domain.Player;
 import com.typer.football.internal.domain.PlayerEventCount;
 import com.typer.football.internal.domain.PlayerRepository;
+import com.typer.football.internal.domain.Season;
+import com.typer.football.internal.domain.SeasonRepository;
+import com.typer.football.internal.domain.Team;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,30 +27,40 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
 public class FootballApiImpl implements FootballApi {
 
+    private static final Comparator<FixtureEvent> TIMELINE_ORDER =
+            Comparator.comparingInt(FixtureEvent::getMinute)
+                    .thenComparing(event -> event.getExtraMinute() == null ? 0 : event.getExtraMinute());
+
     private final LeagueRepository leagueRepository;
+    private final SeasonRepository seasonRepository;
     private final FixtureRepository fixtureRepository;
     private final FixtureEventRepository fixtureEventRepository;
     private final PlayerRepository playerRepository;
     private final ZoneId displayZone;
 
     public FootballApiImpl(LeagueRepository leagueRepository,
+                           SeasonRepository seasonRepository,
                            FixtureRepository fixtureRepository,
                            FixtureEventRepository fixtureEventRepository,
                            PlayerRepository playerRepository,
                            @Value("${app.display-zone:Europe/Warsaw}") String displayZone) {
         this.leagueRepository = leagueRepository;
+        this.seasonRepository = seasonRepository;
         this.fixtureRepository = fixtureRepository;
         this.fixtureEventRepository = fixtureEventRepository;
         this.playerRepository = playerRepository;
@@ -55,8 +69,10 @@ public class FootballApiImpl implements FootballApi {
 
     @Override
     public List<CompetitionInfo> competitions() {
+        Map<Long, Season> currentSeasons = seasonRepository.findCurrentWithLeague().stream()
+                .collect(Collectors.toMap(season -> season.getLeague().getApiId(), Function.identity(), (first, second) -> first));
         return leagueRepository.findAllByOrderByCountryNameAscNameAsc().stream()
-                .map(this::toCompetitionInfo)
+                .map(league -> toCompetitionInfo(league, currentSeasons.get(league.getApiId())))
                 .toList();
     }
 
@@ -108,6 +124,33 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
+    public List<FixtureEventInfo> fixtureEvents(long fixtureApiId) {
+        return fixtureRepository.findDetailedByApiId(fixtureApiId)
+                .map(fixture -> fixtureEventRepository.findByFixture(fixture).stream()
+                        .sorted(TIMELINE_ORDER)
+                        .map(FootballApiImpl::toEventInfo)
+                        .toList())
+                .orElseGet(List::of);
+    }
+
+    @Override
+    public Map<Long, String> playerNames(long fixtureApiId, Collection<Long> playerApiIds) {
+        if (playerApiIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, String> names = new HashMap<>();
+        fixtureRepository.findDetailedByApiId(fixtureApiId)
+                .ifPresent(fixture -> fixtureEventRepository.findByFixture(fixture)
+                        .forEach(event -> {
+                            putName(names, playerApiIds, event.getPlayerApiId(), event.getPlayerName());
+                            putName(names, playerApiIds, event.getAssistPlayerApiId(), event.getAssistName());
+                        }));
+        playerRepository.findByApiIdIn(playerApiIds)
+                .forEach(player -> names.put(player.getApiId(), player.getName()));
+        return Map.copyOf(names);
+    }
+
+    @Override
     public Optional<FixtureResultSnapshot> resultSnapshot(long fixtureApiId) {
         return fixtureRepository.findDetailedByApiId(fixtureApiId).map(fixture -> {
             List<FixtureEvent> events = fixtureEventRepository.findByFixture(fixture);
@@ -140,14 +183,53 @@ public class FootballApiImpl implements FootballApi {
         return date.atStartOfDay(displayZone).toOffsetDateTime();
     }
 
-    private CompetitionInfo toCompetitionInfo(League league) {
+    private CompetitionInfo toCompetitionInfo(League league, Season currentSeason) {
         return new CompetitionInfo(
                 league.getApiId(),
                 league.getName(),
                 league.getType(),
                 league.getLogo(),
                 league.getCountryName(),
-                league.getCountryFlag()
+                league.getCountryFlag(),
+                currentSeason == null ? null : currentSeason.getYear(),
+                seasonLabel(currentSeason)
+        );
+    }
+
+    private static String seasonLabel(Season season) {
+        if (season == null || season.getYear() == null) {
+            return null;
+        }
+        int year = season.getYear();
+        if (spansTwoCalendarYears(season)) {
+            return "%02d/%02d".formatted(year % 100, (year + 1) % 100);
+        }
+        return String.valueOf(year);
+    }
+
+    private static boolean spansTwoCalendarYears(Season season) {
+        return season.getStartDate() != null
+                && season.getEndDate() != null
+                && season.getStartDate().getYear() != season.getEndDate().getYear();
+    }
+
+    private static void putName(Map<Long, String> names, Collection<Long> wanted, Long playerApiId, String name) {
+        if (playerApiId != null && name != null && wanted.contains(playerApiId)) {
+            names.putIfAbsent(playerApiId, name);
+        }
+    }
+
+    private static FixtureEventInfo toEventInfo(FixtureEvent event) {
+        return new FixtureEventInfo(
+                event.getMinute(),
+                event.getExtraMinute(),
+                event.getTeamApiId(),
+                event.getPlayerApiId(),
+                event.getPlayerName(),
+                event.getAssistPlayerApiId(),
+                event.getAssistName(),
+                event.getType(),
+                event.getDetail()
         );
     }
 
@@ -158,11 +240,15 @@ public class FootballApiImpl implements FootballApi {
                 fixture.getKickoffAt(),
                 fixture.getStatus(),
                 fixture.getElapsed(),
-                new TeamInfo(fixture.getHomeTeam().getApiId(), fixture.getHomeTeam().getName(), fixture.getHomeTeam().getLogo()),
-                new TeamInfo(fixture.getAwayTeam().getApiId(), fixture.getAwayTeam().getName(), fixture.getAwayTeam().getLogo()),
+                toTeamInfo(fixture.getHomeTeam()),
+                toTeamInfo(fixture.getAwayTeam()),
                 fixture.getGoalsHome(),
                 fixture.getGoalsAway()
         );
+    }
+
+    private static TeamInfo toTeamInfo(Team team) {
+        return new TeamInfo(team.getApiId(), team.getName(), team.getCode(), team.getLogo());
     }
 
     private Map<Long, Long> toCountMap(List<PlayerEventCount> counts) {

@@ -1,5 +1,6 @@
 package com.typer.football.internal.web;
 
+import com.typer.football.FixtureEventInfo;
 import com.typer.football.FixtureInfo;
 import com.typer.football.FixtureStatus;
 import com.typer.football.FootballApi;
@@ -50,7 +51,9 @@ class FixtureControllerTest {
                 .andExpect(jsonPath("$.apiId").value(555))
                 .andExpect(jsonPath("$.kickoffAt").value("2026-07-06T18:00:00Z"))
                 .andExpect(jsonPath("$.lockTime").value("2026-07-06T18:00:00Z"))
-                .andExpect(jsonPath("$.home.name").value("Home"));
+                .andExpect(jsonPath("$.home.name").value("Home"))
+                .andExpect(jsonPath("$.home.code").value("HOM"))
+                .andExpect(jsonPath("$.away.code").value("AWY"));
     }
 
     @Test
@@ -87,6 +90,32 @@ class FixtureControllerTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void events_returnsTimelineAsReturnedByTheApi() throws Exception {
+        when(footballApi.fixture(555L)).thenReturn(Optional.of(fixtureInfo(555L)));
+        when(footballApi.fixtureEvents(555L)).thenReturn(List.of(
+                new FixtureEventInfo(12, null, 10L, 7001L, "Scorer", 7002L, "Assister", "Goal", "Normal Goal"),
+                new FixtureEventInfo(45, 2, 20L, 7003L, "Booked", null, null, "Card", "Yellow Card")
+        ));
+
+        mockMvc.perform(get("/api/fixtures/555/events"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].minute").value(12))
+                .andExpect(jsonPath("$[0].playerName").value("Scorer"))
+                .andExpect(jsonPath("$[0].assistName").value("Assister"))
+                .andExpect(jsonPath("$[1].extraMinute").value(2))
+                .andExpect(jsonPath("$[1].type").value("Card"))
+                .andExpect(jsonPath("$[1].detail").value("Yellow Card"));
+    }
+
+    @Test
+    void events_unknownFixture_returnsNotFound() throws Exception {
+        when(footballApi.fixture(999L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/fixtures/999/events"))
+                .andExpect(status().isNotFound());
+    }
+
     private static FixtureInfo fixtureInfo(long id) {
         return new FixtureInfo(
                 id,
@@ -94,8 +123,8 @@ class FixtureControllerTest {
                 KICKOFF,
                 FixtureStatus.UPCOMING,
                 null,
-                new TeamInfo(10L, "Home", "homeLogo"),
-                new TeamInfo(20L, "Away", "awayLogo"),
+                new TeamInfo(10L, "Home", "HOM", "homeLogo"),
+                new TeamInfo(20L, "Away", "AWY", "awayLogo"),
                 null,
                 null
         );
