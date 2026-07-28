@@ -22,6 +22,8 @@ public interface FootballApi {
 
     Optional<FixtureLineups> fixtureLineups(long fixtureApiId);
 
+    Optional<FixtureStatistics> fixtureStatistics(long fixtureApiId);
+
     List<StandingRow> standings(long leagueApiId);
 
     CompetitionLeaders competitionLeaders(long leagueApiId);

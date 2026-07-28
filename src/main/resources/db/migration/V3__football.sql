@@ -192,3 +192,30 @@ CREATE TABLE fixture_lineup_players (
 
 CREATE INDEX idx_fixture_lineup_players_lineup ON fixture_lineup_players (lineup_id);
 CREATE INDEX idx_fixture_lineup_players_player ON fixture_lineup_players (player_api_id);
+
+CREATE TABLE fixture_statistics (
+    id                BIGINT GENERATED ALWAYS AS IDENTITY,
+    fixture_id        BIGINT       NOT NULL,
+    team_id           BIGINT       NOT NULL,
+    possession        INTEGER,
+    expected_goals    NUMERIC(6, 2),
+    shots_total       INTEGER,
+    shots_on_goal     INTEGER,
+    shots_off_goal    INTEGER,
+    shots_blocked     INTEGER,
+    goalkeeper_saves  INTEGER,
+    corner_kicks      INTEGER,
+    fouls             INTEGER,
+    offsides          INTEGER,
+    yellow_cards      INTEGER,
+    red_cards         INTEGER,
+    passes_total      INTEGER,
+    passes_accurate   INTEGER,
+    updated_at        TIMESTAMPTZ  NOT NULL,
+    CONSTRAINT pk_fixture_statistics PRIMARY KEY (id),
+    CONSTRAINT fk_fixture_statistics_fixture FOREIGN KEY (fixture_id) REFERENCES fixtures (id),
+    CONSTRAINT fk_fixture_statistics_team FOREIGN KEY (team_id) REFERENCES teams (id),
+    CONSTRAINT uq_fixture_statistics_fixture_team UNIQUE (fixture_id, team_id)
+);
+
+CREATE INDEX idx_fixture_statistics_fixture ON fixture_statistics (fixture_id);

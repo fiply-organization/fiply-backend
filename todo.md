@@ -35,7 +35,7 @@
 | Grupy usera | `GET /api/me/groups` | ✅ | `MeGroupsController` |
 | **Forma** | `GET /api/fixtures/{id}/form` + `/h2h` | ❌ | — |
 | **Składy** | `GET /api/fixtures/{id}/lineups` | ✅ | `FixtureController`, `LineupSyncService` |
-| **Statystyki** | `GET /api/fixtures/{id}/stats` + `/events` | 🟡 | `/events` ✅ `FixtureController`, `/stats` ❌ |
+| **Statystyki** | `GET /api/fixtures/{id}/stats` + `/events` | ✅ | `FixtureController`, `FixtureStatisticsSyncService` |
 | **Rynki długoterminowe** | `GET /api/competitions/{id}/season-markets` | ❌ | — |
 | **Zapis typu długoterminowego** | `PUT /api/season-markets/{id}/prediction` | ❌ | — |
 | **Rozstrzygnięcie długoterminowego** | (`.../result`) | ❌ | — |
@@ -151,12 +151,22 @@ Spec §5. Endpoint `GET /api/fixtures/{id}/lineups`.
 ### 3.4. Zakładka „Statystyki" — ❌ · **M/L**
 Spec §6. Endpointy `GET /api/fixtures/{id}/stats` + `/events` (events = quick win 3.F7.3).
 
-- [ ] Encja + tabela `fixture_statistics` (`UNIQUE(fixture_id, team_id)` — `CLAUDE.md` §6).
-  DTO **już jest** (`FixtureStatisticsDto`, `value` jako `Object` — patrz §10a). (M)
-- [ ] Sync statystyk (live + po meczu); mapowanie `value` (raz liczba, raz string, raz null). (M)
-- [ ] `MatchStats` z podziałem na połowy (all/first/second): posiadanie, xG, strzały,
-  celne, interwencje, rożne, faule, kartki, spalone (home/away). (M)
-- [ ] `MatchEvents` — timeline (reuse `fixture_events`). (S — patrz 3.F7.3)
+- [x] ~~Encja + tabela `fixture_statistics`~~ **ZROBIONE** (`UNIQUE(fixture_id, team_id)`,
+  schemat w `V3` w miejscu). **Wszystkie kolumny statystyk NULLOWALNE** — brak danej to `null`,
+  nie `0`, żeby front ukrył wiersz zamiast pokazać fałszywe zero.
+- [x] ~~Sync statystyk~~ **ZROBIONE**: `FixtureStatisticsSyncService` co 5 min
+  (`football.sync.statistics-interval`) dla meczów LIVE **i zakończonych w ostatnich 2h**
+  (sweep po wyniku końcowym). Mapowanie `value` w `StatisticValues` — liczba, `"62%"`,
+  `"1.87"` i `null`; wartość nieparsowalna leci do `null` zamiast wywalać sync.
+- 🟡 `MatchStats`: posiadanie, xG, strzały, celne, zablokowane, interwencje, rożne, faule,
+  spalone, kartki, podania (home/away) — `GET /api/fixtures/{id}/stats`, publiczny,
+  `available=false` przed pierwszym gwizdkiem zamiast 404.
+  **Podziału na połowy (all/first/second) NIE MA** — API-Football zwraca statystyki meczu
+  jako jeden zestaw, bez rozbicia na połowy. Do potwierdzenia z makietą, bo tam też widać
+  tylko jeden zestaw („Podsumowanie meczu").
+  **⚠️ xG:** API-Football podaje `expected_goals` **tylko dla części rozgrywek**, a mock go
+  w ogóle nie emituje → w dev pole będzie zawsze `null`. Front musi umieć ukryć ten wiersz.
+- [x] ~~`MatchEvents` — timeline~~ **ZROBIONE** w fazie 7 (`GET /api/fixtures/{id}/events`).
 - [ ] **Zakaz zakładki „Kursy"** (spec §6 „reguła") — Hunch jest free-to-play; kursy tylko
   jako forward-compat schemy (`odd_snapshot`/`odd_multiplier` NULL), nie jako UI. (—)
 
@@ -555,10 +565,11 @@ picker i rynki sezonowe**. Kolejność jest tu istotna — `D8` musi być pierws
 Kolejność wg wartości dla makiety. Wszystkie trzy: **200 z pustą treścią + `availableFrom`,
 nigdy 404** (`Z8`).
 
-- [ ] **3.1. Statystyki meczu** (§3.4) — `V8` `fixture_statistics`
-  (`UNIQUE(fixture_id, team_id)`), sync live + po meczu, mapowanie `value` jako `Object`.
-  Makieta wymaga **xG** — API-Football podaje je tylko dla części lig, zaplanować brak danych.
-  Timeline już z kroku 1.5.
+- [x] **3.1. Statystyki meczu — ZROBIONE** (§3.4). `fixture_statistics` w `V3`,
+  `FixtureStatisticsSyncService` co 5 min (live + 2h po meczu), `GET /api/fixtures/{id}/stats`.
+  Kolumny nullowalne, xG tylko tam, gdzie dostawca je podaje. **„Sytuacje bramkowe"**
+  **z makiety nie istnieją w API-Football** — nie ma typu „big chances"; do decyzji, czym
+  zastąpić ten wiersz (np. strzały w polu karnym) albo czy go usunąć z projektu.
 - [x] **3.2. Składy — ZROBIONE** (§3.3). `fixture_lineups` + `fixture_lineup_players` w `V3`,
   `LineupSyncService` co 5 min w oknie `kickoff ± 1h`, `GET /api/fixtures/{id}/lineups`
   (publiczny, `availableFrom` = `kickoff - 1h`, przed czasem `available=false` + puste składy).

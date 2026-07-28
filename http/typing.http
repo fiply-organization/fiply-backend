@@ -70,6 +70,9 @@ GET {{host}}/api/fixtures/{{fixtureId}}/players?search=lew
 ### 7b. Line-ups (public) — available=false with empty squads until an hour before kickoff
 GET {{host}}/api/fixtures/{{fixtureId}}/lineups
 
+### 7c. Match statistics (public) — available=false until kickoff, null fields are not reported
+GET {{host}}/api/fixtures/{{fixtureId}}/stats
+
 ### 8. Match timeline (public) — goals, cards, substitutions; empty before kickoff
 GET {{host}}/api/fixtures/{{fixtureId}}/events
 

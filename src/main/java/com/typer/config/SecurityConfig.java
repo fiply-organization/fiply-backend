@@ -44,6 +44,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/fixtures/*/players").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/fixtures/*/events").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/fixtures/*/lineups").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/fixtures/*/stats").permitAll()
                 .anyRequest().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)));

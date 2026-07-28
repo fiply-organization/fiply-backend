@@ -4,6 +4,7 @@ import com.typer.football.CompetitionInfo;
 import com.typer.football.internal.domain.FixtureEventRepository;
 import com.typer.football.internal.domain.FixtureLineupRepository;
 import com.typer.football.internal.domain.FixtureRepository;
+import com.typer.football.internal.domain.FixtureStatisticRepository;
 import com.typer.football.internal.domain.League;
 import com.typer.football.internal.domain.LeagueRepository;
 import com.typer.football.internal.domain.PlayerRepository;
@@ -53,10 +54,13 @@ class FootballApiImplCompetitionsTest {
     @Mock
     FixtureLineupRepository lineupRepository;
 
+    @Mock
+    FixtureStatisticRepository fixtureStatisticRepository;
+
     private FootballApiImpl api() {
         return new FootballApiImpl(leagueRepository, seasonRepository, fixtureRepository,
                 fixtureEventRepository, playerRepository, standingRepository, playerStatisticRepository,
-                teamRepository, lineupRepository, "Europe/Warsaw");
+                teamRepository, lineupRepository, fixtureStatisticRepository, "Europe/Warsaw");
     }
 
     private static League league(long apiId, String name) {

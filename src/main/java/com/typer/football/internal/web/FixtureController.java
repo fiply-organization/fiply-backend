@@ -2,6 +2,7 @@ package com.typer.football.internal.web;
 
 import com.typer.football.FixtureEventInfo;
 import com.typer.football.FixtureLineups;
+import com.typer.football.FixtureStatistics;
 import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
 import io.swagger.v3.oas.annotations.Operation;
@@ -75,6 +76,17 @@ class FixtureController {
     @GetMapping("/{id}/lineups")
     FixtureLineups lineups(@Parameter(description = "Fixture apiId") @PathVariable long id) {
         return footballApi.fixtureLineups(id).orElseThrow(() -> new FixtureNotFoundException(id));
+    }
+
+    @Operation(summary = "Match statistics",
+            description = "Possession, shots, cards and the rest per team. Providers publish them once the "
+                    + "match kicks off: until then this returns 200 with available=false and empty numbers, "
+                    + "never 404. Individual fields are null when the provider does not report them, "
+                    + "which is the normal case for expectedGoals outside the top competitions.")
+    @ApiResponse(responseCode = "404", description = "Fixture not found")
+    @GetMapping("/{id}/stats")
+    FixtureStatistics stats(@Parameter(description = "Fixture apiId") @PathVariable long id) {
+        return footballApi.fixtureStatistics(id).orElseThrow(() -> new FixtureNotFoundException(id));
     }
 
     @Operation(summary = "Match timeline",

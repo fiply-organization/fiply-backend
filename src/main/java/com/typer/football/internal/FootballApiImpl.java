@@ -7,6 +7,7 @@ import com.typer.football.FixtureEventInfo;
 import com.typer.football.FixtureInfo;
 import com.typer.football.FixtureLineups;
 import com.typer.football.FixtureResultSnapshot;
+import com.typer.football.FixtureStatistics;
 import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
 import com.typer.football.StandingRow;
@@ -18,6 +19,8 @@ import com.typer.football.internal.domain.FixtureLineup;
 import com.typer.football.internal.domain.FixtureLineupPlayer;
 import com.typer.football.internal.domain.FixtureLineupRepository;
 import com.typer.football.internal.domain.FixtureRepository;
+import com.typer.football.internal.domain.FixtureStatistic;
+import com.typer.football.internal.domain.FixtureStatisticRepository;
 import com.typer.football.internal.domain.League;
 import com.typer.football.internal.domain.LeagueRepository;
 import com.typer.football.internal.domain.Player;
@@ -75,6 +78,7 @@ public class FootballApiImpl implements FootballApi {
     private final PlayerStatisticRepository playerStatisticRepository;
     private final TeamRepository teamRepository;
     private final FixtureLineupRepository lineupRepository;
+    private final FixtureStatisticRepository fixtureStatisticRepository;
     private final ZoneId displayZone;
 
     public FootballApiImpl(LeagueRepository leagueRepository,
@@ -86,6 +90,7 @@ public class FootballApiImpl implements FootballApi {
                            PlayerStatisticRepository playerStatisticRepository,
                            TeamRepository teamRepository,
                            FixtureLineupRepository lineupRepository,
+                           FixtureStatisticRepository fixtureStatisticRepository,
                            @Value("${app.display-zone:Europe/Warsaw}") String displayZone) {
         this.leagueRepository = leagueRepository;
         this.seasonRepository = seasonRepository;
@@ -96,6 +101,7 @@ public class FootballApiImpl implements FootballApi {
         this.playerStatisticRepository = playerStatisticRepository;
         this.teamRepository = teamRepository;
         this.lineupRepository = lineupRepository;
+        this.fixtureStatisticRepository = fixtureStatisticRepository;
         this.displayZone = ZoneId.of(displayZone);
     }
 
@@ -178,6 +184,19 @@ public class FootballApiImpl implements FootballApi {
                     !byTeam.isEmpty(),
                     toTeamLineup(fixture.getHomeTeam(), byTeam.get(fixture.getHomeTeam().getApiId()), seasonNumbers),
                     toTeamLineup(fixture.getAwayTeam(), byTeam.get(fixture.getAwayTeam().getApiId()), seasonNumbers));
+        });
+    }
+
+    @Override
+    public Optional<FixtureStatistics> fixtureStatistics(long fixtureApiId) {
+        return fixtureRepository.findDetailedByApiId(fixtureApiId).map(fixture -> {
+            Map<Long, FixtureStatistic> byTeam = fixtureStatisticRepository.findByFixtureApiId(fixtureApiId).stream()
+                    .collect(Collectors.toMap(row -> row.getTeam().getApiId(), Function.identity(), (first, second) -> first));
+            return new FixtureStatistics(
+                    fixtureApiId,
+                    !byTeam.isEmpty(),
+                    toTeamStatistics(fixture.getHomeTeam(), byTeam.get(fixture.getHomeTeam().getApiId())),
+                    toTeamStatistics(fixture.getAwayTeam(), byTeam.get(fixture.getAwayTeam().getApiId())));
         });
     }
 
@@ -363,6 +382,29 @@ public class FootballApiImpl implements FootballApi {
                 row.getPlayer().getPhoto(),
                 toTeamInfo(row.getTeam()),
                 value.applyAsInt(row));
+    }
+
+    private static FixtureStatistics.TeamStatistics toTeamStatistics(Team team, FixtureStatistic row) {
+        if (row == null) {
+            return new FixtureStatistics.TeamStatistics(toTeamInfo(team), null, null, null, null, null, null,
+                    null, null, null, null, null, null, null, null);
+        }
+        return new FixtureStatistics.TeamStatistics(
+                toTeamInfo(team),
+                row.getPossession(),
+                row.getExpectedGoals(),
+                row.getShotsTotal(),
+                row.getShotsOnGoal(),
+                row.getShotsOffGoal(),
+                row.getShotsBlocked(),
+                row.getGoalkeeperSaves(),
+                row.getCornerKicks(),
+                row.getFouls(),
+                row.getOffsides(),
+                row.getYellowCards(),
+                row.getRedCards(),
+                row.getPassesTotal(),
+                row.getPassesAccurate());
     }
 
     private static FixtureLineups.TeamLineup toTeamLineup(Team team, FixtureLineup lineup,

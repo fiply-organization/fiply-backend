@@ -60,6 +60,15 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
 
     @Query("""
             select f.apiId from Fixture f
+            where f.status = :live
+               or (f.status = :finished and f.finishedAnnouncedAt >= :since)
+            """)
+    List<Long> findStatisticsCandidates(@Param("live") FixtureStatus live,
+                                        @Param("finished") FixtureStatus finished,
+                                        @Param("since") OffsetDateTime since);
+
+    @Query("""
+            select f.apiId from Fixture f
             where f.kickoffAt >= :from and f.kickoffAt < :to
               and f.status in (:statuses)
             order by f.kickoffAt

@@ -49,6 +49,7 @@ football:
     correction-window: ${FOOTBALL_SYNC_CORRECTION_WINDOW:2h}
     standings-interval: ${FOOTBALL_SYNC_STANDINGS_INTERVAL:PT30M}
     lineups-interval: ${FOOTBALL_SYNC_LINEUPS_INTERVAL:PT5M}
+    statistics-interval: ${FOOTBALL_SYNC_STATISTICS_INTERVAL:PT5M}
     player-statistics-cron: ${FOOTBALL_SYNC_PLAYER_STATS_CRON:0 30 4 * * *}
 
 app:

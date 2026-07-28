@@ -334,7 +334,7 @@ wywali się na niezgodnym checksumie. Zawartość: **`V2`** = `users` + `user_id
 `refresh_tokens`/`email_login_codes` (bez `external_id` — auth passwordless, §7a),
 **`V3`** = `football` (leagues/seasons/teams/players/fixtures [+`version` = optimistic
 locking, T9]/fixture_events/**standings**/**player_statistics**/**fixture_lineups**
-+ **fixture_lineup_players**), **`V4`** = `game`
++ **fixture_lineup_players**/**fixture_statistics**), **`V4`** = `game`
 (point_rulesets/groups/group_members/group_leagues/user_predictions),
 **`V5`** = `users.points_calculated_at`.
 
@@ -376,7 +376,10 @@ Do zrobienia (kolejność sugerowana — szczegóły w `todo.md` §8):
 3. **Pionowe ekranu meczu — w toku.** ZROBIONE: **Składy** (`fixture_lineups`
    + `fixture_lineup_players`, `LineupSyncService` co 5 min w oknie `kickoff ± 1h`,
    `GET /api/fixtures/{id}/lineups` — publiczny; `availableFrom` = `kickoff - 1h`, przed
-   czasem `available=false` + puste składy zamiast 404). ZOSTAJE: Statystyki meczu, Forma.
+   czasem `available=false` + puste składy zamiast 404) oraz **Statystyki meczu**
+   (`fixture_statistics`, sync co 5 min dla live + 2h po meczu, `GET /api/fixtures/{id}/stats`;
+   kolumny **nullowalne** — brak danej to `null`, nie `0`; `StatisticValues` parsuje `Object`
+   z API: liczba / `"62%"` / `"1.87"` / `null`). ZOSTAJE: Forma.
    Składy odblokowały **czyste konta** (policzone, patrz wyżej) i tym samym 2 z 6 rynków
    długoterminowych.
 4. Warstwa społeczna z makiet (rozkład % typów, ranking meczu, typy znajomego) + leaderboardy
