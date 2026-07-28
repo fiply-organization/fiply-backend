@@ -61,6 +61,9 @@ public class PlayerStatistic {
     @Column(nullable = false)
     private int saves;
 
+    @Column(name = "clean_sheets", nullable = false)
+    private int cleanSheets;
+
     @Column(name = "yellow_cards", nullable = false)
     private int yellowCards;
 
@@ -79,6 +82,10 @@ public class PlayerStatistic {
 
     public static PlayerStatistic fromApi(Season season, Team team, Player player) {
         return new PlayerStatistic(season, team, player);
+    }
+
+    public void applyCleanSheets(int cleanSheets) {
+        this.cleanSheets = cleanSheets;
     }
 
     public void updateFromApi(int appearances, int lineups, int minutes, String position,

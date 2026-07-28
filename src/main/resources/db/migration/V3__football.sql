@@ -142,6 +142,7 @@ CREATE TABLE player_statistics (
     assists         INTEGER     NOT NULL,
     goals_conceded  INTEGER     NOT NULL,
     saves           INTEGER     NOT NULL,
+    clean_sheets    INTEGER     NOT NULL,
     yellow_cards    INTEGER     NOT NULL,
     red_cards       INTEGER     NOT NULL,
     updated_at      TIMESTAMPTZ NOT NULL,
@@ -155,6 +156,7 @@ CREATE TABLE player_statistics (
 CREATE INDEX idx_player_statistics_season_goals ON player_statistics (season_id, goals DESC);
 CREATE INDEX idx_player_statistics_season_assists ON player_statistics (season_id, assists DESC);
 CREATE INDEX idx_player_statistics_player ON player_statistics (player_id);
+CREATE INDEX idx_player_statistics_season_clean_sheets ON player_statistics (season_id, clean_sheets DESC);
 
 CREATE TABLE fixture_lineups (
     id            BIGINT GENERATED ALWAYS AS IDENTITY,

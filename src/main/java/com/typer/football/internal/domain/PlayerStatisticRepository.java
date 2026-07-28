@@ -36,6 +36,22 @@ public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic
 
     @Query("""
             select s from PlayerStatistic s
+            join fetch s.player
+            join fetch s.team
+            where s.season.league.apiId = :leagueApiId
+              and s.season.current = true
+              and s.position = :position
+              and s.cleanSheets > 0
+            order by s.cleanSheets desc, s.appearances asc
+            """)
+    List<PlayerStatistic> findTopCleanSheets(@Param("leagueApiId") long leagueApiId,
+                                             @Param("position") String position,
+                                             Limit limit);
+
+    List<PlayerStatistic> findBySeason(Season season);
+
+    @Query("""
+            select s from PlayerStatistic s
             join fetch s.player p
             join fetch s.team
             where s.season.league.apiId = :leagueApiId

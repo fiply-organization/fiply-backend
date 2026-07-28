@@ -59,6 +59,8 @@ public class FootballApiImpl implements FootballApi {
     private static final Limit LEADERBOARD_SIZE = Limit.of(5);
     private static final Limit PICKER_SIZE = Limit.of(50);
     private static final Duration LINEUPS_AVAILABLE_BEFORE_KICKOFF = Duration.ofHours(1);
+    private static final String GOALKEEPER_POSITION = "Goalkeeper";
+    private static final String DEFENDER_POSITION = "Defender";
 
     private static final Comparator<FixtureEvent> TIMELINE_ORDER =
             Comparator.comparingInt(FixtureEvent::getMinute)
@@ -194,7 +196,9 @@ public class FootballApiImpl implements FootballApi {
                         .toList(),
                 playerStatisticRepository.findTopAssists(leagueApiId, LEADERBOARD_SIZE).stream()
                         .map(row -> toLeader(row, PlayerStatistic::getAssists))
-                        .toList());
+                        .toList(),
+                cleanSheetBoard(leagueApiId, GOALKEEPER_POSITION),
+                cleanSheetBoard(leagueApiId, DEFENDER_POSITION));
     }
 
     @Override
@@ -344,6 +348,12 @@ public class FootballApiImpl implements FootballApi {
                 row.getTeam().getApiId(),
                 row.getGoals(),
                 row.getAssists());
+    }
+
+    private List<CompetitionLeaders.PlayerLeader> cleanSheetBoard(long leagueApiId, String position) {
+        return playerStatisticRepository.findTopCleanSheets(leagueApiId, position, LEADERBOARD_SIZE).stream()
+                .map(row -> toLeader(row, PlayerStatistic::getCleanSheets))
+                .toList();
     }
 
     private static CompetitionLeaders.PlayerLeader toLeader(PlayerStatistic row, ToIntFunction<PlayerStatistic> value) {

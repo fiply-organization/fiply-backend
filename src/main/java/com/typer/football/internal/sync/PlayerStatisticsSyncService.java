@@ -57,6 +57,7 @@ public class PlayerStatisticsSyncService {
             return;
         }
         writer.upsertPlayerStatistics(season.get(), players);
+        writer.recalculateCleanSheets(season.get());
         log.info("Player statistics sync completed for league apiId={} players={}", leagueApiId, players.size());
     }
 }

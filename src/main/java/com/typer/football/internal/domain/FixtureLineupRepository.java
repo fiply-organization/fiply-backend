@@ -1,5 +1,6 @@
 package com.typer.football.internal.domain;
 
+import com.typer.football.FixtureStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -21,4 +22,18 @@ public interface FixtureLineupRepository extends JpaRepository<FixtureLineup, Lo
 
     @Query("select l.fixture.apiId from FixtureLineup l where l.fixture.apiId in :fixtureApiIds")
     List<Long> findSyncedFixtureApiIds(@Param("fixtureApiIds") List<Long> fixtureApiIds);
+
+    @Query("""
+            select new com.typer.football.internal.domain.PlayerCleanSheetRow(p.playerApiId, l.team.apiId, count(f))
+            from FixtureLineupPlayer p
+            join p.lineup l
+            join l.fixture f
+            where f.season = :season
+              and f.status = :finished
+              and p.starter = true
+              and ((l.team = f.homeTeam and f.goalsAway = 0) or (l.team = f.awayTeam and f.goalsHome = 0))
+            group by p.playerApiId, l.team.apiId
+            """)
+    List<PlayerCleanSheetRow> countCleanSheets(@Param("season") Season season,
+                                               @Param("finished") FixtureStatus finished);
 }

@@ -1,6 +1,9 @@
 package com.typer.football.internal.sync;
 
+import com.typer.football.FixtureStatus;
 import com.typer.football.internal.client.dto.player.PlayerStatisticsDto;
+import com.typer.football.internal.domain.FixtureLineupRepository;
+import com.typer.football.internal.domain.PlayerCleanSheetRow;
 import com.typer.football.internal.domain.Player;
 import com.typer.football.internal.domain.PlayerRepository;
 import com.typer.football.internal.domain.PlayerStatistic;
@@ -14,8 +17,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -25,6 +30,7 @@ class PlayerStatisticsSyncWriter {
     private final PlayerStatisticRepository statisticRepository;
     private final PlayerRepository playerRepository;
     private final TeamRepository teamRepository;
+    private final FixtureLineupRepository lineupRepository;
 
     @Transactional
     public void upsertPlayerStatistics(Season season, List<PlayerStatisticsDto> dtos) {
@@ -36,6 +42,14 @@ class PlayerStatisticsSyncWriter {
                 upsertRow(season, dto.player(), statistics);
             }
         }
+    }
+
+    @Transactional
+    public void recalculateCleanSheets(Season season) {
+        Map<Long, Long> byPlayer = lineupRepository.countCleanSheets(season, FixtureStatus.FINISHED).stream()
+                .collect(Collectors.toMap(PlayerCleanSheetRow::playerApiId, PlayerCleanSheetRow::cleanSheets, Long::sum));
+        statisticRepository.findBySeason(season)
+                .forEach(row -> row.applyCleanSheets(byPlayer.getOrDefault(row.getPlayer().getApiId(), 0L).intValue()));
     }
 
     private void upsertRow(Season season, PlayerStatisticsDto.Player playerDto, PlayerStatisticsDto.Statistics statistics) {

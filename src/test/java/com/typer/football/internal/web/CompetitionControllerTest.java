@@ -82,7 +82,9 @@ class CompetitionControllerTest {
         TeamInfo barcelona = new TeamInfo(2001L, "FC Barcelona", "FCB", "logo");
         when(footballApi.competitionLeaders(1001L)).thenReturn(new CompetitionLeaders(
                 List.of(new CompetitionLeaders.PlayerLeader(7001L, "R. Lewandowski", "photo", barcelona, 26)),
-                List.of(new CompetitionLeaders.PlayerLeader(7002L, "Pedri", "photo", barcelona, 13))));
+                List.of(new CompetitionLeaders.PlayerLeader(7002L, "Pedri", "photo", barcelona, 13)),
+                List.of(new CompetitionLeaders.PlayerLeader(7003L, "Joan Garcia", "photo", barcelona, 12)),
+                List.of(new CompetitionLeaders.PlayerLeader(7004L, "Pau Cubarsi", "photo", barcelona, 10))));
 
         mockMvc.perform(get("/api/competitions/1001/leaders"))
                 .andExpect(status().isOk())
@@ -90,7 +92,10 @@ class CompetitionControllerTest {
                 .andExpect(jsonPath("$.topScorers[0].value").value(26))
                 .andExpect(jsonPath("$.topScorers[0].team.code").value("FCB"))
                 .andExpect(jsonPath("$.topAssists[0].name").value("Pedri"))
-                .andExpect(jsonPath("$.topAssists[0].value").value(13));
+                .andExpect(jsonPath("$.topAssists[0].value").value(13))
+                .andExpect(jsonPath("$.topCleanSheetsGoalkeepers[0].name").value("Joan Garcia"))
+                .andExpect(jsonPath("$.topCleanSheetsGoalkeepers[0].value").value(12))
+                .andExpect(jsonPath("$.topCleanSheetsDefenders[0].name").value("Pau Cubarsi"));
     }
 
     @Test

@@ -45,7 +45,7 @@
 | **[W] Ranking meczu (znajomi + trend)** | `GET /api/fixtures/{id}/ranking` | ❌ | `leaderboard` = pusty |
 | **[W] Typy innego usera („Widok wszystkich typów")** | `GET /api/fixtures/{id}/predictions/{userId}` | ❌ | — |
 | **[W] Tabela rozgrywek (standings + strefy)** | `GET /api/competitions/{id}/standings` | ✅ | `CompetitionController`, `StandingSyncService` |
-| **[W] Statystyki rozgrywek (top 5 ×4)** | `GET /api/competitions/{id}/leaders` | 🟡 | strzelcy+asysty ✅; czyste konta blokowane brakiem danych w API (§3.10) |
+| **[W] Statystyki rozgrywek (top 5 ×4)** | `GET /api/competitions/{id}/leaders` | ✅ | `CompetitionController`; czyste konta liczone z naszych składów (§3.10) |
 | **[W] Podział „grupowe / reszta turniejów"** | `GET /api/me/groups` → `leagueApiIds` | ✅ | `GroupsApiImpl.userGroups` |
 | **[W] Kod drużyny (FCB/REA) na karcie** | `code` w `TeamInfo`/`TeamCard` | ✅ | `FootballApiImpl`, `PredictionQueryService` |
 | **[W] Sezon („Sezon 26/27") na karcie rozgrywek** | `seasonYear`/`seasonLabel` | ✅ | `FootballApiImpl.competitions` |
@@ -245,19 +245,24 @@ sezonowych (§3.1) i do pickera (§3.5) — **robić raz**.
   (**cron dzienny** `football.sync.player-statistics-cron` default `0 30 4 * * *`, tuż po
   `ReferenceSyncService`). **Cron, nie fixed-delay, z powodu limitu API**: ~25 requestów
   na ligę na przebieg (2 ligi = 50), a darmowy plan API-Football to 100/dzień.
-- 🟡 **`GET /api/competitions/{id}/leaders`** — **ZROBIONE dla 2 z 4 list** (najlepsi strzelcy,
-  najlepsi asystenci, po 5 pozycji). **`CompetitionLeaders`** w publicznym API modułu.
-  **BLOKER na czyste konta — patrz niżej.**
+- [x] **`GET /api/competitions/{id}/leaders`** — **ZROBIONE, wszystkie 4 listy** po 5 pozycji:
+  strzelcy, asystenci, czyste konta bramkarzy, czyste konta obrońców.
 
-**⚠️ Czyste konta (2 z 4 list w makiecie) — API-Football ich NIE MA.** Statystyki zawodnika
-zwracają `goals: {total, conceded, assists, saves}` i `cards` — **nie ma pola clean sheets**
-(sprawdzone w `PlayerStatisticsDto` i w mocku: `clean_sheet` istnieje wyłącznie na
-`/teams/statistics`, czyli per drużyna). Nie da się ich też policzyć z `fixture_events`,
-bo eventy nie mówią, kto był na boisku.
-- [ ] Wyliczyć czyste konta **u nas**: po `lineups` (§3.3) × mecze, w których drużyna nie
-  straciła gola. **Zależność: §3.3 musi wejść pierwsze.** (M)
-- [ ] **To samo blokuje 2 z 6 rynków długoterminowych** (§3.1: „Najwięcej czystych kont
-  w bramce" i „…w defensywie") — do uwzględnienia przy §7.13.
+**Czyste konta — liczymy je SAMI, bo API-Football ich nie ma.** Statystyki zawodnika zwracają
+`goals: {total, conceded, assists, saves}` i `cards`, bez pola clean sheets (w mocku `clean_sheet`
+jest wyłącznie na `/teams/statistics`, czyli per drużyna). Z `fixture_events` też się nie da —
+eventy nie mówią, kto był na boisku.
+- [x] **ZROBIONE**: kolumna `player_statistics.clean_sheets` + agregat
+  `FixtureLineupRepository.countCleanSheets` (skład **wyjściowy** × mecz `FINISHED`, w którym
+  drużyna zawodnika nie straciła gola), przeliczany w `PlayerStatisticsSyncWriter
+  .recalculateCleanSheets` po każdym syncu statystyk. Listy filtrowane po
+  `position = Goalkeeper|Defender`.
+- **Przyjęta definicja: liczy się START w wyjściowej jedenastce.** Rezerwowy, który wszedł
+  z ławki, nie dostaje czystego konta — API-Football nie mówi w składach, kto realnie wszedł.
+- **⚠️ OGRANICZENIE: składy zbieramy dopiero od 2026-07-28.** Czyste konta obejmują tylko
+  mecze zsynchronizowane od tego momentu; historii nie odtworzymy (jeden request na mecz).
+- [x] **Odblokowane 2 z 6 rynków długoterminowych** (§3.1: „Najwięcej czystych kont w bramce"
+  i „…w defensywie") — dane są, zostaje sam rynek.
 
 ### 3.11. [W] Kontekst grup w katalogu rozgrywek — ❌ · **S**
 Lista rozgrywek jest **podzielona na dwie sekcje**: „Turnieje przypisane do grup" i „Reszta
@@ -537,8 +542,8 @@ picker i rynki sezonowe**. Kolejność jest tu istotna — `D8` musi być pierws
 - [x] **2.4. `player_statistics` + sync — ZROBIONE** (schemat w `V3`, w miejscu). Gole,
   asysty, minuty, występy, kartki, stracone gole, obrony. **Czystych kont NIE MA w API** —
   patrz §3.10, wymagają `lineups` z §3.3.
-- 🟡 **2.5. `GET /api/competitions/{id}/leaders` — ZROBIONE dla 2 z 4 list** (§3.10).
-  Czyste konta czekają na `lineups`.
+- [x] **2.5. `GET /api/competitions/{id}/leaders` — ZROBIONE, 4 z 4 list** (§3.10).
+  Czyste konta doliczone po wejściu składów (§3.3).
 - [x] **2.6. `§3.5` — picker z wyszukiwarką — ZROBIONE.** `?search=` na kandydatach meczowych
   + `GET /api/competitions/{id}/players?search=` i `/teams?search=` pod rynki sezonowe.
   **ETAP 2 ZAMKNIĘTY** poza czystymi kontami, które blokuje brak danych w API (§3.10).

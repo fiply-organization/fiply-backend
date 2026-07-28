@@ -365,7 +365,9 @@ Do zrobienia (kolejność sugerowana — szczegóły w `todo.md` §8):
    (`standings`, `QualificationZone`, `StandingSyncService` co 30 min,
    `GET /api/competitions/{id}/standings`), **statystyki zawodników** (`player_statistics`,
    `PlayerStatisticsSyncService` cron 4:30, `GET /api/competitions/{id}/leaders` — strzelcy
-   i asystenci), **picker z wyszukiwarką** (`?search=` na `/api/fixtures/{id}/players`
+   i asystenci **oraz czyste konta bramkarzy i obrońców — liczone u nas ze składów**,
+   bo API-Football ich nie zwraca; definicja: start w wyjściowej XI w meczu bez straconego
+   gola, dane tylko od momentu wejścia sync-u składów), **picker z wyszukiwarką** (`?search=` na `/api/fixtures/{id}/players`
    + `GET /api/competitions/{id}/players|teams`; skład rozgrywek z `fixtures` bieżącego
    sezonu, bo `teams` nie ma FK do ligi). **ETAP 2 ZAMKNIĘTY.**
    **⚠️ Czyste konta per zawodnik: API-Football ich NIE ZWRACA** (`goals` ma tylko
@@ -375,8 +377,8 @@ Do zrobienia (kolejność sugerowana — szczegóły w `todo.md` §8):
    + `fixture_lineup_players`, `LineupSyncService` co 5 min w oknie `kickoff ± 1h`,
    `GET /api/fixtures/{id}/lineups` — publiczny; `availableFrom` = `kickoff - 1h`, przed
    czasem `available=false` + puste składy zamiast 404). ZOSTAJE: Statystyki meczu, Forma.
-   **Odblokowane:** czyste konta da się teraz policzyć u nas (skład × mecze bez straconego
-   gola) — patrz `todo.md` §3.10.
+   Składy odblokowały **czyste konta** (policzone, patrz wyżej) i tym samym 2 z 6 rynków
+   długoterminowych.
 4. Warstwa społeczna z makiet (rozkład % typów, ranking meczu, typy znajomego) + leaderboardy
    na Redis sorted sets.
 5. Rynki długoterminowe (6 rynków), FCM device tokens w `notifications`, CRUD grup.

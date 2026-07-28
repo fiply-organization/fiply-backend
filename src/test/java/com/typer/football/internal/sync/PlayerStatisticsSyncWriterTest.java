@@ -1,8 +1,11 @@
 package com.typer.football.internal.sync;
 
+import com.typer.football.FixtureStatus;
 import com.typer.football.internal.client.dto.common.TeamRef;
 import com.typer.football.internal.client.dto.player.PlayerStatisticsDto;
+import com.typer.football.internal.domain.FixtureLineupRepository;
 import com.typer.football.internal.domain.League;
+import com.typer.football.internal.domain.PlayerCleanSheetRow;
 import com.typer.football.internal.domain.Player;
 import com.typer.football.internal.domain.PlayerRepository;
 import com.typer.football.internal.domain.PlayerStatistic;
@@ -38,6 +41,9 @@ class PlayerStatisticsSyncWriterTest {
     @Mock
     TeamRepository teamRepository;
 
+    @Mock
+    FixtureLineupRepository lineupRepository;
+
     private PlayerStatisticsSyncWriter writer;
     private Season season;
     private Team team;
@@ -45,7 +51,7 @@ class PlayerStatisticsSyncWriterTest {
 
     @BeforeEach
     void setUp() {
-        writer = new PlayerStatisticsSyncWriter(statisticRepository, playerRepository, teamRepository);
+        writer = new PlayerStatisticsSyncWriter(statisticRepository, playerRepository, teamRepository, lineupRepository);
         League league = League.fromApi(1001L, "Mock League", "League", null, "Mockland", "MK", null);
         season = Season.fromApi(league, 2026, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"), true);
         team = Team.fromApi(2001L, "Mock United", "MUN", null);
@@ -115,6 +121,22 @@ class PlayerStatisticsSyncWriterTest {
 
         assertThat(created.getGoals()).isZero();
         assertThat(created.getAssists()).isZero();
+    }
+
+    @Test
+    void recalculateCleanSheets_countsStartsInMatchesWithoutConcededGoals() {
+        PlayerStatistic keeper = PlayerStatistic.fromApi(season, team, player);
+        PlayerStatistic other = PlayerStatistic.fromApi(season, team,
+                Player.fromApi(7002L, "Kounde", "Defender", 23, "photo", team));
+        other.applyCleanSheets(9);
+        when(lineupRepository.countCleanSheets(season, FixtureStatus.FINISHED))
+                .thenReturn(List.of(new PlayerCleanSheetRow(7001L, 2001L, 12L)));
+        when(statisticRepository.findBySeason(season)).thenReturn(List.of(keeper, other));
+
+        writer.recalculateCleanSheets(season);
+
+        assertThat(keeper.getCleanSheets()).isEqualTo(12);
+        assertThat(other.getCleanSheets()).isZero();
     }
 
     @Test

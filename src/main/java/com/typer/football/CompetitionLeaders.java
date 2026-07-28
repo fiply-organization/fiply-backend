@@ -4,11 +4,14 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
 
-@Schema(description = "Season leaderboards of a competition. Clean-sheet boards are not here: "
-        + "API-Football does not expose per-player clean sheets, they need match lineups first.")
+@Schema(description = "Season leaderboards of a competition, five rows each.")
 public record CompetitionLeaders(
         List<PlayerLeader> topScorers,
-        List<PlayerLeader> topAssists
+        List<PlayerLeader> topAssists,
+        @Schema(description = "Goalkeepers with the most clean sheets, counted from our own line-ups")
+        List<PlayerLeader> topCleanSheetsGoalkeepers,
+        @Schema(description = "Defenders with the most clean sheets, counted from our own line-ups")
+        List<PlayerLeader> topCleanSheetsDefenders
 ) {
 
     @Schema(description = "A player row of a season leaderboard.")
@@ -17,7 +20,7 @@ public record CompetitionLeaders(
             String name,
             String photo,
             TeamInfo team,
-            @Schema(description = "Goals or assists, depending on the board") int value
+            @Schema(description = "Goals, assists or clean sheets, depending on the board") int value
     ) {
     }
 }

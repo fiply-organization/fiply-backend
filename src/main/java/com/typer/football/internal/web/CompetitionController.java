@@ -46,9 +46,9 @@ class CompetitionController {
     }
 
     @Operation(summary = "Season leaderboards",
-            description = "Top scorers and top assists of the current season, five rows each. "
-                    + "Clean-sheet boards are missing on purpose: API-Football does not expose per-player "
-                    + "clean sheets, deriving them needs match lineups.")
+            description = "Top scorers, top assists and clean sheets by goalkeepers and defenders, "
+                    + "five rows each. Clean sheets are counted from our own line-ups, so they only "
+                    + "cover matches played since we started collecting them.")
     @GetMapping("/{id}/leaders")
     CompetitionLeaders leaders(@Parameter(description = "Competition apiId") @PathVariable long id) {
         return footballApi.competitionLeaders(id);
