@@ -9,6 +9,7 @@ import com.typer.football.internal.domain.FixtureRepository;
 import com.typer.football.internal.gateway.FixtureApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
@@ -68,6 +69,8 @@ public class LiveFixtureSyncService {
                     case CANCELLED -> writer.applyCancelled(dto);
                     default -> writer.upsertFixture(dto);
                 }
+            } catch (OptimisticLockingFailureException e) {
+                log.warn("Live fixture apply hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
             } catch (ApiFootballException | RestClientException e) {
                 log.error("Live fixture apply failed for fixture apiId={}", apiId, e);
             }

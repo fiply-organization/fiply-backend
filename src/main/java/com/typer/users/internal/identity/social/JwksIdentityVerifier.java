@@ -11,7 +11,12 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.web.client.RestOperations;
+import org.springframework.web.client.RestTemplate;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 
@@ -19,16 +24,27 @@ abstract class JwksIdentityVerifier implements SocialIdentityVerifier {
 
     private static final String EMAIL = "email";
     private static final String EMAIL_VERIFIED = "email_verified";
+    private static final Duration JWKS_CONNECT_TIMEOUT = Duration.ofSeconds(3);
+    private static final Duration JWKS_READ_TIMEOUT = Duration.ofSeconds(5);
 
     private final JwtDecoder decoder;
 
     protected JwksIdentityVerifier(String jwkSetUri, Set<String> issuers, List<String> audiences) {
-        NimbusJwtDecoder nimbus = NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
+        NimbusJwtDecoder nimbus = NimbusJwtDecoder.withJwkSetUri(jwkSetUri)
+                .restOperations(jwksRestOperations())
+                .build();
         nimbus.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefault(),
                 issuerValidator(issuers),
                 audienceValidator(audiences)));
         this.decoder = nimbus;
+    }
+
+    private static RestOperations jwksRestOperations() {
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(
+                HttpClient.newBuilder().connectTimeout(JWKS_CONNECT_TIMEOUT).build());
+        requestFactory.setReadTimeout(JWKS_READ_TIMEOUT);
+        return new RestTemplate(requestFactory);
     }
 
     @Override

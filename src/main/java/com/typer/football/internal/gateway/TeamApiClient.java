@@ -25,7 +25,6 @@ public class TeamApiClient {
         MultiValueMap<String, String> query = new LinkedMultiValueMap<>();
         query.add("league", String.valueOf(leagueApiId));
         query.add("season", String.valueOf(seasonYear));
-        List<TeamDto> teams = client.get("/teams", query, RESPONSE_TYPE).response();
-        return teams != null ? teams : List.of();
+        return client.getAllPages("/teams", query, RESPONSE_TYPE);
     }
 }

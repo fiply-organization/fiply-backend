@@ -34,8 +34,7 @@ public class FixtureApiClient {
         query.add("season", String.valueOf(seasonYear));
         query.add("from", from.toString());
         query.add("to", to.toString());
-        List<FixtureDto> fixtures = client.get("/fixtures", query, FIXTURES_TYPE).response();
-        return fixtures != null ? fixtures : List.of();
+        return client.getAllPages("/fixtures", query, FIXTURES_TYPE);
     }
 
     public List<FixtureDto> fixturesByIds(Collection<Long> fixtureApiIds) {
@@ -44,8 +43,7 @@ public class FixtureApiClient {
         }
         MultiValueMap<String, String> query = new LinkedMultiValueMap<>();
         query.add("ids", fixtureApiIds.stream().map(String::valueOf).collect(Collectors.joining("-")));
-        List<FixtureDto> fixtures = client.get("/fixtures", query, FIXTURES_TYPE).response();
-        return fixtures != null ? fixtures : List.of();
+        return client.getAllPages("/fixtures", query, FIXTURES_TYPE);
     }
 
     public List<FixtureEventDto> eventsByFixture(long fixtureApiId) {

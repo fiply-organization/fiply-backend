@@ -1,9 +1,11 @@
 package com.typer.football.internal.client;
 
+import com.typer.football.internal.client.config.ApiFootballProperties;
 import com.typer.football.internal.client.dto.status.AccountStatus;
 import com.typer.football.internal.client.exception.ApiFootballException;
 import com.typer.football.internal.client.exception.ApiFootballRateLimitException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
@@ -11,11 +13,18 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
+import java.util.ArrayList;
+import java.util.List;
+
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class ApiFootballClient {
 
+    private static final String PAGE_PARAM = "page";
+
     private final RestClient apiFootballRestClient;
+    private final ApiFootballProperties properties;
 
     public <T> ApiResponse<T> get(String path,
                                   MultiValueMap<String, String> query,
@@ -43,9 +52,47 @@ public class ApiFootballClient {
         return body;
     }
 
+    public <T> List<T> getAllPages(String path,
+                                   MultiValueMap<String, String> query,
+                                   ParameterizedTypeReference<ApiResponse<List<T>>> type) {
+        List<T> collected = new ArrayList<>();
+        int page = 1;
+        int totalPages;
+        do {
+            ApiResponse<List<T>> body = get(path, withPage(query, page), type);
+            if (body.response() != null) {
+                collected.addAll(body.response());
+            }
+            totalPages = pageCount(body.paging());
+            page++;
+        } while (page <= totalPages && page <= properties.maxPages());
+
+        if (totalPages > properties.maxPages()) {
+            log.warn("API-Football reported {} pages for {} but only {} were fetched, data is incomplete — raise apifootball.max-pages",
+                    totalPages, path, properties.maxPages());
+        }
+        return List.copyOf(collected);
+    }
+
     public AccountStatus status() {
         ApiResponse<AccountStatus> response = get("/status", null, new ParameterizedTypeReference<>() {
         });
         return response.response();
+    }
+
+    private MultiValueMap<String, String> withPage(MultiValueMap<String, String> query, int page) {
+        MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
+        if (query != null) {
+            params.addAll(query);
+        }
+        params.set(PAGE_PARAM, String.valueOf(page));
+        return params;
+    }
+
+    private int pageCount(Paging paging) {
+        if (paging == null || paging.total() == null || paging.total() < 1) {
+            return 1;
+        }
+        return paging.total();
     }
 }

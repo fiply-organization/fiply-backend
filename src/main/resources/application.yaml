@@ -40,12 +40,16 @@ apifootball:
   base-url: ${API_FOOTBALL_BASE_URL:https://v3.football.api-sports.io}
   connect-timeout: 5s
   read-timeout: 15s
+  max-pages: ${API_FOOTBALL_MAX_PAGES:20}
 
 football:
   sync:
     enabled: ${FOOTBALL_SYNC_ENABLED:true}
     league-api-ids: ${FOOTBALL_SYNC_LEAGUES:1001,1002}
     correction-window: ${FOOTBALL_SYNC_CORRECTION_WINDOW:2h}
+    standings-interval: ${FOOTBALL_SYNC_STANDINGS_INTERVAL:PT30M}
+    lineups-interval: ${FOOTBALL_SYNC_LINEUPS_INTERVAL:PT5M}
+    player-statistics-cron: ${FOOTBALL_SYNC_PLAYER_STATS_CRON:0 30 4 * * *}
 
 app:
   display-zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}
