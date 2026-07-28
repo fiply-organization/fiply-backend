@@ -95,24 +95,30 @@ Spec §7, model §9 (`SeasonMarket`/`SeasonPrediction`/`SeasonMarketResult`), pu
 - `PredictionScope.SEASON` istnieje; `point_rulesets.season_market_points = 5` (seed).
 
 **Do zrobienia:**
-- [ ] Encja + tabela `season_markets` (`competition/season_api_id`, `type`, `title`,
-  `deadline`, `resolution_method auto|manual`, `status open|closed|resolved`) + tabela
-  kandydatów (Player|Team). Migracja `V6`. (M)
-- [ ] **Rozszerzyć wymiar typu** — obecny `BetType` (EXACT_SCORE/SCORER/ASSIST/CARDS) **nie
-  pokrywa** typów sezonowych (topScorer/winner/relegation/topAssists/cleanSheets/bestXI…).
-  Decyzja: nowy enum `SeasonMarketType` + osobna kolumna, albo poszerzyć `BetType`.
-  **To decyzja projektowa — patrz §7.** (S decyzja, M implementacja)
+- [ ] Encja + tabela `season_markets` (`season_api_id`, `type`, `deadline`,
+  `status open|closed|resolved`). **Bez `resolution_method`** — DECYZJA §7.2: wszystkie 6
+  rozstrzygamy `auto`, wariantu ręcznego nie ma. Kandydaci **nie potrzebują własnej tabeli**:
+  drużyny bierzemy z `GET /api/competitions/{id}/teams`, graczy z `/players` (§3.5, gotowe).
+  Schemat **dopisujemy do `V4__game.sql` w miejscu**, nie nową wersją. (M)
+- [ ] **Nowy enum `SeasonMarketType` + osobna kolumna** (DECYZJA §7.1, 2026-07-28) —
+  `BetType` zostaje meczowy. **6 wartości** (DECYZJA §7.13): `COMPETITION_WINNER`,
+  `WORST_RELEGATED`, `TOP_SCORER`, `TOP_ASSISTS`, `MOST_CLEAN_SHEETS_GK`,
+  `MOST_CLEAN_SHEETS_DEF`. CHECK: scope=MATCH ⇒ `bet_type` NOT NULL i `market_type` NULL,
+  scope=SEASON odwrotnie. (M)
 - [ ] Fabryka `UserPrediction.seasonPick(...)` (scope=SEASON) + walidacja kandydata. (S)
 - [ ] `GET /api/competitions/{id}/season-markets?status=&type=` — lista rynków z kandydatami,
   deadline, statusem. (M)
 - [ ] `PUT /api/season-markets/{id}/prediction` — zapis/edycja do deadline'u. (M)
 - [ ] `GET /api/season-markets/{id}/prediction/result` — rozstrzygnięcie (userPick,
   actualWinner, hit, points, pointsPerGroup). (M)
-- [ ] **Rozliczanie** — rozszerzyć `scoring` o rynki sezonowe (ręczne `manual` lub `auto`
-  ze standings/statystyk sezonu); reguły idempotencji jak w meczach (`CLAUDE.md` §5). (M)
-- [ ] **Reguła wygaszania typów rynku** (spec §8.2): „Spadkowicz"/„Najlepsza 11" **nie
-  istnieją w pucharach** — API musi zwracać dostępność typu per rozgrywka (nie dopuszczać
-  kombinacji z zawsze-zero wynikiem). (S)
+- [ ] **Rozliczanie auto** (DECYZJA §7.2) — po zamknięciu sezonu: zwycięzca i spadkowicz
+  ze `standings`, król strzelców/asyst i czyste konta z `player_statistics`. Reguły
+  idempotencji jak w meczach (`CLAUDE.md` §5). **Uwaga:** czyste konta liczymy z naszych
+  składów, więc pierwszy sezon będzie niepełny (§3.10) — do zakomunikowania w UI albo
+  do pominięcia tych dwóch rynków w pierwszym sezonie. (M)
+- [ ] **Reguła wygaszania typów rynku** (spec §8.2): „Spadkowicz" **nie istnieje w pucharach** —
+  API musi zwracać dostępność typu per rozgrywka. Sygnał mamy: puchar nie ma `standings`,
+  więc rynki oparte o tabelę są dla niego niedostępne. (S)
 - [ ] `CompetitionCount.marketCount` — dorobić licznik rynków (patrz 3.6). (S)
 
 ### 3.2. Zakładka „Forma" — ❌ · **L**
@@ -214,7 +220,9 @@ funkcje na ekranie meczu, wszystkie po zablokowaniu typów:
   **3 najpopularniejsze opcje** z paskiem i procentem („3:1 — 42%"). Dowód, że to
   agregat, a nie typy usera: te same 3 opcje widać na ekranie, gdzie user **nic nie
   obstawił** („Nie obstawiono, czas minął"). → `GET /api/fixtures/{id}/predictions/distribution`
-  (top-N per `BetType` + `%` + `count`). **Decyzja: zakres globalny czy per grupa** (§7.9). (M)
+  `?groupId=` (top-N per `BetType` + `%` + `count`). **DECYZJA §7.9: liczymy globalnie**,
+  ale `groupId` jest w kontrakcie od początku (dziś ignorowany), żeby późniejsze wejście
+  zakresu grupowego nie łamało frontu. (M)
 - [ ] **W2. Marker „to się właśnie dzieje" (live).** Na meczu live zielony ptaszek stoi przy
   opcji, która **aktualnie jest prawdą** (przy `1:0`, przy zawodniku z asystą, przy „Brak
   kartek"), **niezależnie od typu usera**. Backend ma już `FootballApi.resultSnapshot(...)`,
@@ -232,11 +240,12 @@ funkcje na ekranie meczu, wszystkie po zablokowaniu typów:
   i punktami per zakład** („3:1 — 3 pt", „R. Lewandowski — 1 pt"). Dziś każdy odczyt
   predykcji jest twardo `currentUserPort.currentUserId()`. →
   `GET /api/fixtures/{id}/predictions/{userId}` + **twarda reguła widoczności**:
-  tylko po locku i tylko dla współczłonka grupy. Bez tego to wyciek typów przed meczem. (M)
+  tylko po locku (§7.12) i tylko dla współczłonka grupy (§7.10). Bez tego to wyciek typów
+  przed meczem. **Test bezpieczeństwa obowiązkowy.** (M)
 
-> **Uwaga modelowa do W3/W4:** makiety mówią „znajomi", a w modelu **nie ma znajomych** —
-> są tylko grupy (`group_members`). Do potwierdzenia (§7.10) czy „znajomi" = członkowie
-> moich grup, czy nowa relacja.
+> **DECYZJA §7.10 (2026-07-28):** „znajomi" = **członkowie moich grup**, encji `friendship`
+> nie budujemy. Przy kilku grupach ranking idzie z **sumy wszystkich moich grup, bez duplikatów**.
+> **DECYZJA §7.12:** cudze typy widoczne **po locku** (od gwizdka), nie dopiero po rozliczeniu.
 
 ### 3.9. [W] Zakładka „Tabela" rozgrywek — ❌ · **M**
 Makieta: pełna tabela ligowa (`M / Z / R / P / Pkt`), **kolorowe strefy** (Liga Mistrzów /
@@ -296,15 +305,16 @@ turniejów". Front nie ma dziś z czego tego zbudować: `/api/sports/{id}/compet
   z flagą `inMyGroups`. **Rekomendacja: to pierwsze** — jeden request więcej niż dziś,
   zero nowej ścieżki, katalog zostaje publiczny i cache'owalny. (S)
 
-### 3.12. [W] Filtry a liczniki akordeonu — 🟡 · **S**
+### 3.12. [W] Filtry a liczniki akordeonu — 🟡 · **S** · DECYZJA PODJĘTA
 Filtr (status + grupa) jest na makiecie **globalny dla całej listy**, więc licznik
 „4 mecze" przy rozgrywce musi go respektować. `GET /api/competitions/counts?date=`
 przyjmuje **tylko `date`** i jest publiczny (`SecurityConfig:38`) — nie zna ani usera,
 ani statusu.
 
-- [ ] Decyzja + implementacja: albo `counts` dostaje `status`/`groupId` (i **wypada
-  z publicznych**, bo wymaga kontekstu usera), albo świadomie przyjmujemy licznik
-  niefiltrowany. Powiązane z §3.6 (`marketCount`) i §7.7 (liga z 0 zdarzeń). (S)
+- [ ] **DECYZJA 2026-07-28: `counts` dostaje `status` i `groupId`.** Do zrobienia:
+  parametry na `CompetitionController.counts`, filtrowanie po typach usera i grupach,
+  **zdjęcie `/api/competitions/counts` z publicznych w `SecurityConfig`** + aktualizacja
+  `SecurityRulesTest` (dziś asertuje 200 bez tokenu → ma być 401). Powiązane z §3.6. (S/M)
 
 ---
 
@@ -433,9 +443,14 @@ Pełny opis i lokalizacje w `review.md`. Priorytet do domknięcia niezależnie o
 
 Z `CLAUDE.md` §11 + spec §11 + wynikające z tej analizy:
 
-1. **Typy rynków sezonowych** — nowy enum `SeasonMarketType` czy poszerzenie `BetType`?
-   (blokuje kształt schemy `V6` i scoringu — §3.1).
-2. **`resolutionMethod` rynków** — `auto` (ze standings/statystyk) czy `manual`? Które typy jak?
+1. ~~**Typy rynków sezonowych**~~ — **ROZSTRZYGNIĘTE 2026-07-28: nowy enum `SeasonMarketType`**
+   w osobnej kolumnie. `BetType` zostaje mały i meczowy, `RulesetPoints.pointsFor(BetType, …)`
+   nie musi obsługiwać wartości niemożliwych w meczu. Wymaga CHECK-a: scope=MATCH ⇒ `bet_type`
+   NOT NULL i `market_type` NULL, scope=SEASON odwrotnie.
+2. ~~**`resolutionMethod` rynków**~~ — **ROZSTRZYGNIĘTE 2026-07-28: `auto` dla wszystkich 6.**
+   `standings` daje zwycięzcę i spadkowicza, `player_statistics` gole/asysty/czyste konta.
+   Rozliczenie po zamknięciu sezonu. Kolumna `resolution_method` **niepotrzebna** — nie ma
+   wariantu `manual`, a endpointów admina i tak nie mamy (chronione = tylko *authenticated*).
 3. **Rynki rozstrzygnięte** — pokazywać zdobyte punkty + faktycznego zwycięzcę jak w meczach?
    (spec §7.2 „do potwierdzenia").
 4. **`Achievement.rewardPoints`** → `points` (ranking) czy `currency`? (`CLAUDE.md` §11).
@@ -443,28 +458,40 @@ Z `CLAUDE.md` §11 + spec §11 + wynikające z tej analizy:
    (dziś oba). (`CLAUDE.md` §11).
 6. **Shared-prediction** — typ wspólny dla wszystkich grup (przyjęte) czy niezależny per grupa?
    (wraca `groupId` na `UserPrediction` + temat farmingu). (`CLAUDE.md` §11).
-7. **Liga z 0 zdarzeń** — wyszarzyć czy ukryć (spec §11.8) — wpływa na liczniki.
+7. 🟡 **Liga z 0 zdarzeń** — wyszarzyć czy ukryć (spec §11.8). Nadal otwarte, ale po decyzji
+   §7.14 licznik i tak jest user-scoped, więc front dostanie prawdziwe zero i sam zdecyduje.
 8. **Zakres „Grupy"** — czy CRUD grup wchodzi teraz, czy to osobny dokument/etap (§4.3).
 
 **Nowe, z makiet (`widoki.pdf`):**
 
-9. **Zakres rozkładu popularności (W1)** — procenty liczone **globalnie** (wszyscy gracze)
-   czy **w obrębie grupy**? Globalny jest trywialny i cache'owalny; grupowy wymaga
-   parametru `groupId` i osobnego cache per grupa. Wpływa na kształt endpointu i koszt.
-10. **Kto to „znajomi" (W3/W4)** — makieta mówi „Pokaż więcej **znajomych**", a w modelu
-    **nie ma relacji znajomości**, są tylko grupy. Ranking meczu = członkowie moich grup
-    (i której, gdy jest ich kilka?), czy nowa encja `friendship`?
+9. ~~**Zakres rozkładu popularności (W1)**~~ — **ROZSTRZYGNIĘTE 2026-07-28: globalnie teraz,
+   grupowo później.** Liczymy po całej bazie, ale **kontrakt od razu przyjmuje opcjonalny
+   `groupId`** (dziś ignorowany), żeby późniejsze dołożenie zakresu grupowego nie łamało frontu.
+10. ~~**Kto to „znajomi" (W3/W4)**~~ — **ROZSTRZYGNIĘTE 2026-07-28: członkowie moich grup.**
+    Encji `friendship` NIE budujemy. Przy kilku grupach: ranking z **sumy wszystkich moich
+    grup, bez duplikatów**.
 11. ~~**Czy 4 zakłady meczowe są niezależne (Z1)**~~ — **ROZSTRZYGNIĘTE 2026-07-28: TAK.**
     „Tylko strzelec, bez wyniku" jest dozwolony. Reguły kontraktu: `homeGoals`/`awayGoals`
     opcjonalne, ale **oba naraz albo żadne** (400); **co najmniej jeden z 4 zakładów
     wymagany** (400) — pusty `{}` NIE kasuje typu, żeby zgubione ciało requestu nie
     wyczyściło 4/4. Świadome kasowanie wszystkiego = przyszły `DELETE`, nie pusty `PUT`.
-12. **Widoczność cudzych typów (W4)** — po locku czy dopiero po rozliczeniu? (Po locku jest
-    zgodne z makietą „Widok wszystkich typów” na meczu live.)
-13. **Licznik przy rynkach długoterminowych** — makieta pokazuje **„0/4"** przy **6**
-    rynkach (Zwycięzca / Spadkowicz / Najwięcej goli / Najwięcej asyst / Czyste konta
-    w bramce / Czyste konta w defensywie). **Niespójność w projekcie** — potwierdzić
-    z projektantem, ile rynków wchodzi do MVP (wpływa na Z5 i §3.1).
+12. ~~**Widoczność cudzych typów (W4)**~~ — **ROZSTRZYGNIĘTE 2026-07-28: po zablokowaniu typów**
+    (od gwizdka), nie dopiero po rozliczeniu. Zgodne z makietą, gdzie sheet działa na meczu LIVE.
+    Po locku nikt już nie skopiuje cudzego typu, więc to bezpieczne.
+13. ~~**Ile rynków długoterminowych**~~ — **ROZSTRZYGNIĘTE 2026-07-28: wszystkie 6.**
+    Zwycięzca / Spadkowicz / Najwięcej goli / Najwięcej asyst / Czyste konta w bramce /
+    Czyste konta w defensywie. Licznik „0/4" z makiety = nieaktualny artefakt, ma być
+    **0/6** (patrz `Z5` — `MATCH_BET_TOTAL` do sparametryzowania).
+
+**Kolejne, z rundy decyzyjnej 2026-07-28:**
+
+14. ~~**Licznik meczów a filtr**~~ — **ROZSTRZYGNIĘTE: `counts` dostaje `status` i `groupId`**
+    i tym samym **wypada z publicznych endpointów** (`SecurityConfig`) oraz przestaje być
+    cache'owalny bezosobowo. Powód: filtr jest globalny dla listy, więc „4 mecze" przy
+    odfiltrowanym jednym to po prostu błąd. Patrz §3.12.
+15. ~~**„Sytuacje bramkowe" w statystykach meczu**~~ — **ROZSTRZYGNIĘTE: wiersz wypada z projektu.**
+    API-Football nie ma statystyki „big chances" i nie ma czym jej zastąpić bez zmiany nazwy
+    na ekranie. Pozostałe 10 wierszy z makiety mamy w komplecie. **Do naniesienia w Figmie.**
 
 ---
 

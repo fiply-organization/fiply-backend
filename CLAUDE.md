@@ -599,6 +599,26 @@ Reguły DTO (pod pułapki API i scoring §5/§6):
 ---
 
 ## 11. OTWARTE DECYZJE (dopytaj usera przed implementacją)
+
+**Runda decyzyjna 2026-07-28 — ROZSTRZYGNIĘTE, nie podważaj** (pełne uzasadnienia w `todo.md` §7):
+- **4 zakłady meczowe są NIEZALEŻNE** — wynik nieobowiązkowy; `homeGoals`/`awayGoals` oba
+  naraz albo żadne (400), min. jeden z 4 zakładów (400), pusty `{}` NIE kasuje typu.
+- **Rozkład % typów: globalnie**, ale `groupId` w kontrakcie od początku (dziś ignorowany).
+- **„Znajomi" = członkowie moich grup** — encji `friendship` NIE budujemy; przy kilku grupach
+  suma wszystkich, bez duplikatów.
+- **Cudze typy widoczne PO LOCKU** (od gwizdka), nie po rozliczeniu.
+- **Rynków długoterminowych jest 6** (nie 4 — licznik „0/4" w makiecie jest nieaktualny):
+  zwycięzca, spadkowicz, król strzelców, król asyst, czyste konta GK, czyste konta DEF.
+- **`SeasonMarketType` = nowy enum + osobna kolumna**; `BetType` zostaje meczowy.
+- **Rynki sezonowe rozstrzygane AUTO** ze `standings` i `player_statistics` — bez wariantu
+  ręcznego, więc bez kolumny `resolution_method` i bez endpointów admina.
+- **`GET /api/competitions/counts` dostaje `status` i `groupId`** i tym samym **wypada
+  z publicznych** (dziś jest w `permitAll` — do zmiany razem z `SecurityRulesTest`).
+- **Wiersz „Sytuacje bramkowe" wypada z projektu graficznego** — API-Football nie ma
+  statystyki „big chances" i nie ma czym jej zastąpić. Do naniesienia w Figmie.
+- **`ApiPrediction` NIE jest już post-MVP** — zakładka „Forma" go używa (§4, §10b faza 3).
+
+Nadal otwarte:
 - **Shared-prediction**: przyjęto, że typ jest jeden i wspólny dla wszystkich grup.
   Jeśli user chce typy niezależne per grupa — wraca `groupId` na `UserPrediction`
   i temat farmingu do osobnego rozwiązania.
