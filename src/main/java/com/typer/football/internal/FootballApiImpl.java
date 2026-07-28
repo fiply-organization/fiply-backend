@@ -4,6 +4,7 @@ import com.typer.football.CompetitionDayCount;
 import com.typer.football.CompetitionInfo;
 import com.typer.football.CompetitionLeaders;
 import com.typer.football.FixtureEventInfo;
+import com.typer.football.FixtureForm;
 import com.typer.football.FixtureInfo;
 import com.typer.football.FixtureLineups;
 import com.typer.football.FixtureResultSnapshot;
@@ -79,6 +80,7 @@ public class FootballApiImpl implements FootballApi {
     private final TeamRepository teamRepository;
     private final FixtureLineupRepository lineupRepository;
     private final FixtureStatisticRepository fixtureStatisticRepository;
+    private final FixtureFormAssembler formAssembler;
     private final ZoneId displayZone;
 
     public FootballApiImpl(LeagueRepository leagueRepository,
@@ -91,6 +93,7 @@ public class FootballApiImpl implements FootballApi {
                            TeamRepository teamRepository,
                            FixtureLineupRepository lineupRepository,
                            FixtureStatisticRepository fixtureStatisticRepository,
+                           FixtureFormAssembler formAssembler,
                            @Value("${app.display-zone:Europe/Warsaw}") String displayZone) {
         this.leagueRepository = leagueRepository;
         this.seasonRepository = seasonRepository;
@@ -102,6 +105,7 @@ public class FootballApiImpl implements FootballApi {
         this.teamRepository = teamRepository;
         this.lineupRepository = lineupRepository;
         this.fixtureStatisticRepository = fixtureStatisticRepository;
+        this.formAssembler = formAssembler;
         this.displayZone = ZoneId.of(displayZone);
     }
 
@@ -198,6 +202,12 @@ public class FootballApiImpl implements FootballApi {
                     toTeamStatistics(fixture.getHomeTeam(), byTeam.get(fixture.getHomeTeam().getApiId())),
                     toTeamStatistics(fixture.getAwayTeam(), byTeam.get(fixture.getAwayTeam().getApiId())));
         });
+    }
+
+    @Override
+    public Optional<FixtureForm> fixtureForm(long fixtureApiId, Long competitionApiId) {
+        return fixtureRepository.findDetailedByApiId(fixtureApiId)
+                .map(fixture -> formAssembler.assemble(fixture, competitionApiId));
     }
 
     @Override

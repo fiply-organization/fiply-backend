@@ -1,0 +1,157 @@
+package com.typer.football.internal;
+
+import com.typer.football.FixtureForm;
+import com.typer.football.FixtureStatus;
+import com.typer.football.TeamInfo;
+import com.typer.football.internal.domain.Fixture;
+import com.typer.football.internal.domain.FixturePrediction;
+import com.typer.football.internal.domain.FixturePredictionRepository;
+import com.typer.football.internal.domain.FixtureRepository;
+import com.typer.football.internal.domain.Team;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Limit;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Predicate;
+
+@Component
+@RequiredArgsConstructor
+class FixtureFormAssembler {
+
+    private static final Limit RECENT_MATCHES = Limit.of(5);
+    private static final Limit HEAD_TO_HEAD_MATCHES = Limit.of(5);
+    private static final String WIN = "W";
+    private static final String DRAW = "D";
+    private static final String LOSS = "L";
+
+    private final FixtureRepository fixtureRepository;
+    private final FixturePredictionRepository predictionRepository;
+
+    FixtureForm assemble(Fixture fixture, Long competitionApiId) {
+        return new FixtureForm(
+                fixture.getApiId(),
+                teamForm(fixture.getHomeTeam(), competitionApiId),
+                teamForm(fixture.getAwayTeam(), competitionApiId),
+                headToHead(fixture.getHomeTeam(), fixture.getAwayTeam()),
+                potential(fixture.getApiId()));
+    }
+
+    private FixtureForm.TeamForm teamForm(Team team, Long competitionApiId) {
+        List<Fixture> recent = competitionApiId == null
+                ? fixtureRepository.findRecentByTeam(team, FixtureStatus.FINISHED, RECENT_MATCHES)
+                : fixtureRepository.findRecentByTeamAndLeague(team, competitionApiId, FixtureStatus.FINISHED, RECENT_MATCHES);
+
+        List<FixtureForm.RecentMatch> matches = recent.stream()
+                .map(match -> toRecentMatch(match, team))
+                .toList();
+
+        int goalsFor = matches.stream().mapToInt(match -> orZero(match.goalsFor())).sum();
+        int goalsAgainst = matches.stream().mapToInt(match -> orZero(match.goalsAgainst())).sum();
+
+        return new FixtureForm.TeamForm(
+                toTeamInfo(team),
+                formString(matches),
+                goalsFor,
+                goalsAgainst,
+                streak(matches, match -> WIN.equals(match.outcome())),
+                streak(matches, match -> orZero(match.goalsAgainst()) == 0),
+                matches);
+    }
+
+    private FixtureForm.HeadToHead headToHead(Team home, Team away) {
+        List<Fixture> matches = fixtureRepository.findHeadToHead(home, away, FixtureStatus.FINISHED, HEAD_TO_HEAD_MATCHES);
+        List<FixtureForm.RecentMatch> fromHomeSide = matches.stream()
+                .map(match -> toRecentMatch(match, home))
+                .toList();
+        int homeWins = (int) fromHomeSide.stream().filter(match -> WIN.equals(match.outcome())).count();
+        int draws = (int) fromHomeSide.stream().filter(match -> DRAW.equals(match.outcome())).count();
+        int awayWins = (int) fromHomeSide.stream().filter(match -> LOSS.equals(match.outcome())).count();
+        return new FixtureForm.HeadToHead(homeWins, draws, awayWins, fromHomeSide);
+    }
+
+    private FixtureForm.MatchPotential potential(long fixtureApiId) {
+        return predictionRepository.findByFixtureApiId(fixtureApiId)
+                .map(FixtureFormAssembler::toPotential)
+                .orElse(null);
+    }
+
+    private static FixtureForm.MatchPotential toPotential(FixturePrediction prediction) {
+        List<FixtureForm.Comparison> comparisons = List.of(
+                new FixtureForm.Comparison("FORM", prediction.getFormHome(), prediction.getFormAway()),
+                new FixtureForm.Comparison("ATTACK", prediction.getAttackHome(), prediction.getAttackAway()),
+                new FixtureForm.Comparison("DEFENCE", prediction.getDefenceHome(), prediction.getDefenceAway()),
+                new FixtureForm.Comparison("RESULT_FORECAST", prediction.getPoissonHome(), prediction.getPoissonAway()),
+                new FixtureForm.Comparison("HEAD_TO_HEAD", prediction.getH2hHome(), prediction.getH2hAway()),
+                new FixtureForm.Comparison("GOALS", prediction.getGoalsHome(), prediction.getGoalsAway()),
+                new FixtureForm.Comparison("FAVOURITE", prediction.getTotalHome(), prediction.getTotalAway()));
+        return new FixtureForm.MatchPotential(
+                prediction.getPercentHome(),
+                prediction.getPercentDraw(),
+                prediction.getPercentAway(),
+                prediction.getWinnerTeamApiId(),
+                prediction.getAdvice(),
+                comparisons);
+    }
+
+    private static FixtureForm.RecentMatch toRecentMatch(Fixture match, Team team) {
+        boolean playedAtHome = match.getHomeTeam().getApiId().equals(team.getApiId());
+        Integer goalsFor = playedAtHome ? match.getGoalsHome() : match.getGoalsAway();
+        Integer goalsAgainst = playedAtHome ? match.getGoalsAway() : match.getGoalsHome();
+        Team opponent = playedAtHome ? match.getAwayTeam() : match.getHomeTeam();
+        return new FixtureForm.RecentMatch(
+                match.getApiId(),
+                match.getKickoffAt(),
+                match.getSeason().getLeague().getApiId(),
+                match.getSeason().getLeague().getName(),
+                toTeamInfo(opponent),
+                playedAtHome,
+                goalsFor,
+                goalsAgainst,
+                outcome(goalsFor, goalsAgainst));
+    }
+
+    private static String outcome(Integer goalsFor, Integer goalsAgainst) {
+        if (goalsFor == null || goalsAgainst == null) {
+            return null;
+        }
+        if (goalsFor > goalsAgainst) {
+            return WIN;
+        }
+        return goalsFor.equals(goalsAgainst) ? DRAW : LOSS;
+    }
+
+    private static String formString(List<FixtureForm.RecentMatch> matches) {
+        List<FixtureForm.RecentMatch> oldestFirst = new ArrayList<>(matches);
+        Collections.reverse(oldestFirst);
+        StringBuilder form = new StringBuilder();
+        oldestFirst.stream()
+                .map(FixtureForm.RecentMatch::outcome)
+                .filter(Objects::nonNull)
+                .forEach(form::append);
+        return form.toString();
+    }
+
+    private static int streak(List<FixtureForm.RecentMatch> newestFirst,
+                              Predicate<FixtureForm.RecentMatch> holds) {
+        int count = 0;
+        for (FixtureForm.RecentMatch match : newestFirst) {
+            if (!holds.test(match)) {
+                return count;
+            }
+            count++;
+        }
+        return count;
+    }
+
+    private static int orZero(Integer value) {
+        return value == null ? 0 : value;
+    }
+
+    private static TeamInfo toTeamInfo(Team team) {
+        return new TeamInfo(team.getApiId(), team.getName(), team.getCode(), team.getLogo());
+    }
+}

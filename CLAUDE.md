@@ -78,7 +78,7 @@ Kandydat #1 do wyjścia: `football` — trzymaj go najczystszym z modułów.
 ## 4. Model domeny (skrót — pełny w `db-uml.txt`)
 **FOOTBALL (sync z API, upsert po `apiId`):** Country, League, Season, Venue,
 Team, Player, Fixture, FixtureEvent, FixtureStatistic, Standing, TeamStatistics,
-PlayerStatistics, Injury, Transfer, Odds, Bookmaker, ApiPrediction(post-MVP).
+PlayerStatistics, Injury, Transfer, Odds, Bookmaker, ApiPrediction (**już NIE post-MVP** — decyzja usera 2026-07-28, zakładka „Forma" go używa; tabela `fixture_predictions`, §10b faza 3).
 
 **USER:** User, UserRank, Achievement, UserAchievement, UserFavorite{Team,League,
 Player}, Notification, CurrencyTransaction(post-MVP).
@@ -334,7 +334,7 @@ wywali się na niezgodnym checksumie. Zawartość: **`V2`** = `users` + `user_id
 `refresh_tokens`/`email_login_codes` (bez `external_id` — auth passwordless, §7a),
 **`V3`** = `football` (leagues/seasons/teams/players/fixtures [+`version` = optimistic
 locking, T9]/fixture_events/**standings**/**player_statistics**/**fixture_lineups**
-+ **fixture_lineup_players**/**fixture_statistics**), **`V4`** = `game`
++ **fixture_lineup_players**/**fixture_statistics**/**fixture_predictions**), **`V4`** = `game`
 (point_rulesets/groups/group_members/group_leagues/user_predictions),
 **`V5`** = `users.points_calculated_at`.
 
@@ -379,7 +379,13 @@ Do zrobienia (kolejność sugerowana — szczegóły w `todo.md` §8):
    czasem `available=false` + puste składy zamiast 404) oraz **Statystyki meczu**
    (`fixture_statistics`, sync co 5 min dla live + 2h po meczu, `GET /api/fixtures/{id}/stats`;
    kolumny **nullowalne** — brak danej to `null`, nie `0`; `StatisticValues` parsuje `Object`
-   z API: liczba / `"62%"` / `"1.87"` / `null`). ZOSTAJE: Forma.
+   z API: liczba / `"62%"` / `"1.87"` / `null`) oraz **Forma** (`GET /api/fixtures/{id}/form`
+   `?competition=`: forma obu drużyn + H2H + „Potencjał obu zespołów"; **osobnego `/h2h` nie ma**,
+   makieta ma to na jednej zakładce. Forma liczona z **naszych** `fixtures`, więc na starcie
+   listy są krótsze niż 5 — świadomie nie wołamy API na odczycie. `/predictions` **WCHODZI**
+   [decyzja usera 2026-07-28, wcześniej post-MVP w §4]: `fixture_predictions`
+   + `FixturePredictionSyncService`; 7 wierszy `comparison` mapuje się 1:1 na 7 wierszy makiety).
+   **ETAP 3 ZAMKNIĘTY.**
    Składy odblokowały **czyste konta** (policzone, patrz wyżej) i tym samym 2 z 6 rynków
    długoterminowych.
 4. Warstwa społeczna z makiet (rozkład % typów, ranking meczu, typy znajomego) + leaderboardy

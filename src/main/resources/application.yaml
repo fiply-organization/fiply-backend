@@ -50,6 +50,7 @@ football:
     standings-interval: ${FOOTBALL_SYNC_STANDINGS_INTERVAL:PT30M}
     lineups-interval: ${FOOTBALL_SYNC_LINEUPS_INTERVAL:PT5M}
     statistics-interval: ${FOOTBALL_SYNC_STATISTICS_INTERVAL:PT5M}
+    predictions-interval: ${FOOTBALL_SYNC_PREDICTIONS_INTERVAL:PT30M}
     player-statistics-cron: ${FOOTBALL_SYNC_PLAYER_STATS_CRON:0 30 4 * * *}
 
 app:

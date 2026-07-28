@@ -33,7 +33,7 @@
 | Zapis typu | `PUT /api/fixtures/{id}/prediction` | ✅ | `PredictionController` |
 | Rozstrzygnięcie meczu | `GET /api/fixtures/{id}/prediction/result` | ✅ | `PredictionController` |
 | Grupy usera | `GET /api/me/groups` | ✅ | `MeGroupsController` |
-| **Forma** | `GET /api/fixtures/{id}/form` + `/h2h` | ❌ | — |
+| **Forma** | `GET /api/fixtures/{id}/form` | ✅ | `FixtureFormAssembler`; H2H w tej samej odpowiedzi, bez osobnego `/h2h` |
 | **Składy** | `GET /api/fixtures/{id}/lineups` | ✅ | `FixtureController`, `LineupSyncService` |
 | **Statystyki** | `GET /api/fixtures/{id}/stats` + `/events` | ✅ | `FixtureController`, `FixtureStatisticsSyncService` |
 | **Rynki długoterminowe** | `GET /api/competitions/{id}/season-markets` | ❌ | — |
@@ -123,11 +123,22 @@ Spec §4. Endpointy `GET /api/fixtures/{id}/form` + `/h2h`.
   sync i mapperów. (M)
 - [ ] Sync: gateway + writer dla `/standings` i `/teams/statistics` (wpiąć w `ReferenceSync`
   lub osobny scheduler; uwaga na paginację — patrz `review.md` D8). (M)
-- [ ] `TeamForm` — forma z ostatnich 5 (W/R/P), pozycja, gole za/przeciw, ostatnie mecze
-  (z `fixtures` — zapytanie po drużynie, malejąco po dacie). (M)
-- [ ] `HeadToHead` — bezpośrednie starcia dwóch drużyn (zapytanie po `fixtures` gdzie
-  {home,away} = para) + agregaty (homeWins/draws/awayWins/avgGoals). (M)
-- [ ] Stany: read-only / empty / loading (kontrakt API).
+- [x] ~~`TeamForm`~~ **ZROBIONE**: forma z ostatnich 5 (`WWDLW`, **najstarszy pierwszy**),
+  gole za/przeciw, seria zwycięstw, seria bez straconego gola, lista meczów z wynikiem
+  **z perspektywy danej drużyny** (`playedAtHome`, `goalsFor`/`goalsAgainst`, `outcome`).
+  Filtr `?competition=` zawęża do jednej rozgrywki (zakładki z makiety).
+- [x] ~~`HeadToHead`~~ **ZROBIONE**: bezpośrednie starcia + bilans `homeWins`/`draws`/`awayWins`
+  liczony **z perspektywy gospodarza bieżącego meczu**.
+- [x] **`/predictions` — WCHODZI** (decyzja usera 2026-07-28, wcześniej post-MVP w `CLAUDE.md` §4).
+  Tabela `fixture_predictions`, `FixturePredictionSyncService` co 30 min dla meczów w oknie 24h,
+  raz na mecz. 7 wierszy `comparison` z API mapuje się **1:1** na 7 wierszy „Potencjał obu
+  zespołów" z makiety: `form`→Siła, `att`→Potencjał ofensywny, `def`→Potencjał defensywny,
+  `poisson_distribution`→Prognoza wyniku, `h2h`→Siła w bezpośrednich starciach,
+  `goals`→Bramki w bezpośrednich starciach, `total`→Faworyt meczu.
+- [x] Stany: brak predykcji → `potential = null`; brak zsynchronizowanych meczów → puste listy.
+  **⚠️ OGRANICZENIE: forma liczona z NASZYCH `fixtures`**, a okno syncu to −1/+7 dni, więc
+  na starcie listy będą krótsze niż 5 i wypełnią się z czasem. Świadomie **nie** wołamy
+  API-Football na odczycie.
 
 ### 3.3. Zakładka „Składy" — ❌ · **M/L**
 Spec §5. Endpoint `GET /api/fixtures/{id}/lineups`.
@@ -575,10 +586,10 @@ nigdy 404** (`Z8`).
   (publiczny, `availableFrom` = `kickoff - 1h`, przed czasem `available=false` + puste składy).
   Wiersze zawodników niosą `seasonGoals`/`seasonAssists` z kadry — **czystych kont tam nie ma**,
   patrz §3.10. **`Lineup` ≠ `Squad`**: `/api/fixtures/{id}/players` dalej obsługuje picker.
-- [ ] **3.3. Forma** (§3.2) — `/form` + `/h2h` z `fixtures` (już mamy) + `standings`
-  (krok 2.2) + `team_statistics`. Sekcja „Potencjał obu zespołów / Prognoza wyniku /
-  Faworyt meczu” to endpoint `/predictions` API-Football (`PredictionDto` już jest,
-  w `CLAUDE.md` §4 oznaczony jako post-MVP → **potwierdzić, czy wchodzi**).
+- [x] **3.3. Forma — ZROBIONA** (§3.2). `GET /api/fixtures/{id}/form?competition=` — forma obu
+  drużyn, H2H i „Potencjał obu zespołów" w jednej odpowiedzi (**osobnego `/h2h` nie ma**,
+  bo makieta pokazuje to na jednej zakładce). `/predictions` wchodzi — decyzja usera.
+  **ETAP 3 ZAMKNIĘTY.**
 
 ---
 

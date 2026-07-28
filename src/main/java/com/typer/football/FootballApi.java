@@ -24,6 +24,8 @@ public interface FootballApi {
 
     Optional<FixtureStatistics> fixtureStatistics(long fixtureApiId);
 
+    Optional<FixtureForm> fixtureForm(long fixtureApiId, Long competitionApiId);
+
     List<StandingRow> standings(long leagueApiId);
 
     CompetitionLeaders competitionLeaders(long leagueApiId);

@@ -1,6 +1,7 @@
 package com.typer.football.internal.domain;
 
 import com.typer.football.FixtureStatus;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -57,6 +58,52 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
                                          @Param("now") OffsetDateTime now);
 
     List<Fixture> findByStatusAndFinishedAnnouncedAtAfter(FixtureStatus status, OffsetDateTime after);
+
+    @Query("""
+            select f from Fixture f
+            join fetch f.homeTeam
+            join fetch f.awayTeam
+            join fetch f.season s
+            join fetch s.league
+            where f.status = :finished
+              and (f.homeTeam = :team or f.awayTeam = :team)
+            order by f.kickoffAt desc
+            """)
+    List<Fixture> findRecentByTeam(@Param("team") Team team,
+                                   @Param("finished") FixtureStatus finished,
+                                   Limit limit);
+
+    @Query("""
+            select f from Fixture f
+            join fetch f.homeTeam
+            join fetch f.awayTeam
+            join fetch f.season s
+            join fetch s.league l
+            where f.status = :finished
+              and (f.homeTeam = :team or f.awayTeam = :team)
+              and l.apiId = :leagueApiId
+            order by f.kickoffAt desc
+            """)
+    List<Fixture> findRecentByTeamAndLeague(@Param("team") Team team,
+                                            @Param("leagueApiId") long leagueApiId,
+                                            @Param("finished") FixtureStatus finished,
+                                            Limit limit);
+
+    @Query("""
+            select f from Fixture f
+            join fetch f.homeTeam
+            join fetch f.awayTeam
+            join fetch f.season s
+            join fetch s.league
+            where f.status = :finished
+              and ((f.homeTeam = :one and f.awayTeam = :other)
+                or (f.homeTeam = :other and f.awayTeam = :one))
+            order by f.kickoffAt desc
+            """)
+    List<Fixture> findHeadToHead(@Param("one") Team one,
+                                 @Param("other") Team other,
+                                 @Param("finished") FixtureStatus finished,
+                                 Limit limit);
 
     @Query("""
             select f.apiId from Fixture f

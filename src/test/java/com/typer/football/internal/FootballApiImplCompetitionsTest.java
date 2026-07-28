@@ -57,10 +57,13 @@ class FootballApiImplCompetitionsTest {
     @Mock
     FixtureStatisticRepository fixtureStatisticRepository;
 
+    @Mock
+    FixtureFormAssembler formAssembler;
+
     private FootballApiImpl api() {
         return new FootballApiImpl(leagueRepository, seasonRepository, fixtureRepository,
                 fixtureEventRepository, playerRepository, standingRepository, playerStatisticRepository,
-                teamRepository, lineupRepository, fixtureStatisticRepository, "Europe/Warsaw");
+                teamRepository, lineupRepository, fixtureStatisticRepository, formAssembler, "Europe/Warsaw");
     }
 
     private static League league(long apiId, String name) {

@@ -219,3 +219,31 @@ CREATE TABLE fixture_statistics (
 );
 
 CREATE INDEX idx_fixture_statistics_fixture ON fixture_statistics (fixture_id);
+
+CREATE TABLE fixture_predictions (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY,
+    fixture_id          BIGINT       NOT NULL,
+    winner_team_api_id  BIGINT,
+    percent_home        INTEGER,
+    percent_draw        INTEGER,
+    percent_away        INTEGER,
+    advice              VARCHAR(200),
+    form_home           INTEGER,
+    form_away           INTEGER,
+    attack_home         INTEGER,
+    attack_away         INTEGER,
+    defence_home        INTEGER,
+    defence_away        INTEGER,
+    poisson_home        INTEGER,
+    poisson_away        INTEGER,
+    h2h_home            INTEGER,
+    h2h_away            INTEGER,
+    goals_home          INTEGER,
+    goals_away          INTEGER,
+    total_home          INTEGER,
+    total_away          INTEGER,
+    updated_at          TIMESTAMPTZ  NOT NULL,
+    CONSTRAINT pk_fixture_predictions PRIMARY KEY (id),
+    CONSTRAINT fk_fixture_predictions_fixture FOREIGN KEY (fixture_id) REFERENCES fixtures (id),
+    CONSTRAINT uq_fixture_predictions_fixture UNIQUE (fixture_id)
+);

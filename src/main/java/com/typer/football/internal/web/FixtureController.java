@@ -1,6 +1,7 @@
 package com.typer.football.internal.web;
 
 import com.typer.football.FixtureEventInfo;
+import com.typer.football.FixtureForm;
 import com.typer.football.FixtureLineups;
 import com.typer.football.FixtureStatistics;
 import com.typer.football.FootballApi;
@@ -87,6 +88,19 @@ class FixtureController {
     @GetMapping("/{id}/stats")
     FixtureStatistics stats(@Parameter(description = "Fixture apiId") @PathVariable long id) {
         return footballApi.fixtureStatistics(id).orElseThrow(() -> new FixtureNotFoundException(id));
+    }
+
+    @Operation(summary = "Match form",
+            description = "Recent results of both teams, their head to head and the provider's pre-match "
+                    + "comparison. Recent results come from matches we have synced, so they can be shorter "
+                    + "than five early on. The optional competition narrows the recent results to one "
+                    + "competition, matching the tabs on the form screen.")
+    @ApiResponse(responseCode = "404", description = "Fixture not found")
+    @GetMapping("/{id}/form")
+    FixtureForm form(@Parameter(description = "Fixture apiId") @PathVariable long id,
+                     @Parameter(description = "Competition apiId to narrow the recent results")
+                     @RequestParam(required = false) Long competition) {
+        return footballApi.fixtureForm(id, competition).orElseThrow(() -> new FixtureNotFoundException(id));
     }
 
     @Operation(summary = "Match timeline",

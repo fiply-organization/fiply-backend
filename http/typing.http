@@ -73,6 +73,12 @@ GET {{host}}/api/fixtures/{{fixtureId}}/lineups
 ### 7c. Match statistics (public) — available=false until kickoff, null fields are not reported
 GET {{host}}/api/fixtures/{{fixtureId}}/stats
 
+### 7d. Match form (public) — recent results, head to head and the provider comparison
+GET {{host}}/api/fixtures/{{fixtureId}}/form
+
+### 7e. Same, narrowed to one competition — the tabs on the form screen
+GET {{host}}/api/fixtures/{{fixtureId}}/form?competition={{competitionId}}
+
 ### 8. Match timeline (public) — goals, cards, substitutions; empty before kickoff
 GET {{host}}/api/fixtures/{{fixtureId}}/events
 
