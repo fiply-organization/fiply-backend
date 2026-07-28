@@ -99,10 +99,31 @@ class PredictionControllerTest {
     }
 
     @Test
-    void savePrediction_missingGoals_returnsBadRequest() throws Exception {
+    void savePrediction_scorerWithoutScore_returnsSummary() throws Exception {
+        when(commandService.savePrediction(eq(555L), any()))
+                .thenReturn(new PredictionSummary(555L, 1, 4, null, false, null));
+
+        mockMvc.perform(put("/api/fixtures/555/prediction")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"scorerPlayerId\":4003}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.betsPlaced").value(1))
+                .andExpect(jsonPath("$.exactScoreLabel").doesNotExist());
+    }
+
+    @Test
+    void savePrediction_halfFilledScore_returnsBadRequest() throws Exception {
         mockMvc.perform(put("/api/fixtures/555/prediction")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"awayGoals\":1}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void savePrediction_noBetAtAll_returnsBadRequest() throws Exception {
+        mockMvc.perform(put("/api/fixtures/555/prediction")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isBadRequest());
     }
 

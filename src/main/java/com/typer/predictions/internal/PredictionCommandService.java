@@ -39,7 +39,7 @@ public class PredictionCommandService {
         repository.findByUserIdAndFixtureApiId(userId, fixtureApiId)
                 .forEach(prediction -> existing.put(prediction.getType(), prediction));
 
-        upsertExactScore(existing, userId, fixtureApiId, command);
+        upsertOrRemoveExactScore(existing, userId, fixtureApiId, command);
         upsertOrRemovePlayer(existing, BetType.SCORER, userId, fixtureApiId, command.scorerPlayerId());
         upsertOrRemovePlayer(existing, BetType.ASSIST, userId, fixtureApiId, command.assistPlayerId());
         upsertOrRemoveCards(existing, userId, fixtureApiId, command);
@@ -66,8 +66,14 @@ public class PredictionCommandService {
         }
     }
 
-    private void upsertExactScore(Map<BetType, UserPrediction> existing, UUID userId, long fixtureApiId, SavePredictionCommand command) {
+    private void upsertOrRemoveExactScore(Map<BetType, UserPrediction> existing, UUID userId, long fixtureApiId, SavePredictionCommand command) {
         UserPrediction current = existing.get(BetType.EXACT_SCORE);
+        if (!command.hasExactScore()) {
+            if (current != null) {
+                repository.delete(current);
+            }
+            return;
+        }
         if (current == null) {
             repository.save(UserPrediction.exactScore(userId, fixtureApiId, command.homeGoals(), command.awayGoals()));
         } else {
