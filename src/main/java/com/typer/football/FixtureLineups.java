@@ -1,0 +1,44 @@
+package com.typer.football;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+
+@Schema(description = "Line-ups of a match. Providers publish them about an hour before kickoff, "
+        + "so before availableFrom this comes back empty instead of 404.")
+public record FixtureLineups(
+        @Schema(description = "Fixture apiId") long fixtureApiId,
+        @Schema(description = "Moment line-ups are expected, one hour before kickoff") OffsetDateTime availableFrom,
+        @Schema(description = "False while we have nothing yet: too early, or the provider has not published them")
+        boolean available,
+        TeamLineup home,
+        TeamLineup away
+) {
+
+    @Schema(description = "One team's line-up.")
+    public record TeamLineup(
+            TeamInfo team,
+            @Schema(example = "4-3-3") String formation,
+            Coach coach,
+            List<LineupPlayer> startingXi,
+            List<LineupPlayer> substitutes
+    ) {
+    }
+
+    @Schema(description = "Team coach.")
+    public record Coach(Long apiId, String name, String photo) {
+    }
+
+    @Schema(description = "A player slot in the line-up, with his season numbers for the roster row.")
+    public record LineupPlayer(
+            @Schema(description = "Player apiId") long apiId,
+            String name,
+            Integer shirtNumber,
+            @Schema(description = "Line-up position code: G/D/M/F", example = "F") String position,
+            @Schema(description = "Pitch coordinates as row:column", example = "3:2") String grid,
+            @Schema(description = "Goals this season, 0 when unknown") int seasonGoals,
+            @Schema(description = "Assists this season, 0 when unknown") int seasonAssists
+    ) {
+    }
+}

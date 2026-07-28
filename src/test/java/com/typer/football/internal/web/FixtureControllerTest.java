@@ -2,6 +2,7 @@ package com.typer.football.internal.web;
 
 import com.typer.football.FixtureEventInfo;
 import com.typer.football.FixtureInfo;
+import com.typer.football.FixtureLineups;
 import com.typer.football.FixtureStatus;
 import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
@@ -83,10 +84,60 @@ class FixtureControllerTest {
     }
 
     @Test
+    void players_search_filtersByNameIgnoringCase() throws Exception {
+        when(footballApi.fixture(555L)).thenReturn(Optional.of(fixtureInfo(555L)));
+        when(footballApi.fixtureSquads(555L)).thenReturn(List.of(
+                candidate(1L, "Keeper", "Goalkeeper", 1, 0, 0),
+                candidate(3L, "Striker", "Attacker", 9, 5, 2),
+                candidate(4L, "Playmaker", "Midfielder", 8, 1, 6)
+        ));
+
+        mockMvc.perform(get("/api/fixtures/555/players").param("search", "KEEP"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].apiId").value(1));
+    }
+
+    @Test
     void players_unknownFixture_returnsNotFound() throws Exception {
         when(footballApi.fixture(999L)).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/api/fixtures/999/players"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void lineups_returnsSquadsWithSeasonNumbers() throws Exception {
+        when(footballApi.fixtureLineups(555L)).thenReturn(Optional.of(new FixtureLineups(
+                555L,
+                KICKOFF.minusHours(1),
+                true,
+                new FixtureLineups.TeamLineup(
+                        new TeamInfo(10L, "Home", "HOM", "homeLogo"),
+                        "4-3-3",
+                        new FixtureLineups.Coach(5001L, "Hansi Flick", "coach.png"),
+                        List.of(new FixtureLineups.LineupPlayer(7002L, "Lewandowski", 9, "F", "4:2", 26, 3)),
+                        List.of(new FixtureLineups.LineupPlayer(7003L, "Torres", 11, "F", null, 10, 1))),
+                new FixtureLineups.TeamLineup(
+                        new TeamInfo(20L, "Away", "AWY", "awayLogo"),
+                        null, null, List.of(), List.of()))));
+
+        mockMvc.perform(get("/api/fixtures/555/lineups"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(true))
+                .andExpect(jsonPath("$.availableFrom").value("2026-07-06T17:00:00Z"))
+                .andExpect(jsonPath("$.home.formation").value("4-3-3"))
+                .andExpect(jsonPath("$.home.coach.name").value("Hansi Flick"))
+                .andExpect(jsonPath("$.home.startingXi[0].seasonGoals").value(26))
+                .andExpect(jsonPath("$.home.substitutes[0].name").value("Torres"))
+                .andExpect(jsonPath("$.away.startingXi").isEmpty());
+    }
+
+    @Test
+    void lineups_unknownFixture_returnsNotFound() throws Exception {
+        when(footballApi.fixtureLineups(999L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/fixtures/999/lineups"))
                 .andExpect(status().isNotFound());
     }
 

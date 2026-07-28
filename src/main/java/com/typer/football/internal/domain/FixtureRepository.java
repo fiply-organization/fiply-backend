@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -56,4 +57,14 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
                                          @Param("now") OffsetDateTime now);
 
     List<Fixture> findByStatusAndFinishedAnnouncedAtAfter(FixtureStatus status, OffsetDateTime after);
+
+    @Query("""
+            select f.apiId from Fixture f
+            where f.kickoffAt >= :from and f.kickoffAt < :to
+              and f.status in (:statuses)
+            order by f.kickoffAt
+            """)
+    List<Long> findApiIdsKickingOffBetween(@Param("from") OffsetDateTime from,
+                                           @Param("to") OffsetDateTime to,
+                                           @Param("statuses") Collection<FixtureStatus> statuses);
 }

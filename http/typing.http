@@ -1,0 +1,138 @@
+### Typing core — end-to-end manual request collection
+### Dev: app on :8080, mock API-Football on :8090, Mailpit UI on http://localhost:8025.
+### Mock leagues are 1001 and 1002 (FOOTBALL_SYNC_LEAGUES). Fixture ids come from the
+### catalog calls below — the mock world moves in real time, so never hardcode them.
+
+@host = http://localhost:8080
+@competitionId = 1001
+@fixtureId = REPLACE_WITH_ID_FROM_STEP_5
+@today = 2026-07-26
+
+### 0a. Sign in — request a 6-digit code (see http/auth.http for the full auth flow)
+POST {{host}}/api/auth/email/start
+Content-Type: application/json
+
+{
+  "email": "dev@example.com"
+}
+
+### 0b. Sign in — verify the code from Mailpit (:8025) and keep the tokens
+# @name login
+POST {{host}}/api/auth/email/verify
+Content-Type: application/json
+
+{
+  "email": "dev@example.com",
+  "code": "123456"
+}
+
+@token = {{login.response.body.accessToken}}
+
+### 1. Sport catalog (public) — drives the sport picker
+GET {{host}}/api/sports
+
+### 2. Competitions of a sport (public) — accordion rows with country and season label
+GET {{host}}/api/sports/football/competitions
+
+### 3. My groups — leagueApiIds split the catalog into "assigned to groups" and "the rest"
+GET {{host}}/api/me/groups
+Authorization: Bearer {{token}}
+
+### 4. Fixture counts per competition for a day (public) — the "4 matches" badge
+GET {{host}}/api/competitions/counts?date={{today}}
+
+### 4a. Competition table (public) — the "Tabela" tab; empty list when there is no table yet
+GET {{host}}/api/competitions/{{competitionId}}/standings
+
+### 4b. Season leaderboards (public) — top scorers and top assists, five rows each
+GET {{host}}/api/competitions/{{competitionId}}/leaders
+
+### 4c. Player picker for season-long markets (public) — omit search for the suggested list
+GET {{host}}/api/competitions/{{competitionId}}/players?search=lew
+
+### 4d. Team picker for season-long markets (public)
+GET {{host}}/api/competitions/{{competitionId}}/teams
+
+### 5. Match list of a competition, with my prediction summary
+### status: ALL | TO_PREDICT | LIVE | PLACED | RESOLVED, groupId is optional
+GET {{host}}/api/competitions/{{competitionId}}/fixtures?date={{today}}&status=ALL
+Authorization: Bearer {{token}}
+
+### 6. Match detail (public) — header card, lockTime equals kickoff
+GET {{host}}/api/fixtures/{{fixtureId}}
+
+### 7. Scorer/assist candidates (public) — ranked squads of both teams
+GET {{host}}/api/fixtures/{{fixtureId}}/players
+
+### 7a. Same list narrowed by name — the picker search box
+GET {{host}}/api/fixtures/{{fixtureId}}/players?search=lew
+
+### 7b. Line-ups (public) — available=false with empty squads until an hour before kickoff
+GET {{host}}/api/fixtures/{{fixtureId}}/lineups
+
+### 8. Match timeline (public) — goals, cards, substitutions; empty before kickoff
+GET {{host}}/api/fixtures/{{fixtureId}}/events
+
+### 9. Save a prediction — the four bets are independent
+### Omitting a field removes that bet. Player ids must come from step 7.
+PUT {{host}}/api/fixtures/{{fixtureId}}/prediction
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "homeGoals": 2,
+  "awayGoals": 1,
+  "scorerPlayerId": null,
+  "assistPlayerId": null,
+  "cardsBucket": "UNDER_3"
+}
+
+### 9a. Only the scorer, no exact score — valid, summary reports 1/4
+PUT {{host}}/api/fixtures/{{fixtureId}}/prediction
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "scorerPlayerId": 4001
+}
+
+### 9b. Half-filled score — 400, both goal fields must travel together
+PUT {{host}}/api/fixtures/{{fixtureId}}/prediction
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "homeGoals": 2
+}
+
+### 9c. No bet at all — 400, an empty body never wipes an existing prediction
+PUT {{host}}/api/fixtures/{{fixtureId}}/prediction
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### 10. My prediction for the match — locked flag and the groups it counts in
+GET {{host}}/api/fixtures/{{fixtureId}}/my-prediction
+Authorization: Bearer {{token}}
+
+### 11. Prediction after kickoff — 409 proves the deadline is enforced
+PUT {{host}}/api/fixtures/{{fixtureId}}/prediction
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "homeGoals": 3,
+  "awayGoals": 0
+}
+
+### 12. Settled result — 404 until scoring runs, then per-bet outcome and points per group
+GET {{host}}/api/fixtures/{{fixtureId}}/prediction/result
+Authorization: Bearer {{token}}
+
+### 13. Settled matches of the day — the "Rozstrzygnięte" filter
+GET {{host}}/api/competitions/{{competitionId}}/fixtures?date={{today}}&status=RESOLVED
+Authorization: Bearer {{token}}
+
+### 14. Protected endpoint without a token — must be 401
+GET {{host}}/api/fixtures/{{fixtureId}}/my-prediction

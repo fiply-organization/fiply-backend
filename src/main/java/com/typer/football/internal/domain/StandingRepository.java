@@ -1,0 +1,22 @@
+package com.typer.football.internal.domain;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface StandingRepository extends JpaRepository<Standing, Long> {
+
+    Optional<Standing> findBySeasonAndTeam(Season season, Team team);
+
+    @Query("""
+            select s from Standing s
+            join fetch s.team
+            where s.season.league.apiId = :leagueApiId
+              and s.season.current = true
+            order by s.groupLabel nulls first, s.rank
+            """)
+    List<Standing> findCurrentByLeagueApiId(@Param("leagueApiId") long leagueApiId);
+}

@@ -20,6 +20,16 @@ public interface FootballApi {
 
     List<FixtureEventInfo> fixtureEvents(long fixtureApiId);
 
+    Optional<FixtureLineups> fixtureLineups(long fixtureApiId);
+
+    List<StandingRow> standings(long leagueApiId);
+
+    CompetitionLeaders competitionLeaders(long leagueApiId);
+
+    List<PlayerCandidate> competitionPlayers(long leagueApiId, String search);
+
+    List<TeamInfo> competitionTeams(long leagueApiId, String search);
+
     Map<Long, String> playerNames(long fixtureApiId, Collection<Long> playerApiIds);
 
     Optional<FixtureResultSnapshot> resultSnapshot(long fixtureApiId);

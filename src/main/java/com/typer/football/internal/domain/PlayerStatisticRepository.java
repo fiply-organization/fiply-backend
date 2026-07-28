@@ -1,0 +1,49 @@
+package com.typer.football.internal.domain;
+
+import org.springframework.data.domain.Limit;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic, Long> {
+
+    Optional<PlayerStatistic> findBySeasonAndTeamAndPlayer(Season season, Team team, Player player);
+
+    @Query("""
+            select s from PlayerStatistic s
+            join fetch s.player
+            join fetch s.team
+            where s.season.league.apiId = :leagueApiId
+              and s.season.current = true
+              and s.goals > 0
+            order by s.goals desc, s.minutes asc
+            """)
+    List<PlayerStatistic> findTopScorers(@Param("leagueApiId") long leagueApiId, Limit limit);
+
+    @Query("""
+            select s from PlayerStatistic s
+            join fetch s.player
+            join fetch s.team
+            where s.season.league.apiId = :leagueApiId
+              and s.season.current = true
+              and s.assists > 0
+            order by s.assists desc, s.minutes asc
+            """)
+    List<PlayerStatistic> findTopAssists(@Param("leagueApiId") long leagueApiId, Limit limit);
+
+    @Query("""
+            select s from PlayerStatistic s
+            join fetch s.player p
+            join fetch s.team
+            where s.season.league.apiId = :leagueApiId
+              and s.season.current = true
+              and lower(p.name) like lower(concat('%', :search, '%'))
+            order by (s.goals + s.assists) desc, p.name asc
+            """)
+    List<PlayerStatistic> searchPlayers(@Param("leagueApiId") long leagueApiId,
+                                        @Param("search") String search,
+                                        Limit limit);
+}

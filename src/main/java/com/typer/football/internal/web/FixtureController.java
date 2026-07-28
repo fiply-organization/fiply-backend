@@ -1,6 +1,7 @@
 package com.typer.football.internal.web;
 
 import com.typer.football.FixtureEventInfo;
+import com.typer.football.FixtureLineups;
 import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
 import io.swagger.v3.oas.annotations.Operation;
@@ -11,10 +12,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Tag(name = "Fixtures", description = "Match detail, squads and per-competition match lists for the prediction screens.")
@@ -49,14 +52,29 @@ class FixtureController {
     }
 
     @Operation(summary = "Squad candidates for scorer/assist bets",
-            description = "Players of both teams ranked as quick-pick candidates: by season goals + assists (from our own events), then position (ATT→MID→DEF→GK), then shirt number.")
+            description = "Players of both teams ranked as quick-pick candidates: by season goals + assists (from our own events), then position (ATT→MID→DEF→GK), then shirt number. "
+                    + "The optional search narrows the list by name, case-insensitive.")
     @ApiResponse(responseCode = "404", description = "Fixture not found")
     @GetMapping("/{id}/players")
-    List<PlayerCandidate> players(@Parameter(description = "Fixture apiId") @PathVariable long id) {
+    List<PlayerCandidate> players(@Parameter(description = "Fixture apiId") @PathVariable long id,
+                                  @Parameter(description = "Case-insensitive name fragment")
+                                  @RequestParam(required = false) String search) {
         footballApi.fixture(id).orElseThrow(() -> new FixtureNotFoundException(id));
+        String needle = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
         return footballApi.fixtureSquads(id).stream()
+                .filter(candidate -> candidate.name() != null && candidate.name().toLowerCase(Locale.ROOT).contains(needle))
                 .sorted(CANDIDATE_ORDER)
                 .toList();
+    }
+
+    @Operation(summary = "Match line-ups",
+            description = "Starting elevens, substitutes, formation and coach of both teams, with each player's "
+                    + "season goals and assists. Providers publish line-ups about an hour before kickoff: until then "
+                    + "this returns 200 with available=false and empty squads, never 404.")
+    @ApiResponse(responseCode = "404", description = "Fixture not found")
+    @GetMapping("/{id}/lineups")
+    FixtureLineups lineups(@Parameter(description = "Fixture apiId") @PathVariable long id) {
+        return footballApi.fixtureLineups(id).orElseThrow(() -> new FixtureNotFoundException(id));
     }
 
     @Operation(summary = "Match timeline",

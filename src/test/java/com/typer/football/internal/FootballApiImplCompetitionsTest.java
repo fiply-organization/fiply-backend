@@ -2,12 +2,16 @@ package com.typer.football.internal;
 
 import com.typer.football.CompetitionInfo;
 import com.typer.football.internal.domain.FixtureEventRepository;
+import com.typer.football.internal.domain.FixtureLineupRepository;
 import com.typer.football.internal.domain.FixtureRepository;
 import com.typer.football.internal.domain.League;
 import com.typer.football.internal.domain.LeagueRepository;
 import com.typer.football.internal.domain.PlayerRepository;
+import com.typer.football.internal.domain.PlayerStatisticRepository;
 import com.typer.football.internal.domain.Season;
 import com.typer.football.internal.domain.SeasonRepository;
+import com.typer.football.internal.domain.StandingRepository;
+import com.typer.football.internal.domain.TeamRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -37,9 +41,22 @@ class FootballApiImplCompetitionsTest {
     @Mock
     PlayerRepository playerRepository;
 
+    @Mock
+    StandingRepository standingRepository;
+
+    @Mock
+    PlayerStatisticRepository playerStatisticRepository;
+
+    @Mock
+    TeamRepository teamRepository;
+
+    @Mock
+    FixtureLineupRepository lineupRepository;
+
     private FootballApiImpl api() {
         return new FootballApiImpl(leagueRepository, seasonRepository, fixtureRepository,
-                fixtureEventRepository, playerRepository, "Europe/Warsaw");
+                fixtureEventRepository, playerRepository, standingRepository, playerStatisticRepository,
+                teamRepository, lineupRepository, "Europe/Warsaw");
     }
 
     private static League league(long apiId, String name) {

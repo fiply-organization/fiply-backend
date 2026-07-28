@@ -156,7 +156,7 @@ i skorygować rankingi. Mecz odwołany → predykcje VOID (0 pkt).
   (`/actuator/health`,`/info`), `/api/auth/**`, `GET /api/public/**`, Swagger
   (`/swagger-ui/**`,`/swagger-ui.html`,`/v3/api-docs/**`), oraz **publiczny katalog bezosobowy**
   (bez kontekstu usera): `GET /api/sports/**`, `GET /api/competitions/counts`, `GET /api/fixtures/*`,
-  `GET /api/fixtures/*/players`. CSRF off (API + JWT).
+  `GET /api/fixtures/*/players`, `GET /api/fixtures/*/events`. CSRF off (API + JWT).
 - **Reguła podziału auth**: endpoint jest chroniony ⇔ dotyka kontekstu usera (typ/grupy).
   Katalog (sporty/rozgrywki/liczniki/mecz/składy) = publiczny (szybszy, bez walidacji JWT).
   User-scoped = 401 bez tokenu: `GET /api/competitions/{id}/fixtures` (summary typu!),
@@ -225,7 +225,8 @@ i DTO są **udokumentowane adnotacjami springdoc** (`@Tag` per obszar: Auth/Spor
 Fixtures/Predictions/Groups, `@Operation`, `@ApiResponse` dla 4xx/5xx, `@Parameter`, `@Schema` na
 rekordach). **Konwencja: opisy po angielsku (§12 — tekst w kodzie), NIE Javadoc (zakaz komentarzy) —
 tylko adnotacje.** Prod: wyłącz (`SPRINGDOC_API_DOCS_ENABLED=false`, `SPRINGDOC_SWAGGER_UI_ENABLED=false`
-lub profil). Uwaga: katalog `http/` z requestami (auth + typing) jeszcze NIE istnieje w repo.
+lub profil). Requesty manualne: `http/auth.http` (auth) + `http/typing.http` (pełny przebieg
+typowania E2E).
 
 ---
 
@@ -326,25 +327,59 @@ test granic modułów + generacja PlantUML, test kontekstu na Testcontainers.
   **Cały `./gradlew test` zielony łącznie z E2E scoringu i `contextLoads` (Testcontainers)
   — schemat V1–V5 + `validate` + rozliczanie meczu end-to-end zweryfikowane.**
 
-Uwaga wersjonowania Flyway: **`V2` = `users` + `user_identities`/`refresh_tokens`/`email_login_codes`**
-(bez `external_id` — auth passwordless, §7a), **`V3` zajęte przez `football`**,
-**`V4` zajęte przez `game`** (`V4__game.sql` = point_rulesets/groups/group_members/
-group_leagues/user_predictions). Dalej wg planu: **`V5__users_points_sync.sql`** (kolumna
-`points_calculated_at`).
+**Migracje edytujemy W MIEJSCU** (decyzja usera 2026-07-28: projekt nie jest jeszcze na
+produkcji, więc zamiast dokładać `V7`, `V8`… przepisujemy istniejące pliki). Konsekwencja:
+**po każdej zmianie schematu lokalna baza wymaga `docker compose down -v`** — inaczej Flyway
+wywali się na niezgodnym checksumie. Zawartość: **`V2`** = `users` + `user_identities`/
+`refresh_tokens`/`email_login_codes` (bez `external_id` — auth passwordless, §7a),
+**`V3`** = `football` (leagues/seasons/teams/players/fixtures [+`version` = optimistic
+locking, T9]/fixture_events/**standings**/**player_statistics**/**fixture_lineups**
++ **fixture_lineup_players**), **`V4`** = `game`
+(point_rulesets/groups/group_members/group_leagues/user_predictions),
+**`V5`** = `users.points_calculated_at`.
 
 **Auth passwordless — ZROBIONE** (branch `feature/passwordless-auth`, cały `./gradlew test`
 zielony z Testcontainers). Dawny bloker realmu Keycloaka zniknął wraz z Keycloakiem. Plan/status
-w `auth-plan.md`. Zostaje: opcjonalny social E2E, hardening (rate-limit `/api/auth/**` + CORS),
-`http/auth.http`.
+w `auth-plan.md`. **Hardening ZROBIONY**: rate-limit `/api/auth/**` (`AuthRateLimitFilter`, Redis,
+fixed window per IP) + CORS (`SecurityConfig.corsConfigurationSource`, whitelist
+`CORS_ALLOWED_ORIGINS`) + `http/auth.http`. Zostaje: opcjonalny social E2E, ujednolicenie
+komunikatu konfliktu (anty-enumeracja).
 
-Do zrobienia (kolejność sugerowana):
-1. **Hardening auth** przed jakąkolwiek publiczną ekspozycją: rate-limit `/api/auth/**` (Redis) + CORS.
-2. **Faza 7 rdzenia typowania (szlif)** — patrz §10b (fazy 1–6 ZROBIONE; zostaje `http/typing.http`
-   z requestami E2E). Rdzeń meczowy funkcjonalnie kompletny.
-3. Leaderboardy na Redis sorted sets (po rdzeniu typowania).
-4. FCM device tokens w `notifications`.
-5. Poza zakresem rdzenia (kolejne podejścia): rynki długoterminowe, zakładki
-   Forma/Składy/Statystyki, player-picker dane pod search.
+**Faza 7 (szlif rdzenia) — ZROBIONA**: `http/typing.http` (pełny przebieg E2E) +
+`GET /api/fixtures/{id}/events` (timeline z `fixture_events`).
+
+**Przegląd makiet `widoki.pdf` (2026-07-26).** Plansza Figmy obejmuje **tylko flow „Typy"**
+(typowanie meczu + długoterminowe); Grupy/Ranking/Profil nie mają jeszcze widoków. Rdzeń
+meczowy jest z makietami zgodny — żadna decyzja z §5/§10b nie została podważona. Pełna lista
+braków (`[W]`), rozjazdów kontraktu (`Z1–Z8`) i **plan krok po kroku** siedzi w **`todo.md` §8**;
+to jest bieżące źródło prawdy o pozostałym zakresie.
+
+Do zrobienia (kolejność sugerowana — szczegóły w `todo.md` §8):
+1. **Etap 1 (szlif kontraktu) — w toku.** ZROBIONE: kod drużyny w `TeamInfo`/`TeamCard`,
+   sezon w `CompetitionInfo`, `outcome`/`result` zamiast `hit` w wyniku typu, nazwa zawodnika
+   zamiast `playerApiId`, `GET /api/fixtures/{id}/events`, `GroupInfo.leagueApiIds`,
+   `http/typing.http`, **Z1** (4 zakłady meczowe są **niezależne** — decyzja usera 2026-07-28).
+   **Etap 1 zamknięty.**
+2. **Etap 2 (fundament danych) — w toku.** ZROBIONE: `D8` paginacja (`getAllPages`, §10a),
+   `T9` (`@Version` na `Fixture`), timeouty na JWKS Google/Apple, **tabela rozgrywek**
+   (`standings`, `QualificationZone`, `StandingSyncService` co 30 min,
+   `GET /api/competitions/{id}/standings`), **statystyki zawodników** (`player_statistics`,
+   `PlayerStatisticsSyncService` cron 4:30, `GET /api/competitions/{id}/leaders` — strzelcy
+   i asystenci), **picker z wyszukiwarką** (`?search=` na `/api/fixtures/{id}/players`
+   + `GET /api/competitions/{id}/players|teams`; skład rozgrywek z `fixtures` bieżącego
+   sezonu, bo `teams` nie ma FK do ligi). **ETAP 2 ZAMKNIĘTY.**
+   **⚠️ Czyste konta per zawodnik: API-Football ich NIE ZWRACA** (`goals` ma tylko
+   `total/conceded/assists/saves`). Blokują 2 z 4 list „Statystyki rozgrywek" **i 2 z 6
+   rynków długoterminowych** — trzeba je policzyć u nas z `lineups` (patrz `todo.md` §3.10).
+3. **Pionowe ekranu meczu — w toku.** ZROBIONE: **Składy** (`fixture_lineups`
+   + `fixture_lineup_players`, `LineupSyncService` co 5 min w oknie `kickoff ± 1h`,
+   `GET /api/fixtures/{id}/lineups` — publiczny; `availableFrom` = `kickoff - 1h`, przed
+   czasem `available=false` + puste składy zamiast 404). ZOSTAJE: Statystyki meczu, Forma.
+   **Odblokowane:** czyste konta da się teraz policzyć u nas (skład × mecze bez straconego
+   gola) — patrz `todo.md` §3.10.
+4. Warstwa społeczna z makiet (rozkład % typów, ranking meczu, typy znajomego) + leaderboardy
+   na Redis sorted sets.
+5. Rynki długoterminowe (6 rynków), FCM device tokens w `notifications`, CRUD grup.
 
 ---
 
@@ -442,7 +477,12 @@ Stan faz:
    `JwtCurrentUserAdapter` = trigger JIT); `PredictionCommandService` (`PUT /api/fixtures/{id}/prediction`:
    404 gdy brak / 409 gdy `!upcoming || now>=kickoff` **lub wyścig na partial-unique**
    (`DataIntegrityViolationException`→409 w handlerze, komunikat stały) / 422 gdy strzelec-asysta
-   spoza squadów; **full-replace** EXACT_SCORE + upsert/delete bonusów w jednej `@Transactional`);
+   spoza squadów; **full-replace** wszystkich 4 zakładów w jednej `@Transactional` — pole
+   pominięte = zakład skasowany. **DECYZJA (2026-07-28): 4 zakłady meczowe są NIEZALEŻNE**
+   — wynik nie jest już obowiązkowy (`Z1`, makiety pokazują liczniki 0/4…4/4). Walidacja
+   `SavePredictionRequest`: `homeGoals`/`awayGoals` **oba naraz albo żadne** (400) i
+   **min. jeden z 4 zakładów** (400) — pusty `{}` NIE kasuje typu, żeby zgubione ciało
+   requestu nie wyczyściło 4/4; świadome kasowanie całości = przyszły `DELETE`);
    `PredictionQueryService` (`GET .../my-prediction`, zawsze 200 poza 404 na brak fixture,
    `locked` liczone z `Clock`); `web` (`PredictionController`, `SavePredictionRequest` z jakarta
    `@Valid`→400, `PredictionExceptionHandler`+`ApiError`). Bean `Clock` w `config/ClockConfig`
@@ -487,14 +527,25 @@ Stan faz:
    `rescore` idempotentny [snapshot musi być FINISHED, inaczej log+skip]). predictions:
    `GET /api/fixtures/{id}/prediction/result` (`PredictionQueryService.predictionResult`,
    na odczyt: 404 dopóki nierozliczone `PredictionResultNotReadyException`; bety
-   [type/predicted/hit/points], `totalGlobalPoints`, `pointsPerGroup` = per grupa
+   [type/predicted/player/outcome/result/points — `hit` USUNIĘTY w fazie 7, bo nie odróżniał
+   LOST od VOID; `predicted` dla SCORER/ASSIST to nazwa zawodnika, nie `apiId`],
+   `totalGlobalPoints`, `pointsPerGroup` = per grupa
    `ruleset.pointsFor(type,outcome)` przez `GroupContextPort.scoringGroups`; `FixturePort.fixtureOutcome`
    po actual score). package-info `scoring` → {shared, predictions, football, groups}. Testy:
    `ResolutionEngineTest`, `ScoringServiceTest`, `PredictionResultQueryTest`, **`ScoringIntegrationTest`
    E2E** (`@SpringBootTest`+Testcontainers+`@Sql` seed zakończonego meczu → `rescore` → asercje
    `result/outcome/global_points` JdbcTemplate; `TestcontainersConfiguration` upubliczniony).
    **Cały `./gradlew test` zielony łącznie z E2E i `contextLoads`.**
-7. Szlif: `http/typing.http`, aktualizacja tego pliku po każdej fazie.
+7. **✅ ZROBIONA** — szlif: `http/typing.http` (E2E: login → katalog → lista → zapis typu →
+   `my-prediction` → wynik), `GET /api/fixtures/{id}/events` (timeline z `fixture_events`,
+   sortowanie po minucie+doliczonym czasie, publiczny — dopisany do `SecurityConfig`
+   i `SecurityRulesTest`). Przy okazji, z przeglądu makiet (`widoki.pdf`): `TeamInfo.code`
+   + `CompetitionFixture.TeamCard.code` (skróty FCB/REA na kartach), `CompetitionInfo`
+   + `seasonYear`/`seasonLabel` (label z `seasons.current`: „26/27" gdy sezon przechodzi przez
+   dwa lata kalendarzowe, inaczej rok), `BetResult` bez `hit` (patrz faza 6b),
+   `FootballApi.playerNames(fixtureApiId, ids)` (nazwy z `players`, fallback
+   `fixture_events.player_name`), `GroupInfo.leagueApiIds` (front dzieli katalog na „turnieje
+   przypisane do grup" / „resztę"). **Dalszy zakres: `todo.md` §8.**
 
 Zmiany w package-info przy kolejnych fazach: `predictions` → {shared, football, groups,
 users}; `scoring` → {shared, predictions, football, groups}; `groups` → {shared, users}.
@@ -527,6 +578,12 @@ Reguły DTO (pod pułapki API i scoring §5/§6):
   (minuty, over/under) jako `Map<String, …>`.
 - Każdy nowy zasób = nowy gateway, który zna swój `path` + parametry i woła
   `ApiFootballClient.get(path, query, ParameterizedTypeReference<ApiResponse<…>>)`.
+- **Zasób listowy → ZAWSZE `getAllPages(...)`, nigdy `get(...)`.** API-Football paginuje
+  (`/players` co 20!), a `get` widzi tylko pierwszą stronę — braki wyglądają jak „liga ma
+  mniej zawodników", nie jak błąd. `getAllPages` chodzi po stronach do `paging.total`,
+  z limitem `apifootball.max-pages` (default 20) i WARN-em, gdy limit uciął dane.
+  `get` zostaje wyłącznie dla zapytań z natury jednowynikowych (`?id=`, `?team=`,
+  `?fixture=`, `/status`).
 
 ---
 
