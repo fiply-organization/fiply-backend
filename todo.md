@@ -7,9 +7,10 @@
 **Czym jest ten plik.** Jedyne źródło prawdy o **pozostałym zakresie** backendu.
 `CLAUDE.md` mówi, **jak** budujemy (architektura, konwencje, decyzje); ten plik mówi,
 **co** zostało do zbudowania i w jakiej kolejności. Po każdej domkniętej pozycji odhacz
-ją tutaj i zaktualizuj `CLAUDE.md` §10/§10b.
+ją **tutaj**. `CLAUDE.md` **nie prowadzi już statusów** (§10/§10b usunięte 2026-08-01) —
+dopisuj tam wyłącznie nowe decyzje, konwencje i pułapki.
 
-### Stan na 2026-07-28
+### Stan na 2026-08-01 (zweryfikowany z kodem)
 
 | Etap | Zakres | Status |
 |---|---|:--:|
@@ -22,14 +23,19 @@ ją tutaj i zaktualizuj `CLAUDE.md` §10/§10b.
 | 6 | Powiadomienia, CRUD grup, kalendarz, reszta długu | ❌ |
 
 **Cały ekran meczu i cała nawigacja z makiet są pokryte.** Zostały dwie funkcje:
-społeczność (rozkład %, ranking meczu, typy znajomego) i rynki sezonowe.
+społeczność (rozkład %, ranking meczu, porównanie typów) i rynki sezonowe.
+
+Kontrakty **ekran po ekranie** (co front oczekuje, z czego to policzyć, czego brakuje) —
+**`api-widoki.md`**, wyprowadzone z `widoki.pdf`. Ten plik prowadzi statusy, tamten kształty.
 
 ### Co robić dalej
 
-Bierz **§8 → ETAP 4**, kroki po kolei. Wszystkie decyzje pod niego są podjęte (§7),
-więc nie ma na co czekać. Kolejność w etapie nie jest przypadkowa: `4.4` (ranking meczu)
-potrzebuje `4.3` (leaderboardy), a `4.5` to jedyny endpoint w projekcie ujawniający
-**cudze** dane — rób go świeżą głową i z testem bezpieczeństwa.
+Bierz **§8 → ETAP 4**, kroki po kolei. Decyzje produktowe są podjęte (§7), ale **`4.0` jest
+nowy i blokujący**: `users` nie ma dziś publicznego API, a ranking i porównanie typów wypisują
+`login`/`avatar` cudzych graczy. Bez tego `4.4` i `4.5` nie mają skąd wziąć danych, a obejście
+wywali `ModularityTests`. Dalej kolejność jak była: `4.4` potrzebuje `4.3` (leaderboardy),
+a `4.5` to jedyny endpoint w projekcie ujawniający **cudze** dane — rób go świeżą głową
+i z testem bezpieczeństwa.
 
 ### Pięć rzeczy, które ugryzą Cię pierwszego dnia
 
@@ -43,7 +49,7 @@ potrzebuje `4.3` (leaderboardy), a `4.5` to jedyny endpoint w projekcie ujawniaj
    Dokumentacja API = **adnotacje springdoc**, nie Javadoc. (`CLAUDE.md` §12)
 4. **Zasób listowy z API-Football → zawsze `client.getAllPages(...)`, nigdy `get(...)`.**
    `/players` paginuje co 20 — `get` zwróciłby 1/25 ligi i wyglądałoby to na komplet danych,
-   nie na błąd. (`CLAUDE.md` §10a)
+   nie na błąd. (`CLAUDE.md` §10)
 5. **Część danych budujemy sami i mamy je dopiero od teraz:** czyste konta liczymy
    ze składów, forma z naszych `fixtures` (okno syncu −1/+7 dni). Pierwsze tygodnie będą
    niepełne i to jest oczekiwane, nie bug. Nie „naprawiaj" tego wołaniem API na odczycie.
@@ -82,7 +88,7 @@ potrzebuje `4.3` (leaderboardy), a `4.5` to jedyny endpoint w projekcie ujawniaj
 |---|---|:--:|---|
 | Wybór sportu | `GET /api/sports` | ✅ | `SportController` |
 | Akordeon rozgrywek | `GET /api/sports/{id}/competitions` | ✅ | `SportController` |
-| Liczniki | `GET /api/competitions/counts?date=` | 🟡 | brak `marketCount`; **ma dostać `status`+`groupId` i wypaść z publicznych** (§7.14, §3.12) |
+| Liczniki | `GET /api/competitions/counts?date=&status=&groupId=` | ✅ | w `predictions`, `authenticated`; `marketCount` dochodzi w ETAP-ie 5 (§3.6) |
 | Lista spotkań ligi | `GET /api/competitions/{id}/fixtures?date=&status=&groupId=` | ✅ | `CompetitionFixturesController` |
 | Szczegół meczu | `GET /api/fixtures/{id}` | ✅ | `FixtureController` |
 | Mój typ | `GET /api/fixtures/{id}/my-prediction` | ✅ | `PredictionController` |
@@ -109,7 +115,7 @@ potrzebuje `4.3` (leaderboardy), a `4.5` to jedyny endpoint w projekcie ujawniaj
 
 **Wniosek (2026-07-28):** rdzeń meczowy, **cały ekran meczu** (Typowanie / Statystyki /
 Forma / Składy), **tabela i statystyki rozgrywek** oraz **picker** są gotowe. Makiety
-niczego z `CLAUDE.md` §5/§10b nie podważyły. Zostały dokładnie **dwie funkcje**:
+niczego z reguł scoringu (`CLAUDE.md` §5) nie podważyły. Zostały dokładnie **dwie funkcje**:
 **warstwa społeczna** (§3.8 — rozkład %, ranking meczu, typy znajomego) i **rynki
 długoterminowe** (§3.1). Poza „Typowaniem" czekają: powiadomienia (§4.2), CRUD grup (§4.3)
 i dług z §6.
@@ -119,7 +125,8 @@ i dług z §6.
 ## 1. Blokery — ✅ BRAK, wszystkie zdjęte (zostawione jako historia)
 
 - [x] **B1. ~~Realm Keycloak~~ — NIEAKTUALNE.** Keycloak usunięty (2026-07-18), auth passwordless
-  (Apple/Google/magic link, self-issued tokeny) — patrz `auth-plan.md` + `CLAUDE.md` §7a. Dawny bloker
+  (Apple/Google + **kod e-mail 6-cyfrowy**, NIE magic link; self-issued tokeny) — patrz
+  `auth-plan.md` + `CLAUDE.md` §7a. Dawny bloker
   „Account is not fully set up" zniknął wraz z Keycloakiem.
 - [x] **B2. Minimalne bezpieczeństwo przed ekspozycją publiczną — ZROBIONE** (commity
   `b10ac64` CORS, `72aed6c` rate-limit). `AuthRateLimitFilter` (Redis, fixed window per IP,
@@ -178,14 +185,14 @@ Spec §7, model §9 (`SeasonMarket`/`SeasonPrediction`/`SeasonMarketResult`), pu
   więc rynki oparte o tabelę są dla niego niedostępne. (S)
 - [ ] `CompetitionCount.marketCount` — dorobić licznik rynków (patrz 3.6). (S)
 
-### 3.2. Zakładka „Forma" — ❌ · **L**
-Spec §4. Endpointy `GET /api/fixtures/{id}/form` + `/h2h`.
+### 3.2. Zakładka „Forma" — ✅ ZAMKNIĘTA · **L**
+Spec §4. Endpoint `GET /api/fixtures/{id}/form` — **osobnego `/h2h` nie ma**, makieta
+pokazuje formę i H2H na jednej zakładce.
 
-- [ ] Encje + tabele: `standings` (pozycja, punkty, bramki), `team_statistics` (sezonowe).
-  Migracja. DTO **już są** (`StandingsResponseDto`, `TeamStatisticsDto`) — brakuje encji,
-  sync i mapperów. (M)
-- [ ] Sync: gateway + writer dla `/standings` i `/teams/statistics` (wpiąć w `ReferenceSync`
-  lub osobny scheduler; uwaga na paginację — patrz `review.md` D8). (M)
+- [x] ~~Encje + tabele `standings` + sync~~ **ZROBIONE** w ETAP 2.2 (patrz §3.9).
+- [x] **`team_statistics` NIE POWSTAŁO i nie jest potrzebne** — formę liczymy z **naszych**
+  `fixtures`, nie z sezonowych agregatów dostawcy. Tabeli nie ma w `V3`; `TeamStatisticsDto`
+  zostaje nieużywanym DTO. Powrót do niej = osobna decyzja, nie dług.
 - [x] ~~`TeamForm`~~ **ZROBIONE**: forma z ostatnich 5 (`WWDLW`, **najstarszy pierwszy**),
   gole za/przeciw, seria zwycięstw, seria bez straconego gola, lista meczów z wynikiem
   **z perspektywy danej drużyny** (`playedAtHome`, `goalsFor`/`goalsAgainst`, `outcome`).
@@ -203,7 +210,7 @@ Spec §4. Endpointy `GET /api/fixtures/{id}/form` + `/h2h`.
   na starcie listy będą krótsze niż 5 i wypełnią się z czasem. Świadomie **nie** wołamy
   API-Football na odczycie.
 
-### 3.3. Zakładka „Składy" — ❌ · **M/L**
+### 3.3. Zakładka „Składy" — ✅ ZAMKNIĘTA · **M/L**
 Spec §5. Endpoint `GET /api/fixtures/{id}/lineups`.
 
 - [x] ~~Encja + tabela `lineups`~~ **ZROBIONE**: `fixture_lineups` (formacja + trener,
@@ -222,7 +229,7 @@ Spec §5. Endpoint `GET /api/fixtures/{id}/lineups`.
   (reguła `Z8` — 200, nie 404). Rozróżnienia „oficjalny / przewidywany" **nie ma i nie będzie**
   bez innego dostawcy danych.
 
-### 3.4. Zakładka „Statystyki" — ❌ · **M/L**
+### 3.4. Zakładka „Statystyki" — ✅ ZAMKNIĘTA · **M/L**
 Spec §6. Endpointy `GET /api/fixtures/{id}/stats` + `/events` (events = quick win 3.F7.3).
 
 - [x] ~~Encja + tabela `fixture_statistics`~~ **ZROBIONE** (`UNIQUE(fixture_id, team_id)`,
@@ -232,7 +239,7 @@ Spec §6. Endpointy `GET /api/fixtures/{id}/stats` + `/events` (events = quick w
   (`football.sync.statistics-interval`) dla meczów LIVE **i zakończonych w ostatnich 2h**
   (sweep po wyniku końcowym). Mapowanie `value` w `StatisticValues` — liczba, `"62%"`,
   `"1.87"` i `null`; wartość nieparsowalna leci do `null` zamiast wywalać sync.
-- 🟡 `MatchStats`: posiadanie, xG, strzały, celne, zablokowane, interwencje, rożne, faule,
+- [x] `MatchStats` **ZROBIONE**: posiadanie, xG, strzały, celne, zablokowane, interwencje, rożne, faule,
   spalone, kartki, podania (home/away) — `GET /api/fixtures/{id}/stats`, publiczny,
   `available=false` przed pierwszym gwizdkiem zamiast 404.
   **Podziału na połowy (all/first/second) NIE MA** — API-Football zwraca statystyki meczu
@@ -244,9 +251,9 @@ Spec §6. Endpointy `GET /api/fixtures/{id}/stats` + `/events` (events = quick w
 - [ ] **Zakaz zakładki „Kursy"** (spec §6 „reguła") — Hunch jest free-to-play; kursy tylko
   jako forward-compat schemy (`odd_snapshot`/`odd_multiplier` NULL), nie jako UI. (—)
 
-### 3.5. Player-picker / team-picker (wyszukiwarka) — ❌ · **M**
+### 3.5. Player-picker / team-picker (wyszukiwarka) — ✅ ZAMKNIĘTY · **M**
 Spec §3.2, §7.3, §11.1 (blokuje strzelca/asystę **i** wszystkie rynki zawodnicze/drużynowe).
-`CLAUDE.md` §10 pkt 5 („player-picker dane pod search").
+Blokował strzelca/asystę i wszystkie rynki zawodnicze/drużynowe.
 
 - [x] ~~`GET /api/fixtures/{id}/players?search=`~~ **ZROBIONE** — filtr po nazwie
   (case-insensitive) w obrębie obu kadr, w warstwie web (kadra jest ograniczona z definicji).
@@ -258,16 +265,27 @@ Spec §3.2, §7.3, §11.1 (blokuje strzelca/asystę **i** wszystkie rynki zawodn
 - [x] Single-select, dane: foto, nazwa, pozycja, statystyka sezonowa — `PlayerCandidate`
   wspólny dla pickera meczowego i ligowego (front ma jeden komponent wiersza).
 
-### 3.6. `CompetitionCount.marketCount` — 🟡 · **S**
+### 3.6. `CompetitionCount.marketCount` — 🟡 · **S** · czeka na ETAP 5
 Spec §2.2/§9: licznik przy lidze jest **kontekstowy** — „spotkania" (Mecze) vs „rynki"
-(Długoterminowe). Dziś `CompetitionDayCount` ma tylko `matchCount`.
-- [ ] Dodać `marketCount` (liczba aktywnych rynków sezonowych rozgrywki). Zależy od §3.1.
+(Długoterminowe). Dziś `CompetitionDayCount` ma `matchCount` + filtry (§3.12 zamknięte).
+- [ ] Dodać `marketCount` (liczba aktywnych rynków sezonowych rozgrywki). Zależy od §3.1 —
+  dziś byłoby to pole na stałe `0`, więc świadomie **nie** weszło razem z filtrami.
 - [ ] Etykieta jednostki **per sport** w konfiguracji (piłka=„spotkania"), nie hardkodować
   (spec §2.2 „nazewnictwo"). (S)
 
 ### 3.7. Kalendarz — podświetlanie dni ze spotkaniami — ❌ · **S** (opcjonalne)
-Spec §2.4. `GET .../fixtures/days?month=` zwracające dni z dostępnymi meczami.
-Makiety: bottom sheet „Kalendarz" z siatką miesiąca, dni bez zdarzeń wyszarzone.
+Spec §2.4. Makiety: bottom sheet „Kalendarz" z siatką miesiąca, dni bez zdarzeń wyszarzone.
+**DECYZJA 2026-08-01 (`api-widoki.md` D4): zakres globalny**, nie per rozgrywka —
+`GET /api/fixtures/days?month=YYYY-MM&status=&groupId=`, bo sheet otwiera się nad listą
+wszystkich rozgrywek. Filtry te same co w `counts`, więc idzie z tego samego kodu
+w `PredictionQueryService` (pętla „mecze → typy usera → `matches(filter, …)`", tylko po
+miesiącu zamiast po dniu) → **user-scoped, `authenticated`**.
+
+> ⚠️ **Pułapka matchera**: `/api/fixtures/days` to **jeden segment**, więc wpada w istniejący
+> `permitAll` na `/api/fixtures/*` i stałby się publiczny po cichu (routing zadziała, bo
+> literał wygrywa z `{id}` — nic nie krzyknie). Własny matcher **przed** tamtą linią albo
+> ścieżka `/api/me/fixtures/days`; w obu razach test 401 w `SecurityRulesTest`.
+> Szerzej: `CLAUDE.md` §7.
 
 ### 3.8. [W] Warstwa społeczna ekranu meczu — ❌ cała pionowa · **L**
 **Nie ma jej w spec tekstowym** — widać ją dopiero na makietach. Trzy niezależne
@@ -304,14 +322,15 @@ funkcje na ekranie meczu, wszystkie po zablokowaniu typów:
 > nie budujemy. Przy kilku grupach ranking idzie z **sumy wszystkich moich grup, bez duplikatów**.
 > **DECYZJA §7.12:** cudze typy widoczne **po locku** (od gwizdka), nie dopiero po rozliczeniu.
 
-### 3.9. [W] Zakładka „Tabela" rozgrywek — ❌ · **M**
+### 3.9. [W] Zakładka „Tabela" rozgrywek — ✅ ZAMKNIĘTA · **M**
 Makieta: pełna tabela ligowa (`M / Z / R / P / Pkt`), **kolorowe strefy** (Liga Mistrzów /
 Liga Europy / Liga Konferencji / spadek) i legenda tie-breaków (H2H → różnica goli → gole
 strzelone). W spec tekstowym standings pojawiały się tylko jako **dane pod „Formę"** — tu
 są osobnym ekranem z własnym kontraktem.
 
-- [ ] Encja + tabela `standings` (`UNIQUE(season_id, team_id)` — `CLAUDE.md` §6) + sync
-  z `/standings`. DTO **już jest** (`StandingsResponseDto`). (M)
+- [x] ~~Encja + tabela `standings` + sync~~ **ZROBIONE**: `standings` w `V3` w miejscu
+  (`UNIQUE(season_id, team_id)` — `CLAUDE.md` §6), `StandingApiClient` przez `getAllPages`,
+  `StandingSyncWriter`, `StandingSyncService` (`football.sync.standings-interval`, default `PT30M`).
 - [x] ~~`GET /api/competitions/{id}/standings`~~ **ZROBIONE** (publiczny, bieżący sezon,
   sort po grupie i pozycji; brak tabeli = **200 z pustą listą**, nie 404). Bez parametru
   `season` — front pyta o bieżący sezon, historyczne dopiszemy, gdy będzie potrzebne.
@@ -319,7 +338,7 @@ są osobnym ekranem z własnym kontraktem.
   we froncie albo wymagają własnej tabelki reguł per rozgrywka — do decyzji, gdy ktoś
   tego zażąda.
 
-### 3.10. [W] Zakładka „Statystyki" rozgrywek — ❌ · **M**
+### 3.10. [W] Zakładka „Statystyki" rozgrywek — ✅ ZAMKNIĘTA · **M**
 Makieta: cztery listy **top 5** — najlepsi strzelcy, najlepsi asystenci, **czyste konta
 w bramce**, **czyste konta w obronie**. Te same dane są potrzebne jako kandydaci do rynków
 sezonowych (§3.1) i do pickera (§3.5) — **robić raz**.
@@ -351,7 +370,7 @@ eventy nie mówią, kto był na boisku.
 - [x] **Odblokowane 2 z 6 rynków długoterminowych** (§3.1: „Najwięcej czystych kont w bramce"
   i „…w defensywie") — dane są, zostaje sam rynek.
 
-### 3.11. [W] Kontekst grup w katalogu rozgrywek — ❌ · **S**
+### 3.11. [W] Kontekst grup w katalogu rozgrywek — ✅ ZAMKNIĘTY · **S**
 Lista rozgrywek jest **podzielona na dwie sekcje**: „Turnieje przypisane do grup" i „Reszta
 turniejów". Front nie ma dziś z czego tego zbudować: `/api/sports/{id}/competitions` jest
 **publiczny i bezosobowy** (`SecurityConfig:37`), a `GroupInfo` to tylko `(id, name)` —
@@ -362,20 +381,22 @@ turniejów". Front nie ma dziś z czego tego zbudować: `/api/sports/{id}/compet
   z flagą `inMyGroups`. **Rekomendacja: to pierwsze** — jeden request więcej niż dziś,
   zero nowej ścieżki, katalog zostaje publiczny i cache'owalny. (S)
 
-### 3.12. [W] Filtry a liczniki akordeonu — 🟡 · **S** · DECYZJA PODJĘTA
+### 3.12. [W] Filtry a liczniki akordeonu — ✅ ZAMKNIĘTA · **S**
 Filtr (status + grupa) jest na makiecie **globalny dla całej listy**, więc licznik
-„4 mecze" przy rozgrywce musi go respektować. `GET /api/competitions/counts?date=`
-przyjmuje **tylko `date`** i jest publiczny (`SecurityConfig:38`) — nie zna ani usera,
-ani statusu.
+„4 mecze" przy rozgrywce musi go respektować.
 
-- [ ] **DECYZJA 2026-07-28: `counts` dostaje `status` i `groupId`.** Do zrobienia:
-  parametry na `CompetitionController.counts`, filtrowanie po typach usera i grupach,
-  **zdjęcie `/api/competitions/counts` z publicznych w `SecurityConfig`** + aktualizacja
-  `SecurityRulesTest` (dziś asertuje 200 bez tokenu → ma być 401). Powiązane z §3.6. (S/M)
+- [x] **ZROBIONE 2026-08-01.** `counts` przyjmuje `status` i `groupId` i jest `authenticated`.
+  Endpoint **przeniósł się z `football` do `predictions`** (`CompetitionCountsController`
+  + `PredictionQueryService.competitionCounts`) — `football` zależy tylko od `shared`, więc
+  z definicji nie odfiltruje niczego po typach usera ani grupach. `CompetitionDayCount`
+  przeniesiony do `com.typer.predictions.internal`, `FootballApi.fixtureCounts` zastąpiony
+  przez `fixtures(LocalDate)`. `SecurityRulesTest` asertuje 401, doszedł
+  `CompetitionCountsQueryTest` (6 przypadków). Rozgrywka bez pasującego meczu **wypada
+  z odpowiedzi** — pytanie „wyszarzyć czy ukryć" (§11.8) zostaje otwarte po stronie frontu.
 
 ---
 
-## 4. Moduły wspierające (spoza „Typowania", z `CLAUDE.md` §10)
+## 4. Moduły wspierające (spoza „Typowania"; moduły opisane w `CLAUDE.md` §2)
 
 ### 4.1. Leaderboardy na Redis — ❌ pusta zaślepka · **L**
 `leaderboard` = tylko `package-info` (0 klas). `User.points` + `UserPointsRecalculatedEvent`
@@ -391,7 +412,7 @@ ani statusu.
 - [ ] Maskowanie PII/tokenów w logach (`CLAUDE.md` §8). (S)
 
 ### 4.3. Grupy — tworzenie / dołączanie — ❌ (zakres sąsiedni) · **M**
-`CLAUDE.md` §10b: grupy to dziś **minimalny read-model** (bez tworzenia/dołączania);
+Grupy to dziś **minimalny read-model** (bez tworzenia/dołączania);
 membership zasila `dev/seed-dev-groups.sql`. „Ten typ liczy się w grupach" (spec §3.3)
 działa tylko dla ręcznie zaseedowanych grup.
 - [ ] `POST /api/groups` (tworzenie, owner), `POST /api/groups/{id}/join`, zarządzanie
@@ -408,8 +429,11 @@ działa tylko dla ręcznie zaseedowanych grup.
 - [ ] **§11.6 — filtr „Grupa".** Backend dostarcza `GET /api/me/groups` ✅; to bug frontu
   (pokazuje statusy zamiast grup). Potwierdzić kontrakt i zamknąć. (S)
 - [ ] **§11.7 — nazewnictwo licznika** per sport (patrz 3.6). (S)
-- [ ] **§11.8 (decyzja) — liga z 0 zdarzeń w danym dniu:** wyszarzyć czy ukryć? Wpływa na
-  kształt odpowiedzi liczników. (decyzja)
+- [ ] **§11.8 (decyzja) — liga z 0 zdarzeń w danym dniu: wyszarzyć czy ukryć?**
+  Backend zwraca dziś **brak wiersza** (nie `matchCount: 0`), więc front może zrobić jedno
+  i drugie: pominięcie = ukrycie, wyszarzenie = zestawienie `counts` z pełną listą z `K1`.
+  Nic nie blokuje; gdy padnie na „wyszarzyć", rozważyć zwracanie zer wprost, żeby front nie
+  robił różnicy zbiorów. (decyzja)
 - [ ] **§11.5 — bug etykiet nagłówków** (asysta/kartki dublują „Kto strzeli gola") — front,
   ale potwierdzić, że API zwraca poprawne `type` per bet. (S)
 
@@ -450,6 +474,14 @@ warto zrobić **zanim front zacznie kodować przeciw temu API**.
 - [x] **Z7. ~~Brak sezonu w `CompetitionInfo`~~ ZROBIONE.** Oryginalnie: Karta rozgrywek pokazuje „Hiszpania ·
   **Sezon 26/27**”. `FootballApiImpl.competitions()` mapuje samą `League`; sezony są
   w `seasons` (`current = true`). → dołożyć `seasonYear`/`seasonLabel`. (S)
+- [x] **Z9. ~~Pola podtytułów i chipsów wymagane przez makiety~~ ZROBIONE 2026-08-01**
+  (luki `G1`–`G3`, `G7`, `G8` z `api-widoki.md` §9): `seasonCleanSheets` w
+  `FixtureLineups.LineupPlayer` i `PlayerCandidate` (wiersz „12 cz. konta"), nowy DTO
+  `TeamCandidate` z `seasonRank` (`TeamInfo` **celowo** zostaje chudy — siedzi w składach,
+  tabeli i na każdej karcie meczu, gdzie pozycja byłaby stale `null`), `seasonLabel`
+  w pickerach (zamyka pytanie „25/26 czy 26/27"), `availableCompetitions` w `FixtureForm`
+  — chipsy liczone **zawsze bez filtra**, inaczej kliknięcie chipsa zwijało listę do jednego
+  i nie dało się wrócić. (S)
 - [ ] **Z8. Empty-state jako kontrakt, nie 404.** Makiety mają wprost: „Statystyki pojawią
   się, gdy mecz zostanie rozpoczęty" i „Składy będą dostępne na godzinę przed rozpoczęciem
   meczu". → endpointy §3.3/§3.4 mają zwracać **200 z pustą treścią + `availableFrom`**,
@@ -481,8 +513,10 @@ Pełny opis i lokalizacje w `review.md`. Priorytet do domknięcia niezależnie o
 - [ ] **D4** — refresh token w body vs `HttpOnly` cookie dla web (decyzja + ew. impl). (S/M)
 - [ ] **D2** — nieznany kod statusu cicho → `UPCOMING` + regresja statusu (log WARN + guard
   na `finishedAnnouncedAt`). (S)
-- [x] **T9** — ~~`@Version` na `Fixture`~~ **ZROBIONE**: `V6__fixtures_optimistic_lock.sql`
-  (`version BIGINT NOT NULL DEFAULT 0`) + `@Version` w encji. `LiveFixtureSyncService`
+- [x] **T9** — ~~`@Version` na `Fixture`~~ **ZROBIONE**: kolumna `version BIGINT NOT NULL
+  DEFAULT 0` w `V3__football.sql` (`fixtures`, linia 55) + `@Version` w encji. *Powstała
+  pierwotnie jako `V6__fixtures_optimistic_lock.sql`, scalona do `V3` przy przejściu na
+  migracje edytowane w miejscu — pliku `V6` NIE MA, nie szukaj go.* `LiveFixtureSyncService`
   i `FixtureWindowSyncService` łapią `OptimisticLockingFailureException` **per mecz**
   (WARN + skip, następny przebieg naprawia) — bez tego jeden konflikt zabijał całą partię.
   Test: `LiveFixtureSyncServiceTest`.
@@ -563,8 +597,9 @@ Z `CLAUDE.md` §11 + spec §11 + wynikające z tej analizy:
 - **Zero komentarzy w kodzie**; teksty w kodzie po angielsku (`CLAUDE.md` §12).
 - Nowy endpoint = adnotacje springdoc + reguła w `SecurityConfig` + wpis w `SecurityRulesTest`
   + request w `http/typing.http`.
-- Zasób listowy z API-Football = `getAllPages`, nigdy `get` (`CLAUDE.md` §10a).
-- Po kroku: odhaczenie tutaj + aktualizacja `CLAUDE.md` (§10/§10b).
+- Zasób listowy z API-Football = `getAllPages`, nigdy `get` (`CLAUDE.md` §10).
+- Po kroku: odhaczenie **tutaj**. Do `CLAUDE.md` dopisuj tylko nową **decyzję, konwencję
+  lub pułapkę** (§13) — nie stan „zrobione".
 
 ---
 
@@ -683,6 +718,17 @@ nigdy 404** (`Z8`).
 
 Wszystkie decyzje podjęte (§7.9, §7.10, §7.12). Kolejność jest wiążąca: `4.4` konsumuje
 `4.3`, a `4.5` rób świeżą głową — to jedyny endpoint ujawniający cudze dane.
+Kontrakty ekran po ekranie: **`api-widoki.md` §6** (`S1`–`S4`).
+
+- [ ] **4.0. ODBLOKUJ `users` — zrób to PRZED 4.4.** Ranking meczu i porównanie typów wypisują
+  **`login` i `avatar` cudzych graczy**, a moduł `users` wystawia dziś wyłącznie `internal/` —
+  **`UsersApi` nie istnieje** (zniknął z JIT provisioningiem, `CLAUDE.md` §7a).
+  `predictions` ma `allowedDependencies = {shared, football, groups}`, więc nie ma czym tych
+  danych pobrać, a pójście na skróty wywala `ModularityTests`. Kolumna `users.avatar_url`
+  **jest** (`V2`) — to brak drogi, nie brak danych. Do rozstrzygnięcia: nowy `UsersApi`
+  (np. `List<UserRef> displayNames(Collection<UUID>)`) + `users` w zależnościach modułu,
+  który go woła. Naturalny kandydat: `leaderboard` (4.3), bo i tak będzie musiał znać
+  `users`, `groups` i punkty. **To decyzja architektoniczna, nie linijka — wyceń osobno.** (S/M)
 
 - [ ] **4.1. W1 — rozkład popularności typów.** Agregat po `user_predictions` per `BetType`,
   top-N opcji z `%` i `count`. **Zakres GLOBALNY** (§7.9), ale endpoint od początku przyjmuje
@@ -700,7 +746,13 @@ Wszystkie decyzje podjęte (§7.9, §7.10, §7.12). Kolejność jest wiążąca:
   „Znajomi" = **członkowie moich grup, suma bez duplikatów** (§7.10).
   **Strzałki trendu wymagają poprzedniej pozycji** — sam sorted-set nie wystarczy, potrzebny
   snapshot (np. sprzed rozliczenia meczu). (M/L)
-- [ ] **4.5. W4 — typy innego gracza.** `GET /api/fixtures/{id}/predictions/{userId}`.
+- [ ] **4.5. W4 — porównanie typów head-to-head.** ⚠️ **Kształt zmieniony 2026-08-01**
+  (`api-widoki.md` D1): **`GET /api/fixtures/{id}/predictions/compare/{userId}`**, backend
+  zwraca **obie strony** gotowe do wyrenderowania (`left` = klikniety gracz, `right` = ja,
+  4 wiersze po `BetType`). Wariant „`predictions/{userId}` + sklejanie na froncie" odrzucony:
+  front musiałby dopasowywać zakłady po `BetType` i sam liczyć punkty, a na meczu LIVE
+  punktów nie ma po żadnej ze stron (wtedy `points = null` obustronnie, `outcome` puste —
+  scoring leci wyłącznie na `FINISHED`).
   **Reguła widoczności: po locku (§7.12) I tylko dla współczłonka grupy (§7.10).**
   Przed lockiem = 403/404 nawet dla współczłonka. **Test bezpieczeństwa obowiązkowy**,
   bo pomyłka tutaj to wyciek typów przed meczem, czyli zepsuta gra. (M)
@@ -715,8 +767,14 @@ Decyzje podjęte (§7.1, §7.2, §7.13). Dane pod wszystkie 6 rynków **już są
 - [ ] **5.1.** Enum `SeasonMarketType` (6 wartości) + `season_markets` **dopisane do `V4` w miejscu**;
   CHECK scope/typ. **Bez tabeli kandydatów** — drużyny i graczy daje picker z §3.5.
 - [ ] **5.2.** `GET /api/competitions/{id}/season-markets` (z dostępnością typu per rozgrywka:
-  puchar nie ma tabeli, więc nie ma spadkowicza) + `PUT /api/season-markets/{id}/prediction`
-  + `GET .../result`.
+  puchar nie ma tabeli, więc nie ma spadkowicza). ⚠️ **Zapis zmieniony 2026-08-01**
+  (`api-widoki.md` D2): **batch per rozgrywka** —
+  `PUT /api/competitions/{id}/season-predictions` z listą `picks`, symetrycznie do `M2`.
+  Wariant per rynek (`PUT /api/season-markets/{id}/prediction`) **odrzucony**: robiłby
+  z jednego „Zapisz typy" 6 requestów i dopuszczał zapis częściowy, gdy któryś padnie.
+  Jeden zamknięty rynek w paczce odrzuca **cały** request (409). Rozstrzygnięcie rynku wraca
+  w polu `result` listy z `GET`, bez osobnego `.../result`. Rynek adresujemy przez **`type`**,
+  bez `marketId` (D7).
 - [ ] **5.3.** Rozliczanie **auto** po zamknięciu sezonu (§7.2), idempotentne jak w meczach.
 - [ ] **5.4.** `Z5` — `MATCH_BET_TOTAL` przestaje być stałą (mecz 4, sezon 6) + `§3.6`
   (`marketCount` w licznikach).
@@ -730,7 +788,8 @@ Decyzje podjęte (§7.1, §7.2, §7.13). Dane pod wszystkie 6 rynków **już są
 ### ETAP 6 — Reszta · po ustaleniu zakresu
 
 Powiadomienia + FCM (§4.2), CRUD grup (§4.3), kalendarz (§3.7), pozostały dług z §6
-(`D2`, `T9`, `T15`, `T3/T5`, luki testowe).
+(`K1` komunikat konfliktu, `K2` wyścig na `User.points`, `D2`, `D4`, `T15`, `T3/T5`,
+timeout SMTP, luki testowe). **`T9` i `D8` są zamknięte** — nie wracaj do nich.
 
 ---
 
@@ -742,8 +801,10 @@ Powiadomienia + FCM (§4.2), CRUD grup (§4.3), kalendarz (§3.7), pozostały d�
 ---
 
 *Podstawa: `CLAUDE.md`, `typowanie_opis_techniczny.md`, `review.md`, **`widoki.pdf`**
-(przegląd makiet 2026-07-26) oraz cross-reference z kodem. Statusy odzwierciedlają stan repo
-na **2026-07-28**; przy każdej domkniętej pozycji aktualizuj ten plik i `CLAUDE.md` (§12).*
+(przegląd makiet 2026-07-26) oraz cross-reference z kodem. Statusy **zweryfikowane z kodem
+2026-08-01** (nagłówki §3.2–3.5 i §3.9–3.11 wisiały na ❌ mimo zamkniętych ETAP-ów 2 i 3);
+przy każdej domkniętej pozycji aktualizuj ten plik. **`CLAUDE.md` nie ma już sekcji §10/§10b
+ze stanem faz** — to jedyne miejsce, gdzie prowadzimy statusy.*
 
 *Pozycje `[W]` pochodzą **wyłącznie z makiet** i nie mają odpowiednika w spec tekstowym —
 przy rozbieżności spec vs makieta **dopytaj, nie zgaduj**. Sekcje §1 i §2 są już zamknięte
