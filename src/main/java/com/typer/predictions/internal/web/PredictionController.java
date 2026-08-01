@@ -3,6 +3,8 @@ package com.typer.predictions.internal.web;
 import com.typer.predictions.internal.MatchRanking;
 import com.typer.predictions.internal.MatchRankingService;
 import com.typer.predictions.internal.MyPrediction;
+import com.typer.predictions.internal.PredictionComparison;
+import com.typer.predictions.internal.PredictionComparisonService;
 import com.typer.predictions.internal.PredictionCommandService;
 import com.typer.predictions.internal.PredictionDistribution;
 import com.typer.predictions.internal.PredictionDistributionService;
@@ -36,6 +38,25 @@ class PredictionController {
     private final PredictionQueryService queryService;
     private final PredictionDistributionService distributionService;
     private final MatchRankingService rankingService;
+    private final PredictionComparisonService comparisonService;
+
+    @Operation(summary = "Compare another player's bets with your own",
+            description = "Both sides of the head-to-head sheet, ready to render: the tapped player on the "
+                    + "left, you on the right, one row per market either of you bet on. This is the only "
+                    + "endpoint that reveals someone else's bets, so two rules gate it and both are "
+                    + "enforced here rather than by the client: predictions must have locked, and the other "
+                    + "player must share a group with you. While the match is still being played there are "
+                    + "no points yet, so points and outcome are null on both sides.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "403", description = "Predictions have not locked yet, so nobody may see another player's bets"),
+            @ApiResponse(responseCode = "404", description = "Fixture not found, or no such player in any of your groups")
+    })
+    @GetMapping("/predictions/compare/{userId}")
+    PredictionComparison compare(
+            @Parameter(description = "Fixture apiId") @PathVariable long fixtureId,
+            @Parameter(description = "The other player, from a ranking row") @PathVariable UUID userId) {
+        return comparisonService.compare(fixtureId, userId);
+    }
 
     @Operation(summary = "Match ranking among the people you play with",
             description = "Everyone you share a group with who bet on this match, ordered by the points that "

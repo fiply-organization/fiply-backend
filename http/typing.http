@@ -7,6 +7,7 @@
 @competitionId = 1001
 @fixtureId = REPLACE_WITH_ID_FROM_STEP_5
 @groupId = REPLACE_WITH_ID_FROM_STEP_3
+@otherUserId = REPLACE_WITH_USERID_FROM_STEP_11c
 @today = 2026-07-26
 
 ### 0a. Sign in — request a 6-digit code (see http/auth.http for the full auth flow)
@@ -157,6 +158,11 @@ Authorization: Bearer {{token}}
 
 ### 11d. Next page — feed back the nextCursor from the response above
 GET {{host}}/api/fixtures/{{fixtureId}}/ranking?limit=20&cursor=20
+Authorization: Bearer {{token}}
+
+### 11e. Head-to-head against a player from the ranking above (take userId from one of its rows)
+### 403 before kickoff even for a group mate, 404 for anyone outside my groups
+GET {{host}}/api/fixtures/{{fixtureId}}/predictions/compare/{{otherUserId}}
 Authorization: Bearer {{token}}
 
 ### 12. Settled result — 404 until scoring runs, then per-bet outcome and points per group

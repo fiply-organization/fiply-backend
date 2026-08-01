@@ -43,7 +43,7 @@ nieznany i tu go nie wyceniamy.
 | 7 | Sheet **Wybierz piłkarza** (strzelec / asysta) | `M8` | ✅ |
 | 8 | Ekran meczu → **Typowanie** (po locku: live / rozliczony / odwołany) | `M4`, `S1`, `S2` | ✅ |
 | 9 | Sekcja **Ranking meczu** | `S3` | ✅ |
-| 10 | Sheet **Widok wszystkich typów** (porównanie 2 graczy) | `S4` | ❌ |
+| 10 | Sheet **Widok wszystkich typów** (porównanie 2 graczy) | `S4` | ✅ |
 | 11 | Ekran meczu → **Statystyki** | `M5`, `M6` | ✅ |
 | 12 | Ekran meczu → **Forma** | `M7` | ✅ |
 | 13 | Ekran meczu → **Składy** | `M9` | ✅ |
@@ -399,7 +399,7 @@ GET /api/fixtures/{id}/ranking?limit=20&cursor=
   `rows`** (nie 403 — front po prostu nie rysuje sekcji). Rozkład % (`S1`) obowiązuje odwrotnie:
   widzą go **wszyscy** po locku, też ci, którzy nie obstawili.
 
-### `S4` — Sheet „Widok wszystkich typów" 🔒 ❌ ⚠️ **inny kształt, niż zakłada `todo.md`**
+### `S4` — Sheet „Widok wszystkich typów" 🔒 ✅
 
 > **DECYZJA 2026-08-01: jeden endpoint `compare/{userId}`**, backend zwraca obie strony gotowe
 > do wyrenderowania. Wariant „`predictions/{userId}` + sklejanie na froncie" **odrzucony** —
@@ -430,9 +430,14 @@ GET /api/fixtures/{id}/predictions/compare/{userId}
     left:  { userId, login, avatar, betsPlaced, betsTotal, points },
     right: { userId, login, avatar, betsPlaced, betsTotal, points },
     rows: [ { betType: "EXACT_SCORE",
-              left:  { label: "3:1", outcome: "EXACT_HIT", points: 3 },
-              right: { label: "1:1", outcome: "MISS",      points: 0 } }, ... ] }
+              left:  { homeGoals: 3, awayGoals: 1, outcome: "EXACT_HIT", points: 3 },
+              right: { homeGoals: 1, awayGoals: 1, outcome: "MISS",      points: 0 } }, ... ] }
 ```
+
+- **Wartości surowe, bez `label`** — dokładnie ten sam kształt `Pick` co opcje w `S1`, więc front
+  renderuje jedno i drugie tym samym kodem.
+- **Wiersz powstaje, gdy postawiła choć jedna strona**; brakująca strona to `null` (stąd „3/4"
+  obok „4/4"). Rynek, na który nie postawił nikt z dwójki, wypada.
 
 **Twarda reguła widoczności — pomyłka tutaj psuje grę:**
 1. tylko **po locku** (§7.12) — przed lockiem 403/404 **nawet dla współczłonka grupy**,

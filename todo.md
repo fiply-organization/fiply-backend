@@ -18,7 +18,7 @@ dopisuj tam wyłącznie nowe decyzje, konwencje i pułapki.
 | 1 | Szlif kontraktu (kod drużyny, sezon, VOID, nazwy graczy, `/events`, niezależne zakłady) | ✅ |
 | 2 | Fundament danych (paginacja, `standings`, `player_statistics`, picker) | ✅ |
 | 3 | Pionowe ekranu meczu (Składy, Statystyki, Forma) | ✅ |
-| 4 | Warstwa społeczna + leaderboardy | 🟡 **w toku** — 4.0/4.1/4.2/4.4 zrobione, zostają **4.5** i **4.3** |
+| 4 | Warstwa społeczna + leaderboardy | 🟡 **w toku** — cała warstwa społeczna zrobiona, zostaje **4.3** (leaderboardy) |
 | 5 | Rynki długoterminowe (6 rynków) | ❌ dane gotowe |
 | 6 | Powiadomienia, CRUD grup, kalendarz, reszta długu | ❌ |
 
@@ -30,14 +30,13 @@ Kontrakty **ekran po ekranie** (co front oczekuje, z czego to policzyć, czego b
 
 ### Co robić dalej
 
-W **ETAP-ie 4** zostały dwie pozycje. Bierz **`4.5`** — porównanie typów head-to-head. To
-jedyny endpoint w projekcie ujawniający **cudze** dane w całości, więc rób go świeżą głową
-i z testem bezpieczeństwa: **po locku ORAZ tylko dla współczłonka grupy**, przed lockiem 403/404
-nawet dla współczłonka. Klocki są już na miejscu — `UserDirectoryPort` daje profile,
-`GroupContextPort.groupPeers` daje krąg współczłonków.
+**Cały ekran meczu z makiet jest pokryty**, łącznie z warstwą społeczną. W ETAP-ie 4 została
+jedna pozycja: **`4.3` — leaderboardy na Redis**. `UserPointsRecalculatedEvent` jest publikowany
+i **nikt go nie konsumuje**, a moduł `leaderboard` to wciąż puste `package-info`. Domknie też
+dwie rzeczy zostawione świadomie: **strzałki trendu** w `4.4` (dziś `null`) i wyścig
+lost-update na `User.points` (**K2** z §6).
 
-Potem **`4.3`** (leaderboardy na Redis), które domknie też strzałki trendu w `4.4` — dziś
-zwracane jako `null`.
+Potem **ETAP 5** — rynki długoterminowe. Dane i schemat czekają gotowe od ETAP-u 2.
 
 ### Pięć rzeczy, które ugryzą Cię pierwszego dnia
 
@@ -289,7 +288,7 @@ miesiącu zamiast po dniu) → **user-scoped, `authenticated`**.
 > ścieżka `/api/me/fixtures/days`; w obu razach test 401 w `SecurityRulesTest`.
 > Szerzej: `CLAUDE.md` §7.
 
-### 3.8. [W] Warstwa społeczna ekranu meczu — 🟡 W1+W2+W3 zamknięte, zostaje W4 · **L**
+### 3.8. [W] Warstwa społeczna ekranu meczu — ✅ ZAMKNIĘTA (W1–W4) · **L**
 **Nie ma jej w spec tekstowym** — widać ją dopiero na makietach. Trzy niezależne
 funkcje na ekranie meczu, wszystkie po zablokowaniu typów:
 
@@ -313,7 +312,7 @@ funkcje na ekranie meczu, wszystkie po zablokowaniu typów:
   poprzedniej pozycji**, więc sam Redis sorted-set nie wystarczy — potrzebny snapshot
   pozycji (np. sprzed rozliczenia meczu). To de facto pierwszy realny konsument modułu
   `leaderboard` (§4.1) — robić razem. (M/L)
-- [ ] **W4. „Widok wszystkich typów".** Tap na znajomym otwiera sheet z **jego 4 typami
+- [x] **W4. „Widok wszystkich typów" — ZROBIONE 2026-08-01, szczegóły w §8 ETAP 4.** Tap na znajomym otwiera sheet z **jego 4 typami
   i punktami per zakład** („3:1 — 3 pt", „R. Lewandowski — 1 pt"). Dziś każdy odczyt
   predykcji jest twardo `currentUserPort.currentUserId()`. →
   `GET /api/fixtures/{id}/predictions/{userId}` + **twarda reguła widoczności**:
@@ -779,7 +778,21 @@ Kontrakty ekran po ekranie: **`api-widoki.md` §6** (`S1`–`S4`).
   **`trend` jest zawsze `null`** — decyzja usera: ranking wchodzi bez strzałek i **nie czeka
   na 4.3**; wartości dojdą razem ze snapshotami pozycji. Pole jest w kontrakcie od początku,
   więc front musi umieć go nie rysować. (M/L)
-- [ ] **4.5. W4 — porównanie typów head-to-head.** ⚠️ **Kształt zmieniony 2026-08-01**
+- [x] **4.5. W4 — porównanie typów head-to-head — ZROBIONE 2026-08-01.**
+  `GET /api/fixtures/{id}/predictions/compare/{userId}`. **Obie reguły widoczności egzekwowane
+  w serwisie, nie w kontrolerze**: przed lockiem **403 nawet dla współczłonka grupy**, spoza
+  moich grup **404** (nie potwierdzamy, że taki user istnieje). Oba sprawdzenia lecą **zanim**
+  cokolwiek przeczytamy z bazy — testy weryfikują to przez `never()` na repozytorium.
+  Wiersz powstaje, gdy postawiła choć jedna strona; `Pick` ma ten sam kształt co opcje w `S1`,
+  więc front renderuje jedno i drugie tym samym kodem. Na meczu live `points` i `outcome`
+  są `null` po obu stronach — scoring leci wyłącznie na `FINISHED`.
+  Osobny `PredictionComparisonSecurityIntegrationTest` na realnym Postgresie sprawdza cztery
+  ścieżki: współczłonek po locku ✅, współczłonek przed lockiem ❌, obcy po locku ❌, obcy
+  sięgający do mojej grupy ❌.
+
+<details><summary>Oryginalny opis</summary>
+
+  **W4 — porównanie typów head-to-head.** ⚠️ **Kształt zmieniony 2026-08-01**
   (`api-widoki.md` D1): **`GET /api/fixtures/{id}/predictions/compare/{userId}`**, backend
   zwraca **obie strony** gotowe do wyrenderowania (`left` = klikniety gracz, `right` = ja,
   4 wiersze po `BetType`). Wariant „`predictions/{userId}` + sklejanie na froncie" odrzucony:
@@ -789,6 +802,8 @@ Kontrakty ekran po ekranie: **`api-widoki.md` §6** (`S1`–`S4`).
   **Reguła widoczności: po locku (§7.12) I tylko dla współczłonka grupy (§7.10).**
   Przed lockiem = 403/404 nawet dla współczłonka. **Test bezpieczeństwa obowiązkowy**,
   bo pomyłka tutaj to wyciek typów przed meczem, czyli zepsuta gra. (M)
+
+</details>
 
 ---
 

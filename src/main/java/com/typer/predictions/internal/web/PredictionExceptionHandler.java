@@ -5,6 +5,8 @@ import com.typer.predictions.internal.InvalidCursorException;
 import com.typer.predictions.internal.InvalidPredictionException;
 import com.typer.predictions.internal.PredictionLockedException;
 import com.typer.predictions.internal.PredictionResultNotReadyException;
+import com.typer.predictions.internal.PredictionsNotVisibleException;
+import com.typer.predictions.internal.UserNotVisibleException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,10 +16,17 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice(assignableTypes = PredictionController.class)
 class PredictionExceptionHandler {
 
-    @ExceptionHandler({FixtureNotFoundException.class, PredictionResultNotReadyException.class})
+    @ExceptionHandler({FixtureNotFoundException.class, PredictionResultNotReadyException.class,
+            UserNotVisibleException.class})
     ResponseEntity<ApiError> handleNotFound(RuntimeException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ApiError.of(HttpStatus.NOT_FOUND.value(), "Not Found", e.getMessage()));
+    }
+
+    @ExceptionHandler(PredictionsNotVisibleException.class)
+    ResponseEntity<ApiError> handleNotVisibleYet(PredictionsNotVisibleException e) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(ApiError.of(HttpStatus.FORBIDDEN.value(), "Forbidden", e.getMessage()));
     }
 
     @ExceptionHandler(InvalidCursorException.class)
