@@ -61,6 +61,11 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/fixtures/555/predictions/compare/00000000-0000-0000-0000-000000000001"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/leaderboard")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/competitions/555/season-markets")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/competitions/555/season-predictions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"picks\":[{\"type\":\"TOP_SCORER\",\"playerApiId\":7001}]}"))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/fixtures/555/prediction")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"homeGoals\":2,\"awayGoals\":1}"))

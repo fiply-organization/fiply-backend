@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public interface FootballApi {
 
@@ -26,6 +27,12 @@ public interface FootballApi {
 
     Optional<FixtureForm> fixtureForm(long fixtureApiId, Long competitionApiId);
 
+    Optional<SeasonInfo> currentSeason(long leagueApiId);
+
+    Set<Long> seasonTeamApiIds(long leagueApiId);
+
+    Set<Long> seasonPlayerApiIds(long leagueApiId);
+
     List<StandingRow> standings(long leagueApiId);
 
     CompetitionLeaders competitionLeaders(long leagueApiId);
@@ -35,6 +42,10 @@ public interface FootballApi {
     List<TeamCandidate> competitionTeams(long leagueApiId, String search);
 
     Map<Long, String> playerNames(long fixtureApiId, Collection<Long> playerApiIds);
+
+    Map<Long, String> teamNames(Collection<Long> teamApiIds);
+
+    Map<Long, String> playerNames(Collection<Long> playerApiIds);
 
     Optional<FixtureResultSnapshot> resultSnapshot(long fixtureApiId);
 }

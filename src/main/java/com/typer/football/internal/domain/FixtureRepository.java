@@ -49,6 +49,9 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
             """)
     List<Fixture> findByKickoffRange(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
 
+    @Query("select min(f.kickoffAt) from Fixture f where f.season = :season")
+    Optional<OffsetDateTime> findEarliestKickoff(@Param("season") Season season);
+
     @Query("""
             select f from Fixture f
             where f.status = :live or (f.status = :upcoming and f.kickoffAt <= :now)

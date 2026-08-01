@@ -177,6 +177,23 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/leaderboard?groupId={{groupId}}
 Authorization: Bearer {{token}}
 
+### 12c. Season-long markets of a competition — six for a league, four for a cup (no table)
+GET {{host}}/api/competitions/{{competitionId}}/season-markets
+Authorization: Bearer {{token}}
+
+### 12d. Save every season pick in one request — omitting a market removes it, an empty list is a 400
+### Ids come from the pickers in 4c/4d. 409 once the season's first match has kicked off.
+PUT {{host}}/api/competitions/{{competitionId}}/season-predictions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "picks": [
+    { "type": "COMPETITION_WINNER", "teamApiId": 2001 },
+    { "type": "TOP_SCORER", "playerApiId": 7001 }
+  ]
+}
+
 ### 13. Settled matches of the day — the "Rozstrzygnięte" filter
 GET {{host}}/api/competitions/{{competitionId}}/fixtures?date={{today}}&status=RESOLVED
 Authorization: Bearer {{token}}

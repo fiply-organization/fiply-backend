@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic, Long> {
 
@@ -49,6 +50,9 @@ public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic
                                              Limit limit);
 
     List<PlayerStatistic> findBySeason(Season season);
+
+    @Query("select distinct s.player.apiId from PlayerStatistic s where s.season = :season")
+    Set<Long> findPlayerApiIdsBySeason(@Param("season") Season season);
 
     @Query("""
             select new com.typer.football.internal.domain.PlayerCleanSheetCount(s.player.apiId, s.cleanSheets)

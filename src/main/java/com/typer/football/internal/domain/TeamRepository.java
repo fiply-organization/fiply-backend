@@ -4,12 +4,15 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public interface TeamRepository extends JpaRepository<Team, Long> {
 
     Optional<Team> findByApiId(Long apiId);
+
+    List<Team> findByApiIdIn(Collection<Long> apiIds);
 
     @Query("""
             select distinct t from Team t

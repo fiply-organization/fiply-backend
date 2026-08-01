@@ -30,10 +30,14 @@ Kontrakty **ekran po ekranie** (co front oczekuje, z czego to policzyć, czego b
 
 ### Co robić dalej
 
-**ETAP 4 zamknięty.** Cały ekran meczu z makiet jest pokryty, leaderboardy stoją na Redisie,
-`K2` zdjęte. Bierz **ETAP 5 — rynki długoterminowe**: dane i schemat czekają gotowe od ETAP-u 2
-(`standings`, `player_statistics`, `season_api_id`, partial unique, `season_market_points = 5`),
-więc to głównie enum, tabela `season_markets`, dwa endpointy i rozliczanie auto.
+**ETAP 5 w połowie.** Rynki sezonowe dają się już czytać i zapisywać (5.1 + 5.2); zostało
+**5.3 — rozliczanie auto** po zamknięciu sezonu (zwycięzca i spadkowicz ze `standings`, króle
+strzelców/asyst i czyste konta z `player_statistics`) plus **5.4** (`marketCount` w licznikach).
+Idempotencja jak w meczach — `season_market_results` ma UNIQUE po `(liga, rok, typ)`,
+więc powtórny przebieg ma aktualizować, nie dokładać.
+
+⚠️ **Po tej sesji zmienił się schemat `user_predictions`** — `docker compose down -v` przed
+kolejnym startem, inaczej Flyway wywali się na checksumie.
 
 Dwie rzeczy zostawione świadomie, **żadna nic nie blokuje**:
 - **strzałki trendu** w rankingu meczu są `null` — wymagają snapshotu pozycji sprzed rozliczenia,
@@ -825,15 +829,31 @@ Kontrakty ekran po ekranie: **`api-widoki.md` §6** (`S1`–`S4`).
 
 ---
 
-### ETAP 5 — Rynki długoterminowe (§3.1) · **L** · ⬅ **TU ZACZNIJ**
+### ETAP 5 — Rynki długoterminowe (§3.1) · **L** · 🟡 5.1 i 5.2 zamknięte, ⬅ **TU: 5.3**
 
 Decyzje podjęte (§7.1, §7.2, §7.13). Dane pod wszystkie 6 rynków **już są** z etapu 2:
 `standings` → zwycięzca i spadkowicz, `player_statistics` → gole, asysty, czyste konta.
 
-- [ ] **5.1.** Enum `SeasonMarketType` (6 wartości) + `season_markets` **dopisane do `V4` w miejscu**;
-  CHECK scope/typ. **Bez tabeli kandydatów** — drużyny i graczy daje picker z §3.5.
-- [ ] **5.2.** `GET /api/competitions/{id}/season-markets` (z dostępnością typu per rozgrywka:
-  puchar nie ma tabeli, więc nie ma spadkowicza). ⚠️ **Zapis zmieniony 2026-08-01**
+- [x] **5.1. ZROBIONE 2026-08-01** — enum `SeasonMarketType` (6 wartości, każda zna swój
+  `Candidate` TEAM/PLAYER) + schemat dopisany do `V4` w miejscu.
+  ⚠️ **Dwie korekty względem pierwotnego planu, obie wymuszone przez dane:**
+  1. **`season_api_id` NIE ISTNIEJE w API-Football.** Sezon to `(liga, rok)`, więc kolumna
+     rozpadła się na `league_api_id` + `season_year`; jedna wartość na ligę kolidowałaby
+     między latami w partial unique. `type` → `bet_type` + `market_type`, doszło
+     `predicted_team_api_id`, CHECK-i rozdzielone per scope.
+  2. **Tabeli `season_markets` NIE MA i nie powinno być.** Rynek nie ma własnego stanu:
+     które rynki istnieją mówi enum, dostępność wynika z obecności `standings`, deadline to
+     pierwszy gwizdek sezonu, status liczy się z deadline'u. Persystujemy tylko
+     rozstrzygnięcie → `season_market_results`. Szerzej: `CLAUDE.md` §4.
+- [x] **5.2. ZROBIONE 2026-08-01.** `GET /api/competitions/{id}/season-markets` zwraca komplet
+  rynków bieżącego sezonu z `myPick`, `deadline`, `status` i (po rozstrzygnięciu) wynikiem.
+  Puchar dostaje 4 rynki zamiast 6 — brak tabeli wyklucza zwycięzcę i spadkowicza.
+  `PUT /api/competitions/{id}/season-predictions` zapisuje **batchem per rozgrywka**: rynek
+  pominięty w liście jest usuwany, pusta lista to 400, a **jeden niepoprawny typ odrzuca cały
+  request**, żeby nikt nie został z połową zapisanych typów. Kandydat musi grać w tym sezonie.
+  <details><summary>Oryginalny opis</summary>
+
+  ⚠️ **Zapis zmieniony 2026-08-01**
   (`api-widoki.md` D2): **batch per rozgrywka** —
   `PUT /api/competitions/{id}/season-predictions` z listą `picks`, symetrycznie do `M2`.
   Wariant per rynek (`PUT /api/season-markets/{id}/prediction`) **odrzucony**: robiłby
@@ -841,6 +861,8 @@ Decyzje podjęte (§7.1, §7.2, §7.13). Dane pod wszystkie 6 rynków **już są
   Jeden zamknięty rynek w paczce odrzuca **cały** request (409). Rozstrzygnięcie rynku wraca
   w polu `result` listy z `GET`, bez osobnego `.../result`. Rynek adresujemy przez **`type`**,
   bez `marketId` (D7).
+
+  </details>
 - [ ] **5.3.** Rozliczanie **auto** po zamknięciu sezonu (§7.2), idempotentne jak w meczach.
 - [ ] **5.4.** `Z5` — `MATCH_BET_TOTAL` przestaje być stałą (mecz 4, sezon 6) + `§3.6`
   (`marketCount` w licznikach).

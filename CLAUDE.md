@@ -126,12 +126,19 @@ migracje `V1`–`V5`, 22 tabele:
   (+ `version` = optimistic locking), `fixture_events`, `standings`, `player_statistics`,
   `fixture_lineups`, `fixture_lineup_players`, `fixture_statistics`, `fixture_predictions`.
 - **`V4` (game)** — `point_rulesets`, `groups`, `group_members`, `group_leagues`,
-  `user_predictions`.
+  `user_predictions`, `season_market_results`.
 - **`V5`** — `users.points_calculated_at`.
 
 **Planowane, tabel NIE MA** (nie zakładaj, że istnieją): `Country`, `Venue`, `Odds`,
 `Bookmaker`, `Injury`, `Transfer`, `TeamStatistics`, `Achievement`, `UserAchievement`,
-`UserFavorite{Team,League,Player}`, `Notification`, `CurrencyTransaction`, `season_markets`.
+`UserFavorite{Team,League,Player}`, `Notification`, `CurrencyTransaction`.
+
+**`season_markets` NIE ISTNIEJE i nie powinno** (decyzja 2026-08-01). Rynek sezonowy nie ma
+własnego stanu do przechowania: *które* rynki istnieją mówi enum `SeasonMarketType`,
+*czy* są dostępne wynika z obecności `standings` (puchar nie ma tabeli → 4 rynki zamiast 6),
+*deadline* to pierwszy gwizdek sezonu, a *status* liczy się z deadline'u. Persystujemy
+wyłącznie **rozstrzygnięcie** — `season_market_results`. Tabela rynków byłaby stanem, który
+trzeba seedować i pilnować, żeby nie rozjechał się z enumem.
 
 Kluczowe decyzje modelowe:
 - **Season należy do League** → `Standing`/`PlayerStatistics` NIE mają `leagueId`
@@ -143,6 +150,12 @@ Kluczowe decyzje modelowe:
 - **Referencje między modułami po `apiId` football**, nie po naszych UUID-ach:
   `user_predictions.fixture_api_id`, `group_leagues.league_api_id`, ścieżki REST.
   Zero cross-module FK (§2a.1).
+- **Sezon identyfikujemy parą `(league_api_id, season_year)`, nie „season apiId"**
+  (korekta 2026-08-01). API-Football **nie ma identyfikatorów sezonów** — sezon to
+  `(liga, rok)`, i tak też wygląda nasza tabela `seasons` (`UNIQUE(league_id, year)`).
+  Pierwotna kolumna `user_predictions.season_api_id` była projektowana zawczasu i nie miała
+  czym się wypełnić: jedna wartość na ligę kolidowałaby między latami w partial unique.
+  Nie sięgaj po `seasons.id` — to wewnętrzny surogat modułu `football`.
 - **Predykcja nie ma kolumny statusu** — stan jest pochodny: saved = wiersz istnieje,
   locked = `now ≥ kickoff`, resolved/void = kolumny `result`/`outcome`.
 

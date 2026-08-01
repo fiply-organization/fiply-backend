@@ -31,12 +31,12 @@ VALUES ('93600000-0000-0000-0000-000000000001', '93e00000-0000-0000-0000-0000000
        ('93600000-0000-0000-0000-000000000002', '93e00000-0000-0000-0000-000000000003', 'OWNER',  now())
 ON CONFLICT DO NOTHING;
 
-INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, type, predicted_home_goals, predicted_away_goals, result, outcome, global_points, created_at, updated_at)
+INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, bet_type, predicted_home_goals, predicted_away_goals, result, outcome, global_points, created_at, updated_at)
 VALUES ('93e00000-0000-0000-0000-0000000000a1', '93e00000-0000-0000-0000-000000000001', 'MATCH', 920001, 'EXACT_SCORE', 1, 1, 'LOST', 'MISS',      0, now(), now()),
        ('93e00000-0000-0000-0000-0000000000a2', '93e00000-0000-0000-0000-000000000002', 'MATCH', 920001, 'EXACT_SCORE', 3, 1, 'WON',  'EXACT_HIT', 3, now(), now()),
        ('93e00000-0000-0000-0000-0000000000a3', '93e00000-0000-0000-0000-000000000003', 'MATCH', 920001, 'EXACT_SCORE', 3, 1, 'WON',  'EXACT_HIT', 3, now(), now())
 ON CONFLICT DO NOTHING;
 
-INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, type, predicted_cards_bucket, result, outcome, global_points, created_at, updated_at)
+INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, bet_type, predicted_cards_bucket, result, outcome, global_points, created_at, updated_at)
 VALUES ('93e00000-0000-0000-0000-0000000000b2', '93e00000-0000-0000-0000-000000000002', 'MATCH', 920001, 'CARDS', 'NONE', 'WON', 'HIT', 1, now(), now())
 ON CONFLICT DO NOTHING;

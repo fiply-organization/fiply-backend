@@ -17,6 +17,11 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
 
     List<UserPrediction> findByFixtureApiId(long fixtureApiId);
 
+    List<UserPrediction> findByUserIdAndLeagueApiIdAndSeasonYear(UUID userId, long leagueApiId, int seasonYear);
+
+    List<UserPrediction> findByLeagueApiIdAndSeasonYearAndMarketType(
+            long leagueApiId, int seasonYear, com.typer.shared.game.SeasonMarketType marketType);
+
     List<UserPrediction> findByFixtureApiIdAndUserIdIn(long fixtureApiId, Collection<UUID> userIds);
 
     @Query("select coalesce(sum(p.globalPoints), 0) from UserPrediction p where p.userId = :userId")
@@ -27,7 +32,7 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
                 p.predictedHomeGoals, p.predictedAwayGoals, count(p))
             from UserPrediction p
             where p.fixtureApiId = :fixtureApiId
-              and p.type = com.typer.shared.game.BetType.EXACT_SCORE
+              and p.betType = com.typer.shared.game.BetType.EXACT_SCORE
             group by p.predictedHomeGoals, p.predictedAwayGoals
             order by count(p) desc, p.predictedHomeGoals asc, p.predictedAwayGoals asc
             """)
@@ -38,7 +43,7 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
                 p.predictedPlayerApiId, count(p))
             from UserPrediction p
             where p.fixtureApiId = :fixtureApiId
-              and p.type = :type
+              and p.betType = :type
             group by p.predictedPlayerApiId
             order by count(p) desc, p.predictedPlayerApiId asc
             """)
@@ -49,7 +54,7 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
                 p.predictedCardsBucket, count(p))
             from UserPrediction p
             where p.fixtureApiId = :fixtureApiId
-              and p.type = com.typer.shared.game.BetType.CARDS
+              and p.betType = com.typer.shared.game.BetType.CARDS
             group by p.predictedCardsBucket
             order by count(p) desc, p.predictedCardsBucket asc
             """)

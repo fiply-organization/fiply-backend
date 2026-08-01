@@ -42,7 +42,7 @@ public class PredictionQueryService {
 
         Map<BetType, UserPrediction> byType = new EnumMap<>(BetType.class);
         repository.findByUserIdAndFixtureApiId(userId, fixtureApiId)
-                .forEach(prediction -> byType.put(prediction.getType(), prediction));
+                .forEach(prediction -> byType.put(prediction.getBetType(), prediction));
 
         List<GroupContextPort.GroupRef> groups = groupContextPort.groupsForFixture(userId, fixture.leagueApiId());
         return MyPrediction.from(fixtureApiId, predictionLock.isLocked(fixture), byType, groups);
@@ -119,7 +119,7 @@ public class PredictionQueryService {
         int totalGlobalPoints = predictions.stream().mapToInt(UserPrediction::getGlobalPoints).sum();
         List<PredictionResultView.GroupPoints> pointsPerGroup = groupContextPort.scoringGroups(userId, outcome.leagueApiId()).stream()
                 .map(group -> new PredictionResultView.GroupPoints(group.id(), group.name(),
-                        predictions.stream().mapToInt(prediction -> group.ruleset().pointsFor(prediction.getType(), prediction.getOutcome())).sum()))
+                        predictions.stream().mapToInt(prediction -> group.ruleset().pointsFor(prediction.getBetType(), prediction.getOutcome())).sum()))
                 .toList();
         return new PredictionResultView(
                 fixtureApiId,
@@ -139,7 +139,7 @@ public class PredictionQueryService {
     private PredictionResultView.BetResult toBetResult(UserPrediction prediction, Map<Long, String> playerNames) {
         PredictionResultView.PlayerRef player = toPlayerRef(prediction, playerNames);
         return new PredictionResultView.BetResult(
-                prediction.getType().name(),
+                prediction.getBetType().name(),
                 predictedLabel(prediction, player),
                 player,
                 prediction.getOutcome(),
@@ -156,7 +156,7 @@ public class PredictionQueryService {
     }
 
     private String predictedLabel(UserPrediction prediction, PredictionResultView.PlayerRef player) {
-        return switch (prediction.getType()) {
+        return switch (prediction.getBetType()) {
             case EXACT_SCORE -> prediction.getPredictedHomeGoals() + ":" + prediction.getPredictedAwayGoals();
             case SCORER, ASSIST -> player.name() == null ? String.valueOf(player.id()) : player.name();
             case CARDS -> prediction.getPredictedCardsBucket().name();
@@ -173,7 +173,7 @@ public class PredictionQueryService {
             return null;
         }
         UserPrediction exact = predictions.stream()
-                .filter(prediction -> prediction.getType() == BetType.EXACT_SCORE)
+                .filter(prediction -> prediction.getBetType() == BetType.EXACT_SCORE)
                 .findFirst()
                 .orElse(null);
         String label = exact == null ? null : exact.getPredictedHomeGoals() + ":" + exact.getPredictedAwayGoals();

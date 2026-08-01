@@ -24,7 +24,7 @@ SELECT ('96e00000-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid,
 FROM generate_series(1, 10) AS n
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, type, predicted_home_goals, predicted_away_goals, result, global_points, created_at, updated_at)
+INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, bet_type, predicted_home_goals, predicted_away_goals, result, global_points, created_at, updated_at)
 SELECT gen_random_uuid(),
        ('96e00000-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid,
        'MATCH', 950001, 'EXACT_SCORE',
@@ -34,7 +34,7 @@ SELECT gen_random_uuid(),
 FROM generate_series(1, 10) AS n
 ON CONFLICT DO NOTHING;
 
-INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, type, predicted_player_api_id, result, global_points, created_at, updated_at)
+INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, bet_type, predicted_player_api_id, result, global_points, created_at, updated_at)
 SELECT gen_random_uuid(),
        ('96e00000-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid,
        'MATCH', 950001, 'SCORER',
@@ -43,7 +43,7 @@ SELECT gen_random_uuid(),
 FROM generate_series(1, 10) AS n
 ON CONFLICT DO NOTHING;
 
-INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, type, predicted_cards_bucket, result, global_points, created_at, updated_at)
+INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, bet_type, predicted_cards_bucket, result, global_points, created_at, updated_at)
 SELECT gen_random_uuid(),
        ('96e00000-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid,
        'MATCH', 950001, 'CARDS',

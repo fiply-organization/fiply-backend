@@ -35,7 +35,7 @@ public class PredictionCommandService {
         UUID userId = currentUserPort.currentUserId();
         Map<BetType, UserPrediction> existing = new EnumMap<>(BetType.class);
         repository.findByUserIdAndFixtureApiId(userId, fixtureApiId)
-                .forEach(prediction -> existing.put(prediction.getType(), prediction));
+                .forEach(prediction -> existing.put(prediction.getBetType(), prediction));
 
         upsertOrRemoveExactScore(existing, userId, fixtureApiId, command);
         upsertOrRemovePlayer(existing, BetType.SCORER, userId, fixtureApiId, command.scorerPlayerId());

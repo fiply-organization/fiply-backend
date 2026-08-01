@@ -10,6 +10,7 @@ import com.typer.football.FixtureResultSnapshot;
 import com.typer.football.FixtureStatistics;
 import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
+import com.typer.football.SeasonInfo;
 import com.typer.football.StandingRow;
 import com.typer.football.TeamCandidate;
 import com.typer.football.TeamInfo;
@@ -217,6 +218,31 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
+    public Optional<SeasonInfo> currentSeason(long leagueApiId) {
+        return seasonRepository.findByLeague_ApiIdAndCurrentTrue(leagueApiId)
+                .map(season -> new SeasonInfo(
+                        leagueApiId,
+                        season.getYear(),
+                        seasonLabel(season),
+                        fixtureRepository.findEarliestKickoff(season).orElse(null),
+                        standingRepository.existsBySeason(season)));
+    }
+
+    @Override
+    public Set<Long> seasonTeamApiIds(long leagueApiId) {
+        return teamRepository.searchByCompetition(leagueApiId, "").stream()
+                .map(Team::getApiId)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    @Override
+    public Set<Long> seasonPlayerApiIds(long leagueApiId) {
+        return seasonRepository.findByLeague_ApiIdAndCurrentTrue(leagueApiId)
+                .map(playerStatisticRepository::findPlayerApiIdsBySeason)
+                .orElseGet(Set::of);
+    }
+
+    @Override
     public List<StandingRow> standings(long leagueApiId) {
         return standingRepository.findCurrentByLeagueApiId(leagueApiId).stream()
                 .map(FootballApiImpl::toStandingRow)
@@ -277,6 +303,24 @@ public class FootballApiImpl implements FootballApi {
         playerRepository.findByApiIdIn(playerApiIds)
                 .forEach(player -> names.put(player.getApiId(), player.getName()));
         return Map.copyOf(names);
+    }
+
+    @Override
+    public Map<Long, String> teamNames(Collection<Long> teamApiIds) {
+        if (teamApiIds.isEmpty()) {
+            return Map.of();
+        }
+        return teamRepository.findByApiIdIn(teamApiIds).stream()
+                .collect(Collectors.toMap(Team::getApiId, Team::getName, (first, second) -> first));
+    }
+
+    @Override
+    public Map<Long, String> playerNames(Collection<Long> playerApiIds) {
+        if (playerApiIds.isEmpty()) {
+            return Map.of();
+        }
+        return playerRepository.findByApiIdIn(playerApiIds).stream()
+                .collect(Collectors.toMap(Player::getApiId, Player::getName, (first, second) -> first));
     }
 
     @Override

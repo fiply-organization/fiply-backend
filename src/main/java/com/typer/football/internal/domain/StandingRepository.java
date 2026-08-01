@@ -11,6 +11,8 @@ public interface StandingRepository extends JpaRepository<Standing, Long> {
 
     Optional<Standing> findBySeasonAndTeam(Season season, Team team);
 
+    boolean existsBySeason(Season season);
+
     @Query("""
             select s from Standing s
             join fetch s.team

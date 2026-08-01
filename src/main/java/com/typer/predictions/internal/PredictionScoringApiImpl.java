@@ -38,7 +38,7 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
                 .map(prediction -> new PredictionToScore(
                         prediction.getId(),
                         prediction.getUserId(),
-                        prediction.getType(),
+                        prediction.getBetType(),
                         prediction.getPredictedHomeGoals(),
                         prediction.getPredictedAwayGoals(),
                         prediction.getPredictedPlayerApiId(),

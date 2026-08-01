@@ -124,7 +124,7 @@ class PredictionCommandServiceTest {
 
         ArgumentCaptor<UserPrediction> saved = ArgumentCaptor.forClass(UserPrediction.class);
         verify(repository).save(saved.capture());
-        assertThat(saved.getValue().getType()).isEqualTo(BetType.SCORER);
+        assertThat(saved.getValue().getBetType()).isEqualTo(BetType.SCORER);
         assertThat(saved.getValue().getPredictedPlayerApiId()).isEqualTo(4001L);
         assertThat(summary.betsPlaced()).isEqualTo(1);
         assertThat(summary.exactScoreLabel()).isNull();

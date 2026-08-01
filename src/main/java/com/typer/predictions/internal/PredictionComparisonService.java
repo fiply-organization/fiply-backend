@@ -68,7 +68,7 @@ public class PredictionComparisonService {
 
     private static Map<BetType, UserPrediction> byType(List<UserPrediction> predictions) {
         Map<BetType, UserPrediction> byType = new EnumMap<>(BetType.class);
-        predictions.forEach(prediction -> byType.put(prediction.getType(), prediction));
+        predictions.forEach(prediction -> byType.put(prediction.getBetType(), prediction));
         return byType;
     }
 
