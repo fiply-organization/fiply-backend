@@ -12,10 +12,12 @@ import com.typer.football.internal.domain.TeamRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -57,12 +59,14 @@ class StandingSyncWriterTest {
     @Test
     void upsertStandings_createsRowAndDerivesTheZone() {
         when(teamRepository.findByApiId(2001L)).thenReturn(Optional.of(team));
-        Standing created = Standing.fromApi(season, team);
         when(standingRepository.findBySeasonAndTeam(season, team)).thenReturn(Optional.empty());
-        when(standingRepository.save(any(Standing.class))).thenReturn(created);
+        when(standingRepository.save(any(Standing.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         writer.upsertStandings(season, List.of(row("Promotion - Champions League (Group Stage: )")));
 
+        ArgumentCaptor<Standing> captor = ArgumentCaptor.forClass(Standing.class);
+        verify(standingRepository).save(captor.capture());
+        Standing created = captor.getValue();
         assertThat(created.getRank()).isEqualTo(1);
         assertThat(created.getPoints()).isEqualTo(42);
         assertThat(created.getPlayed()).isEqualTo(20);
@@ -72,6 +76,23 @@ class StandingSyncWriterTest {
         assertThat(created.getGoalsDiff()).isEqualTo(17);
         assertThat(created.getForm()).isEqualTo("WWDLW");
         assertThat(created.getZone()).isEqualTo(QualificationZone.CHAMPIONS_LEAGUE);
+    }
+
+    @Test
+    void upsertStandings_newRowIsFullyPopulatedBeforeItIsPersisted() {
+        when(teamRepository.findByApiId(2001L)).thenReturn(Optional.of(team));
+        when(standingRepository.findBySeasonAndTeam(season, team)).thenReturn(Optional.empty());
+        List<QualificationZone> zoneAtInsert = new ArrayList<>();
+        when(standingRepository.save(any(Standing.class))).thenAnswer(invocation -> {
+            zoneAtInsert.add(invocation.<Standing>getArgument(0).getZone());
+            return invocation.getArgument(0);
+        });
+
+        writer.upsertStandings(season, List.of(row(null)));
+
+        assertThat(zoneAtInsert)
+                .as("zone is NOT NULL in the schema, so it has to be set before the insert, not after it")
+                .containsExactly(QualificationZone.NONE);
     }
 
     @Test
@@ -100,15 +121,17 @@ class StandingSyncWriterTest {
     @Test
     void upsertStandings_missingStatsBlockFallsBackToZeros() {
         when(teamRepository.findByApiId(2001L)).thenReturn(Optional.of(team));
-        Standing created = Standing.fromApi(season, team);
         when(standingRepository.findBySeasonAndTeam(season, team)).thenReturn(Optional.empty());
-        when(standingRepository.save(any(Standing.class))).thenReturn(created);
+        when(standingRepository.save(any(Standing.class))).thenAnswer(invocation -> invocation.getArgument(0));
         StandingsResponseDto.Standing bare = new StandingsResponseDto.Standing(
                 3, new TeamRef(2001L, "Mock United", null), null, null, "Group A", null, null, null,
                 null, null, null, null);
 
         writer.upsertStandings(season, List.of(bare));
 
+        ArgumentCaptor<Standing> captor = ArgumentCaptor.forClass(Standing.class);
+        verify(standingRepository).save(captor.capture());
+        Standing created = captor.getValue();
         assertThat(created.getRank()).isEqualTo(3);
         assertThat(created.getGroupLabel()).isEqualTo("Group A");
         assertThat(created.getPlayed()).isZero();

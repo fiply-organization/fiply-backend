@@ -32,8 +32,8 @@ class StandingSyncWriter {
                 log.warn("Standings row skipped, team apiId={} is not synced yet", row.team().id());
                 continue;
             }
-            Standing standing = standingRepository.findBySeasonAndTeam(season, team.get())
-                    .orElseGet(() -> standingRepository.save(Standing.fromApi(season, team.get())));
+            Optional<Standing> existing = standingRepository.findBySeasonAndTeam(season, team.get());
+            Standing standing = existing.orElseGet(() -> Standing.fromApi(season, team.get()));
             standing.updateFromApi(
                     value(row.rank()),
                     row.group(),
@@ -48,6 +48,9 @@ class StandingSyncWriter {
                     row.form(),
                     QualificationZone.fromDescription(row.description()),
                     row.description());
+            if (existing.isEmpty()) {
+                standingRepository.save(standing);
+            }
         }
     }
 
