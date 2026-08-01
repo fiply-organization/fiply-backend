@@ -16,6 +16,8 @@ public interface GroupContextPort {
 
     Set<UUID> groupPeers(UUID userId);
 
+    int defaultSeasonMarketPoints();
+
     record GroupRef(UUID id, String name) {
     }
 

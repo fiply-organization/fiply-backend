@@ -51,6 +51,29 @@ public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic
 
     List<PlayerStatistic> findBySeason(Season season);
 
+    @Query("""
+            select s.player.apiId from PlayerStatistic s
+            where s.season = :season and s.goals > 0
+            order by s.goals desc, s.minutes asc
+            """)
+    List<Long> findSeasonTopScorer(@Param("season") Season season, Limit limit);
+
+    @Query("""
+            select s.player.apiId from PlayerStatistic s
+            where s.season = :season and s.assists > 0
+            order by s.assists desc, s.minutes asc
+            """)
+    List<Long> findSeasonTopAssists(@Param("season") Season season, Limit limit);
+
+    @Query("""
+            select s.player.apiId from PlayerStatistic s
+            where s.season = :season and s.position = :position and s.cleanSheets > 0
+            order by s.cleanSheets desc, s.appearances asc
+            """)
+    List<Long> findSeasonTopCleanSheets(@Param("season") Season season,
+                                        @Param("position") String position,
+                                        Limit limit);
+
     @Query("select distinct s.player.apiId from PlayerStatistic s where s.season = :season")
     Set<Long> findPlayerApiIdsBySeason(@Param("season") Season season);
 

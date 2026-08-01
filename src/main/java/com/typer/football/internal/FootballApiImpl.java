@@ -11,6 +11,7 @@ import com.typer.football.FixtureStatistics;
 import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
 import com.typer.football.SeasonInfo;
+import com.typer.football.SeasonOutcome;
 import com.typer.football.StandingRow;
 import com.typer.football.TeamCandidate;
 import com.typer.football.TeamInfo;
@@ -42,6 +43,7 @@ import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -83,6 +85,7 @@ public class FootballApiImpl implements FootballApi {
     private final FixtureLineupRepository lineupRepository;
     private final FixtureStatisticRepository fixtureStatisticRepository;
     private final FixtureFormAssembler formAssembler;
+    private final Clock clock;
     private final ZoneId displayZone;
 
     public FootballApiImpl(LeagueRepository leagueRepository,
@@ -96,6 +99,7 @@ public class FootballApiImpl implements FootballApi {
                            FixtureLineupRepository lineupRepository,
                            FixtureStatisticRepository fixtureStatisticRepository,
                            FixtureFormAssembler formAssembler,
+                           Clock clock,
                            @Value("${app.display-zone:Europe/Warsaw}") String displayZone) {
         this.leagueRepository = leagueRepository;
         this.seasonRepository = seasonRepository;
@@ -108,6 +112,7 @@ public class FootballApiImpl implements FootballApi {
         this.lineupRepository = lineupRepository;
         this.fixtureStatisticRepository = fixtureStatisticRepository;
         this.formAssembler = formAssembler;
+        this.clock = clock;
         this.displayZone = ZoneId.of(displayZone);
     }
 
@@ -240,6 +245,32 @@ public class FootballApiImpl implements FootballApi {
         return seasonRepository.findByLeague_ApiIdAndCurrentTrue(leagueApiId)
                 .map(playerStatisticRepository::findPlayerApiIdsBySeason)
                 .orElseGet(Set::of);
+    }
+
+    @Override
+    public Optional<SeasonOutcome> finishedSeasonOutcome(long leagueApiId, int seasonYear) {
+        return seasonRepository.findByLeague_ApiIdAndYear(leagueApiId, seasonYear)
+                .filter(this::hasEnded)
+                .map(season -> {
+                    List<Standing> table = standingRepository.findBySeasonOrderByRank(season);
+                    return new SeasonOutcome(
+                            leagueApiId,
+                            seasonYear,
+                            table.isEmpty() ? null : table.getFirst().getTeam().getApiId(),
+                            table.isEmpty() ? null : table.getLast().getTeam().getApiId(),
+                            first(playerStatisticRepository.findSeasonTopScorer(season, Limit.of(1))),
+                            first(playerStatisticRepository.findSeasonTopAssists(season, Limit.of(1))),
+                            first(playerStatisticRepository.findSeasonTopCleanSheets(season, GOALKEEPER_POSITION, Limit.of(1))),
+                            first(playerStatisticRepository.findSeasonTopCleanSheets(season, DEFENDER_POSITION, Limit.of(1))));
+                });
+    }
+
+    private boolean hasEnded(Season season) {
+        return season.getEndDate() != null && season.getEndDate().isBefore(LocalDate.now(clock));
+    }
+
+    private static Long first(List<Long> candidates) {
+        return candidates.isEmpty() ? null : candidates.getFirst();
     }
 
     @Override

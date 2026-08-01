@@ -13,6 +13,9 @@ public interface StandingRepository extends JpaRepository<Standing, Long> {
 
     boolean existsBySeason(Season season);
 
+    @Query("select s from Standing s join fetch s.team where s.season = :season order by s.rank")
+    List<Standing> findBySeasonOrderByRank(@Param("season") Season season);
+
     @Query("""
             select s from Standing s
             join fetch s.team

@@ -1,5 +1,7 @@
 package com.typer.predictions.internal.port;
 
+import com.typer.shared.game.SeasonMarketType;
+
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.Map;
@@ -17,6 +19,11 @@ public interface CompetitionPort {
     Map<Long, String> teamNames(Collection<Long> teamApiIds);
 
     Map<Long, String> playerNames(Collection<Long> playerApiIds);
+
+    Optional<SeasonOutcomeView> finishedSeasonOutcome(long leagueApiId, int seasonYear);
+
+    record SeasonOutcomeView(Map<SeasonMarketType, Long> winners) {
+    }
 
     record SeasonView(int year, String label, OffsetDateTime firstKickoff, boolean hasStandings) {
     }

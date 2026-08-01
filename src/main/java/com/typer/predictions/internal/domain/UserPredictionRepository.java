@@ -19,6 +19,16 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
 
     List<UserPrediction> findByUserIdAndLeagueApiIdAndSeasonYear(UUID userId, long leagueApiId, int seasonYear);
 
+    @Query("""
+            select distinct new com.typer.predictions.internal.domain.PendingSeason(p.leagueApiId, p.seasonYear)
+            from UserPrediction p
+            where p.marketType is not null
+              and p.result = com.typer.predictions.internal.domain.PredictionResult.PENDING
+            """)
+    List<PendingSeason> findSeasonsAwaitingSettlement();
+
+    List<UserPrediction> findByLeagueApiIdAndSeasonYear(long leagueApiId, int seasonYear);
+
     List<UserPrediction> findByLeagueApiIdAndSeasonYearAndMarketType(
             long leagueApiId, int seasonYear, com.typer.shared.game.SeasonMarketType marketType);
 

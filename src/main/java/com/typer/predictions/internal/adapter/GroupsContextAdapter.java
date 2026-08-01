@@ -35,6 +35,11 @@ class GroupsContextAdapter implements GroupContextPort {
     }
 
     @Override
+    public int defaultSeasonMarketPoints() {
+        return groupsApi.defaultRuleset().seasonMarket();
+    }
+
+    @Override
     public Set<Long> leaguesTrackedByGroup(UUID userId, UUID groupId) {
         return groupsApi.userGroups(userId).stream()
                 .filter(group -> group.id().equals(groupId))

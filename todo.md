@@ -30,11 +30,13 @@ Kontrakty **ekran po ekranie** (co front oczekuje, z czego to policzyć, czego b
 
 ### Co robić dalej
 
-**ETAP 5 w połowie.** Rynki sezonowe dają się już czytać i zapisywać (5.1 + 5.2); zostało
-**5.3 — rozliczanie auto** po zamknięciu sezonu (zwycięzca i spadkowicz ze `standings`, króle
-strzelców/asyst i czyste konta z `player_statistics`) plus **5.4** (`marketCount` w licznikach).
-Idempotencja jak w meczach — `season_market_results` ma UNIQUE po `(liga, rok, typ)`,
-więc powtórny przebieg ma aktualizować, nie dokładać.
+**ETAP 5 prawie domknięty** — rynki sezonowe czyta się, zapisuje i rozlicza automatycznie.
+Została ostatnia drobnica: **5.4**, czyli licznik rynków w zakładce „Długoterminowe" (`R1`).
+`api-widoki.md` rekomenduje **osobny endpoint** `GET /api/me/season-markets` zamiast doklejania
+`marketCount` do `counts` — tamten jest per **dzień** (`?date=`), a rynki sezonowe nie mają
+nic wspólnego z dniem.
+
+Potem **ETAP 6**: powiadomienia + FCM, CRUD grup, kalendarz (`K4`) i dług z §6.
 
 ⚠️ **Po tej sesji zmienił się schemat `user_predictions`** — `docker compose down -v` przed
 kolejnym startem, inaczej Flyway wywali się na checksumie.
@@ -829,7 +831,7 @@ Kontrakty ekran po ekranie: **`api-widoki.md` §6** (`S1`–`S4`).
 
 ---
 
-### ETAP 5 — Rynki długoterminowe (§3.1) · **L** · 🟡 5.1 i 5.2 zamknięte, ⬅ **TU: 5.3**
+### ETAP 5 — Rynki długoterminowe (§3.1) · **L** · 🟡 5.1–5.3 zamknięte, ⬅ **TU: 5.4**
 
 Decyzje podjęte (§7.1, §7.2, §7.13). Dane pod wszystkie 6 rynków **już są** z etapu 2:
 `standings` → zwycięzca i spadkowicz, `player_statistics` → gole, asysty, czyste konta.
@@ -863,7 +865,16 @@ Decyzje podjęte (§7.1, §7.2, §7.13). Dane pod wszystkie 6 rynków **już są
   bez `marketId` (D7).
 
   </details>
-- [ ] **5.3.** Rozliczanie **auto** po zamknięciu sezonu (§7.2), idempotentne jak w meczach.
+- [x] **5.3. ZROBIONE 2026-08-01.** `SeasonMarketResolver` + cron
+  (`predictions.season-markets.resolution.cron`, domyślnie 4:30). Sezony do rozliczenia bierze
+  z **własnych predykcji** (`scope=SEASON`, `result=PENDING`), a nie z listy lig — nikt nie
+  obstawił, nie ma czego liczyć. Sezon uchodzi za zamknięty, gdy `seasons.end_date` minął
+  (**przez wstrzyknięty `Clock`**, nie `LocalDate.now()`).
+  **Idempotencja:** wynik idzie upsertem po `(liga, rok, typ)`, punkty ustawiane są **absolutnie**
+  (nie doliczane), a event niesie total, nie deltę — powtórny przebieg i korekta wyniku dają
+  ten sam stan. Rynek bez danych (np. czyste konta ze starego sezonu, którego składów nie
+  zbieraliśmy) **zostaje PENDING**, a reszta rozlicza się normalnie — to pokrywa uwagę
+  o niepełnym pierwszym sezonie.
 - [ ] **5.4.** `Z5` — `MATCH_BET_TOTAL` przestaje być stałą (mecz 4, sezon 6) + `§3.6`
   (`marketCount` w licznikach).
 

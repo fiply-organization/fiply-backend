@@ -48,7 +48,7 @@ nieznany i tu go nie wyceniamy.
 | 12 | Ekran meczu → **Forma** | `M7` | ✅ |
 | 13 | Ekran meczu → **Składy** | `M9` | ✅ |
 | 14 | Lista rozgrywek, zakładka **Długoterminowe** | `R1` | ❌ |
-| 15 | Ekran rozgrywek → **Typowanie** (6 rynków) | `R2`, `R3`, `R4` | ❌ |
+| 15 | Ekran rozgrywek → **Typowanie** (6 rynków) | `R2`, `R3`, `R4` | ✅ |
 | 16 | Sheet **Wybierz drużynę / piłkarza** (rynki sezonowe) | `T3`, `T4` | ✅ |
 | 17 | Ekran rozgrywek → **Tabela** | `T1` | ✅ |
 | 18 | Ekran rozgrywek → **Statystyki** (4× top 5) | `T2` | ✅ |
@@ -481,7 +481,7 @@ GET /api/me/season-markets/summary → List<{ leagueApiId, betsPlaced, betsTotal
 Alternatywnie te same trzy pola dokleić do `K3` (`CompetitionDayCount`). **Rekomendacja: osobny
 endpoint** — `counts` jest per dzień (`?date=`), a rynki sezonowe nie mają nic wspólnego z dniem.
 
-### `R2` — Lista rynków rozgrywki 🔒 ❌
+### `R2` — Lista rynków rozgrywki 🔒 ✅
 
 ```
 GET /api/competitions/{id}/season-markets?status=&type=
@@ -502,7 +502,7 @@ GET /api/competitions/{id}/season-markets?status=&type=
   po prostu nie trafiają na listę (albo lecą z `status: "UNAVAILABLE"`).
 - `distribution` i `result` niepuste dopiero po deadlinie — te same reguły co `S1`/`M4`.
 
-### `R3` — Zapis typów sezonowych 🔒 ❌
+### `R3` — Zapis typów sezonowych 🔒 ✅
 
 Ekran ma **jeden przycisk „Zapisz typy"** na wszystkie 6 rynków, dokładnie jak ekran meczu
 (`M2`), oraz „Zmień" przy pojedynczym rynku.
@@ -527,7 +527,7 @@ Reguły zapisu — **te same co w meczu** (`M2`), żeby front miał jeden model 
 - rynek po `deadline` → 409; **zapis jest per rynek atomowy**: jeden zamknięty rynek w paczce
   odrzuca cały request, żeby nie zostawić usera z połową zapisanych typów.
 
-### `R4` — Rozstrzygnięcie rynku 🔒 ❌
+### `R4` — Rozstrzygnięcie rynku 🔒 ✅
 
 Zawarte w `R2` jako pole `result` (makieta pokazuje rozkład % + „– Trafiony" **na tej samej
 liście**, nie na osobnym ekranie). Osobny `GET .../result` nie jest potrzebny — chyba że
@@ -537,7 +537,9 @@ Punktacja: **5 pkt** za trafiony rynek (`point_rulesets.season_market_points`, s
 Idempotencja i odporność na korekty — jak w meczach (`CLAUDE.md` §5).
 
 > ⚠️ Czyste konta liczymy z **naszych** składów, zbieranych od 2026-07-28 → pierwszy sezon
-> będzie niepełny dla dwóch rynków. Albo komunikat w UI, albo pominięcie ich w pierwszym sezonie.
+> będzie niepełny dla dwóch rynków. **Backend radzi sobie z tym sam:** rynek, dla którego nie ma
+> danych, zostaje `PENDING` i nie jest rozstrzygany, a pozostałe rozliczają się normalnie.
+> Do decyzji zostaje wyłącznie komunikat w UI.
 
 ---
 

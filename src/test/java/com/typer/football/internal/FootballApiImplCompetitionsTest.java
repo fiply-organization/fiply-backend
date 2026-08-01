@@ -19,6 +19,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -60,10 +63,12 @@ class FootballApiImplCompetitionsTest {
     @Mock
     FixtureFormAssembler formAssembler;
 
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-08-01T12:00:00Z"), ZoneOffset.UTC);
+
     private FootballApiImpl api() {
         return new FootballApiImpl(leagueRepository, seasonRepository, fixtureRepository,
                 fixtureEventRepository, playerRepository, standingRepository, playerStatisticRepository,
-                teamRepository, lineupRepository, fixtureStatisticRepository, formAssembler, "Europe/Warsaw");
+                teamRepository, lineupRepository, fixtureStatisticRepository, formAssembler, CLOCK, "Europe/Warsaw");
     }
 
     private static League league(long apiId, String name) {

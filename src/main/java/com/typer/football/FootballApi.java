@@ -33,6 +33,8 @@ public interface FootballApi {
 
     Set<Long> seasonPlayerApiIds(long leagueApiId);
 
+    Optional<SeasonOutcome> finishedSeasonOutcome(long leagueApiId, int seasonYear);
+
     List<StandingRow> standings(long leagueApiId);
 
     CompetitionLeaders competitionLeaders(long leagueApiId);

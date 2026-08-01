@@ -2,11 +2,15 @@ package com.typer.predictions.internal.adapter;
 
 import com.typer.football.FootballApi;
 import com.typer.football.SeasonInfo;
+import com.typer.football.SeasonOutcome;
 import com.typer.predictions.internal.port.CompetitionPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import com.typer.shared.game.SeasonMarketType;
+
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -40,6 +44,29 @@ class FootballCompetitionAdapter implements CompetitionPort {
     @Override
     public Map<Long, String> playerNames(Collection<Long> playerApiIds) {
         return footballApi.playerNames(playerApiIds);
+    }
+
+    @Override
+    public Optional<SeasonOutcomeView> finishedSeasonOutcome(long leagueApiId, int seasonYear) {
+        return footballApi.finishedSeasonOutcome(leagueApiId, seasonYear)
+                .map(FootballCompetitionAdapter::toOutcomeView);
+    }
+
+    private static SeasonOutcomeView toOutcomeView(SeasonOutcome outcome) {
+        Map<SeasonMarketType, Long> winners = new EnumMap<>(SeasonMarketType.class);
+        putIfPresent(winners, SeasonMarketType.COMPETITION_WINNER, outcome.winnerTeamApiId());
+        putIfPresent(winners, SeasonMarketType.WORST_RELEGATED, outcome.worstTeamApiId());
+        putIfPresent(winners, SeasonMarketType.TOP_SCORER, outcome.topScorerApiId());
+        putIfPresent(winners, SeasonMarketType.TOP_ASSISTS, outcome.topAssistsApiId());
+        putIfPresent(winners, SeasonMarketType.MOST_CLEAN_SHEETS_GK, outcome.mostCleanSheetsGoalkeeperApiId());
+        putIfPresent(winners, SeasonMarketType.MOST_CLEAN_SHEETS_DEF, outcome.mostCleanSheetsDefenderApiId());
+        return new SeasonOutcomeView(winners);
+    }
+
+    private static void putIfPresent(Map<SeasonMarketType, Long> winners, SeasonMarketType type, Long candidateApiId) {
+        if (candidateApiId != null) {
+            winners.put(type, candidateApiId);
+        }
     }
 
     private static SeasonView toView(SeasonInfo season) {
