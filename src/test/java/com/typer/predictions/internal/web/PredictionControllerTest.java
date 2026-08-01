@@ -3,6 +3,7 @@ package com.typer.predictions.internal.web;
 import com.typer.predictions.internal.InvalidPredictionException;
 import com.typer.predictions.internal.MyPrediction;
 import com.typer.predictions.internal.PredictionCommandService;
+import com.typer.predictions.internal.PredictionDistributionService;
 import com.typer.predictions.internal.PredictionLockedException;
 import com.typer.predictions.internal.PredictionQueryService;
 import com.typer.predictions.internal.PredictionSummary;
@@ -38,13 +39,16 @@ class PredictionControllerTest {
     @Mock
     PredictionQueryService queryService;
 
+    @Mock
+    PredictionDistributionService distributionService;
+
     MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        mockMvc = MockMvcBuilders.standaloneSetup(new PredictionController(commandService, queryService))
+        mockMvc = MockMvcBuilders.standaloneSetup(new PredictionController(commandService, queryService, distributionService))
                 .setControllerAdvice(new PredictionExceptionHandler())
                 .setValidator(validator)
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())

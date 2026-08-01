@@ -47,7 +47,7 @@ class CompetitionFixturesQueryTest {
     CurrentUserPort currentUserPort;
 
     private PredictionQueryService service() {
-        return new PredictionQueryService(repository, fixturePort, groupContextPort, currentUserPort, CLOCK);
+        return new PredictionQueryService(repository, fixturePort, groupContextPort, currentUserPort, new PredictionLock(CLOCK), CLOCK);
     }
 
     private void stubWorld() {

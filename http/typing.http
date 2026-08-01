@@ -142,6 +142,15 @@ Content-Type: application/json
   "awayGoals": 0
 }
 
+### 11a. How everyone bet — empty markets before kickoff, top three per market afterwards
+### On a live match the "live" flag marks whichever listed option the match currently matches
+GET {{host}}/api/fixtures/{{fixtureId}}/predictions/distribution
+Authorization: Bearer {{token}}
+
+### 11b. Same call with the reserved group scope — accepted, currently ignored (figures stay global)
+GET {{host}}/api/fixtures/{{fixtureId}}/predictions/distribution?groupId={{groupId}}
+Authorization: Bearer {{token}}
+
 ### 12. Settled result — 404 until scoring runs, then per-bet outcome and points per group
 GET {{host}}/api/fixtures/{{fixtureId}}/prediction/result
 Authorization: Bearer {{token}}

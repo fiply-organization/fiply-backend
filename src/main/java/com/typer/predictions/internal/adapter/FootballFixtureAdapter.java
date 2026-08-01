@@ -6,6 +6,7 @@ import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
 import com.typer.football.TeamInfo;
 import com.typer.predictions.internal.port.FixturePort;
+import com.typer.shared.game.CardsBucket;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -53,6 +54,17 @@ class FootballFixtureAdapter implements FixturePort {
     public Optional<FixtureOutcome> fixtureOutcome(long fixtureApiId) {
         return footballApi.fixture(fixtureApiId)
                 .map(fixture -> new FixtureOutcome(fixture.leagueApiId(), fixture.goalsHome(), fixture.goalsAway()));
+    }
+
+    @Override
+    public Optional<MatchTruth> matchTruth(long fixtureApiId) {
+        return footballApi.resultSnapshot(fixtureApiId)
+                .map(snapshot -> new MatchTruth(
+                        snapshot.goalsHome(),
+                        snapshot.goalsAway(),
+                        snapshot.scorerApiIds(),
+                        snapshot.assistApiIds(),
+                        CardsBucket.fromTotalCards(snapshot.totalCards())));
     }
 
     @Override

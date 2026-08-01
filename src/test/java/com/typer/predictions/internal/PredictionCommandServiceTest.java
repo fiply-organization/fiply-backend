@@ -46,7 +46,7 @@ class PredictionCommandServiceTest {
     CurrentUserPort currentUserPort;
 
     private PredictionCommandService service() {
-        return new PredictionCommandService(repository, fixturePort, currentUserPort, CLOCK);
+        return new PredictionCommandService(repository, fixturePort, currentUserPort, new PredictionLock(CLOCK));
     }
 
     private FixturePort.FixtureView openFixture() {

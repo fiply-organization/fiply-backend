@@ -9,8 +9,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Clock;
-import java.time.OffsetDateTime;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Set;
@@ -23,13 +21,13 @@ public class PredictionCommandService {
     private final UserPredictionRepository repository;
     private final FixturePort fixturePort;
     private final CurrentUserPort currentUserPort;
-    private final Clock clock;
+    private final PredictionLock predictionLock;
 
     @Transactional
     public PredictionSummary savePrediction(long fixtureApiId, SavePredictionCommand command) {
         FixturePort.FixtureView fixture = fixturePort.find(fixtureApiId)
                 .orElseThrow(() -> new FixtureNotFoundException(fixtureApiId));
-        if (isLocked(fixture)) {
+        if (predictionLock.isLocked(fixture)) {
             throw new PredictionLockedException(fixtureApiId);
         }
         validatePlayers(fixtureApiId, command);
@@ -45,10 +43,6 @@ public class PredictionCommandService {
         upsertOrRemoveCards(existing, userId, fixtureApiId, command);
 
         return PredictionSummary.of(fixtureApiId, command);
-    }
-
-    private boolean isLocked(FixturePort.FixtureView fixture) {
-        return !fixture.upcoming() || !OffsetDateTime.now(clock).isBefore(fixture.kickoffAt());
     }
 
     private void validatePlayers(long fixtureApiId, SavePredictionCommand command) {

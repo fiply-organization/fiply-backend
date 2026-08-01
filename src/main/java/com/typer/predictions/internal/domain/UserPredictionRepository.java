@@ -1,5 +1,6 @@
 package com.typer.predictions.internal.domain;
 
+import com.typer.shared.game.BetType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -18,4 +19,37 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
 
     @Query("select coalesce(sum(p.globalPoints), 0) from UserPrediction p where p.userId = :userId")
     int sumGlobalPointsByUserId(@Param("userId") UUID userId);
+
+    @Query("""
+            select new com.typer.predictions.internal.domain.PickCounts$ExactScore(
+                p.predictedHomeGoals, p.predictedAwayGoals, count(p))
+            from UserPrediction p
+            where p.fixtureApiId = :fixtureApiId
+              and p.type = com.typer.shared.game.BetType.EXACT_SCORE
+            group by p.predictedHomeGoals, p.predictedAwayGoals
+            order by count(p) desc, p.predictedHomeGoals asc, p.predictedAwayGoals asc
+            """)
+    List<PickCounts.ExactScore> countExactScorePicks(@Param("fixtureApiId") long fixtureApiId);
+
+    @Query("""
+            select new com.typer.predictions.internal.domain.PickCounts$Player(
+                p.predictedPlayerApiId, count(p))
+            from UserPrediction p
+            where p.fixtureApiId = :fixtureApiId
+              and p.type = :type
+            group by p.predictedPlayerApiId
+            order by count(p) desc, p.predictedPlayerApiId asc
+            """)
+    List<PickCounts.Player> countPlayerPicks(@Param("fixtureApiId") long fixtureApiId, @Param("type") BetType type);
+
+    @Query("""
+            select new com.typer.predictions.internal.domain.PickCounts$Cards(
+                p.predictedCardsBucket, count(p))
+            from UserPrediction p
+            where p.fixtureApiId = :fixtureApiId
+              and p.type = com.typer.shared.game.BetType.CARDS
+            group by p.predictedCardsBucket
+            order by count(p) desc, p.predictedCardsBucket asc
+            """)
+    List<PickCounts.Cards> countCardsPicks(@Param("fixtureApiId") long fixtureApiId);
 }

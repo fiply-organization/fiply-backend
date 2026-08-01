@@ -18,7 +18,7 @@ dopisuj tam wyłącznie nowe decyzje, konwencje i pułapki.
 | 1 | Szlif kontraktu (kod drużyny, sezon, VOID, nazwy graczy, `/events`, niezależne zakłady) | ✅ |
 | 2 | Fundament danych (paginacja, `standings`, `player_statistics`, picker) | ✅ |
 | 3 | Pionowe ekranu meczu (Składy, Statystyki, Forma) | ✅ |
-| 4 | Warstwa społeczna + leaderboardy | ❌ **następny** |
+| 4 | Warstwa społeczna + leaderboardy | 🟡 **w toku** — 4.1 i 4.2 zrobione, zostają 4.0/4.3/4.4/4.5 |
 | 5 | Rynki długoterminowe (6 rynków) | ❌ dane gotowe |
 | 6 | Powiadomienia, CRUD grup, kalendarz, reszta długu | ❌ |
 
@@ -287,18 +287,18 @@ miesiącu zamiast po dniu) → **user-scoped, `authenticated`**.
 > ścieżka `/api/me/fixtures/days`; w obu razach test 401 w `SecurityRulesTest`.
 > Szerzej: `CLAUDE.md` §7.
 
-### 3.8. [W] Warstwa społeczna ekranu meczu — ❌ cała pionowa · **L**
+### 3.8. [W] Warstwa społeczna ekranu meczu — 🟡 W1+W2 zamknięte, W3+W4 zostają · **L**
 **Nie ma jej w spec tekstowym** — widać ją dopiero na makietach. Trzy niezależne
 funkcje na ekranie meczu, wszystkie po zablokowaniu typów:
 
-- [ ] **W1. Rozkład popularności typów (%).** Po locku każda karta rynku pokazuje
+- [x] **W1. Rozkład popularności typów (%) — ZROBIONE 2026-08-01, szczegóły w §8 ETAP 4.** Po locku każda karta rynku pokazuje
   **3 najpopularniejsze opcje** z paskiem i procentem („3:1 — 42%"). Dowód, że to
   agregat, a nie typy usera: te same 3 opcje widać na ekranie, gdzie user **nic nie
   obstawił** („Nie obstawiono, czas minął"). → `GET /api/fixtures/{id}/predictions/distribution`
   `?groupId=` (top-N per `BetType` + `%` + `count`). **DECYZJA §7.9: liczymy globalnie**,
   ale `groupId` jest w kontrakcie od początku (dziś ignorowany), żeby późniejsze wejście
   zakresu grupowego nie łamało frontu. (M)
-- [ ] **W2. Marker „to się właśnie dzieje" (live).** Na meczu live zielony ptaszek stoi przy
+- [x] **W2. Marker „to się właśnie dzieje" (live) — ZROBIONE 2026-08-01 jako pole `live` w W1.** Na meczu live zielony ptaszek stoi przy
   opcji, która **aktualnie jest prawdą** (przy `1:0`, przy zawodniku z asystą, przy „Brak
   kartek"), **niezależnie od typu usera**. Backend ma już `FootballApi.resultSnapshot(...)`,
   ale `ScoringService` używa go tylko dla `FINISHED` i **nigdzie go nie wystawia**. →
@@ -730,14 +730,27 @@ Kontrakty ekran po ekranie: **`api-widoki.md` §6** (`S1`–`S4`).
   który go woła. Naturalny kandydat: `leaderboard` (4.3), bo i tak będzie musiał znać
   `users`, `groups` i punkty. **To decyzja architektoniczna, nie linijka — wyceń osobno.** (S/M)
 
-- [ ] **4.1. W1 — rozkład popularności typów.** Agregat po `user_predictions` per `BetType`,
-  top-N opcji z `%` i `count`. **Zakres GLOBALNY** (§7.9), ale endpoint od początku przyjmuje
-  `?groupId=` (dziś ignorowany) — inaczej późniejsze wejście zakresu grupowego złamie front.
-  Cache w Redis, invalidacja przy locku i przy rozliczeniu. Widoczne **dopiero po locku**. (M)
-- [ ] **4.2. W2 — marker „to się właśnie dzieje".** Na meczu live ptaszek przy opcji, która
-  aktualnie jest prawdą (aktualny wynik, strzelec, kubełek kartek). Dane są:
-  `FootballApi.resultSnapshot(...)` — dziś nigdzie nie wystawiony. **Nie dotykaj
-  `ScoringService`**: rozliczenie zostaje wyłącznie na `FINISHED` (`CLAUDE.md` §5). (S/M)
+- [x] **4.1. W1 — rozkład popularności typów — ZROBIONE 2026-08-01.**
+  `GET /api/fixtures/{id}/predictions/distribution?groupId=`. Agregat liczony **w SQL**
+  (`PickCounts` + trzy zapytania grupujące), nie przez wciąganie wszystkich predykcji meczu.
+  Top-3 per `BetType`, `percent` od `totalCount` **całego** rynku, nie od wyświetlonej trójki.
+  Zakres GLOBALNY (§7.9), `groupId` przyjmowany i **świadomie ignorowany**. Przed lockiem
+  `locked=false` + puste `markets` (nie 403). Rynek, na który nikt nie postawił, wypada z listy.
+  **Bez pola `label`** — backend nie zwraca polskiego tekstu UI (§12), tylko surowe wartości.
+  **Cache w Redis NIE wszedł** — patrz uwaga niżej. (M)
+- [x] **4.2. W2 — marker „to się właśnie dzieje" — ZROBIONE 2026-08-01.** Pole `live`
+  per opcja w odpowiedzi 4.1, nie osobny endpoint. `predictions` sięga po prawdę meczu przez
+  **`FixturePort.matchTruth(...)`** (lokalny rekord `MatchTruth`, §2a.3) opakowujący
+  `FootballApi.resultSnapshot`. `ScoringService` **nietknięty**. Marker dotyczy wyłącznie
+  opcji **wyświetlonych** — strzelec spoza top-3 nie zapala nic, i to jest pokryte testem. (S/M)
+
+> **Zostało z 4.1: cache.** Zaimplementowane bez cache'u — najpierw dlatego, że agregat
+> to trzy zapytania `GROUP BY` na jednym indeksie, a potem dlatego, że **„invalidacja przy locku"
+> jest niewykonalna jak zapisano**: lock to stan pochodny (`now ≥ kickoff`), nie ma żadnego
+> zdarzenia w momencie gwizdka (`shared.events` zna tylko `FixtureFinished/ResultCorrected/
+> Cancelled`). Jeśli cache wejdzie, to na **TTL** — krótki przed rozliczeniem, dłuższy po nim
+> — albo z kluczem zawierającym wyliczone `locked`. Do zrobienia dopiero, gdy pomiar pokaże,
+> że warto.
 - [ ] **4.3. Leaderboardy (§4.1).** Moduł `leaderboard` to dziś **puste `package-info`**,
   a `UserPointsRecalculatedEvent` jest publikowany i **nikt go nie konsumuje**. Listener →
   Redis sorted sets (global + per grupa) + endpointy rankingów. Przy okazji **K2** (wyścig

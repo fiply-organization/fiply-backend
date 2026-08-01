@@ -41,7 +41,7 @@ nieznany i tu go nie wyceniamy.
 | 5 | Sheet **Kalendarz** (siatka miesiąca) | `K4` | ❌ |
 | 6 | Ekran meczu → **Typowanie** (przed lockiem) | `M1`, `M3`, `M2`, `M8` | ✅ |
 | 7 | Sheet **Wybierz piłkarza** (strzelec / asysta) | `M8` | ✅ |
-| 8 | Ekran meczu → **Typowanie** (po locku: live / rozliczony / odwołany) | `M4`, `S1`, `S2` | 🟡 |
+| 8 | Ekran meczu → **Typowanie** (po locku: live / rozliczony / odwołany) | `M4`, `S1`, `S2` | ✅ |
 | 9 | Sekcja **Ranking meczu** | `S3` | ❌ |
 | 10 | Sheet **Widok wszystkich typów** (porównanie 2 graczy) | `S4` | ❌ |
 | 11 | Ekran meczu → **Statystyki** | `M5`, `M6` | ✅ |
@@ -307,7 +307,7 @@ To jedyna część ekranu meczu, której backend nie ma **w ogóle**. Wszystko w
 > Konsekwencja praktyczna: **`S3`/`S4` nie są „endpoint + zapytanie"** — mają w środku
 > decyzję architektoniczną. Wyceniając ETAP 4, doliczcie ją osobno.
 
-### `S1` — Rozkład popularności typów 🔒 ❌
+### `S1` — Rozkład popularności typów 🔒 ✅
 
 Po locku **każda** karta rynku zamienia listę opcji na **3 najpopularniejsze** z paskiem i procentem.
 Dowód, że to agregat globalny, a nie typy usera: te same 3 opcje widać na ekranie, gdzie user
@@ -318,16 +318,22 @@ GET /api/fixtures/{id}/predictions/distribution?groupId=
 → {
     fixtureId, locked,
     markets: [
-      { betType: "EXACT_SCORE",
-        options: [ { label: "3:1", value: { home: 3, away: 1 }, count: 128, percent: 42, live: false }, ... ],
-        totalCount: 305 },
-      { betType: "SCORER", options: [ { label, player: { id, name }, count, percent, live } ], ... },
+      { betType: "EXACT_SCORE", totalCount: 305,
+        options: [ { homeGoals: 3, awayGoals: 1, count: 128, percent: 42, live: false }, ... ] },
+      { betType: "SCORER", options: [ { player: { id, name }, count, percent, live } ], ... },
       { betType: "ASSIST", ... },
-      { betType: "CARDS",  options: [ { label: "Brak kartek", value: "NONE", count, percent, live } ], ... }
+      { betType: "CARDS",  options: [ { cardsBucket: "NONE", count, percent, live } ], ... }
     ]
   }
 ```
 
+- **Bez pola `label`** — wcześniejszy szkic tego pliku je zakładał, ale backend musiałby wtedy
+  zwracać polski tekst UI („Brak kartek"), a `CLAUDE.md` §12 trzyma teksty w kodzie po angielsku
+  i lokalizacja należy do frontu. Zamiast tego wraca **surowa wartość**: `homeGoals`+`awayGoals`
+  dla `EXACT_SCORE`, `player` dla `SCORER`/`ASSIST`, `cardsBucket` dla `CARDS`. Wypełniona jest
+  zawsze **dokładnie jedna** grupa, zgodnie z `betType`. Front i tak potrzebuje wartości surowej,
+  żeby podświetlić własny typ z `M3`.
+- **Rynek, na który nikt nie postawił, wypada z listy** (a nie wraca z `totalCount: 0`).
 - **Top-3 per `BetType`**, procent liczony od `totalCount` danego rynku.
 - **Zakres GLOBALNY** (decyzja `todo.md` §7.9), ale `groupId` jest w kontrakcie **od początku**
   i dziś **ignorowany** — inaczej późniejsze wejście zakresu grupowego złamie front.
@@ -339,7 +345,7 @@ GET /api/fixtures/{id}/predictions/distribution?groupId=
   `locked` wyliczone przy odczycie. Invalidacja **przy rozliczeniu** działa normalnie — tam
   event jest.
 
-### `S2` — Marker „to się właśnie dzieje" 🔒 ❌
+### `S2` — Marker „to się właśnie dzieje" 🔒 ✅
 
 Na meczu live **zielony ptaszek** stoi przy opcji, która **aktualnie jest prawdą** — przy `1:0`,
 przy zawodniku, który ma asystę, przy „Brak kartek" — **niezależnie od tego, co obstawił user**.
@@ -349,12 +355,13 @@ Detal z makiety, który zmienia implementację: przy „Kto strzeli gola?" ptasz
 wyświetlonych**, nie „prawdy w ogóle". Dlatego najtaniej jest wystawić go jako pole `live`
 w `S1` (bool per opcja), a nie osobnym endpointem.
 
-Dane są: `FootballApi.resultSnapshot(...)` — dziś używany **tylko** przez scoring i nigdzie
-niewystawiony. **Nie ruszaj `ScoringService`** (R-7).
+Zrobione jako **pole `live` w `S1`**, nie osobny endpoint — jeden request, zero rozjazdu między
+listami. Źródłem jest `FootballApi.resultSnapshot(...)`, wcześniej używany tylko przez scoring;
+`predictions` sięga po niego przez `FixturePort.matchTruth(...)` z lokalnym rekordem `MatchTruth`
+(§2a.3). `ScoringService` **nietknięty** — rozliczenie dalej wyłącznie na `FINISHED` (R-7).
 
-> Wariant alternatywny, gdyby front wolał odpytywać sam marker częściej niż rozkład:
-> `GET /api/fixtures/{id}/live-outcome → { score, scorers: [], assists: [], cardsBucket }`.
-> **Rekomendacja: pole `live` w `S1`** — jeden request, zero rozjazdu między listami.
+Test pilnuje detalu z makiety: przy strzelcu spoza top-3 **żadna** wyświetlona opcja nie dostaje
+ptaszka, mimo że gol padł.
 
 ### `S3` — Ranking meczu 🔒 ❌
 

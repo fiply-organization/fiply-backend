@@ -33,6 +33,7 @@ public class PredictionQueryService {
     private final FixturePort fixturePort;
     private final GroupContextPort groupContextPort;
     private final CurrentUserPort currentUserPort;
+    private final PredictionLock predictionLock;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -46,7 +47,7 @@ public class PredictionQueryService {
                 .forEach(prediction -> byType.put(prediction.getType(), prediction));
 
         List<GroupContextPort.GroupRef> groups = groupContextPort.groupsForFixture(userId, fixture.leagueApiId());
-        return MyPrediction.from(fixtureApiId, isLocked(fixture), byType, groups);
+        return MyPrediction.from(fixtureApiId, predictionLock.isLocked(fixture), byType, groups);
     }
 
     @Transactional(readOnly = true)
@@ -227,7 +228,4 @@ public class PredictionQueryService {
         };
     }
 
-    private boolean isLocked(FixturePort.FixtureView fixture) {
-        return !fixture.upcoming() || !OffsetDateTime.now(clock).isBefore(fixture.kickoffAt());
-    }
 }

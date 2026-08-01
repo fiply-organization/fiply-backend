@@ -2,6 +2,8 @@ package com.typer.predictions.internal.web;
 
 import com.typer.predictions.internal.MyPrediction;
 import com.typer.predictions.internal.PredictionCommandService;
+import com.typer.predictions.internal.PredictionDistribution;
+import com.typer.predictions.internal.PredictionDistributionService;
 import com.typer.predictions.internal.PredictionQueryService;
 import com.typer.predictions.internal.PredictionResultView;
 import com.typer.predictions.internal.PredictionSummary;
@@ -17,7 +19,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.UUID;
 
 @Tag(name = "Predictions", description = "Placing and reading match predictions: exact score plus scorer/assist/cards bonuses.")
 @RestController
@@ -27,6 +32,23 @@ class PredictionController {
 
     private final PredictionCommandService commandService;
     private final PredictionQueryService queryService;
+    private final PredictionDistributionService distributionService;
+
+    @Operation(summary = "How everyone bet on this match",
+            description = "The three most popular options per bet type, with counts and percentages, plus a live "
+                    + "flag on whatever the match currently says. Hidden until predictions lock at kickoff: before "
+                    + "that this returns locked=false and no markets rather than an error, since nobody may see "
+                    + "another player's bet while it can still be copied. A market nobody bet on is left out.")
+    @ApiResponse(responseCode = "404", description = "Fixture not found")
+    @GetMapping("/predictions/distribution")
+    PredictionDistribution distribution(
+            @Parameter(description = "Fixture apiId") @PathVariable long fixtureId,
+            @Parameter(description = "Reserved for group-scoped popularity. Accepted and currently ignored: "
+                    + "the figures are global, and the parameter is here so narrowing the scope later does not "
+                    + "break clients")
+            @RequestParam(required = false) UUID groupId) {
+        return distributionService.distribution(fixtureId, groupId);
+    }
 
     @Operation(summary = "Save (upsert) a match prediction",
             description = "Full-replace of the user's bets for the fixture: exact score is required; scorer/assist/cards are optional and removed when omitted. Editable until kickoff.")

@@ -1,5 +1,7 @@
 package com.typer.predictions.internal.port;
 
+import com.typer.shared.game.CardsBucket;
+
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Collection;
@@ -20,12 +22,23 @@ public interface FixturePort {
 
     Optional<FixtureOutcome> fixtureOutcome(long fixtureApiId);
 
+    Optional<MatchTruth> matchTruth(long fixtureApiId);
+
     Map<Long, String> playerNames(long fixtureApiId, Collection<Long> playerApiIds);
 
     record FixtureView(long apiId, long leagueApiId, OffsetDateTime kickoffAt, boolean upcoming) {
     }
 
     record FixtureOutcome(long leagueApiId, Integer goalsHome, Integer goalsAway) {
+    }
+
+    record MatchTruth(
+            Integer goalsHome,
+            Integer goalsAway,
+            Set<Long> scorerApiIds,
+            Set<Long> assistApiIds,
+            CardsBucket cardsBucket
+    ) {
     }
 
     enum FixtureState {
