@@ -36,6 +36,42 @@ GET {{host}}/api/sports
 ### 2. Competitions of a sport (public) — accordion rows with country and season label
 GET {{host}}/api/sports/football/competitions
 
+### 2a. Create a group — the caller becomes its owner; keep the returned id, it is the invite
+# @name createGroup
+POST {{host}}/api/groups
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Ekipa z pracy",
+  "leagueApiIds": [1001, 1002]
+}
+
+### 2b. Group details — members and tracked competitions; 404 for anyone who is not in it
+GET {{host}}/api/groups/{{groupId}}
+Authorization: Bearer {{token}}
+
+### 2c. Join a group — knowing the id is the invitation; joining twice is harmless
+POST {{host}}/api/groups/{{groupId}}/members
+Authorization: Bearer {{token}}
+
+### 2d. Hand the group over to another member — owner only, and only to somebody already in
+PUT {{host}}/api/groups/{{groupId}}/owner
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "userId": "{{otherUserId}}"
+}
+
+### 2e. Leave a group — 409 while you still own it
+DELETE {{host}}/api/groups/{{groupId}}/members/me
+Authorization: Bearer {{token}}
+
+### 2f. Dissolve a group — owner only; predictions are not group-scoped, so nothing is lost
+DELETE {{host}}/api/groups/{{groupId}}
+Authorization: Bearer {{token}}
+
 ### 3. My groups — leagueApiIds split the catalog into "assigned to groups" and "the rest"
 GET {{host}}/api/me/groups
 Authorization: Bearer {{token}}

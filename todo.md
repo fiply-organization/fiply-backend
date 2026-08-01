@@ -430,12 +430,19 @@ Filtr (status + grupa) jest na makiecie **globalny dla całej listy**, więc lic
 - [ ] Push na zdarzenia (rozliczenie meczu, deadline typu) via FCM. (M)
 - [ ] Maskowanie PII/tokenów w logach (`CLAUDE.md` §8). (S)
 
-### 4.3. Grupy — tworzenie / dołączanie — ❌ (zakres sąsiedni) · **M**
-Grupy to dziś **minimalny read-model** (bez tworzenia/dołączania);
-membership zasila `dev/seed-dev-groups.sql`. „Ten typ liczy się w grupach" (spec §3.3)
-działa tylko dla ręcznie zaseedowanych grup.
-- [ ] `POST /api/groups` (tworzenie, owner), `POST /api/groups/{id}/join`, zarządzanie
-  ligami grupy i rulesetem. (M) *(uwaga: „Grupy" to osobny dokument spec — potwierdzić zakres).*
+### 4.3. Grupy — tworzenie / dołączanie — ✅ ZAMKNIĘTE 2026-08-02 · **M**
+- [x] Pełny cykl życia: `POST /api/groups`, `GET /api/groups/{id}`, `PUT /api/groups/{id}`
+  (nazwa + ligi), `POST /api/groups/{id}/members` (dołączenie), `DELETE .../members/me`
+  (wyjście), `PUT /api/groups/{id}/owner` (przekazanie), `DELETE /api/groups/{id}`.
+  **Właściciel = `MemberRole.OWNER`** + partial unique `uq_group_members_owner`; właściciel
+  **nie może wyjść**, musi przekazać albo rozwiązać (decyzje w `CLAUDE.md` §11).
+  **Id grupy jest zaproszeniem** — nieodgadywalny UUID, a szczegóły widzą wyłącznie członkowie,
+  więc samo id nic nie zdradza. Jeśli kiedyś ma być krótki kod do wpisania, to osobna decyzja
+  produktowa i osobna kolumna.
+  `groups` zależy odtąd od `users` — **wyłącznie prezentacyjnie** (nick i avatar członka),
+  ten sam wąski `UsersApi` co w `predictions`.
+- [ ] Wybór rulesetu grupy — **świadomie pominięty**: `point_rulesets` ma dziś jeden wiersz
+  (`Default`) i nie ma CRUD-u rulesetów, więc endpoint nie miałby z czego wybierać. (S)
 
 ---
 

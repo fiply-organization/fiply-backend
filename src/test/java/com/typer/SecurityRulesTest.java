@@ -13,6 +13,7 @@ import org.springframework.web.context.WebApplicationContext;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -63,6 +64,11 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/leaderboard")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/competitions/555/season-markets")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/season-markets")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/groups/00000000-0000-0000-0000-000000000001")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/groups")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Ekipa\"}"))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/competitions/555/season-predictions")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"picks\":[{\"type\":\"TOP_SCORER\",\"playerApiId\":7001}]}"))

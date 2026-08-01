@@ -49,7 +49,7 @@ Moduły (`com.typer.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 |---|---|---|
 | `football` | `shared` | sync + odczyt danych z API-Football; scheduler, cache. Profil I/O-heavy. **Pierwszy kandydat do wydzielenia** — trzymaj najczystiej. |
 | `users` | `shared` | profil, punkty, rangi. Tożsamość passwordless (§7a). |
-| `groups` | `shared` | grupy, członkostwo, ligi grupy, `PointRuleset`. |
+| `groups` | `shared`, `users` | grupy, członkostwo, ligi grupy, `PointRuleset`. Zależność od `users` wyłącznie prezentacyjna (nick/avatar członka). |
 | `predictions` | `shared`, `football`, `groups`, `users` | typy usera; walidacja deadline'u, zamrażanie `oddSnapshot`. Warstwa społeczna ekranu meczu. |
 | `scoring` | `shared`, `predictions`, `football`, `groups` | rozliczanie po meczu, aktualizacja rankingów. |
 | `leaderboard` | `shared`, `users`, `groups` | rankingi na Redis (sorted set punktów **całkowitych**), zasilane `UserPointsRecalculatedEvent`. |
@@ -77,7 +77,7 @@ Kto czym włada w URL-ach: `football` → `/api/sports/**`, `/api/competitions/{
 leaders,players,teams}`, `/api/fixtures/{id}/**` (katalog);
 `predictions` → `/api/fixtures/{id}/{prediction*,predictions/**,ranking}`,
 `/api/competitions/{id}/fixtures`, `/api/competitions/counts`; `leaderboard` → `/api/leaderboard`;
-`groups` → `/api/me/groups`; `users` → `/api/auth/**`.
+`groups` → `/api/groups/**`, `/api/me/groups`; `users` → `/api/auth/**`.
 
 **Reguła kierunku, gdy endpoint katalogowy zaczyna znać usera:** `football` zależy wyłącznie
 od `shared`, więc nie odfiltruje niczego po typach ani grupach. Taki endpoint **przenosi się
@@ -443,12 +443,22 @@ na odczycie.
   Jeśli user chce typy niezależne per grupa — wraca `groupId` na `UserPrediction`
   i temat farmingu do osobnego rozwiązania.
 - **`Achievement.rewardPoints`** wpada do `points` (ranking) czy `currency`?
-- **Właściciel grupy**: kanoniczne `Group.ownerId` czy `MemberRole.OWNER`? W bazie jest
-  dziś tylko `group_members.role`, ale opis projektu wymienia oba — ustal jedno źródło prawdy.
-  Blokuje dopiero CRUD grup.
 - **Rynek rozstrzygnięty** — pokazywać zdobyte punkty + faktycznego zwycięzcę jak w meczach?
 - **Liga z 0 zdarzeń w danym dniu** — wyszarzyć czy ukryć?
 - **Zakres „Grupy"** — czy CRUD grup wchodzi teraz, czy to osobny dokument.
+
+### Rozstrzygnięte 2026-08-02 — nie podważaj
+
+- **Właścicielem grupy jest `MemberRole.OWNER`, NIE `Group.ownerId`.** Jedno źródło prawdy;
+  `groups` nie dostaje kolumny właściciela. Gwarancję „najwyżej jeden właściciel" daje
+  **partial unique index** `uq_group_members_owner ON group_members (group_id) WHERE role = 'OWNER'`
+  — ten sam chwyt co przy `user_predictions`. Kolumna duplikowałaby fakt, który już jest
+  w `group_members.role`, zamykała drogę do `ADMIN`/`MODERATOR` bez migracji i pozwalała
+  zapisać właściciela spoza grupy. Właściciel z definicji jest członkiem.
+- **Właściciel nie może wyjść z grupy.** Najpierw przekazuje własność albo rozwiązuje grupę
+  (`PUT /api/groups/{id}/owner` lub `DELETE /api/groups/{id}`). Partial unique broni przed
+  dwoma właścicielami, ale nie przed zerem — dlatego bronimy tego regułą, nie automatyczną
+  promocją, która zaskakiwałaby ludzi.
 
 ### Rozstrzygnięte 2026-07-28 — nie podważaj
 
@@ -512,6 +522,10 @@ Pełne uzasadnienia w `todo.md` §7.
 - **Parametr `date`** (liczniki, listy) interpretowany w strefie `app.display-zone`
   (default `Europe/Warsaw`), nie UTC.
 - **`groups` to poprawna nazwa tabeli** w Postgresie — zarezerwowane jest `GROUP`, nie `GROUPS`.
+- **Hibernate porządkuje INSERT-y PRZED DELETE-ami.** „Skasuj wiersze i wstaw nowe" w jednej
+  transakcji (`replaceLeagues` w grupach) wywala się na unique, mimo że kod czyta się poprawnie —
+  bo delete poleci dopiero na commicie. Wymuś kolejność `flush()` po kasowaniu. Ta sama rodzina
+  pułapek co niżej: **kolejność instrukcji w kodzie ≠ kolejność SQL-a**.
 - **Bulk update JPQL (`@Modifying`) omija kontekst persystencji.** `UserRepository.applyPointsIfNewer`
   pisze prosto do bazy, więc `findById` **w tej samej transakcji** zwróci encję sprzed zapisu
   (dostaniesz ją z cache'u 1. poziomu, nie z bazy). Listener punktów nic po zapisie nie czyta,
