@@ -7,6 +7,7 @@ import com.typer.football.internal.domain.Fixture;
 import com.typer.football.internal.domain.FixturePrediction;
 import com.typer.football.internal.domain.FixturePredictionRepository;
 import com.typer.football.internal.domain.FixtureRepository;
+import com.typer.football.internal.domain.League;
 import com.typer.football.internal.domain.Team;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Limit;
@@ -14,9 +15,12 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Component
 @RequiredArgsConstructor
@@ -37,7 +41,21 @@ class FixtureFormAssembler {
                 teamForm(fixture.getHomeTeam(), competitionApiId),
                 teamForm(fixture.getAwayTeam(), competitionApiId),
                 headToHead(fixture.getHomeTeam(), fixture.getAwayTeam()),
-                potential(fixture.getApiId()));
+                potential(fixture.getApiId()),
+                availableCompetitions(fixture));
+    }
+
+    private List<FixtureForm.CompetitionRef> availableCompetitions(Fixture fixture) {
+        return Stream.of(fixture.getHomeTeam(), fixture.getAwayTeam())
+                .flatMap(team -> fixtureRepository.findRecentByTeam(team, FixtureStatus.FINISHED, RECENT_MATCHES).stream())
+                .map(match -> match.getSeason().getLeague())
+                .collect(Collectors.toMap(
+                        League::getApiId,
+                        league -> new FixtureForm.CompetitionRef(league.getApiId(), league.getName()),
+                        (first, second) -> first,
+                        LinkedHashMap::new))
+                .values().stream()
+                .toList();
     }
 
     private FixtureForm.TeamForm teamForm(Team team, Long competitionApiId) {

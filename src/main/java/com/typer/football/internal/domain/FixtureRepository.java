@@ -39,15 +39,15 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
                                               @Param("to") OffsetDateTime to);
 
     @Query("""
-            select new com.typer.football.internal.domain.CompetitionCountRow(l.apiId, count(f))
-            from Fixture f
-            join f.season s
-            join s.league l
+            select f from Fixture f
+            join fetch f.homeTeam
+            join fetch f.awayTeam
+            join fetch f.season s
+            join fetch s.league l
             where f.kickoffAt >= :from and f.kickoffAt < :to
-            group by l.apiId
+            order by l.apiId, f.kickoffAt
             """)
-    List<CompetitionCountRow> countByLeagueForKickoffRange(@Param("from") OffsetDateTime from,
-                                                           @Param("to") OffsetDateTime to);
+    List<Fixture> findByKickoffRange(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
 
     @Query("""
             select f from Fixture f

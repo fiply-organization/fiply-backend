@@ -1,23 +1,20 @@
 package com.typer.football.internal.web;
 
-import com.typer.football.CompetitionDayCount;
 import com.typer.football.CompetitionLeaders;
 import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
 import com.typer.football.StandingRow;
-import com.typer.football.TeamInfo;
+import com.typer.football.TeamCandidate;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.LocalDate;
 import java.util.List;
 
 @Tag(name = "Competitions", description = "Per-competition counters, tables and season data.")
@@ -27,15 +24,6 @@ import java.util.List;
 class CompetitionController {
 
     private final FootballApi footballApi;
-
-    @Operation(summary = "Match counts per competition for a day",
-            description = "Number of fixtures per competition kicking off on the given calendar day, interpreted in the app display zone (default Europe/Warsaw).")
-    @GetMapping("/counts")
-    List<CompetitionDayCount> counts(
-            @Parameter(description = "Calendar day, ISO-8601 (yyyy-MM-dd)", example = "2026-07-06")
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return footballApi.fixtureCounts(date);
-    }
 
     @Operation(summary = "Competition table",
             description = "Standings of the current season, ordered by group and rank. "
@@ -65,11 +53,12 @@ class CompetitionController {
     }
 
     @Operation(summary = "Team picker for the competition",
-            description = "Teams playing the current season of the competition, ordered by name.")
+            description = "Teams playing the current season of the competition, ordered by name. Each row carries "
+                    + "its position in the current table, null for competitions without one (cups).")
     @GetMapping("/{id}/teams")
-    List<TeamInfo> teams(@Parameter(description = "Competition apiId") @PathVariable long id,
-                         @Parameter(description = "Case-insensitive name fragment")
-                         @RequestParam(required = false) String search) {
+    List<TeamCandidate> teams(@Parameter(description = "Competition apiId") @PathVariable long id,
+                              @Parameter(description = "Case-insensitive name fragment")
+                              @RequestParam(required = false) String search) {
         return footballApi.competitionTeams(id, search);
     }
 }

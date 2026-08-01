@@ -24,7 +24,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -126,16 +125,34 @@ class FixtureFormAssemblerTest {
     }
 
     @Test
-    void assemble_competitionFilterUsesTheNarrowedQuery() {
+    void assemble_competitionFilterUsesTheNarrowedQueryForTheForm() {
         when(fixtureRepository.findRecentByTeamAndLeague(any(Team.class), eq(1001L), eq(FixtureStatus.FINISHED), any(Limit.class)))
                 .thenReturn(List.of());
         when(fixtureRepository.findHeadToHead(eq(home), eq(away), eq(FixtureStatus.FINISHED), any(Limit.class)))
                 .thenReturn(List.of());
         when(predictionRepository.findByFixtureApiId(9001L)).thenReturn(Optional.empty());
 
-        assembler.assemble(upcoming, 1001L);
+        FixtureForm form = assembler.assemble(upcoming, 1001L);
 
-        verify(fixtureRepository, never()).findRecentByTeam(any(Team.class), any(FixtureStatus.class), any(Limit.class));
+        assertThat(form.home().recentMatches()).isEmpty();
         verify(fixtureRepository).findRecentByTeamAndLeague(eq(home), anyLong(), any(FixtureStatus.class), any(Limit.class));
+    }
+
+    @Test
+    void assemble_competitionChipsStayUnfilteredWhileTheFormNarrows() {
+        when(fixtureRepository.findRecentByTeamAndLeague(any(Team.class), eq(1001L), eq(FixtureStatus.FINISHED), any(Limit.class)))
+                .thenReturn(List.of());
+        when(fixtureRepository.findRecentByTeam(eq(home), eq(FixtureStatus.FINISHED), any(Limit.class)))
+                .thenReturn(List.of(played(1L, home, away, 2, 1, "2026-03-12")));
+        when(fixtureRepository.findRecentByTeam(eq(away), eq(FixtureStatus.FINISHED), any(Limit.class)))
+                .thenReturn(List.of());
+        when(fixtureRepository.findHeadToHead(eq(home), eq(away), eq(FixtureStatus.FINISHED), any(Limit.class)))
+                .thenReturn(List.of());
+        when(predictionRepository.findByFixtureApiId(9001L)).thenReturn(Optional.empty());
+
+        FixtureForm form = assembler.assemble(upcoming, 1001L);
+
+        assertThat(form.home().recentMatches()).isEmpty();
+        assertThat(form.availableCompetitions()).extracting(FixtureForm.CompetitionRef::apiId).containsExactly(1001L);
     }
 }

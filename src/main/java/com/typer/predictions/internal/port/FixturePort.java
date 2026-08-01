@@ -16,6 +16,8 @@ public interface FixturePort {
 
     List<FixtureListItem> listFixtures(long leagueApiId, LocalDate date);
 
+    List<FixtureListItem> listFixtures(LocalDate date);
+
     Optional<FixtureOutcome> fixtureOutcome(long fixtureApiId);
 
     Map<Long, String> playerNames(long fixtureApiId, Collection<Long> playerApiIds);
@@ -35,6 +37,7 @@ public interface FixturePort {
 
     record FixtureListItem(
             long apiId,
+            long leagueApiId,
             OffsetDateTime kickoffAt,
             FixtureState state,
             Integer liveMinute,

@@ -37,7 +37,6 @@ class SecurityRulesTest {
     void publicCatalogEndpoints_areReachableWithoutToken() throws Exception {
         mockMvc.perform(get("/api/sports")).andExpect(status().isOk());
         mockMvc.perform(get("/api/sports/football/competitions")).andExpect(status().isOk());
-        mockMvc.perform(get("/api/competitions/counts").param("date", "2026-07-06")).andExpect(status().isOk());
         mockMvc.perform(get("/api/fixtures/999999")).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/fixtures/999999/players")).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/fixtures/999999/events")).andExpect(status().isNotFound());
@@ -56,6 +55,7 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/fixtures/555/my-prediction")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/fixtures/555/prediction/result")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/competitions/555/fixtures").param("date", "2026-07-06")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/competitions/counts").param("date", "2026-07-06")).andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/fixtures/555/prediction")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"homeGoals\":2,\"awayGoals\":1}"))

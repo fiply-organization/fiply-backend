@@ -43,6 +43,13 @@ class FootballFixtureAdapter implements FixturePort {
     }
 
     @Override
+    public List<FixtureListItem> listFixtures(LocalDate date) {
+        return footballApi.fixtures(date).stream()
+                .map(this::toListItem)
+                .toList();
+    }
+
+    @Override
     public Optional<FixtureOutcome> fixtureOutcome(long fixtureApiId) {
         return footballApi.fixture(fixtureApiId)
                 .map(fixture -> new FixtureOutcome(fixture.leagueApiId(), fixture.goalsHome(), fixture.goalsAway()));
@@ -65,6 +72,7 @@ class FootballFixtureAdapter implements FixturePort {
     private FixtureListItem toListItem(FixtureInfo fixture) {
         return new FixtureListItem(
                 fixture.apiId(),
+                fixture.leagueApiId(),
                 fixture.kickoffAt(),
                 toState(fixture.status()),
                 fixture.elapsed(),

@@ -1,11 +1,11 @@
 package com.typer.football.internal.web;
 
-import com.typer.football.CompetitionDayCount;
 import com.typer.football.CompetitionLeaders;
 import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
 import com.typer.football.QualificationZone;
 import com.typer.football.StandingRow;
+import com.typer.football.TeamCandidate;
 import com.typer.football.TeamInfo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,23 +38,6 @@ class CompetitionControllerTest {
                 .setControllerAdvice(new FootballExceptionHandler())
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())
                 .build();
-    }
-
-    @Test
-    void counts_returnsCountsForDate() throws Exception {
-        when(footballApi.fixtureCounts(LocalDate.parse("2026-07-06")))
-                .thenReturn(List.of(new CompetitionDayCount(1001L, 3)));
-
-        mockMvc.perform(get("/api/competitions/counts").param("date", "2026-07-06"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].leagueApiId").value(1001))
-                .andExpect(jsonPath("$[0].matchCount").value(3));
-    }
-
-    @Test
-    void counts_missingDate_returnsBadRequest() throws Exception {
-        mockMvc.perform(get("/api/competitions/counts"))
-                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -101,12 +84,13 @@ class CompetitionControllerTest {
     @Test
     void players_passesSearchThroughAndReturnsCandidates() throws Exception {
         when(footballApi.competitionPlayers(1001L, "lew")).thenReturn(List.of(
-                new PlayerCandidate(7001L, "R. Lewandowski", "Attacker", 9, "photo", 2001L, 26, 7)));
+                new PlayerCandidate(7001L, "R. Lewandowski", "Attacker", 9, "photo", 2001L, 26, 7, 0, "26/27")));
 
         mockMvc.perform(get("/api/competitions/1001/players").param("search", "lew"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].apiId").value(7001))
-                .andExpect(jsonPath("$[0].seasonGoals").value(26));
+                .andExpect(jsonPath("$[0].seasonGoals").value(26))
+                .andExpect(jsonPath("$[0].seasonLabel").value("26/27"));
     }
 
     @Test
@@ -119,14 +103,26 @@ class CompetitionControllerTest {
     }
 
     @Test
-    void teams_returnsCompetitionTeams() throws Exception {
+    void teams_returnsCompetitionTeamsWithTablePosition() throws Exception {
         when(footballApi.competitionTeams(1001L, null)).thenReturn(List.of(
-                new TeamInfo(2001L, "FC Barcelona", "FCB", "logo")));
+                new TeamCandidate(2001L, "FC Barcelona", "FCB", "logo", 1, "26/27")));
 
         mockMvc.perform(get("/api/competitions/1001/teams"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("FC Barcelona"))
-                .andExpect(jsonPath("$[0].code").value("FCB"));
+                .andExpect(jsonPath("$[0].code").value("FCB"))
+                .andExpect(jsonPath("$[0].seasonRank").value(1))
+                .andExpect(jsonPath("$[0].seasonLabel").value("26/27"));
+    }
+
+    @Test
+    void teams_cupWithoutTable_returnsNullRank() throws Exception {
+        when(footballApi.competitionTeams(2002L, null)).thenReturn(List.of(
+                new TeamCandidate(2001L, "FC Barcelona", "FCB", "logo", null, "2026")));
+
+        mockMvc.perform(get("/api/competitions/2002/teams"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].seasonRank").doesNotExist());
     }
 
     @Test

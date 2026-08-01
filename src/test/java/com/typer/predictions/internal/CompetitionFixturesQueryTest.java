@@ -139,7 +139,7 @@ class CompetitionFixturesQueryTest {
 
     private static FixtureListItem item(long id, FixtureState state, OffsetDateTime kickoff, Integer goalsHome, Integer goalsAway) {
         Integer liveMinute = state == FixtureState.LIVE ? 30 : null;
-        return new FixtureListItem(id, kickoff, state, liveMinute,
+        return new FixtureListItem(id, LEAGUE, kickoff, state, liveMinute,
                 new TeamRef(id * 10, "Home" + id, "H" + id, "h" + id),
                 new TeamRef(id * 10 + 1, "Away" + id, "A" + id, "a" + id),
                 goalsHome, goalsAway);

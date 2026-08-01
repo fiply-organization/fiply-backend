@@ -14,8 +14,18 @@ public record FixtureForm(
         TeamForm away,
         HeadToHead headToHead,
         @Schema(description = "Provider comparison, null when it has not published one for this match")
-        MatchPotential potential
+        MatchPotential potential,
+        @Schema(description = "Competitions the two teams have recent matches in, for the filter chips. "
+                + "Always the unfiltered set, so narrowing by competition does not shrink the chips")
+        List<CompetitionRef> availableCompetitions
 ) {
+
+    @Schema(description = "A competition offered as a form filter chip.")
+    public record CompetitionRef(
+            @Schema(description = "Competition apiId, pass it back as the competition parameter") long apiId,
+            String name
+    ) {
+    }
 
     @Schema(description = "One team's recent form.")
     public record TeamForm(

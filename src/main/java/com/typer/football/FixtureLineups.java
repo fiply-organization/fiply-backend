@@ -38,7 +38,9 @@ public record FixtureLineups(
             @Schema(description = "Line-up position code: G/D/M/F", example = "F") String position,
             @Schema(description = "Pitch coordinates as row:column", example = "3:2") String grid,
             @Schema(description = "Goals this season, 0 when unknown") int seasonGoals,
-            @Schema(description = "Assists this season, 0 when unknown") int seasonAssists
+            @Schema(description = "Assists this season, 0 when unknown") int seasonAssists,
+            @Schema(description = "Clean sheets this season, 0 when unknown. Shown on goalkeeper and defender rows")
+            int seasonCleanSheets
     ) {
     }
 }

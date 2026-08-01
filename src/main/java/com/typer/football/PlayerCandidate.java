@@ -11,6 +11,9 @@ public record PlayerCandidate(
         String photo,
         @Schema(description = "apiId of the player's team") long teamApiId,
         @Schema(description = "Goals scored this season (from our own events)") int seasonGoals,
-        @Schema(description = "Assists this season (from our own events)") int seasonAssists
+        @Schema(description = "Assists this season (from our own events)") int seasonAssists,
+        @Schema(description = "Clean sheets this season (counted from our own line-ups)") int seasonCleanSheets,
+        @Schema(description = "Season the numbers above belong to, for the picker subtitle",
+                example = "26/27") String seasonLabel
 ) {
 }

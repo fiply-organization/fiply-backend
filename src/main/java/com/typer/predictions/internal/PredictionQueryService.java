@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -71,6 +72,34 @@ public class PredictionQueryService {
                 .map(item -> new Scored(item, summarize(predictionsByFixture.get(item.apiId()))))
                 .filter(scored -> matches(effective, scored.item(), scored.summary(), now))
                 .map(scored -> toCard(competitionApiId, scored.item(), scored.summary()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<CompetitionDayCount> competitionCounts(LocalDate date, FixtureFilter filter, UUID groupId) {
+        UUID userId = currentUserPort.currentUserId();
+        List<FixturePort.FixtureListItem> fixtures = fixturePort.listFixtures(date);
+        if (groupId != null) {
+            Set<Long> tracked = groupContextPort.leaguesTrackedByGroup(userId, groupId);
+            fixtures = fixtures.stream()
+                    .filter(item -> tracked.contains(item.leagueApiId()))
+                    .toList();
+        }
+        if (fixtures.isEmpty()) {
+            return List.of();
+        }
+        List<Long> fixtureIds = fixtures.stream().map(FixturePort.FixtureListItem::apiId).toList();
+        Map<Long, List<UserPrediction>> predictionsByFixture = repository.findByUserIdAndFixtureApiIdIn(userId, fixtureIds).stream()
+                .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
+
+        FixtureFilter effective = filter == null ? FixtureFilter.ALL : filter;
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        Map<Long, Long> counts = fixtures.stream()
+                .filter(item -> matches(effective, item, summarize(predictionsByFixture.get(item.apiId())), now))
+                .collect(Collectors.groupingBy(FixturePort.FixtureListItem::leagueApiId, Collectors.counting()));
+        return counts.entrySet().stream()
+                .map(entry -> new CompetitionDayCount(entry.getKey(), entry.getValue().intValue()))
+                .sorted(Comparator.comparingLong(CompetitionDayCount::leagueApiId))
                 .toList();
     }
 

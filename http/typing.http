@@ -6,6 +6,7 @@
 @host = http://localhost:8080
 @competitionId = 1001
 @fixtureId = REPLACE_WITH_ID_FROM_STEP_5
+@groupId = REPLACE_WITH_ID_FROM_STEP_3
 @today = 2026-07-26
 
 ### 0a. Sign in — request a 6-digit code (see http/auth.http for the full auth flow)
@@ -38,8 +39,14 @@ GET {{host}}/api/sports/football/competitions
 GET {{host}}/api/me/groups
 Authorization: Bearer {{token}}
 
-### 4. Fixture counts per competition for a day (public) — the "4 matches" badge
-GET {{host}}/api/competitions/counts?date={{today}}
+### 4. Fixture counts per competition for a day — the "4 matches" badge
+### Honours the same filter as the list below, so the badge agrees with what the accordion expands to
+GET {{host}}/api/competitions/counts?date={{today}}&status=ALL
+Authorization: Bearer {{token}}
+
+### 4-bis. Same counters restricted to one of my groups
+GET {{host}}/api/competitions/counts?date={{today}}&status=TO_PREDICT&groupId={{groupId}}
+Authorization: Bearer {{token}}
 
 ### 4a. Competition table (public) — the "Tabela" tab; empty list when there is no table yet
 GET {{host}}/api/competitions/{{competitionId}}/standings
@@ -50,7 +57,7 @@ GET {{host}}/api/competitions/{{competitionId}}/leaders
 ### 4c. Player picker for season-long markets (public) — omit search for the suggested list
 GET {{host}}/api/competitions/{{competitionId}}/players?search=lew
 
-### 4d. Team picker for season-long markets (public)
+### 4d. Team picker for season-long markets (public) — rows carry seasonRank for the subtitle
 GET {{host}}/api/competitions/{{competitionId}}/teams
 
 ### 5. Match list of a competition, with my prediction summary

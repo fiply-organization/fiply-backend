@@ -51,9 +51,18 @@ public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic
     List<PlayerStatistic> findBySeason(Season season);
 
     @Query("""
+            select new com.typer.football.internal.domain.PlayerCleanSheetCount(s.player.apiId, s.cleanSheets)
+            from PlayerStatistic s
+            where s.season = :season
+              and s.cleanSheets > 0
+            """)
+    List<PlayerCleanSheetCount> countSeasonCleanSheetsByPlayer(@Param("season") Season season);
+
+    @Query("""
             select s from PlayerStatistic s
             join fetch s.player p
             join fetch s.team
+            join fetch s.season
             where s.season.league.apiId = :leagueApiId
               and s.season.current = true
               and lower(p.name) like lower(concat('%', :search, '%'))

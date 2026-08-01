@@ -10,9 +10,9 @@ public interface FootballApi {
 
     List<CompetitionInfo> competitions();
 
-    List<CompetitionDayCount> fixtureCounts(LocalDate date);
-
     List<FixtureInfo> fixtures(long leagueApiId, LocalDate date);
+
+    List<FixtureInfo> fixtures(LocalDate date);
 
     Optional<FixtureInfo> fixture(long fixtureApiId);
 
@@ -32,7 +32,7 @@ public interface FootballApi {
 
     List<PlayerCandidate> competitionPlayers(long leagueApiId, String search);
 
-    List<TeamInfo> competitionTeams(long leagueApiId, String search);
+    List<TeamCandidate> competitionTeams(long leagueApiId, String search);
 
     Map<Long, String> playerNames(long fixtureApiId, Collection<Long> playerApiIds);
 

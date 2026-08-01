@@ -1,6 +1,5 @@
 package com.typer.football.internal;
 
-import com.typer.football.CompetitionDayCount;
 import com.typer.football.CompetitionInfo;
 import com.typer.football.CompetitionLeaders;
 import com.typer.football.FixtureEventInfo;
@@ -12,6 +11,7 @@ import com.typer.football.FixtureStatistics;
 import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
 import com.typer.football.StandingRow;
+import com.typer.football.TeamCandidate;
 import com.typer.football.TeamInfo;
 import com.typer.football.internal.domain.Fixture;
 import com.typer.football.internal.domain.FixtureEvent;
@@ -25,6 +25,7 @@ import com.typer.football.internal.domain.FixtureStatisticRepository;
 import com.typer.football.internal.domain.League;
 import com.typer.football.internal.domain.LeagueRepository;
 import com.typer.football.internal.domain.Player;
+import com.typer.football.internal.domain.PlayerCleanSheetCount;
 import com.typer.football.internal.domain.PlayerEventCount;
 import com.typer.football.internal.domain.PlayerRepository;
 import com.typer.football.internal.domain.PlayerStatistic;
@@ -119,17 +120,17 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
-    public List<CompetitionDayCount> fixtureCounts(LocalDate date) {
+    public List<FixtureInfo> fixtures(long leagueApiId, LocalDate date) {
         OffsetDateTime from = dayStart(date);
-        return fixtureRepository.countByLeagueForKickoffRange(from, from.plusDays(1)).stream()
-                .map(row -> new CompetitionDayCount(row.leagueApiId(), row.matchCount().intValue()))
+        return fixtureRepository.findByLeagueAndKickoffRange(leagueApiId, from, from.plusDays(1)).stream()
+                .map(this::toFixtureInfo)
                 .toList();
     }
 
     @Override
-    public List<FixtureInfo> fixtures(long leagueApiId, LocalDate date) {
+    public List<FixtureInfo> fixtures(LocalDate date) {
         OffsetDateTime from = dayStart(date);
-        return fixtureRepository.findByLeagueAndKickoffRange(leagueApiId, from, from.plusDays(1)).stream()
+        return fixtureRepository.findByKickoffRange(from, from.plusDays(1)).stream()
                 .map(this::toFixtureInfo)
                 .toList();
     }
@@ -149,6 +150,9 @@ public class FootballApiImpl implements FootballApi {
         List<Player> players = playerRepository.findByTeamIn(List.of(fixture.getHomeTeam(), fixture.getAwayTeam()));
         Map<Long, Long> goals = toCountMap(fixtureEventRepository.countSeasonGoalsByPlayer(fixture.getSeason()));
         Map<Long, Long> assists = toCountMap(fixtureEventRepository.countSeasonAssistsByPlayer(fixture.getSeason()));
+        Map<Long, Integer> cleanSheets = toCleanSheetMap(
+                playerStatisticRepository.countSeasonCleanSheetsByPlayer(fixture.getSeason()));
+        String seasonLabel = seasonLabel(fixture.getSeason());
         return players.stream()
                 .map(player -> new PlayerCandidate(
                         player.getApiId(),
@@ -158,7 +162,9 @@ public class FootballApiImpl implements FootballApi {
                         player.getPhoto(),
                         player.getTeam().getApiId(),
                         goals.getOrDefault(player.getApiId(), 0L).intValue(),
-                        assists.getOrDefault(player.getApiId(), 0L).intValue()
+                        assists.getOrDefault(player.getApiId(), 0L).intValue(),
+                        cleanSheets.getOrDefault(player.getApiId(), 0),
+                        seasonLabel
                 ))
                 .sorted(Comparator.comparing(PlayerCandidate::teamApiId)
                         .thenComparing(PlayerCandidate::shirtNumber, Comparator.nullsLast(Comparator.naturalOrder())))
@@ -238,9 +244,21 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
-    public List<TeamInfo> competitionTeams(long leagueApiId, String search) {
+    public List<TeamCandidate> competitionTeams(long leagueApiId, String search) {
+        Map<Long, Integer> ranks = standingRepository.findCurrentByLeagueApiId(leagueApiId).stream()
+                .collect(Collectors.toMap(standing -> standing.getTeam().getApiId(), Standing::getRank,
+                        (first, second) -> first));
+        String seasonLabel = seasonRepository.findByLeague_ApiIdAndCurrentTrue(leagueApiId)
+                .map(FootballApiImpl::seasonLabel)
+                .orElse(null);
         return teamRepository.searchByCompetition(leagueApiId, normalize(search)).stream()
-                .map(FootballApiImpl::toTeamInfo)
+                .map(team -> new TeamCandidate(
+                        team.getApiId(),
+                        team.getName(),
+                        team.getCode(),
+                        team.getLogo(),
+                        ranks.get(team.getApiId()),
+                        seasonLabel))
                 .toList();
     }
 
@@ -376,7 +394,9 @@ public class FootballApiImpl implements FootballApi {
                 player.getPhoto(),
                 row.getTeam().getApiId(),
                 row.getGoals(),
-                row.getAssists());
+                row.getAssists(),
+                row.getCleanSheets(),
+                seasonLabel(row.getSeason()));
     }
 
     private List<CompetitionLeaders.PlayerLeader> cleanSheetBoard(long leagueApiId, String position) {
@@ -447,7 +467,8 @@ public class FootballApiImpl implements FootballApi {
                 player.getPosition(),
                 player.getGrid(),
                 season == null ? 0 : season.seasonGoals(),
-                season == null ? 0 : season.seasonAssists());
+                season == null ? 0 : season.seasonAssists(),
+                season == null ? 0 : season.seasonCleanSheets());
     }
 
     private static StandingRow toStandingRow(Standing standing) {
@@ -472,5 +493,10 @@ public class FootballApiImpl implements FootballApi {
     private Map<Long, Long> toCountMap(List<PlayerEventCount> counts) {
         return counts.stream()
                 .collect(Collectors.toMap(PlayerEventCount::playerApiId, PlayerEventCount::total, Long::sum));
+    }
+
+    private Map<Long, Integer> toCleanSheetMap(List<PlayerCleanSheetCount> counts) {
+        return counts.stream()
+                .collect(Collectors.toMap(PlayerCleanSheetCount::playerApiId, PlayerCleanSheetCount::cleanSheets, Integer::sum));
     }
 }
