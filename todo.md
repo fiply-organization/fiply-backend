@@ -534,8 +534,16 @@ Pełny opis i lokalizacje w `review.md`. Priorytet do domknięcia niezależnie o
   Testy: `ApiFootballClientTest` (3 strony, 1 strona, ucięcie na `max-pages`, brak bloku
   `paging`, 429, 5xx, `errors` w ciele).
 - [ ] **D4** — refresh token w body vs `HttpOnly` cookie dla web (decyzja + ew. impl). (S/M)
-- [ ] **D2** — nieznany kod statusu cicho → `UPCOMING` + regresja statusu (log WARN + guard
-  na `finishedAnnouncedAt`). (S)
+- [x] **D2** — ~~nieznany kod statusu cicho → `UPCOMING` + regresja statusu~~ **ZROBIONE 2026-08-02.**
+  `FixtureStatus.parse` zwraca `Optional` i nie udaje już, że zna każdy kod; `fromShort`
+  z fallbackiem został dla miejsc, które tylko routują. Guard siedzi w `FixtureMapper.update`,
+  bo to jedyne miejsce znające **i nowy status, i dotychczasowy**. Odrzuca **całą porcję**,
+  nie sam status: przy samym guardzie na statusie mecz FINISHED dostałby wyzerowane gole
+  z pustego payloadu, co zmieniłoby `result_signature` i **wystrzeliło fałszywy
+  `FixtureResultCorrectedEvent`** — czyli przeliczenie punktów bez powodu.
+  Przepuszczamy `FINISHED → CANCELLED` (walkower/anulowanie) i korektę wyniku (VAR),
+  blokujemy powrót do `UPCOMING`/`LIVE`/`POSTPONED` po ogłoszeniu. Przed ogłoszeniem
+  przekładanie meczu działa normalnie.
 - [x] **T9** — ~~`@Version` na `Fixture`~~ **ZROBIONE**: kolumna `version BIGINT NOT NULL
   DEFAULT 0` w `V3__football.sql` (`fixtures`, linia 55) + `@Version` w encji. *Powstała
   pierwotnie jako `V6__fixtures_optimistic_lock.sql`, scalona do `V3` przy przejściu na

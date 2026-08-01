@@ -2,6 +2,7 @@ package com.typer.football;
 
 import java.util.Arrays;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -22,12 +23,16 @@ public enum FixtureStatus {
         this.shortCodes = shortCodes;
     }
 
+    public static Optional<FixtureStatus> parse(String shortCode) {
+        return Optional.ofNullable(BY_SHORT_CODE.get(shortCode));
+    }
+
     public static FixtureStatus fromShort(String shortCode) {
-        FixtureStatus status = BY_SHORT_CODE.get(shortCode);
-        if (status == null) {
-            return UPCOMING;
-        }
-        return status;
+        return parse(shortCode).orElse(UPCOMING);
+    }
+
+    public boolean isSettled() {
+        return this == FINISHED || this == CANCELLED;
     }
 
     public boolean isFinished() {
