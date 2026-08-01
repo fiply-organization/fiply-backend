@@ -1,5 +1,7 @@
 package com.typer.predictions.internal.web;
 
+import com.typer.predictions.internal.MatchRanking;
+import com.typer.predictions.internal.MatchRankingService;
 import com.typer.predictions.internal.MyPrediction;
 import com.typer.predictions.internal.PredictionCommandService;
 import com.typer.predictions.internal.PredictionDistribution;
@@ -33,6 +35,27 @@ class PredictionController {
     private final PredictionCommandService commandService;
     private final PredictionQueryService queryService;
     private final PredictionDistributionService distributionService;
+    private final MatchRankingService rankingService;
+
+    @Operation(summary = "Match ranking among the people you play with",
+            description = "Everyone you share a group with who bet on this match, ordered by the points that "
+                    + "match alone gave them. Two rules narrow it: nothing is shown before predictions lock at "
+                    + "kickoff, and the ranking is for participants, so a player who placed no bet on this match "
+                    + "gets an empty list rather than an error. Points here are from this match only, never the "
+                    + "player's total.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "404", description = "Fixture not found"),
+            @ApiResponse(responseCode = "400", description = "Cursor was not issued by this endpoint")
+    })
+    @GetMapping("/ranking")
+    MatchRanking ranking(
+            @Parameter(description = "Fixture apiId") @PathVariable long fixtureId,
+            @Parameter(description = "Rows per page, 20 by default and 100 at most")
+            @RequestParam(required = false) Integer limit,
+            @Parameter(description = "Opaque cursor from the previous page's nextCursor")
+            @RequestParam(required = false) String cursor) {
+        return rankingService.ranking(fixtureId, limit, cursor);
+    }
 
     @Operation(summary = "How everyone bet on this match",
             description = "The three most popular options per bet type, with counts and percentages, plus a live "

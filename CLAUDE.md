@@ -50,7 +50,7 @@ Moduły (`com.typer.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 | `football` | `shared` | sync + odczyt danych z API-Football; scheduler, cache. Profil I/O-heavy. **Pierwszy kandydat do wydzielenia** — trzymaj najczystiej. |
 | `users` | `shared` | profil, punkty, rangi. Tożsamość passwordless (§7a). |
 | `groups` | `shared` | grupy, członkostwo, ligi grupy, `PointRuleset`. |
-| `predictions` | `shared`, `football`, `groups` | typy usera; walidacja deadline'u, zamrażanie `oddSnapshot`. |
+| `predictions` | `shared`, `football`, `groups`, `users` | typy usera; walidacja deadline'u, zamrażanie `oddSnapshot`. Warstwa społeczna ekranu meczu. |
 | `scoring` | `shared`, `predictions`, `football`, `groups` | rozliczanie po meczu, aktualizacja rankingów. |
 | `leaderboard` | `shared` | rankingi na Redis (sorted sets). **Dziś puste `package-info`.** |
 | `notifications` | `shared` | powiadomienia + push (FCM). **Dziś puste `package-info`.** |
@@ -59,14 +59,24 @@ Moduły (`com.typer.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 `config` to nie moduł Modulitha, tylko konfiguracja aplikacji (`SecurityConfig`,
 `ClockConfig`, `AppJwtAuthenticationConverter`, `OpenApiConfig`).
 
-**Ani `predictions`, ani `groups` nie zależą od `users`.** Kontekst usera biorą wprost
-z `sub` w JWT (`UUID.fromString(jwt.getSubject())` w adapterach `CurrentUserPort`) —
-`sub` **jest** `users.id`. Nie dokładaj tej zależności „dla wygody".
+**`groups` nie zależy od `users`, a `predictions` zależy WYŁĄCZNIE prezentacyjnie.**
+Kontekst zalogowanego usera oba biorą wprost z `sub` w JWT
+(`UUID.fromString(jwt.getSubject())` w adapterach `CurrentUserPort`) — `sub` **jest** `users.id`.
+Nie dokładaj tej zależności „dla wygody".
+
+Jedyny dopuszczony wyjątek (decyzja 2026-08-01): `predictions` → `users` przez
+`UsersApi.findByIds(...) → UserRef{id, login, avatarUrl}`, bo ranking meczu i porównanie typów
+muszą wypisać **cudzy nick i avatar**. Granica jest wąska celowo: `UsersApi` oddaje wyłącznie
+dane do wyświetlenia, nigdy punktów ani tożsamości. Rozważany był wariant odwrotny (rankingi
+w `leaderboard`) i **został odrzucony** — wymuszałby wystawienie **cudzych predykcji** przez
+publiczne API `predictions`, czyli moduł-właściciel reguły „widoczne po locku i tylko dla
+współczłonka grupy" oddawałby wrażliwe dane przez granicę, a egzekwowanie reguły
+wywędrowałoby gdzie indziej. **Dane i reguła zostają w jednym module.**
 
 Kto czym włada w URL-ach: `football` → `/api/sports/**`, `/api/competitions/{id}/{standings,
 leaders,players,teams}`, `/api/fixtures/{id}/**` (katalog);
-`predictions` → `/api/fixtures/{id}/prediction*`, `/api/competitions/{id}/fixtures`,
-`/api/competitions/counts`; `groups` → `/api/me/groups`; `users` → `/api/auth/**`.
+`predictions` → `/api/fixtures/{id}/{prediction*,predictions/**,ranking}`,
+`/api/competitions/{id}/fixtures`, `/api/competitions/counts`; `groups` → `/api/me/groups`; `users` → `/api/auth/**`.
 
 **Reguła kierunku, gdy endpoint katalogowy zaczyna znać usera:** `football` zależy wyłącznie
 od `shared`, więc nie odfiltruje niczego po typach ani grupach. Taki endpoint **przenosi się

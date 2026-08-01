@@ -57,6 +57,7 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/competitions/555/fixtures").param("date", "2026-07-06")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/competitions/counts").param("date", "2026-07-06")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/fixtures/555/predictions/distribution")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/fixtures/555/ranking")).andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/fixtures/555/prediction")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"homeGoals\":2,\"awayGoals\":1}"))

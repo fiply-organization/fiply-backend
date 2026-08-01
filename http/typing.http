@@ -151,6 +151,14 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/fixtures/{{fixtureId}}/predictions/distribution?groupId={{groupId}}
 Authorization: Bearer {{token}}
 
+### 11c. Match ranking among people from my groups — empty unless I bet on this match myself
+GET {{host}}/api/fixtures/{{fixtureId}}/ranking?limit=20
+Authorization: Bearer {{token}}
+
+### 11d. Next page — feed back the nextCursor from the response above
+GET {{host}}/api/fixtures/{{fixtureId}}/ranking?limit=20&cursor=20
+Authorization: Bearer {{token}}
+
 ### 12. Settled result — 404 until scoring runs, then per-bet outcome and points per group
 GET {{host}}/api/fixtures/{{fixtureId}}/prediction/result
 Authorization: Bearer {{token}}

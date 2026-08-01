@@ -42,7 +42,7 @@ nieznany i tu go nie wyceniamy.
 | 6 | Ekran meczu → **Typowanie** (przed lockiem) | `M1`, `M3`, `M2`, `M8` | ✅ |
 | 7 | Sheet **Wybierz piłkarza** (strzelec / asysta) | `M8` | ✅ |
 | 8 | Ekran meczu → **Typowanie** (po locku: live / rozliczony / odwołany) | `M4`, `S1`, `S2` | ✅ |
-| 9 | Sekcja **Ranking meczu** | `S3` | ❌ |
+| 9 | Sekcja **Ranking meczu** | `S3` | ✅ |
 | 10 | Sheet **Widok wszystkich typów** (porównanie 2 graczy) | `S4` | ❌ |
 | 11 | Ekran meczu → **Statystyki** | `M5`, `M6` | ✅ |
 | 12 | Ekran meczu → **Forma** | `M7` | ✅ |
@@ -291,21 +291,25 @@ ta trójka jest zawsze policzalna, tylko bywa pusta na starcie sezonu.
 
 To jedyna część ekranu meczu, której backend nie ma **w ogóle**. Wszystko widoczne **po locku** (R-1).
 
-> ### ⚠️ Zrób to PIERWSZE: `users` nie ma dziś publicznego API
+> ### Gdzie mieszka warstwa społeczna — ROZSTRZYGNIĘTE 2026-08-01
 >
-> `S3` i `S4` wypisują **`login` i `avatar` cudzych graczy**, a moduł `users` wystawia dziś
-> wyłącznie `internal/` — `UsersApi` **nie istnieje** (zniknął razem z JIT provisioningiem,
-> `CLAUDE.md` §7a). `predictions` ma `allowedDependencies = {shared, football, groups}`,
-> więc **nie ma czym tych danych pobrać**, a próba na skróty wywali `ModularityTests`.
+> `S3` i `S4` wypisują **`login` i `avatar` cudzych graczy**, a moduł `users` nie miał
+> publicznego API. Rozważane były trzy warianty; wybrany:
 >
-> Kolumna `users.avatar_url` **istnieje** (`V2`), więc to nie jest brak danych, tylko brak drogi.
-> Do rozstrzygnięcia **przed** 4.4/4.5, bo przesądza, gdzie mieszka ranking:
-> nowy `UsersApi` (np. `List<UserRef> displayNames(Collection<UUID>)`) + `users`
-> w zależnościach modułu, który go woła. Kandydat naturalny to `leaderboard` (dziś puste
-> `package-info`), bo i tak będzie musiał znać `users`, `groups` i punkty.
+> **`predictions` jest gospodarzem, `users` daje tylko dane prezentacyjne.**
+> Powstał wąski `UsersApi.findByIds(...) → List<UserRef>{id, login, avatarUrl}`, a `predictions`
+> sięga po niego przez `UserDirectoryPort` z lokalnym rekordem `PlayerProfile` (§2a.3).
+> `predictions` ma odtąd `allowedDependencies = {shared, football, groups, users}`.
 >
-> Konsekwencja praktyczna: **`S3`/`S4` nie są „endpoint + zapytanie"** — mają w środku
-> decyzję architektoniczną. Wyceniając ETAP 4, doliczcie ją osobno.
+> **Dlaczego nie `leaderboard`:** ranking i porównanie musiałyby wtedy pobierać **cudze
+> predykcje** przez publiczne API `predictions` — czyli moduł będący właścicielem reguły
+> „tylko po locku i tylko dla współczłonka grupy" oddawałby wrażliwe dane przez granicę,
+> a egzekwowanie reguły wywędrowałoby gdzie indziej. Tak zostają **razem**: dane i reguła
+> w jednym module, a zależność od `users` jest wyłącznie prezentacyjna.
+>
+> **Ranking meczu to nie leaderboard.** `S3` liczy punkty **z jednego meczu**, czyli zwykłe
+> zapytanie po `user_predictions` — Redis nie jest do tego potrzebny. Moduł `leaderboard`
+> zostaje przy tym, do czego służy: sorted sety punktów **całkowitych** zasilane eventem.
 
 ### `S1` — Rozkład popularności typów 🔒 ✅
 
@@ -363,7 +367,7 @@ listami. Źródłem jest `FootballApi.resultSnapshot(...)`, wcześniej używany 
 Test pilnuje detalu z makiety: przy strzelcu spoza top-3 **żadna** wyświetlona opcja nie dostaje
 ptaszka, mimo że gol padł.
 
-### `S3` — Ranking meczu 🔒 ❌
+### `S3` — Ranking meczu 🔒 ✅
 
 Lista pod kartami rynków: **strzałka trendu · pozycja · avatar · nick · „4/4 Typy" · punkty**,
 na końcu „Pokaż więcej znajomych".
@@ -381,9 +385,14 @@ GET /api/fixtures/{id}/ranking?limit=20&cursor=
   szara kreska) obok **numeru pozycji** — liczba przy strzałce to rank, nie delta.
   *(`todo.md` §3.8 W3 opisuje to jako „^1 / v2 / –3", czyli deltę — makieta tego nie potwierdza;
   enum `UP/DOWN/SAME` wystarczy i jest tańszy.)*
-- Trend i tak **wymaga poprzedniej pozycji** — sam sorted-set Redisa nie wystarczy, potrzebny
-  snapshot rankingu sprzed rozliczenia meczu. To pierwszy realny konsument modułu `leaderboard`
-  (dziś puste `package-info`) → robić razem z `todo.md` §4.1.
+- **⚠️ `trend` jest dziś ZAWSZE `null`** (decyzja 2026-08-01). Wymaga snapshotu pozycji sprzed
+  rozliczenia meczu, którego nikt jeszcze nie zapisuje — sam sorted-set Redisa nie wystarczy.
+  Pole jest w kontrakcie od początku, więc **front musi umieć go nie rysować**; wartości dojdą
+  razem z modułem `leaderboard` (`todo.md` §4.3). Dzięki temu ranking wszedł, nie czekając
+  na leaderboardy.
+- **Paginacja kursorem.** `nextCursor` jest **nieprzezroczysty** — oddawaj go bez interpretacji.
+  Kursor, którego endpoint nie wydał, to **400**, nie ciche zignorowanie. `rank` liczy się
+  ciągle przez strony (druga strona zaczyna się od 21, nie od 1).
 - Punkty w wierszu to punkty **z tego meczu**, nie totalne.
 - **DECYZJA 2026-08-01: ranking widzą tylko uczestnicy meczu.** Ekran „Nie obstawiono, czas
   minął" **celowo** nie ma tej sekcji. User bez żadnego typu na tym meczu dostaje **200 z pustym

@@ -30,6 +30,11 @@ class GroupsContextAdapter implements GroupContextPort {
     }
 
     @Override
+    public Set<UUID> groupPeers(UUID userId) {
+        return groupsApi.groupPeers(userId);
+    }
+
+    @Override
     public Set<Long> leaguesTrackedByGroup(UUID userId, UUID groupId) {
         return groupsApi.userGroups(userId).stream()
                 .filter(group -> group.id().equals(groupId))

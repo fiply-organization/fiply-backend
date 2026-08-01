@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -47,6 +48,11 @@ class GroupsApiImpl implements GroupsApi {
         return groupRepository.findGroupsByMemberAndLeague(userId, leagueApiId).stream()
                 .map(group -> new GroupWithRuleset(group.getId(), group.getName(), effectiveRuleset(group, defaultRuleset)))
                 .toList();
+    }
+
+    @Override
+    public Set<UUID> groupPeers(UUID userId) {
+        return groupRepository.findPeerUserIds(userId);
     }
 
     @Override

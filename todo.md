@@ -18,7 +18,7 @@ dopisuj tam wyłącznie nowe decyzje, konwencje i pułapki.
 | 1 | Szlif kontraktu (kod drużyny, sezon, VOID, nazwy graczy, `/events`, niezależne zakłady) | ✅ |
 | 2 | Fundament danych (paginacja, `standings`, `player_statistics`, picker) | ✅ |
 | 3 | Pionowe ekranu meczu (Składy, Statystyki, Forma) | ✅ |
-| 4 | Warstwa społeczna + leaderboardy | 🟡 **w toku** — 4.1 i 4.2 zrobione, zostają 4.0/4.3/4.4/4.5 |
+| 4 | Warstwa społeczna + leaderboardy | 🟡 **w toku** — 4.0/4.1/4.2/4.4 zrobione, zostają **4.5** i **4.3** |
 | 5 | Rynki długoterminowe (6 rynków) | ❌ dane gotowe |
 | 6 | Powiadomienia, CRUD grup, kalendarz, reszta długu | ❌ |
 
@@ -30,12 +30,14 @@ Kontrakty **ekran po ekranie** (co front oczekuje, z czego to policzyć, czego b
 
 ### Co robić dalej
 
-Bierz **§8 → ETAP 4**, kroki po kolei. Decyzje produktowe są podjęte (§7), ale **`4.0` jest
-nowy i blokujący**: `users` nie ma dziś publicznego API, a ranking i porównanie typów wypisują
-`login`/`avatar` cudzych graczy. Bez tego `4.4` i `4.5` nie mają skąd wziąć danych, a obejście
-wywali `ModularityTests`. Dalej kolejność jak była: `4.4` potrzebuje `4.3` (leaderboardy),
-a `4.5` to jedyny endpoint w projekcie ujawniający **cudze** dane — rób go świeżą głową
-i z testem bezpieczeństwa.
+W **ETAP-ie 4** zostały dwie pozycje. Bierz **`4.5`** — porównanie typów head-to-head. To
+jedyny endpoint w projekcie ujawniający **cudze** dane w całości, więc rób go świeżą głową
+i z testem bezpieczeństwa: **po locku ORAZ tylko dla współczłonka grupy**, przed lockiem 403/404
+nawet dla współczłonka. Klocki są już na miejscu — `UserDirectoryPort` daje profile,
+`GroupContextPort.groupPeers` daje krąg współczłonków.
+
+Potem **`4.3`** (leaderboardy na Redis), które domknie też strzałki trendu w `4.4` — dziś
+zwracane jako `null`.
 
 ### Pięć rzeczy, które ugryzą Cię pierwszego dnia
 
@@ -287,7 +289,7 @@ miesiącu zamiast po dniu) → **user-scoped, `authenticated`**.
 > ścieżka `/api/me/fixtures/days`; w obu razach test 401 w `SecurityRulesTest`.
 > Szerzej: `CLAUDE.md` §7.
 
-### 3.8. [W] Warstwa społeczna ekranu meczu — 🟡 W1+W2 zamknięte, W3+W4 zostają · **L**
+### 3.8. [W] Warstwa społeczna ekranu meczu — 🟡 W1+W2+W3 zamknięte, zostaje W4 · **L**
 **Nie ma jej w spec tekstowym** — widać ją dopiero na makietach. Trzy niezależne
 funkcje na ekranie meczu, wszystkie po zablokowaniu typów:
 
@@ -305,7 +307,7 @@ funkcje na ekranie meczu, wszystkie po zablokowaniu typów:
   wystawić **prowizoryczny stan rynków w trakcie meczu** (osobne pole w odpowiedzi W1
   albo `GET /api/fixtures/{id}/live-outcome`). Nie wolno tego mieszać z rozliczeniem —
   scoring dalej tylko na `FINISHED` (`CLAUDE.md` §5). (S/M)
-- [ ] **W3. „Ranking meczu".** Lista znajomych pod kartami rynków: pozycja, **strzałka
+- [x] **W3. „Ranking meczu" — ZROBIONE 2026-08-01, szczegóły w §8 ETAP 4.** Lista znajomych pod kartami rynków: pozycja, **strzałka
   trendu (^1 / v2 / –3)**, avatar, nick, `4/4 Typy`, punkty + „Pokaż więcej znajomych"
   (paginacja). → `GET /api/fixtures/{id}/ranking?limit=&cursor=`. Uwaga: **trend wymaga
   poprzedniej pozycji**, więc sam Redis sorted-set nie wystarczy — potrzebny snapshot
@@ -720,7 +722,19 @@ Wszystkie decyzje podjęte (§7.9, §7.10, §7.12). Kolejność jest wiążąca:
 `4.3`, a `4.5` rób świeżą głową — to jedyny endpoint ujawniający cudze dane.
 Kontrakty ekran po ekranie: **`api-widoki.md` §6** (`S1`–`S4`).
 
-- [ ] **4.0. ODBLOKUJ `users` — zrób to PRZED 4.4.** Ranking meczu i porównanie typów wypisują
+- [x] **4.0. ~~ODBLOKUJ `users`~~ ZROBIONE 2026-08-01 — decyzja usera: gospodarzem jest
+  `predictions`.** Powstał wąski `UsersApi.findByIds(...) → List<UserRef>{id, login, avatarUrl}`;
+  `predictions` sięga po niego przez `UserDirectoryPort` z lokalnym `PlayerProfile` (§2a.3)
+  i ma odtąd `allowedDependencies = {shared, football, groups, users}`.
+  **Dlaczego nie `leaderboard`:** ranking musiałby wtedy ciągnąć **cudze predykcje** przez
+  publiczne API `predictions`, czyli moduł-właściciel reguły „po locku i tylko dla współczłonka"
+  oddawałby wrażliwe dane przez granicę, a egzekwowanie reguły wywędrowałoby gdzie indziej.
+  Tak dane i reguła zostają razem, a zależność od `users` jest **wyłącznie prezentacyjna**.
+  Pełne uzasadnienie w `api-widoki.md` §6.
+
+<details><summary>Oryginalny opis blokera</summary>
+
+  **ODBLOKUJ `users` — zrób to PRZED 4.4.** Ranking meczu i porównanie typów wypisują
   **`login` i `avatar` cudzych graczy**, a moduł `users` wystawia dziś wyłącznie `internal/` —
   **`UsersApi` nie istnieje** (zniknął z JIT provisioningiem, `CLAUDE.md` §7a).
   `predictions` ma `allowedDependencies = {shared, football, groups}`, więc nie ma czym tych
@@ -755,10 +769,16 @@ Kontrakty ekran po ekranie: **`api-widoki.md` §6** (`S1`–`S4`).
   a `UserPointsRecalculatedEvent` jest publikowany i **nikt go nie konsumuje**. Listener →
   Redis sorted sets (global + per grupa) + endpointy rankingów. Przy okazji **K2** (wyścig
   lost-update na `User.points`). (M)
-- [ ] **4.4. W3 — ranking meczu.** `GET /api/fixtures/{id}/ranking?limit=&cursor=`.
-  „Znajomi" = **członkowie moich grup, suma bez duplikatów** (§7.10).
-  **Strzałki trendu wymagają poprzedniej pozycji** — sam sorted-set nie wystarczy, potrzebny
-  snapshot (np. sprzed rozliczenia meczu). (M/L)
+- [x] **4.4. W3 — ranking meczu — ZROBIONE 2026-08-01.**
+  `GET /api/fixtures/{id}/ranking?limit=&cursor=`. „Znajomi" = **członkowie moich grup, suma
+  bez duplikatów** (§7.10) — `GroupsApi.groupPeers(userId)`, jedno zapytanie.
+  Dwie reguły zawężają listę: nic przed lockiem oraz **ranking jest dla uczestników**, więc kto
+  nie obstawił tego meczu, dostaje puste `rows`, a nie cudze wyniki (§7 D3). Punkty w wierszu
+  są **z tego meczu**, nie totalne — to zwykłe zapytanie po `user_predictions`, bez Redisa.
+  Paginacja kursorem, `rank` liczy się ciągle przez strony, nieznany kursor → 400.
+  **`trend` jest zawsze `null`** — decyzja usera: ranking wchodzi bez strzałek i **nie czeka
+  na 4.3**; wartości dojdą razem ze snapshotami pozycji. Pole jest w kontrakcie od początku,
+  więc front musi umieć go nie rysować. (M/L)
 - [ ] **4.5. W4 — porównanie typów head-to-head.** ⚠️ **Kształt zmieniony 2026-08-01**
   (`api-widoki.md` D1): **`GET /api/fixtures/{id}/predictions/compare/{userId}`**, backend
   zwraca **obie strony** gotowe do wyrenderowania (`left` = klikniety gracz, `right` = ja,

@@ -12,14 +12,12 @@ public record PredictionSummary(
         @Schema(description = "Points earned, null until settled") Integer points
 ) {
 
-    private static final int MATCH_BET_TOTAL = 4;
-
     static PredictionSummary of(long fixtureId, SavePredictionCommand command) {
         int betsPlaced = (command.hasExactScore() ? 1 : 0)
                 + (command.scorerPlayerId() != null ? 1 : 0)
                 + (command.assistPlayerId() != null ? 1 : 0)
                 + (command.cardsBucket() != null ? 1 : 0);
         String label = command.hasExactScore() ? command.homeGoals() + ":" + command.awayGoals() : null;
-        return new PredictionSummary(fixtureId, betsPlaced, MATCH_BET_TOTAL, label, false, null);
+        return new PredictionSummary(fixtureId, betsPlaced, MatchBets.TOTAL, label, false, null);
     }
 }

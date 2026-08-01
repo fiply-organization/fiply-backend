@@ -14,6 +14,8 @@ public interface GroupContextPort {
 
     Set<Long> leaguesTrackedByGroup(UUID userId, UUID groupId);
 
+    Set<UUID> groupPeers(UUID userId);
+
     record GroupRef(UUID id, String name) {
     }
 

@@ -27,8 +27,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PredictionQueryService {
 
-    private static final int MATCH_BET_TOTAL = 4;
-
     private final UserPredictionRepository repository;
     private final FixturePort fixturePort;
     private final GroupContextPort groupContextPort;
@@ -181,7 +179,7 @@ public class PredictionQueryService {
         String label = exact == null ? null : exact.getPredictedHomeGoals() + ":" + exact.getPredictedAwayGoals();
         boolean resolved = predictions.stream().anyMatch(prediction -> prediction.getResult() != PredictionResult.PENDING);
         Integer points = resolved ? predictions.stream().mapToInt(UserPrediction::getGlobalPoints).sum() : null;
-        return new CompetitionFixture.Summary(predictions.size(), MATCH_BET_TOTAL, label, resolved, points);
+        return new CompetitionFixture.Summary(predictions.size(), MatchBets.TOTAL, label, resolved, points);
     }
 
     private boolean matches(FixtureFilter filter, FixturePort.FixtureListItem item, CompetitionFixture.Summary summary, OffsetDateTime now) {
