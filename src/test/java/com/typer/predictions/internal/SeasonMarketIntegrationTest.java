@@ -126,6 +126,35 @@ class SeasonMarketIntegrationTest {
                 .hasMessageContaining("needs a player");
     }
 
+    @Test
+    void theSeasonLongTabCountsPicksPerCompetition() {
+        signedIn();
+        commandService.savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, CHAMPION))));
+
+        List<SeasonMarketRow> rows = marketService.myCompetitions();
+
+        SeasonMarketRow row = rows.stream()
+                .filter(candidate -> candidate.leagueApiId() == LEAGUE)
+                .findFirst()
+                .orElseThrow();
+        assertThat(row.betsPlaced()).isEqualTo(1);
+        assertThat(row.betsTotal()).isEqualTo(6);
+        assertThat(row.seasonYear()).isEqualTo(2026);
+        assertThat(row.deadline()).as("picks close when the season's first match kicks off").isNotNull();
+    }
+
+    @Test
+    void aCompetitionNobodyHasPickedYetReportsZero() {
+        signedIn();
+
+        assertThat(marketService.myCompetitions())
+                .filteredOn(row -> row.leagueApiId() == LEAGUE)
+                .singleElement()
+                .extracting(SeasonMarketRow::betsPlaced)
+                .isEqualTo(0);
+    }
+
     private static SeasonMarketView marketOf(SeasonMarketView.Summary summary, SeasonMarketType type) {
         return summary.markets().stream()
                 .filter(market -> market.type() == type)

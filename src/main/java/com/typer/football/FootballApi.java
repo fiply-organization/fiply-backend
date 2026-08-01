@@ -29,6 +29,8 @@ public interface FootballApi {
 
     Optional<SeasonInfo> currentSeason(long leagueApiId);
 
+    List<SeasonInfo> currentSeasons();
+
     Set<Long> seasonTeamApiIds(long leagueApiId);
 
     Set<Long> seasonPlayerApiIds(long leagueApiId);

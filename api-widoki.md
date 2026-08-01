@@ -47,7 +47,7 @@ nieznany i tu go nie wyceniamy.
 | 11 | Ekran meczu → **Statystyki** | `M5`, `M6` | ✅ |
 | 12 | Ekran meczu → **Forma** | `M7` | ✅ |
 | 13 | Ekran meczu → **Składy** | `M9` | ✅ |
-| 14 | Lista rozgrywek, zakładka **Długoterminowe** | `R1` | ❌ |
+| 14 | Lista rozgrywek, zakładka **Długoterminowe** | `R1` | ✅ |
 | 15 | Ekran rozgrywek → **Typowanie** (6 rynków) | `R2`, `R3`, `R4` | ✅ |
 | 16 | Sheet **Wybierz drużynę / piłkarza** (rynki sezonowe) | `T3`, `T4` | ✅ |
 | 17 | Ekran rozgrywek → **Tabela** | `T1` | ✅ |
@@ -469,17 +469,19 @@ leci wyłącznie na `FINISHED` (R-7).
 Dane pod wszystkie sześć **już są** (ETAP 2). Rozstrzyganie **auto** po zamknięciu sezonu,
 bez wariantu ręcznego i bez endpointów admina (§7.2).
 
-### `R1` — Lista rozgrywek w zakładce „Długoterminowe" 🔒 ❌
+### `R1` — Lista rozgrywek w zakładce „Długoterminowe" 🔒 ✅
 
 Makieta: **ta sama lista rozgrywek**, ale wiersz nie ma licznika meczów — ma **własny licznik
 typów i deadline**: „0/4 – Obstaw · 🕐 10 min" albo „0/4 – Obstaw · Do 30.01". Rozgrywki
 są tak samo podzielone na „przypisane do grup" / „resztę".
 
 ```
-GET /api/me/season-markets/summary → List<{ leagueApiId, betsPlaced, betsTotal, nearestDeadline }>
+GET /api/me/season-markets → List<{ leagueApiId, seasonYear, seasonLabel, betsPlaced, betsTotal, deadline }>
 ```
-Alternatywnie te same trzy pola dokleić do `K3` (`CompetitionDayCount`). **Rekomendacja: osobny
-endpoint** — `counts` jest per dzień (`?date=`), a rynki sezonowe nie mają nic wspólnego z dniem.
+Osobny endpoint, nie `marketCount` w `K3` — `counts` jest per dzień (`?date=`), a rynki sezonowe
+nie mają z dniem nic wspólnego. `betsTotal` to rynki **faktycznie oferowane** dla rozgrywki
+(6 w lidze, 4 w pucharze), a `deadline` jest **jeden na wiersz**, bo wszystkie rynki rozgrywki
+zamykają się tym samym pierwszym gwizdkiem sezonu.
 
 ### `R2` — Lista rynków rozgrywki 🔒 ✅
 
@@ -608,8 +610,8 @@ warto zrobić **zanim front zacznie kodować przeciw temu API**.
 | # | Gdzie | Czego brakuje | Kiedy |
 |---|---|---|---|
 | G5 | `SportController.SPORTS` | **nie luka kontraktu** — `SportView` ma już `category`/`available`/`order`, brakuje wierszy poza piłką | gdy wejdzie drugi sport |
-| G6 | `PredictionSummary`, `PredictionQueryService` | `MATCH_BET_TOTAL = 4` zahardkodowane w 2 miejscach; sezon ma 6 | ETAP 5 (`todo.md` §5.4) |
-| G9 | `CompetitionDayCount` | `marketCount` (zakładka Długoterminowe) | ETAP 5 — dziś byłoby stale `0` |
+| ~~G6~~ | ~~`MATCH_BET_TOTAL`~~ | zamknięte: mecz liczy `BetType.values().length`, sezon liczy rynki oferowane dla rozgrywki | ✅ |
+| ~~G9~~ | ~~`CompetitionDayCount`~~ | ~~`marketCount`~~ **zamknięte inaczej**: osobny `GET /api/me/season-markets` (`R1`) | ✅ |
 
 ---
 

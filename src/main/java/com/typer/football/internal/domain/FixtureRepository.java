@@ -53,6 +53,14 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
     Optional<OffsetDateTime> findEarliestKickoff(@Param("season") Season season);
 
     @Query("""
+            select new com.typer.football.internal.domain.SeasonKickoff(f.season.id, min(f.kickoffAt))
+            from Fixture f
+            where f.season in :seasons
+            group by f.season.id
+            """)
+    List<SeasonKickoff> findEarliestKickoffs(@Param("seasons") Collection<Season> seasons);
+
+    @Query("""
             select f from Fixture f
             where f.status = :live or (f.status = :upcoming and f.kickoffAt <= :now)
             """)

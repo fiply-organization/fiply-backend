@@ -4,6 +4,7 @@ import com.typer.shared.game.SeasonMarketType;
 
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -11,6 +12,8 @@ import java.util.Set;
 public interface CompetitionPort {
 
     Optional<SeasonView> currentSeason(long leagueApiId);
+
+    List<CompetitionSeasonView> currentSeasons();
 
     Set<Long> seasonTeamApiIds(long leagueApiId);
 
@@ -23,6 +26,9 @@ public interface CompetitionPort {
     Optional<SeasonOutcomeView> finishedSeasonOutcome(long leagueApiId, int seasonYear);
 
     record SeasonOutcomeView(Map<SeasonMarketType, Long> winners) {
+    }
+
+    record CompetitionSeasonView(long leagueApiId, SeasonView season) {
     }
 
     record SeasonView(int year, String label, OffsetDateTime firstKickoff, boolean hasStandings) {

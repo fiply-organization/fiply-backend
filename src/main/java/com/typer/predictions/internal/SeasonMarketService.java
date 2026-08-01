@@ -58,6 +58,28 @@ public class SeasonMarketService {
                 List.copyOf(markets));
     }
 
+    @Transactional(readOnly = true)
+    public List<SeasonMarketRow> myCompetitions() {
+        UUID userId = currentUserPort.currentUserId();
+        Map<String, Long> placed = predictionRepository.findSeasonPicksByUser(userId).stream()
+                .collect(java.util.stream.Collectors.groupingBy(
+                        prediction -> key(prediction.getLeagueApiId(), prediction.getSeasonYear()),
+                        java.util.stream.Collectors.counting()));
+        return competitionPort.currentSeasons().stream()
+                .map(entry -> new SeasonMarketRow(
+                        entry.leagueApiId(),
+                        entry.season().year(),
+                        entry.season().label(),
+                        placed.getOrDefault(key(entry.leagueApiId(), entry.season().year()), 0L).intValue(),
+                        offeredTypes(entry.season()).size(),
+                        entry.season().firstKickoff()))
+                .toList();
+    }
+
+    private static String key(Long leagueApiId, Integer seasonYear) {
+        return leagueApiId + ":" + seasonYear;
+    }
+
     List<SeasonMarketType> offeredTypes(CompetitionPort.SeasonView season) {
         return java.util.Arrays.stream(SeasonMarketType.values())
                 .filter(type -> season.hasStandings() || !type.resolvedFromStandings())

@@ -33,6 +33,7 @@ import com.typer.football.internal.domain.PlayerRepository;
 import com.typer.football.internal.domain.PlayerStatistic;
 import com.typer.football.internal.domain.PlayerStatisticRepository;
 import com.typer.football.internal.domain.Season;
+import com.typer.football.internal.domain.SeasonKickoff;
 import com.typer.football.internal.domain.SeasonRepository;
 import com.typer.football.internal.domain.Standing;
 import com.typer.football.internal.domain.StandingRepository;
@@ -231,6 +232,25 @@ public class FootballApiImpl implements FootballApi {
                         seasonLabel(season),
                         fixtureRepository.findEarliestKickoff(season).orElse(null),
                         standingRepository.existsBySeason(season)));
+    }
+
+    @Override
+    public List<SeasonInfo> currentSeasons() {
+        List<Season> seasons = seasonRepository.findCurrentWithLeague();
+        if (seasons.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, OffsetDateTime> kickoffs = fixtureRepository.findEarliestKickoffs(seasons).stream()
+                .collect(Collectors.toMap(SeasonKickoff::seasonId, SeasonKickoff::firstKickoff));
+        Set<Long> withTable = standingRepository.findSeasonIdsWithTable(seasons);
+        return seasons.stream()
+                .map(season -> new SeasonInfo(
+                        season.getLeague().getApiId(),
+                        season.getYear(),
+                        seasonLabel(season),
+                        kickoffs.get(season.getId()),
+                        withTable.contains(season.getId())))
+                .toList();
     }
 
     @Override

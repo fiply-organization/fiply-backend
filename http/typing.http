@@ -177,6 +177,10 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/leaderboard?groupId={{groupId}}
 Authorization: Bearer {{token}}
 
+### 12c-bis. The "Długoterminowe" tab — one row per competition with its own counter and deadline
+GET {{host}}/api/me/season-markets
+Authorization: Bearer {{token}}
+
 ### 12c. Season-long markets of a competition — six for a league, four for a cup (no table)
 GET {{host}}/api/competitions/{{competitionId}}/season-markets
 Authorization: Bearer {{token}}

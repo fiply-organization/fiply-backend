@@ -11,6 +11,7 @@ import com.typer.shared.game.SeasonMarketType;
 
 import java.util.Collection;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -24,6 +25,13 @@ class FootballCompetitionAdapter implements CompetitionPort {
     @Override
     public Optional<SeasonView> currentSeason(long leagueApiId) {
         return footballApi.currentSeason(leagueApiId).map(FootballCompetitionAdapter::toView);
+    }
+
+    @Override
+    public List<CompetitionSeasonView> currentSeasons() {
+        return footballApi.currentSeasons().stream()
+                .map(season -> new CompetitionSeasonView(season.leagueApiId(), toView(season)))
+                .toList();
     }
 
     @Override

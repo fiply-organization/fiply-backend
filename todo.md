@@ -19,8 +19,8 @@ dopisuj tam wyłącznie nowe decyzje, konwencje i pułapki.
 | 2 | Fundament danych (paginacja, `standings`, `player_statistics`, picker) | ✅ |
 | 3 | Pionowe ekranu meczu (Składy, Statystyki, Forma) | ✅ |
 | 4 | Warstwa społeczna + leaderboardy | ✅ (trend i materializacja punktów grupowych świadomie odłożone) |
-| 5 | Rynki długoterminowe (6 rynków) | ❌ dane gotowe |
-| 6 | Powiadomienia, CRUD grup, kalendarz, reszta długu | ❌ |
+| 5 | Rynki długoterminowe (6 rynków) | ✅ |
+| 6 | Powiadomienia, CRUD grup, kalendarz, reszta długu | ❌ **następny** — zakres do ustalenia |
 
 **Cały ekran meczu i cała nawigacja z makiet są pokryte.** Zostały dwie funkcje:
 społeczność (rozkład %, ranking meczu, porównanie typów) i rynki sezonowe.
@@ -30,13 +30,16 @@ Kontrakty **ekran po ekranie** (co front oczekuje, z czego to policzyć, czego b
 
 ### Co robić dalej
 
-**ETAP 5 prawie domknięty** — rynki sezonowe czyta się, zapisuje i rozlicza automatycznie.
-Została ostatnia drobnica: **5.4**, czyli licznik rynków w zakładce „Długoterminowe" (`R1`).
-`api-widoki.md` rekomenduje **osobny endpoint** `GET /api/me/season-markets` zamiast doklejania
-`marketCount` do `counts` — tamten jest per **dzień** (`?date=`), a rynki sezonowe nie mają
-nic wspólnego z dniem.
+**Cały flow „Typy" z makiet jest pokryty** — ETAP-y 0–5 zamknięte. Zostało to, czego makiety
+nie obejmują, więc **zakres trzeba najpierw ustalić, nie zgadywać**:
 
-Potem **ETAP 6**: powiadomienia + FCM, CRUD grup, kalendarz (`K4`) i dług z §6.
+- **CRUD grup** (§4.3) — dziś grupy to read-model, membership seeduje SQL. Blokuje to pytanie
+  otwarte §7.5 (właściciel grupy: `Group.ownerId` czy `MemberRole.OWNER`).
+- **Powiadomienia + FCM** (§4.2) — moduł to puste `package-info`.
+- **Kalendarz `K4`** (§3.7) — drobiazg, ale z pułapką matchera; opis gotowy.
+- **Dług przed produkcją** (§6): `D2`, `T15`, `T3/T5`, `K1`, `D4`, timeout SMTP, luki testowe.
+
+Zakładki **Grupy / Ranking / Profil nie mają makiet** — ich zakres jest nieznany.
 
 ⚠️ **Po tej sesji zmienił się schemat `user_predictions`** — `docker compose down -v` przed
 kolejnym startem, inaczej Flyway wywali się na checksumie.
@@ -831,7 +834,7 @@ Kontrakty ekran po ekranie: **`api-widoki.md` §6** (`S1`–`S4`).
 
 ---
 
-### ETAP 5 — Rynki długoterminowe (§3.1) · **L** · 🟡 5.1–5.3 zamknięte, ⬅ **TU: 5.4**
+### ETAP 5 — Rynki długoterminowe (§3.1) · ✅ ZAMKNIĘTY 2026-08-01
 
 Decyzje podjęte (§7.1, §7.2, §7.13). Dane pod wszystkie 6 rynków **już są** z etapu 2:
 `standings` → zwycięzca i spadkowicz, `player_statistics` → gole, asysty, czyste konta.
@@ -875,8 +878,13 @@ Decyzje podjęte (§7.1, §7.2, §7.13). Dane pod wszystkie 6 rynków **już są
   ten sam stan. Rynek bez danych (np. czyste konta ze starego sezonu, którego składów nie
   zbieraliśmy) **zostaje PENDING**, a reszta rozlicza się normalnie — to pokrywa uwagę
   o niepełnym pierwszym sezonie.
-- [ ] **5.4.** `Z5` — `MATCH_BET_TOTAL` przestaje być stałą (mecz 4, sezon 6) + `§3.6`
-  (`marketCount` w licznikach).
+- [x] **5.4. ZROBIONE 2026-08-01.** `Z5` domknięty — „total" nigdzie nie jest stałą:
+  mecz bierze `BetType.values().length` (4), sezon liczy rynki **faktycznie oferowane**
+  dla rozgrywki (6 w lidze, 4 w pucharze bez tabeli).
+  Licznik zakładki „Długoterminowe" (`R1`) to **osobny endpoint `GET /api/me/season-markets`**,
+  nie `marketCount` w `counts` — tamten jest per **dzień** (`?date=`), a rynki sezonowe nie mają
+  z dniem nic wspólnego. Wiersz niesie `betsPlaced`, `betsTotal` i `deadline`
+  (jeden na rozgrywkę, bo wszystkie jej rynki zamykają się tym samym pierwszym gwizdkiem).
 
 > **Uwaga przy 5.3:** czyste konta liczymy z **naszych** składów, zbieranych od 2026-07-28,
 > więc pierwszy sezon będzie niepełny. Albo zakomunikować to w UI, albo pominąć te dwa
@@ -884,7 +892,7 @@ Decyzje podjęte (§7.1, §7.2, §7.13). Dane pod wszystkie 6 rynków **już są
 
 ---
 
-### ETAP 6 — Reszta · po ustaleniu zakresu
+### ETAP 6 — Reszta · ⬅ **TU ZACZNIJ** · po ustaleniu zakresu
 
 Powiadomienia + FCM (§4.2), CRUD grup (§4.3), kalendarz (§3.7), pozostały dług z §6
 (`K1` komunikat konfliktu, `K2` wyścig na `User.points`, `D2`, `D4`, `T15`, `T3/T5`,
@@ -895,7 +903,8 @@ timeout SMTP, luki testowe). **`T9` i `D8` są zamknięte** — nie wracaj do ni
 ### Ścieżka krytyczna w jednym zdaniu
 
 ~~0 (decyzje) → 1 (szlif kontraktu) → 2 (fundament danych) → 3 (pionowe meczu)
-→ 4 (społeczność + leaderboardy)~~ **ZROBIONE** → **5 (rynki sezonowe)** ⬅ tu jesteśmy → 6 (reszta).
+→ 4 (społeczność + leaderboardy) → 5 (rynki sezonowe)~~ **ZROBIONE** → **6 (reszta)** ⬅ tu jesteśmy.
+Flow „Typy" z makiet jest pokryty w całości; dalej idzie zakres, którego makiety nie obejmują.
 
 ---
 
