@@ -22,6 +22,9 @@ public interface GroupRepository extends JpaRepository<Group, UUID> {
     @Query("select gm.group from GroupMember gm where gm.userId = :userId order by gm.group.name")
     List<Group> findGroupsByMember(@Param("userId") UUID userId);
 
+    @Query("select gm.userId from GroupMember gm where gm.group.id = :groupId")
+    Set<UUID> findMemberUserIds(@Param("groupId") UUID groupId);
+
     @Query("""
             select distinct peer.userId from GroupMember peer
             where peer.group in (select gm.group from GroupMember gm where gm.userId = :userId)

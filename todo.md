@@ -18,7 +18,7 @@ dopisuj tam wyłącznie nowe decyzje, konwencje i pułapki.
 | 1 | Szlif kontraktu (kod drużyny, sezon, VOID, nazwy graczy, `/events`, niezależne zakłady) | ✅ |
 | 2 | Fundament danych (paginacja, `standings`, `player_statistics`, picker) | ✅ |
 | 3 | Pionowe ekranu meczu (Składy, Statystyki, Forma) | ✅ |
-| 4 | Warstwa społeczna + leaderboardy | 🟡 **w toku** — cała warstwa społeczna zrobiona, zostaje **4.3** (leaderboardy) |
+| 4 | Warstwa społeczna + leaderboardy | ✅ (trend i materializacja punktów grupowych świadomie odłożone) |
 | 5 | Rynki długoterminowe (6 rynków) | ❌ dane gotowe |
 | 6 | Powiadomienia, CRUD grup, kalendarz, reszta długu | ❌ |
 
@@ -30,13 +30,15 @@ Kontrakty **ekran po ekranie** (co front oczekuje, z czego to policzyć, czego b
 
 ### Co robić dalej
 
-**Cały ekran meczu z makiet jest pokryty**, łącznie z warstwą społeczną. W ETAP-ie 4 została
-jedna pozycja: **`4.3` — leaderboardy na Redis**. `UserPointsRecalculatedEvent` jest publikowany
-i **nikt go nie konsumuje**, a moduł `leaderboard` to wciąż puste `package-info`. Domknie też
-dwie rzeczy zostawione świadomie: **strzałki trendu** w `4.4` (dziś `null`) i wyścig
-lost-update na `User.points` (**K2** z §6).
+**ETAP 4 zamknięty.** Cały ekran meczu z makiet jest pokryty, leaderboardy stoją na Redisie,
+`K2` zdjęte. Bierz **ETAP 5 — rynki długoterminowe**: dane i schemat czekają gotowe od ETAP-u 2
+(`standings`, `player_statistics`, `season_api_id`, partial unique, `season_market_points = 5`),
+więc to głównie enum, tabela `season_markets`, dwa endpointy i rozliczanie auto.
 
-Potem **ETAP 5** — rynki długoterminowe. Dane i schemat czekają gotowe od ETAP-u 2.
+Dwie rzeczy zostawione świadomie, **żadna nic nie blokuje**:
+- **strzałki trendu** w rankingu meczu są `null` — wymagają snapshotu pozycji sprzed rozliczenia,
+  a to osobna decyzja (§4.1);
+- **materializacja punktów grupowych** — dziś liczone na odczyt, zgodnie z `CLAUDE.md` §5.
 
 ### Pięć rzeczy, które ugryzą Cię pierwszego dnia
 
@@ -399,11 +401,18 @@ Filtr (status + grupa) jest na makiecie **globalny dla całej listy**, więc lic
 
 ## 4. Moduły wspierające (spoza „Typowania"; moduły opisane w `CLAUDE.md` §2)
 
-### 4.1. Leaderboardy na Redis — ❌ pusta zaślepka · **L**
-`leaderboard` = tylko `package-info` (0 klas). `User.points` + `UserPointsRecalculatedEvent`
-**już produkują dane, których nikt nie konsumuje**.
-- [ ] Listener `UserPointsRecalculatedEvent` → Redis sorted sets (global + per grupa). (M)
-- [ ] Endpointy rankingów (global/grupa), paginacja/okna. (M)
+### 4.1. Leaderboardy na Redis — 🟡 rdzeń zamknięty · **L**
+- [x] **Listener + magazyn — ZROBIONE 2026-08-01.** `PointsListener` konsumuje
+  `UserPointsRecalculatedEvent`, `LeaderboardStore` trzyma **jeden** sorted set
+  `leaderboard:global`. Zapis idzie **skryptem Lua**, który porównuje znacznik czasu i pisze
+  atomowo — listener znosi duplikaty i zmianę kolejności (§2a.4).
+- [x] **Endpoint — ZROBIONE.** `GET /api/leaderboard?groupId=&limit=&cursor=`, jeden endpoint
+  na oba warianty. **Bez osobnych setów per grupa**: ranking grupy powstaje z listy członków
+  (`GroupsApi.groupMembers`) + `ZSCORE` po globalnym secie. Dzięki temu **zmiana składu grupy
+  nie wymaga żadnej inwalidacji** — członkostwo czytamy na bieżąco.
+- [ ] **Strzałki trendu w `4.4`** — wciąż `null`. Wymagają snapshotu pozycji sprzed rozliczenia
+  meczu; sam sorted set tego nie da, bo trzyma tylko stan bieżący. Osobna decyzja: gdzie
+  zapisywać snapshot i czy trend liczyć wobec pozycji globalnej, czy grupowej. (M)
 - [ ] Materializacja punktów grupowych (dziś liczone na odczyt — `CLAUDE.md` §5). (M)
 
 ### 4.2. Powiadomienia + FCM — ❌ pusta zaślepka · **L**
@@ -498,8 +507,12 @@ Pełny opis i lokalizacje w `review.md`. Priorytet do domknięcia niezależnie o
   `72aed6c`). Zostaje: **ujednolicenie komunikatu konfliktu** (anty-enumeracja kont). (S)
 - [x] **K3** — ~~konfiguracja CORS~~ **ZROBIONA** (`SecurityConfig.corsConfigurationSource`,
   whitelist z `CORS_ALLOWED_ORIGINS`, commit `b10ac64`).
-- [ ] **K2** — wyścig lost-update na `User.points` (przeliczanie w listenerze `users` /
-  serializacja per user). (M)
+- [x] **K2** — ~~wyścig lost-update na `User.points`~~ **ZROBIONE 2026-08-01.** Listener czytał
+  encję, sprawdzał znacznik w Javie i zapisywał — dwa równoległe zdarzenia mogły się nadpisać
+  mimo wartownika. Teraz to **jedna instrukcja**: `applyPointsIfNewer` robi
+  `UPDATE ... WHERE points_calculated_at IS NULL OR points_calculated_at < :calculatedAt`.
+  `leaderboard` ma odpowiednik na Redisie (skrypt Lua). Test odpala 5 równoległych zapisów
+  i sprawdza, że najświeższy total przeżywa.
 - [x] **D1** — ~~timeouty na `keycloakRestClient`~~ NIEAKTUALNE (Keycloak usunięty). Następca
   **ZROBIONY**: `JwksIdentityVerifier` buduje `NimbusJwtDecoder` na `RestTemplate`
   z `JdkClientHttpRequestFactory` (connect 3s / read 5s) — wcześniej pobranie JWKS Google/Apple
@@ -715,7 +728,7 @@ nigdy 404** (`Z8`).
 
 ---
 
-### ETAP 4 — Warstwa społeczna (§3.8) + leaderboardy (§4.1) · **6–10 dni** · ⬅ **TU ZACZNIJ**
+### ETAP 4 — Warstwa społeczna (§3.8) + leaderboardy (§4.1) · ✅ ZAMKNIĘTY 2026-08-01
 
 Wszystkie decyzje podjęte (§7.9, §7.10, §7.12). Kolejność jest wiążąca: `4.4` konsumuje
 `4.3`, a `4.5` rób świeżą głową — to jedyny endpoint ujawniający cudze dane.
@@ -764,10 +777,15 @@ Kontrakty ekran po ekranie: **`api-widoki.md` §6** (`S1`–`S4`).
 > Cancelled`). Jeśli cache wejdzie, to na **TTL** — krótki przed rozliczeniem, dłuższy po nim
 > — albo z kluczem zawierającym wyliczone `locked`. Do zrobienia dopiero, gdy pomiar pokaże,
 > że warto.
-- [ ] **4.3. Leaderboardy (§4.1).** Moduł `leaderboard` to dziś **puste `package-info`**,
-  a `UserPointsRecalculatedEvent` jest publikowany i **nikt go nie konsumuje**. Listener →
-  Redis sorted sets (global + per grupa) + endpointy rankingów. Przy okazji **K2** (wyścig
-  lost-update na `User.points`). (M)
+- [x] **4.3. Leaderboardy (§4.1) — ZROBIONE 2026-08-01.** Moduł `leaderboard` ożył:
+  `PointsListener` konsumuje wreszcie `UserPointsRecalculatedEvent`, `LeaderboardStore` trzyma
+  **jeden** sorted set punktów całkowitych, a zapis idzie **skryptem Lua** porównującym znacznik
+  czasu — bo bez atomowego porównania at-least-once i zmiana kolejności cofnęłyby komuś punkty.
+  `GET /api/leaderboard?groupId=&limit=&cursor=` obsługuje oba warianty jednym endpointem.
+  **Świadomie BEZ osobnych setów per grupa**: ranking grupy = lista członków + `ZSCORE`
+  po globalnym secie, więc zmiana składu grupy **nie wymaga inwalidacji niczego**.
+  Członek bez punktów pokazuje się z zerem (globalnie takich nie ma po czym enumerować).
+  **K2 zdjęte przy okazji** — patrz §6. (M)
 - [x] **4.4. W3 — ranking meczu — ZROBIONE 2026-08-01.**
   `GET /api/fixtures/{id}/ranking?limit=&cursor=`. „Znajomi" = **członkowie moich grup, suma
   bez duplikatów** (§7.10) — `GroupsApi.groupPeers(userId)`, jedno zapytanie.
@@ -807,7 +825,7 @@ Kontrakty ekran po ekranie: **`api-widoki.md` §6** (`S1`–`S4`).
 
 ---
 
-### ETAP 5 — Rynki długoterminowe (§3.1) · **L**
+### ETAP 5 — Rynki długoterminowe (§3.1) · **L** · ⬅ **TU ZACZNIJ**
 
 Decyzje podjęte (§7.1, §7.2, §7.13). Dane pod wszystkie 6 rynków **już są** z etapu 2:
 `standings` → zwycięzca i spadkowicz, `player_statistics` → gole, asysty, czyste konta.
@@ -843,8 +861,8 @@ timeout SMTP, luki testowe). **`T9` i `D8` są zamknięte** — nie wracaj do ni
 
 ### Ścieżka krytyczna w jednym zdaniu
 
-~~0 (decyzje) → 1 (szlif kontraktu) → 2 (fundament danych) → 3 (pionowe meczu)~~ **ZROBIONE**
-→ **4 (społeczność + leaderboardy)** ⬅ tu jesteśmy → 5 (rynki sezonowe) → 6 (reszta).
+~~0 (decyzje) → 1 (szlif kontraktu) → 2 (fundament danych) → 3 (pionowe meczu)
+→ 4 (społeczność + leaderboardy)~~ **ZROBIONE** → **5 (rynki sezonowe)** ⬅ tu jesteśmy → 6 (reszta).
 
 ---
 

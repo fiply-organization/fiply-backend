@@ -52,7 +52,7 @@ Moduły (`com.typer.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 | `groups` | `shared` | grupy, członkostwo, ligi grupy, `PointRuleset`. |
 | `predictions` | `shared`, `football`, `groups`, `users` | typy usera; walidacja deadline'u, zamrażanie `oddSnapshot`. Warstwa społeczna ekranu meczu. |
 | `scoring` | `shared`, `predictions`, `football`, `groups` | rozliczanie po meczu, aktualizacja rankingów. |
-| `leaderboard` | `shared` | rankingi na Redis (sorted sets). **Dziś puste `package-info`.** |
+| `leaderboard` | `shared`, `users`, `groups` | rankingi na Redis (sorted set punktów **całkowitych**), zasilane `UserPointsRecalculatedEvent`. |
 | `notifications` | `shared` | powiadomienia + push (FCM). **Dziś puste `package-info`.** |
 | `shared` | — | wspólne typy bazowe i typy zdarzeń. BEZ logiki domenowej. |
 
@@ -76,7 +76,8 @@ wywędrowałoby gdzie indziej. **Dane i reguła zostają w jednym module.**
 Kto czym włada w URL-ach: `football` → `/api/sports/**`, `/api/competitions/{id}/{standings,
 leaders,players,teams}`, `/api/fixtures/{id}/**` (katalog);
 `predictions` → `/api/fixtures/{id}/{prediction*,predictions/**,ranking}`,
-`/api/competitions/{id}/fixtures`, `/api/competitions/counts`; `groups` → `/api/me/groups`; `users` → `/api/auth/**`.
+`/api/competitions/{id}/fixtures`, `/api/competitions/counts`; `leaderboard` → `/api/leaderboard`;
+`groups` → `/api/me/groups`; `users` → `/api/auth/**`.
 
 **Reguła kierunku, gdy endpoint katalogowy zaczyna znać usera:** `football` zależy wyłącznie
 od `shared`, więc nie odfiltruje niczego po typach ani grupach. Taki endpoint **przenosi się
@@ -498,3 +499,13 @@ Pełne uzasadnienia w `todo.md` §7.
 - **Parametr `date`** (liczniki, listy) interpretowany w strefie `app.display-zone`
   (default `Europe/Warsaw`), nie UTC.
 - **`groups` to poprawna nazwa tabeli** w Postgresie — zarezerwowane jest `GROUP`, nie `GROUPS`.
+- **Bulk update JPQL (`@Modifying`) omija kontekst persystencji.** `UserRepository.applyPointsIfNewer`
+  pisze prosto do bazy, więc `findById` **w tej samej transakcji** zwróci encję sprzed zapisu
+  (dostaniesz ją z cache'u 1. poziomu, nie z bazy). Listener punktów nic po zapisie nie czyta,
+  więc jest bezpieczny — ale jeśli kiedyś dopiszesz odczyt, zrób go w osobnej transakcji albo
+  po `flush()`+`clear()`. Ta sama pułapka wywróciła pierwszą wersję testu.
+- **Wartownik kolejności zdarzeń trzymaj w JEDNEJ instrukcji.** `UserPointsRecalculatedEvent`
+  niesie **total absolutny**, a zdarzenia bywają nie po kolei i przychodzą at-least-once.
+  Sprawdzenie „czy nowszy" w Javie, a potem zapis, to klasyczny lost update przy dwóch
+  równoległych listenerach. Zarówno `users` (warunkowy `UPDATE ... WHERE points_calculated_at <`),
+  jak i `leaderboard` (skrypt Lua na Redisie) porównują znacznik i piszą **atomowo**.

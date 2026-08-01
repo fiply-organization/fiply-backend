@@ -56,6 +56,11 @@ class GroupsApiImpl implements GroupsApi {
     }
 
     @Override
+    public Set<UUID> groupMembers(UUID groupId) {
+        return groupRepository.findMemberUserIds(groupId);
+    }
+
+    @Override
     public RulesetPoints defaultRuleset() {
         return pointRulesetRepository.findDefault()
                 .map(GroupsApiImpl::toRulesetPoints)

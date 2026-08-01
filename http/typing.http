@@ -169,6 +169,14 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/fixtures/{{fixtureId}}/prediction/result
 Authorization: Bearer {{token}}
 
+### 12a. Global standing by total points — only players who have scored at least once
+GET {{host}}/api/leaderboard?limit=20
+Authorization: Bearer {{token}}
+
+### 12b. Standing inside one of my groups — every member shows up, newcomers on zero
+GET {{host}}/api/leaderboard?groupId={{groupId}}
+Authorization: Bearer {{token}}
+
 ### 13. Settled matches of the day — the "Rozstrzygnięte" filter
 GET {{host}}/api/competitions/{{competitionId}}/fixtures?date={{today}}&status=RESOLVED
 Authorization: Bearer {{token}}
