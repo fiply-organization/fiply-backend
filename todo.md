@@ -28,6 +28,11 @@ społeczność (rozkład %, ranking meczu, porównanie typów) i rynki sezonowe.
 Kontrakty **ekran po ekranie** (co front oczekuje, z czego to policzyć, czego brakuje) —
 **`api-widoki.md`**, wyprowadzone z `widoki.pdf`. Ten plik prowadzi statusy, tamten kształty.
 
+> **Przegląd architektoniczny 2026-08-02: `architektura-przeglad.md`.** Znalezione tam pozycje
+> **nie są** w §6 — to inna klasa problemów (struktura, nie poprawność). Jedna jest pilna:
+> **kontrakt błędów jest niespójny** (`ApiError` vs `ProblemDetail`), a po starcie integracji
+> z frontem jego ujednolicenie staje się zmianą łamiącą.
+
 ### Co robić dalej
 
 > **Wszystkie 18 ekranów z `widoki.pdf` jest pokrytych, a dług przed produkcją zamknięty**

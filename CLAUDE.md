@@ -17,6 +17,7 @@ kłamać w tygodniu, w którym ktoś zmieni kod i zapomni o pliku.
 | Jak działa auth, jakie decyzje za nim stoją | `auth-plan.md` |
 | Czego oczekuje front | `typowanie_opis_techniczny.md` + `widoki.pdf` (makiety) |
 | Dług techniczny i audyt | `review.md` (pozycje przeniesione do `todo.md` §6) |
+| Przegląd architektury: hub, duplikaty, kontrakt błędów | `architektura-przeglad.md` |
 | Co jest zaimplementowane | **kod**; requesty ręczne w `http/auth.http`, `http/typing.http` |
 
 Przy rozbieżności `typowanie_opis_techniczny.md` vs `widoki.pdf` wygrywa makieta — ale dopytaj.
