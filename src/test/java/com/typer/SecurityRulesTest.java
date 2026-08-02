@@ -65,6 +65,10 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/competitions/555/season-markets")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/season-markets")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/fixtures/days").param("month", "2026-08")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/me/devices")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"abc\",\"platform\":\"ANDROID\"}"))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/groups/00000000-0000-0000-0000-000000000001")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/groups")
                         .contentType(MediaType.APPLICATION_JSON)

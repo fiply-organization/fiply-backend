@@ -429,11 +429,22 @@ Filtr (status + grupa) jest na makiecie **globalny dla całej listy**, więc lic
   zapisywać snapshot i czy trend liczyć wobec pozycji globalnej, czy grupowej. (M)
 - [ ] Materializacja punktów grupowych (dziś liczone na odczyt — `CLAUDE.md` §5). (M)
 
-### 4.2. Powiadomienia + FCM — ❌ pusta zaślepka · **L**
-`notifications` = tylko `package-info` (0 klas).
-- [ ] Rejestr device-tokenów (tabela + endpoint). (M)
-- [ ] Push na zdarzenia (rozliczenie meczu, deadline typu) via FCM. (M)
+### 4.2. Powiadomienia — 🟡 tor gotowy, brakuje klucza FCM · **L**
+- [x] **Rejestr device-tokenów** — `device_tokens` (`V6`), `PUT/DELETE /api/me/devices`.
+  Rejestracja idempotentna; wyrejestrowanie **cudzego** tokenu jest ignorowane, żeby jeden
+  gracz nie wyciszył telefonu drugiemu.
+- [x] **Dwa powiadomienia** (zakres ustalony przez usera 2026-08-02): **gol w meczu, który
+  obstawiłeś** i **rozliczenie Twojego typu**. Gol = zmiana wyniku (`FixtureScoreChangedEvent`),
+  bo w trakcie meczu nie mamy nazwisk strzelców bez dodatkowych zapytań z limitu 100/dzień.
+- [x] **Treść to klucze lokalizacyjne**, nie proza — `titleKey`/`bodyKey`/`bodyArgs`
+  (FCM `*_loc_key`). Backend nie wysyła polskiego tekstu (§12), aplikacja renderuje ze swoich
+  stringów.
+- [ ] **Implementacja FCM** — dziś `LoggingPushSender` tylko loguje. Wymaga service-account
+  key Firebase; bean nazwany `fcmPushSender` przesłoni logujący. **To jedyne, czego brakuje,
+  żeby push realnie wyszedł.** (M)
 - [ ] Maskowanie PII/tokenów w logach (`CLAUDE.md` §8). (S)
+- [ ] Ewentualne wyciszanie: dziś każdy gol w obstawionym meczu to push. Przy kilku meczach
+  dziennie może być głośno — do obserwacji, ewentualnie preferencje per user. (decyzja)
 
 ### 4.3. Grupy — tworzenie / dołączanie — ✅ ZAMKNIĘTE 2026-08-02 · **M**
 - [x] Pełny cykl życia: `POST /api/groups`, `GET /api/groups/{id}`, `PUT /api/groups/{id}`

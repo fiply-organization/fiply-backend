@@ -239,6 +239,20 @@ Content-Type: application/json
   ]
 }
 
+### 12e. Register this device for push — idempotent, call again on every app start
+PUT {{host}}/api/me/devices
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "token": "REPLACE_WITH_FCM_REGISTRATION_TOKEN",
+  "platform": "ANDROID"
+}
+
+### 12f. Stop pushing to this device — call it on logout
+DELETE {{host}}/api/me/devices?token=REPLACE_WITH_FCM_REGISTRATION_TOKEN
+Authorization: Bearer {{token}}
+
 ### 13. Settled matches of the day — the "Rozstrzygnięte" filter
 GET {{host}}/api/competitions/{{competitionId}}/fixtures?date={{today}}&status=RESOLVED
 Authorization: Bearer {{token}}

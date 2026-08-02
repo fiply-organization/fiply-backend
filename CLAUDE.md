@@ -50,10 +50,10 @@ Moduły (`com.typer.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 | `football` | `shared` | sync + odczyt danych z API-Football; scheduler, cache. Profil I/O-heavy. **Pierwszy kandydat do wydzielenia** — trzymaj najczystiej. |
 | `users` | `shared` | profil, punkty, rangi. Tożsamość passwordless (§7a). |
 | `groups` | `shared`, `users` | grupy, członkostwo, ligi grupy, `PointRuleset`. Zależność od `users` wyłącznie prezentacyjna (nick/avatar członka). |
-| `predictions` | `shared`, `football`, `groups`, `users` | typy usera; walidacja deadline'u, zamrażanie `oddSnapshot`. Warstwa społeczna ekranu meczu. |
+| `predictions` | `shared`, `football`, `groups`, `users`, `notifications` | typy usera; walidacja deadline'u, zamrażanie `oddSnapshot`. Warstwa społeczna ekranu meczu. |
 | `scoring` | `shared`, `predictions`, `football`, `groups` | rozliczanie po meczu, aktualizacja rankingów. |
 | `leaderboard` | `shared`, `users`, `groups` | rankingi na Redis (sorted set punktów **całkowitych**), zasilane `UserPointsRecalculatedEvent`. |
-| `notifications` | `shared` | powiadomienia + push (FCM). **Dziś puste `package-info`.** |
+| `notifications` | `shared` | **wyłącznie dostarczanie**: rejestr device-tokenów + wysyłka push. Nie wie nic o meczach ani typach. |
 | `shared` | — | wspólne typy bazowe i typy zdarzeń. BEZ logiki domenowej. |
 
 `config` to nie moduł Modulitha, tylko konfiguracja aplikacji (`SecurityConfig`,
@@ -128,6 +128,7 @@ migracje `V1`–`V5`, 22 tabele:
 - **`V4` (game)** — `point_rulesets`, `groups`, `group_members`, `group_leagues`,
   `user_predictions`, `season_market_results`.
 - **`V5`** — `users.points_calculated_at`.
+- **`V6` (notifications)** — `device_tokens`.
 
 **Planowane, tabel NIE MA** (nie zakładaj, że istnieją): `Country`, `Venue`, `Odds`,
 `Bookmaker`, `Injury`, `Transfer`, `TeamStatistics`, `Achievement`, `UserAchievement`,
@@ -328,6 +329,28 @@ rsa-private-key, rate-limit.*, cookie.{secure,same-site}}`,
 efemeryczny keypair na starcie (access nie przeżywa restartu, refresh w bazie żyje niezależnie).
 **Social login w dev** wymaga `GOOGLE_CLIENT_IDS`/`APPLE_CLIENT_IDS`, inaczej weryfikacja
 `id_token` odrzuca wszystko (401).
+
+### 7c. Powiadomienia push
+
+**Kierunek zależności jest odwrócony względem odruchu.** `notifications` NIE pyta, kto obstawił
+mecz — jest czystym mechanizmem dostarczania (`NotificationsApi.send`) i zależy tylko od `shared`.
+O tym, *kogo* i *o czym* powiadomić, decyduje `predictions`, bo to on jako jedyny zna zakłady.
+Gdyby było odwrotnie, `predictions` musiałby wystawić cudze typy publicznym API — czyli dokładnie
+to, czego unikamy przy `S4` (§2).
+
+**Backend NIE wysyła gotowego tekstu.** `PushMessage` niesie `titleKey`, `bodyKey` i `bodyArgs`
+(FCM `title_loc_key`/`body_loc_key`/`body_loc_args`), a napisy renderuje aplikacja ze swoich
+stringów. Powód podwójny: §12 zakazuje polskiego tekstu w kodzie, a lokalizacja i tak należy
+do klienta. Data-only push odpadł, bo na iOS nie wyświetli się przy ubitej aplikacji.
+
+**Gol wykrywamy jako zmianę wyniku**, nie z listy zdarzeń: w trakcie meczu sync pobiera sam
+wynik, a `fixture_events` (z nazwiskami) dociągamy dopiero przy `FINISHED`. Dociąganie zdarzeń
+na żywo kosztowałoby zapytania z limitu 100/dzień. Stąd `FixtureScoreChangedEvent` publikowany
+przez `FixtureSyncWriter.upsertFixture` po porównaniu goli sprzed i po aktualizacji.
+
+**FCM wymaga klucza, którego nie ma w repo.** Domyślnie wstaje `LoggingPushSender`, który tylko
+loguje — cały tor działa end-to-end poza ostatnim skokiem. Implementacja FCM wchodzi jako bean
+o nazwie `fcmPushSender` i przesłania logujący (`@ConditionalOnMissingBean`).
 
 ### 7b. OpenAPI / Swagger
 
