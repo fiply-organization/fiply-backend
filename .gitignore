@@ -43,5 +43,10 @@ out/
 ### VS Code ###
 .vscode/
 
+### Firebase service account keys - live credentials, never commit ###
+*firebase-adminsdk*.json
+*service-account*.json
+secrets/
+
 ### Leftover local Keycloak realm export (contains secrets; Keycloak removed) ###
 keycloak/

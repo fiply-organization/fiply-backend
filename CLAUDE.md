@@ -360,9 +360,20 @@ dotknie tokenów. Brak wiersza = wszystko włączone, więc świeże konto nie m
 Wyłączenie obu wycisza push **bez wyrejestrowywania urządzenia** — po ponownym włączeniu
 po prostu działa.
 
-**FCM wymaga klucza, którego nie ma w repo.** Domyślnie wstaje `LoggingPushSender`, który tylko
-loguje — cały tor działa end-to-end poza ostatnim skokiem. Implementacja FCM wchodzi jako bean
-o nazwie `fcmPushSender` i przesłania logujący (`@ConditionalOnMissingBean`).
+**Wybór sendera zależy od konfiguracji, nie od kolejności beanów.** `FcmPushSender` wstaje, gdy
+ustawiono `FCM_CREDENTIALS_PATH` albo `FCM_CREDENTIALS_B64`; bez nich wstaje `LoggingPushSender`,
+który tylko loguje, co poszłoby na telefon. Oba mają `@ConditionalOnExpression` na tej samej
+właściwości — **nie `@ConditionalOnMissingBean`**, bo ten na skanowanym komponencie zależy od
+kolejności rejestracji i bywa niedeterministyczny.
+
+**Klucz service-account NIGDY nie wchodzi do repo** (§8). `secrets/` i `*firebase-adminsdk*.json`
+są w `.gitignore`; na produkcji montuj plik read-only (`FCM_CREDENTIALS_FILE` → `FCM_CREDENTIALS_PATH`)
+albo podaj JSON-a base64 w `FCM_CREDENTIALS_B64`.
+
+**Token retirement:** `PushSender.send` zwraca tokeny, których dostawca nie zna, a
+`NotificationsApiImpl` je kasuje — inaczej odinstalowana aplikacja kosztowałaby request przy
+każdym meczu. Kasujemy **tylko** na `UNREGISTERED`/`INVALID_ARGUMENT`; awaria dostawcy
+(`UNAVAILABLE`, `INTERNAL`, `QUOTA_EXCEEDED`) nie może wyczyścić wszystkim urządzeń.
 
 ### 7b. OpenAPI / Swagger
 

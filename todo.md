@@ -442,9 +442,13 @@ Filtr (status + grupa) jest na makiecie **globalny dla całej listy**, więc lic
 - [x] **Tor sprawdzony na żywej aplikacji 2026-08-02**: zdarzenie → odbiorcy → urządzenie →
   sender, z kluczami lokalizacyjnymi. Zaobserwowano powiadomienie o rozliczeniu; gałąź „gol"
   pokrywają testy jednostkowe (mock strzela nieregularnie, nie dało się jej wywołać w oknie).
-- [ ] **Implementacja FCM** — dziś `LoggingPushSender` tylko loguje. Wymaga service-account
-  key Firebase; bean nazwany `fcmPushSender` przesłoni logujący. **To jedyne, czego brakuje,
-  żeby push realnie wyszedł.** (M)
+- [x] **Implementacja FCM — ZROBIONA 2026-08-02.** `FcmPushSender` + `FcmConfig`
+  (`firebase-admin`), wybór sendera po konfiguracji, nie po kolejności beanów.
+  **Zweryfikowane na żywej aplikacji**: Firebase inicjalizuje się kluczem projektu
+  `typer-app-1e2a6`, a wysyłka na celowo błędny token wraca z **400**, nie 401/403 — czyli
+  uwierzytelnienie przechodzi, a odrzucany jest sam token.
+  ⚠️ **Czego NIE zweryfikowano**: faktycznego dostarczenia na urządzenie i kasowania tokenów
+  po `UNREGISTERED` — jedno i drugie wymaga prawdziwego telefonu (FCM nie ma trybu testowego).
 - [ ] Maskowanie PII/tokenów w logach (`CLAUDE.md` §8). (S)
 - [x] **Preferencje per user — ZROBIONE 2026-08-02** (decyzja usera). `GET/PUT
   /api/me/notification-settings` z dwoma przełącznikami: gole i wyniki. Filtrowanie siedzi

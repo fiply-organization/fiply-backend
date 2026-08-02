@@ -38,6 +38,10 @@ spring:
       mail.smtp.timeout: ${MAIL_READ_TIMEOUT_MS:5000}
       mail.smtp.writetimeout: ${MAIL_WRITE_TIMEOUT_MS:5000}
 
+fcm:
+  credentials-path: ${FCM_CREDENTIALS_PATH:}
+  credentials-base64: ${FCM_CREDENTIALS_B64:}
+
 springdoc:
   api-docs:
     enabled: ${SPRINGDOC_API_DOCS_ENABLED:true}

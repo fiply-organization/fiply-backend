@@ -1,13 +1,13 @@
 package com.typer.notifications.internal.push;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
 @Component
-@ConditionalOnMissingBean(name = "fcmPushSender")
+@ConditionalOnExpression("'${fcm.credentials-path:}'.isEmpty() and '${fcm.credentials-base64:}'.isEmpty()")
 @Slf4j
 class LoggingPushSender implements PushSender {
 
