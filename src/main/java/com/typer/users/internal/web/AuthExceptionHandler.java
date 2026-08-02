@@ -4,6 +4,8 @@ import com.typer.users.internal.identity.exception.IdentityConflictException;
 import com.typer.users.internal.identity.exception.IdentityProviderException;
 import com.typer.users.internal.identity.exception.InvalidCredentialsException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.util.List;
 
 @Slf4j
+@Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(basePackageClasses = AuthController.class)
 class AuthExceptionHandler {
 

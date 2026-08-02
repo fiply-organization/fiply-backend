@@ -54,7 +54,7 @@ class AccountService {
             return userRepository.findByEmail(email).orElseGet(() -> createUser(email));
         }
         if (userRepository.existsByEmail(email)) {
-            throw new IdentityConflictException("Email is already associated with an account");
+            throw new IdentityConflictException("Sign in with the method you used to create this account");
         }
         return createUser(email);
     }

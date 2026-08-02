@@ -30,6 +30,10 @@ Kontrakty **ekran po ekranie** (co front oczekuje, z czego to policzyć, czego b
 
 ### Co robić dalej
 
+> **Dług przed produkcją jest zamknięty** (2026-08-02) poza jedną luką testową
+> (`FixtureWindowSyncService`/`ReferenceSync*`). Zostały wyłącznie rzeczy, których **makiety
+> nie opisują**: powiadomienia + FCM i zakładka Profil. Zakres trzeba ustalić, nie zgadywać.
+
 **Cały flow „Typy" z makiet jest pokryty** — ETAP-y 0–5 zamknięte. Zostało to, czego makiety
 nie obejmują, więc **zakres trzeba najpierw ustalić, nie zgadywać**:
 
@@ -37,7 +41,7 @@ nie obejmują, więc **zakres trzeba najpierw ustalić, nie zgadywać**:
   otwarte §7.5 (właściciel grupy: `Group.ownerId` czy `MemberRole.OWNER`).
 - **Powiadomienia + FCM** (§4.2) — moduł to puste `package-info`.
 - **Kalendarz `K4`** (§3.7) — drobiazg, ale z pułapką matchera; opis gotowy.
-- **Dług przed produkcją** (§6): `T15`, `K1`, reszta `T3/T5`, timeout SMTP, luki testowe.
+- **Dług przed produkcją** (§6): ✅ zamknięty poza testami `FixtureWindowSyncService`/`ReferenceSync*`.
 
 Zakładki **Grupy / Ranking / Profil nie mają makiet** — ich zakres jest nieznany.
 
@@ -519,8 +523,10 @@ warto zrobić **zanim front zacznie kodować przeciw temu API**.
 
 Pełny opis i lokalizacje w `review.md`. Priorytet do domknięcia niezależnie od funkcji:
 
-- 🟡 **K1** — rate-limit `/api/auth/**` **ZROBIONY** (`AuthRateLimitFilter`, Redis, commit
-  `72aed6c`). Zostaje: **ujednolicenie komunikatu konfliktu** (anty-enumeracja kont). (S)
+- [x] **K1** — rate-limit `/api/auth/**` **ZROBIONY** (`AuthRateLimitFilter`, Redis, commit
+  `72aed6c`). **Komunikat konfliktu ujednolicony 2026-08-02**: „Email is already associated with
+  an account" potwierdzało istnienie konta dla podanego adresu — teraz neutralne „Sign in with
+  the method you used to create this account", które nie mówi, czy konto istnieje.
 - [x] **K3** — ~~konfiguracja CORS~~ **ZROBIONA** (`SecurityConfig.corsConfigurationSource`,
   whitelist z `CORS_ALLOWED_ORIGINS`, commit `b10ac64`).
 - [x] **K2** — ~~wyścig lost-update na `User.points`~~ **ZROBIONE 2026-08-01.** Listener czytał
@@ -562,16 +568,26 @@ Pełny opis i lokalizacje w `review.md`. Priorytet do domknięcia niezależnie o
   i `FixtureWindowSyncService` łapią `OptimisticLockingFailureException` **per mecz**
   (WARN + skip, następny przebieg naprawia) — bez tego jeden konflikt zabijał całą partię.
   Test: `LiveFixtureSyncServiceTest`.
-- [ ] **T15** — bezpieczny catch-all w handlerach `predictions`/`football`. (S)
-- 🟡 **T3/T5** — actuator/swagger. **Połowa zrobiona 2026-08-02**: reverse proxy zwraca 404
-  na `/actuator/*`, `/swagger-ui/*` i `/v3/api-docs*`, a `app` nie jest już osiągalny inaczej niż
-  przez proxy (porty na `127.0.0.1`). Zostaje wyłączenie springdoc zmienną na prodzie
-  (`SPRINGDOC_*_ENABLED=false`) jako druga warstwa. (S)
+- [x] **T15** — ~~bezpieczny catch-all~~ **ZROBIONE 2026-08-02.** `config/GlobalExceptionHandler`
+  (rozszerza `ResponseEntityExceptionHandler`) łapie wszystko, czego nie obsłużył żaden moduł:
+  loguje z metodą i ścieżką, a na zewnątrz oddaje 500 z „Something went wrong".
+  Do tego `server.error.include-{message,stacktrace,exception,binding-errors}` na `never`.
+  ⚠️ **Wymagało jawnej kolejności advice'ów**: `@ControllerAdvice` bez `@Order` dostaje
+  `LOWEST_PRECEDENCE`, czyli tyle samo co catch-all — remis rozstrzygał się przypadkiem
+  i globalny handler przechwytywał modułowe 404. Handlery modułowe mają teraz
+  `@Order(HIGHEST_PRECEDENCE)`.
+- [x] **T3/T5** — ~~utwardzić actuator/swagger~~ **ZROBIONE 2026-08-02, dwie warstwy.**
+  Proxy zwraca 404 na `/actuator/*`, `/swagger-ui/*` i `/v3/api-docs*`, a `app` nie jest
+  osiągalny inaczej niż przez proxy (porty na `127.0.0.1`). Druga warstwa:
+  `SPRINGDOC_API_DOCS_ENABLED`/`SPRINGDOC_SWAGGER_UI_ENABLED` (domyślnie `true` dla dev,
+  na prodzie ustaw `false` — jest w `.env.example`).
 - 🟡 **Testy** — luki z `review.md`. **Domknięte:** `ApiFootballClient` (429/5xx/`errors`
   w ciele/paginacja) → `ApiFootballClientTest`; `LiveFixtureSyncService` → `LiveFixtureSyncServiceTest`.
-  **Zostaje:** `FixtureWindowSyncService`/`ReferenceSync*`, wyścig scoringu (K2), web-auth
-  (MockMvc `AuthController`), regresja statusu zakończonego meczu (fallback `fromShort` jest
-  już pokryty w `FixtureStatusTest`). (M)
+  **Domknięte 2026-08-02:** wyścig scoringu (K2 → `PointsWatermarkIntegrationTest`), regresja
+  statusu (`FixtureStatusGuardTest`), web-auth (`RefreshTransportTest` + `AuthControllerTest`),
+  **łańcuch zdarzeń punktowych** (`PointsEventChainIntegrationTest` — jedna publikacja karmi
+  `users` i `leaderboard`, a powtórne rozliczenie zbiega się zamiast dubl.
+  **Zostaje:** `FixtureWindowSyncService`/`ReferenceSync*`. (S)
 
 ---
 

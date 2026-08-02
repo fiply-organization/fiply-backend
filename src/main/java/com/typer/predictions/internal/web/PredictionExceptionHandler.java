@@ -8,11 +8,14 @@ import com.typer.predictions.internal.PredictionResultNotReadyException;
 import com.typer.predictions.internal.PredictionsNotVisibleException;
 import com.typer.predictions.internal.UserNotVisibleException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+@Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(assignableTypes = PredictionController.class)
 class PredictionExceptionHandler {
 

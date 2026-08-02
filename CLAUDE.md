@@ -542,6 +542,14 @@ Pełne uzasadnienia w `todo.md` §7.
   timestampów.
 - **Spring 7 deprecations.** `HttpStatus.UNPROCESSABLE_ENTITY` → `UNPROCESSABLE_CONTENT`,
   `status().isUnprocessableEntity()` → `isUnprocessableContent()` (RFC 9110).
+- **`@ControllerAdvice` bez `@Order` ma `LOWEST_PRECEDENCE` — tyle samo co globalny catch-all.**
+  Przy remisie kolejność rozstrzyga się przypadkiem, więc `handleAnythingElse(Exception)`
+  potrafi przechwycić modułowe 404 i zamienić je w 500. Handlery modułowe mają
+  `@Order(HIGHEST_PRECEDENCE)`, globalny `LOWEST_PRECEDENCE` — **dodając nowy advice, nadaj mu
+  kolejność jawnie.**
+- **Dwa bloki o tym samym kluczu w `application.yaml` to twardy błąd startu**
+  (`DuplicateKeyException` ze snakeyaml, kontekst w ogóle nie wstaje). `server:` występuje raz —
+  dopisuj do istniejącego bloku, nie twórz drugiego.
 - **Kolizja nazw beanów.** Dwie klasy `@Component` o tej samej nazwie w różnych modułach
   (np. bliźniacze `JwtCurrentUserAdapter`) → `ConflictingBeanDefinitionException`.
   Nadaj jawne nazwy: `@Component("...")`. Łapie to `contextLoads` **przed** Dockerem.
