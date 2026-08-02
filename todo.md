@@ -30,9 +30,10 @@ Kontrakty **ekran po ekranie** (co front oczekuje, z czego to policzyć, czego b
 
 ### Co robić dalej
 
-> **Dług przed produkcją jest zamknięty** (2026-08-02) poza jedną luką testową
-> (`FixtureWindowSyncService`/`ReferenceSync*`). Zostały wyłącznie rzeczy, których **makiety
-> nie opisują**: powiadomienia + FCM i zakładka Profil. Zakres trzeba ustalić, nie zgadywać.
+> **Wszystkie 18 ekranów z `widoki.pdf` jest pokrytych** (2026-08-02) i dług przed produkcją
+> jest zamknięty poza jedną luką testową (`FixtureWindowSyncService`/`ReferenceSync*`).
+> Zostały wyłącznie rzeczy, których **makiety nie opisują**: powiadomienia + FCM i zakładka
+> Profil. Zakres trzeba ustalić, nie zgadywać.
 
 **Cały flow „Typy" z makiet jest pokryty** — ETAP-y 0–5 zamknięte. Zostało to, czego makiety
 nie obejmują, więc **zakres trzeba najpierw ustalić, nie zgadywać**:
@@ -289,7 +290,7 @@ Spec §2.2/§9: licznik przy lidze jest **kontekstowy** — „spotkania" (Mecze
 - [ ] Etykieta jednostki **per sport** w konfiguracji (piłka=„spotkania"), nie hardkodować
   (spec §2.2 „nazewnictwo"). (S)
 
-### 3.7. Kalendarz — podświetlanie dni ze spotkaniami — ❌ · **S** (opcjonalne)
+### 3.7. Kalendarz — podświetlanie dni ze spotkaniami — ✅ ZAMKNIĘTY 2026-08-02 · **S**
 Spec §2.4. Makiety: bottom sheet „Kalendarz" z siatką miesiąca, dni bez zdarzeń wyszarzone.
 **DECYZJA 2026-08-01 (`api-widoki.md` D4): zakres globalny**, nie per rozgrywka —
 `GET /api/fixtures/days?month=YYYY-MM&status=&groupId=`, bo sheet otwiera się nad listą
@@ -297,11 +298,11 @@ wszystkich rozgrywek. Filtry te same co w `counts`, więc idzie z tego samego ko
 w `PredictionQueryService` (pętla „mecze → typy usera → `matches(filter, …)`", tylko po
 miesiącu zamiast po dniu) → **user-scoped, `authenticated`**.
 
-> ⚠️ **Pułapka matchera**: `/api/fixtures/days` to **jeden segment**, więc wpada w istniejący
-> `permitAll` na `/api/fixtures/*` i stałby się publiczny po cichu (routing zadziała, bo
-> literał wygrywa z `{id}` — nic nie krzyknie). Własny matcher **przed** tamtą linią albo
-> ścieżka `/api/me/fixtures/days`; w obu razach test 401 w `SecurityRulesTest`.
-> Szerzej: `CLAUDE.md` §7.
+**Zrobione jako `GET /api/me/fixtures/days`** — świadomie NIE `/api/fixtures/days`, bo tamta
+ścieżka to jeden segment i wpadłaby w `permitAll` na `/api/fixtures/*`, stając się publiczna
+po cichu. Prefiks `/api/me` jest bezpieczny z konstrukcji, nie z pamiętania o kolejności
+matcherów. Dzień liczony w `app.display-zone` (nowe `FixtureInfo.matchDay`), więc kalendarz
+i lista zgadzają się co do meczów o 23:30 UTC.
 
 ### 3.8. [W] Warstwa społeczna ekranu meczu — ✅ ZAMKNIĘTA (W1–W4) · **L**
 **Nie ma jej w spec tekstowym** — widać ją dopiero na makietach. Trzy niezależne

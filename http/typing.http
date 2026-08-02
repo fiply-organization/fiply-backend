@@ -97,6 +97,11 @@ GET {{host}}/api/competitions/{{competitionId}}/players?search=lew
 ### 4d. Team picker for season-long markets (public) — rows carry seasonRank for the subtitle
 GET {{host}}/api/competitions/{{competitionId}}/teams
 
+### 4e. Calendar sheet — which days of the month have anything, so the rest can be greyed out
+### Honours the same status/group filter as the list; days are in the app display zone, not UTC
+GET {{host}}/api/me/fixtures/days?month=2026-07&status=ALL
+Authorization: Bearer {{token}}
+
 ### 5. Match list of a competition, with my prediction summary
 ### status: ALL | TO_PREDICT | LIVE | PLACED | RESOLVED, groupId is optional
 GET {{host}}/api/competitions/{{competitionId}}/fixtures?date={{today}}&status=ALL

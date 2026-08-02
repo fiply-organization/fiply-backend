@@ -38,7 +38,7 @@ nieznany i tu go nie wyceniamy.
 | 2 | Akordeon rozwinięty — karty meczów | `L1` | ✅ |
 | 3 | Sheet **Wybierz rozgrywkę** (sport picker) | `K1` | ✅ |
 | 4 | Sheet **Filtruj** (status + grupa) | `K5` + parametry `L1`/`K3` | ✅ |
-| 5 | Sheet **Kalendarz** (siatka miesiąca) | `K4` | ❌ |
+| 5 | Sheet **Kalendarz** (siatka miesiąca) | `K4` | ✅ |
 | 6 | Ekran meczu → **Typowanie** (przed lockiem) | `M1`, `M3`, `M2`, `M8` | ✅ |
 | 7 | Sheet **Wybierz piłkarza** (strzelec / asysta) | `M8` | ✅ |
 | 8 | Ekran meczu → **Typowanie** (po locku: live / rozliczony / odwołany) | `M4`, `S1`, `S2` | ✅ |
@@ -137,28 +137,33 @@ Dwie własności, na które trzeba uważać przy zmianach:
 W zakładce **Długoterminowe** ten sam wiersz pokazuje licznik rynków, nie meczów → `marketCount`
 dochodzi razem z ETAP-em 5 (patrz `R1`); dziś byłoby to pole na stałe zerowe.
 
-### `K4` — Kalendarz (podświetlanie dni ze spotkaniami) 🔒 ❌
+### `K4` — Kalendarz (podświetlanie dni ze spotkaniami) 🔒 ✅
 
 **DECYZJA 2026-08-01: zakres globalny**, nie per rozgrywka — sheet otwiera się nad listą
 wszystkich rozgrywek, więc wariant `GET /api/competitions/{id}/fixtures/days` z `todo.md` §3.7
 kazałby frontowi zbierać dni z N rozgrywek i sumować je samemu.
 
 ```
-GET /api/fixtures/days?month=YYYY-MM&status=&groupId= → { days: [ "2026-01-03", ... ] }
+GET /api/me/fixtures/days?month=YYYY-MM&status=&groupId= → { month, days: [ "2026-01-03", ... ] }
 ```
+
+**Ścieżka to `/api/me/...`, nie `/api/fixtures/days`** — wariant jednosegmentowy wpadał
+w `permitAll` na `/api/fixtures/*` (R-6) i stałby się publiczny po cichu. Prefiks `/api/me`
+jest bezpieczny **z konstrukcji**, a nie dlatego, że ktoś pamiętał o kolejności matcherów;
+przy okazji ustawia się w jeden rząd z `/api/me/groups` i `/api/me/season-markets`.
 
 Sheet „Kalendarz" rysuje siatkę miesiąca; **dni bez zdarzeń są wyszarzone**, wybór potwierdza
 „Zatwierdź". Bez tego front musiałby wołać listę 31 razy albo nie wyszarzać nic.
 `status`/`groupId` te same co w `L1` — kalendarz respektuje globalny filtr listy, więc dzień
 odfiltrowany w całości ma być wyszarzony. To czyni endpoint user-scoped → 🔒.
 
-> ⚠️ **Ścieżka jednosegmentowa — przeczytaj R-6 przed implementacją.** `/api/fixtures/days`
-> wpada w istniejący `permitAll` na `/api/fixtures/*` i stanie się publiczny po cichu.
-> Własny matcher przed tamtą linią albo `/api/me/fixtures/days`; w obu razach test 401.
+Filtrowanie wyszło **z tego samego kodu co `K3`** — ta sama pętla „mecze → typy usera →
+`matches(filter, …)`", puszczona po miesiącu zamiast po dniu.
 
-Filtrowanie jest identyczne jak w `K3`, więc obie rzeczy powinny wyjść z **tego samego kodu** —
-`PredictionQueryService` już ma pętlę „mecze dnia → typy usera → `matches(filter, …)`".
-Kalendarz to ta sama pętla puszczona po zakresie miesiąca zamiast po dniu.
+**Dzień liczy się w strefie `app.display-zone`, nie w UTC.** Mecz o 23:30 UTC to w Warszawie
+już następny dzień — kalendarz musi wyszarzać te same dni, które lista pokazuje jako pełne,
+więc obie rzeczy biorą `matchDay` wyliczone raz w module `football` (który jako jedyny zna strefę).
+Test pilnuje właśnie tego przypadku.
 
 ### `K5` — Sheet „Filtruj" 🔒 ✅
 

@@ -135,7 +135,7 @@ class CompetitionCountsQueryTest {
 
     private static FixtureListItem item(long id, long leagueApiId, FixtureState state, OffsetDateTime kickoff) {
         Integer liveMinute = state == FixtureState.LIVE ? 30 : null;
-        return new FixtureListItem(id, leagueApiId, kickoff, state, liveMinute,
+        return new FixtureListItem(id, leagueApiId, kickoff, kickoff.toLocalDate(), state, liveMinute,
                 new TeamRef(id * 10, "Home" + id, "H" + id, "h" + id),
                 new TeamRef(id * 10 + 1, "Away" + id, "A" + id, "a" + id),
                 null, null);

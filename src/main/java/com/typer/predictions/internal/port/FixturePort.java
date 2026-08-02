@@ -4,6 +4,7 @@ import com.typer.shared.game.CardsBucket;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.YearMonth;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,8 @@ public interface FixturePort {
     List<FixtureListItem> listFixtures(long leagueApiId, LocalDate date);
 
     List<FixtureListItem> listFixtures(LocalDate date);
+
+    List<FixtureListItem> listFixtures(YearMonth month);
 
     Optional<FixtureOutcome> fixtureOutcome(long fixtureApiId);
 
@@ -52,6 +55,7 @@ public interface FixturePort {
             long apiId,
             long leagueApiId,
             OffsetDateTime kickoffAt,
+            LocalDate matchDay,
             FixtureState state,
             Integer liveMinute,
             TeamRef home,

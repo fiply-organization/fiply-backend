@@ -1,6 +1,7 @@
 package com.typer.football;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,8 @@ public interface FootballApi {
     List<FixtureInfo> fixtures(long leagueApiId, LocalDate date);
 
     List<FixtureInfo> fixtures(LocalDate date);
+
+    List<FixtureInfo> fixtures(YearMonth month);
 
     Optional<FixtureInfo> fixture(long fixtureApiId);
 

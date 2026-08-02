@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -99,6 +100,33 @@ public class PredictionQueryService {
         return counts.entrySet().stream()
                 .map(entry -> new CompetitionDayCount(entry.getKey(), entry.getValue().intValue()))
                 .sorted(Comparator.comparingLong(CompetitionDayCount::leagueApiId))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<LocalDate> fixtureDays(YearMonth month, FixtureFilter filter, UUID groupId) {
+        UUID userId = currentUserPort.currentUserId();
+        List<FixturePort.FixtureListItem> fixtures = fixturePort.listFixtures(month);
+        if (groupId != null) {
+            Set<Long> tracked = groupContextPort.leaguesTrackedByGroup(userId, groupId);
+            fixtures = fixtures.stream()
+                    .filter(item -> tracked.contains(item.leagueApiId()))
+                    .toList();
+        }
+        if (fixtures.isEmpty()) {
+            return List.of();
+        }
+        List<Long> fixtureIds = fixtures.stream().map(FixturePort.FixtureListItem::apiId).toList();
+        Map<Long, List<UserPrediction>> predictionsByFixture = repository.findByUserIdAndFixtureApiIdIn(userId, fixtureIds).stream()
+                .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
+
+        FixtureFilter effective = filter == null ? FixtureFilter.ALL : filter;
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        return fixtures.stream()
+                .filter(item -> matches(effective, item, summarize(predictionsByFixture.get(item.apiId())), now))
+                .map(FixturePort.FixtureListItem::matchDay)
+                .distinct()
+                .sorted()
                 .toList();
     }
 

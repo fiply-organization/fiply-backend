@@ -48,6 +48,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Comparator;
@@ -138,6 +139,15 @@ public class FootballApiImpl implements FootballApi {
     public List<FixtureInfo> fixtures(LocalDate date) {
         OffsetDateTime from = dayStart(date);
         return fixtureRepository.findByKickoffRange(from, from.plusDays(1)).stream()
+                .map(this::toFixtureInfo)
+                .toList();
+    }
+
+    @Override
+    public List<FixtureInfo> fixtures(YearMonth month) {
+        OffsetDateTime from = dayStart(month.atDay(1));
+        OffsetDateTime to = dayStart(month.plusMonths(1).atDay(1));
+        return fixtureRepository.findByKickoffRange(from, to).stream()
                 .map(this::toFixtureInfo)
                 .toList();
     }
@@ -462,6 +472,7 @@ public class FootballApiImpl implements FootballApi {
                 fixture.getApiId(),
                 fixture.getSeason().getLeague().getApiId(),
                 fixture.getKickoffAt(),
+                fixture.getKickoffAt().atZoneSameInstant(displayZone).toLocalDate(),
                 fixture.getStatus(),
                 fixture.getElapsed(),
                 toTeamInfo(fixture.getHomeTeam()),

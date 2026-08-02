@@ -173,6 +173,7 @@ class FixtureControllerTest {
                 id,
                 1001L,
                 KICKOFF,
+                KICKOFF.toLocalDate(),
                 FixtureStatus.UPCOMING,
                 null,
                 new TeamInfo(10L, "Home", "HOM", "homeLogo"),
