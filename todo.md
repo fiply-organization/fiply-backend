@@ -443,8 +443,10 @@ Filtr (status + grupa) jest na makiecie **globalny dla całej listy**, więc lic
   key Firebase; bean nazwany `fcmPushSender` przesłoni logujący. **To jedyne, czego brakuje,
   żeby push realnie wyszedł.** (M)
 - [ ] Maskowanie PII/tokenów w logach (`CLAUDE.md` §8). (S)
-- [ ] Ewentualne wyciszanie: dziś każdy gol w obstawionym meczu to push. Przy kilku meczach
-  dziennie może być głośno — do obserwacji, ewentualnie preferencje per user. (decyzja)
+- [x] **Preferencje per user — ZROBIONE 2026-08-02** (decyzja usera). `GET/PUT
+  /api/me/notification-settings` z dwoma przełącznikami: gole i wyniki. Filtrowanie siedzi
+  w `notifications` (to on zna preferencje), a `predictions` tylko deklaruje `PushCategory`.
+  Domyślnie wszystko włączone; wyłączenie obu wycisza push, ale **nie kasuje urządzenia**.
 
 ### 4.3. Grupy — tworzenie / dołączanie — ✅ ZAMKNIĘTE 2026-08-02 · **M**
 - [x] Pełny cykl życia: `POST /api/groups`, `GET /api/groups/{id}`, `PUT /api/groups/{id}`

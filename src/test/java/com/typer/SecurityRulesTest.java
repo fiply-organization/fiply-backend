@@ -69,6 +69,7 @@ class SecurityRulesTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"abc\",\"platform\":\"ANDROID\"}"))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/notification-settings")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/groups/00000000-0000-0000-0000-000000000001")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/groups")
                         .contentType(MediaType.APPLICATION_JSON)

@@ -1,6 +1,7 @@
 package com.typer.predictions.internal;
 
 import com.typer.notifications.NotificationsApi;
+import com.typer.notifications.PushCategory;
 import com.typer.notifications.PushMessage;
 import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
@@ -45,7 +46,7 @@ class PredictionNotifier {
         String home = String.valueOf(truth.goalsHome());
         String away = String.valueOf(truth.goalsAway());
         List<PushMessage> messages = bettors.stream()
-                .map(userId -> PushMessage.to(userId, GOAL_TITLE_KEY, GOAL_BODY_KEY, List.of(home, away),
+                .map(userId -> PushMessage.to(userId, PushCategory.MATCH_GOAL, GOAL_TITLE_KEY, GOAL_BODY_KEY, List.of(home, away),
                         Map.of("type", "SCORE_CHANGED",
                                 "fixtureId", String.valueOf(fixtureApiId),
                                 "goalsHome", home,
@@ -68,6 +69,7 @@ class PredictionNotifier {
         boolean won = points > 0;
         return PushMessage.to(
                 userId,
+                PushCategory.MATCH_RESULT,
                 won ? SETTLED_WON_TITLE_KEY : SETTLED_LOST_TITLE_KEY,
                 won ? SETTLED_WON_BODY_KEY : SETTLED_LOST_BODY_KEY,
                 won ? List.of(String.valueOf(points)) : List.of(),

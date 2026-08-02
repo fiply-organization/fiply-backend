@@ -6,6 +6,7 @@ CREATE TABLE users (
     role          VARCHAR(32)  NOT NULL,
     status        VARCHAR(32)  NOT NULL,
     points        INTEGER      NOT NULL DEFAULT 0,
+    points_calculated_at TIMESTAMPTZ,
     created_at    TIMESTAMPTZ  NOT NULL,
     updated_at    TIMESTAMPTZ  NOT NULL,
     CONSTRAINT pk_users PRIMARY KEY (id),

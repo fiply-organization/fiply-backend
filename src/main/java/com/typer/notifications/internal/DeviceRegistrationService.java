@@ -3,6 +3,8 @@ package com.typer.notifications.internal;
 import com.typer.notifications.DevicePlatform;
 import com.typer.notifications.internal.domain.DeviceToken;
 import com.typer.notifications.internal.domain.DeviceTokenRepository;
+import com.typer.notifications.internal.domain.NotificationSettings;
+import com.typer.notifications.internal.domain.NotificationSettingsRepository;
 import com.typer.notifications.internal.port.CurrentUserPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,6 +19,7 @@ import java.util.UUID;
 public class DeviceRegistrationService {
 
     private final DeviceTokenRepository repository;
+    private final NotificationSettingsRepository settingsRepository;
     private final CurrentUserPort currentUserPort;
     private final Clock clock;
 
@@ -35,5 +38,27 @@ public class DeviceRegistrationService {
         repository.findByToken(token)
                 .filter(device -> device.getUserId().equals(userId))
                 .ifPresent(repository::delete);
+    }
+
+    @Transactional(readOnly = true)
+    public NotificationSettingsView settings() {
+        UUID userId = currentUserPort.currentUserId();
+        return settingsRepository.findById(userId)
+                .map(settings -> new NotificationSettingsView(settings.isMatchGoals(), settings.isMatchResults()))
+                .orElseGet(() -> new NotificationSettingsView(true, true));
+    }
+
+    @Transactional
+    public NotificationSettingsView changeSettings(boolean matchGoals, boolean matchResults) {
+        UUID userId = currentUserPort.currentUserId();
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        settingsRepository.findById(userId).ifPresentOrElse(
+                settings -> settings.change(matchGoals, matchResults, now),
+                () -> {
+                    NotificationSettings settings = NotificationSettings.defaultsFor(userId, now);
+                    settings.change(matchGoals, matchResults, now);
+                    settingsRepository.save(settings);
+                });
+        return new NotificationSettingsView(matchGoals, matchResults);
     }
 }

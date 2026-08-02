@@ -1,58 +1,3 @@
-CREATE TABLE point_rulesets (
-    id                     UUID          NOT NULL,
-    name                   VARCHAR(80)   NOT NULL,
-    is_default             BOOLEAN       NOT NULL DEFAULT FALSE,
-    exact_score_points     INTEGER       NOT NULL,
-    winner_points          INTEGER       NOT NULL,
-    scorer_points          INTEGER       NOT NULL,
-    assist_points          INTEGER       NOT NULL,
-    cards_points           INTEGER       NOT NULL,
-    season_market_points   INTEGER       NOT NULL,
-    odd_multiplier         NUMERIC(10,2),
-    odds_bookmaker_api_id  BIGINT,
-    created_at             TIMESTAMPTZ   NOT NULL,
-    CONSTRAINT pk_point_rulesets PRIMARY KEY (id)
-);
-
-CREATE UNIQUE INDEX uq_point_rulesets_default ON point_rulesets (is_default) WHERE is_default;
-
-CREATE TABLE groups (
-    id          UUID         NOT NULL,
-    name        VARCHAR(120) NOT NULL,
-    ruleset_id  UUID,
-    created_at  TIMESTAMPTZ  NOT NULL,
-    CONSTRAINT pk_groups PRIMARY KEY (id),
-    CONSTRAINT fk_groups_ruleset FOREIGN KEY (ruleset_id) REFERENCES point_rulesets (id)
-);
-
-CREATE INDEX idx_groups_ruleset ON groups (ruleset_id);
-
-CREATE TABLE group_members (
-    id         BIGINT GENERATED ALWAYS AS IDENTITY,
-    group_id   UUID        NOT NULL,
-    user_id    UUID        NOT NULL,
-    role       VARCHAR(16) NOT NULL,
-    joined_at  TIMESTAMPTZ NOT NULL,
-    CONSTRAINT pk_group_members PRIMARY KEY (id),
-    CONSTRAINT fk_group_members_group FOREIGN KEY (group_id) REFERENCES groups (id),
-    CONSTRAINT uq_group_members_group_user UNIQUE (group_id, user_id)
-);
-
-CREATE UNIQUE INDEX uq_group_members_owner ON group_members (group_id) WHERE role = 'OWNER';
-CREATE INDEX idx_group_members_group ON group_members (group_id);
-CREATE INDEX idx_group_members_user ON group_members (user_id);
-
-CREATE TABLE group_leagues (
-    id             BIGINT GENERATED ALWAYS AS IDENTITY,
-    group_id       UUID   NOT NULL,
-    league_api_id  BIGINT NOT NULL,
-    CONSTRAINT pk_group_leagues PRIMARY KEY (id),
-    CONSTRAINT fk_group_leagues_group FOREIGN KEY (group_id) REFERENCES groups (id),
-    CONSTRAINT uq_group_leagues_group_league UNIQUE (group_id, league_api_id)
-);
-
-CREATE INDEX idx_group_leagues_group ON group_leagues (group_id);
-
 CREATE TABLE user_predictions (
     id                       UUID         NOT NULL,
     user_id                  UUID         NOT NULL,
@@ -116,6 +61,3 @@ CREATE TABLE season_market_results (
         winning_team_api_id IS NOT NULL OR winning_player_api_id IS NOT NULL
     )
 );
-
-INSERT INTO point_rulesets (id, name, is_default, exact_score_points, winner_points, scorer_points, assist_points, cards_points, season_market_points, odd_multiplier, odds_bookmaker_api_id, created_at)
-VALUES ('00000000-0000-0000-0000-000000000001', 'Default', TRUE, 3, 1, 1, 1, 1, 5, NULL, NULL, now());

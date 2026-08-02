@@ -253,6 +253,20 @@ Content-Type: application/json
 DELETE {{host}}/api/me/devices?token=REPLACE_WITH_FCM_REGISTRATION_TOKEN
 Authorization: Bearer {{token}}
 
+### 12g. Which pushes I want — everything is on until I say otherwise
+GET {{host}}/api/me/notification-settings
+Authorization: Bearer {{token}}
+
+### 12h. Only the settled results, no goal-by-goal noise
+PUT {{host}}/api/me/notification-settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "matchGoals": false,
+  "matchResults": true
+}
+
 ### 13. Settled matches of the day — the "Rozstrzygnięte" filter
 GET {{host}}/api/competitions/{{competitionId}}/fixtures?date={{today}}&status=RESOLVED
 Authorization: Bearer {{token}}

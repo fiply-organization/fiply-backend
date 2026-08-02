@@ -120,15 +120,21 @@ Moduł jest gotowy, gdy spełnia wszystkie poniższe:
 Pełny docelowy model w `db-uml.txt`. **Poniżej to, co realnie istnieje w bazie** —
 migracje `V1`–`V5`, 22 tabele:
 
+**Jeden plik migracji na moduł, w kolejności zależności** (uporządkowane 2026-08-02):
+
 - **`V1`** — `event_publication` (Modulith).
-- **`V2` (users)** — `users`, `user_identities`, `refresh_tokens`, `email_login_codes`.
+- **`V2` (users)** — `users` (z `points_calculated_at`), `user_identities`, `refresh_tokens`,
+  `email_login_codes`.
 - **`V3` (football)** — `leagues`, `seasons`, `teams`, `players`, `fixtures`
   (+ `version` = optimistic locking), `fixture_events`, `standings`, `player_statistics`,
   `fixture_lineups`, `fixture_lineup_players`, `fixture_statistics`, `fixture_predictions`.
-- **`V4` (game)** — `point_rulesets`, `groups`, `group_members`, `group_leagues`,
-  `user_predictions`, `season_market_results`.
-- **`V5`** — `users.points_calculated_at`.
-- **`V6` (notifications)** — `device_tokens`.
+- **`V4` (groups)** — `point_rulesets` (+ seed domyślnego), `groups`, `group_members`,
+  `group_leagues`.
+- **`V5` (predictions)** — `user_predictions`, `season_market_results`.
+- **`V6` (notifications)** — `device_tokens`, `notification_settings`.
+
+Dopisując tabelę, **dopisz ją do pliku swojego modułu** — nie twórz `V7`. Nowy moduł dostaje
+nowy plik na końcu.
 
 **Planowane, tabel NIE MA** (nie zakładaj, że istnieją): `Country`, `Venue`, `Odds`,
 `Bookmaker`, `Injury`, `Transfer`, `TeamStatistics`, `Achievement`, `UserAchievement`,
@@ -347,6 +353,12 @@ do klienta. Data-only push odpadł, bo na iOS nie wyświetli się przy ubitej ap
 wynik, a `fixture_events` (z nazwiskami) dociągamy dopiero przy `FINISHED`. Dociąganie zdarzeń
 na żywo kosztowałoby zapytania z limitu 100/dzień. Stąd `FixtureScoreChangedEvent` publikowany
 przez `FixtureSyncWriter.upsertFixture` po porównaniu goli sprzed i po aktualizacji.
+
+**Co user dostaje, wybiera user.** `notification_settings` trzyma dwa przełączniki
+(`match_goals`, `match_results`), a `NotificationsApi.send` odsiewa po `PushCategory` **zanim**
+dotknie tokenów. Brak wiersza = wszystko włączone, więc świeże konto nie musi nic wołać.
+Wyłączenie obu wycisza push **bez wyrejestrowywania urządzenia** — po ponownym włączeniu
+po prostu działa.
 
 **FCM wymaga klucza, którego nie ma w repo.** Domyślnie wstaje `LoggingPushSender`, który tylko
 loguje — cały tor działa end-to-end poza ostatnim skokiem. Implementacja FCM wchodzi jako bean

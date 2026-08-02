@@ -95,6 +95,7 @@ class PredictionNotifierTest {
         notifier().onScoreChanged(new FixtureScoreChangedEvent(FIXTURE, NOW));
 
         PushMessage message = captureSent().getFirst();
+        assertThat(message.category()).isEqualTo(com.typer.notifications.PushCategory.MATCH_GOAL);
         assertThat(message.titleKey()).isEqualTo("push.goal.title");
         assertThat(message.bodyArgs())
                 .as("the client renders the text from its own strings, so the backend ships no wording")
@@ -122,6 +123,7 @@ class PredictionNotifierTest {
         PushMessage won = sent.stream().filter(m -> m.userId().equals(BETTOR)).findFirst().orElseThrow();
         PushMessage lost = sent.stream().filter(m -> m.userId().equals(OTHER_BETTOR)).findFirst().orElseThrow();
 
+        assertThat(won.category()).isEqualTo(com.typer.notifications.PushCategory.MATCH_RESULT);
         assertThat(won.titleKey()).isEqualTo("push.settled.won.title");
         assertThat(won.bodyArgs()).containsExactly("4");
         assertThat(lost.titleKey()).isEqualTo("push.settled.lost.title");
