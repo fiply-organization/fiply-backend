@@ -7,7 +7,9 @@ import com.typer.football.internal.client.exception.ApiFootballRateLimitExceptio
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -31,7 +33,7 @@ public class ApiFootballClient {
                                   ParameterizedTypeReference<ApiResponse<T>> type) {
         MultiValueMap<String, String> params = query != null ? query : new LinkedMultiValueMap<>();
 
-        ApiResponse<T> body = apiFootballRestClient.get()
+        ResponseEntity<ApiResponse<T>> entity = apiFootballRestClient.get()
                 .uri(uriBuilder -> uriBuilder.path(path).queryParams(params).build())
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, (request, response) -> {
@@ -41,8 +43,13 @@ public class ApiFootballClient {
                     }
                     throw new ApiFootballException("API-Football HTTP error " + status + " for " + path);
                 })
-                .body(type);
+                .toEntity(type);
 
+        if (entity.getStatusCode().value() == HttpStatus.NO_CONTENT.value()) {
+            return ApiResponse.empty(path);
+        }
+
+        ApiResponse<T> body = entity.getBody();
         if (body == null) {
             throw new ApiFootballException("API-Football returned an empty body for " + path);
         }

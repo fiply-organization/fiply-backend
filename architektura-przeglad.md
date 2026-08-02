@@ -32,11 +32,12 @@ Kod produkcyjny: **346 plików / 11 721 linii**. Testy: **67 plików / 6 280 lin
 Graf zależności (strzałka = „zależy od"):
 
 ```
-scoring ──► predictions ──► football
-   │            │  │  └───► groups ──► users
-   │            │  ├──────► users
-   │            │  └──────► notifications
-   └────────────┴─────────► groups, football
+scoring ────► predictions ────► football
+   │               ├──────────► groups ────► users
+   │               ├──────────► users
+   │               └──────────► notifications
+   └───────────► football, groups
+
 leaderboard ──► users, groups
 wszyscy ──────► shared
 ```
@@ -81,21 +82,26 @@ jest trajektorią, nie stanem.
   Potrzebowałby dostępu do typów — i tu jest haczyk: to ten sam problem, dla którego
   odrzuciliśmy wariant „ranking w `leaderboard`" (patrz `CLAUDE.md` §2). Cięcie ma sens
   **tylko** razem z przeniesieniem tam reguły widoczności, nie samego odczytu.
-- Druga linia cięcia, łatwiejsza: **rynki sezonowe** (`SeasonMarket*`, 3 serwisy) prawie nie
-  dzielą kodu z typami meczowymi — wspólny jest tylko `UserPrediction` i `CurrentUserPort`.
+- Druga linia cięcia: **rynki sezonowe** (`SeasonMarketService`, `SeasonMarketResolver`,
+  `SeasonPredictionCommandService`). Logika jest rozłączna z typami meczowymi, ale **wspólna
+  jest baza**: te trzy serwisy dzielą z resztą modułu `UserPrediction`, `UserPredictionRepository`,
+  `PredictionResult`, `CurrentUserPort` i `GroupContextPort` — własny tylko `CompetitionPort`.
+  To znaczy, że cięcie **zaczyna się od rozdzielenia tabeli `user_predictions`**
+  (dziś jedna tabela z `scope=MATCH|SEASON` i dwoma partial unique), bo §2a.1 zabrania joinów
+  do cudzych tabel. Łatwiejsza od `social`, ale nie darmowa.
 
 ---
 
-## 3. P2 — ta sama klasa istnieje w trzech–czterech modułach
+## 3. P2 — ta sama klasa istnieje w dwóch–czterech modułach
 
-Zmierzone duplikaty (identyczna treść, różne pakiety):
+Zmierzone duplikaty (ta sama nazwa i to samo zadanie, różne pakiety):
 
 | klasa | gdzie | ocena |
 |---|---|---|
 | `CurrentUserPort` + `JwtCurrentUserAdapter` | `predictions`, `groups`, `leaderboard`, `notifications` | **×4** |
 | `UserDirectoryPort` + `UsersDirectoryAdapter` | `predictions`, `groups`, `leaderboard` | **×3** |
-| `ApiError` | `football`, `predictions`, `users` | ×3 |
-| `InvalidCursorException` + parsowanie kursora + `DEFAULT_LIMIT`/`MAX_LIMIT` | `predictions`, `leaderboard` | ×2 |
+| `ApiError` | `football`, `predictions`, `users` | ×3 (kopia w `users` ma dodatkowy overload z `details`) |
+| `InvalidCursorException` + `offset(cursor)`/`pageSize(limit)` + `DEFAULT_LIMIT`/`MAX_LIMIT` | `predictions` (`MatchRankingService`), `leaderboard` (`LeaderboardQueryService`) | ×2 (**co do znaku**) |
 | `FixtureNotFoundException` | `football`, `predictions` | ×2 (**celowe**, różne znaczenie) |
 
 **To jest świadoma cena Modulitha, nie przypadek.** Port zdefiniowany w module wołającym to
@@ -116,47 +122,70 @@ z JWT wymaga czterech identycznych zmian, a piąty moduł skopiuje piątą.
 - **Wariant B:** uznać „kto jest zalogowany" za **infrastrukturę**, nie domenę, i przenieść
   jeden `CurrentUserPort` do `config` albo `shared`. Łamie literę §2a.3, ale `sub` z JWT to
   fakt techniczny, nie wiedza domenowa — moduł po wydzieleniu i tak będzie czytał JWT.
-- `ApiError` — tu duplikacja jest **bezcelowa**. Trzy identyczne rekordy błędu, przy czym
-  część handlerów używa już `ProblemDetail` (RFC 9457). **Ujednolicić na `ProblemDetail`**
+- `ApiError` — tu duplikacja jest **bezcelowa**. Trzy niemal identyczne rekordy błędu, przy czym
+  inne handlery zwracają już `ProblemDetail` (RFC 9457). **Ujednolicić na `ProblemDetail`**
   i skasować `ApiError`. To jednocześnie porządkuje kontrakt błędów dla frontu, który dziś
   dostaje **dwa różne kształty** zależnie od endpointu. ← to jest realny problem dla klienta.
 
 ---
 
-## 4. P3 — kontrakt błędów jest niespójny (to boli front, nie nas)
+## 4. ~~P3 — kontrakt błędów jest niespójny~~ ✅ ZAMKNIĘTE 2026-08-02
 
-Dwa różne kształty odpowiedzi błędu w tym samym API:
+> **Zrobione.** Wszystkie siedem handlerów zwraca dziś `ProblemDetail` (`application/problem+json`),
+> trzy rekordy `ApiError` skasowane, kontrakt zapisany w `CLAUDE.md` §7d. Dołożone asercje
+> w `AuthControllerTest` (status/title/detail + `errors` przy walidacji) i `PredictionControllerTest`
+> — czyli w dwóch różnych modułach, żeby test pilnował **unifikacji**, a nie jednego handlera.
+> Zero zmian w testach poza tym: nic nie asertowało na starym kształcie, co samo w sobie było luką.
+> Diagnoza poniżej zostaje jako zapis, dlaczego to trzeba było zrobić przed integracją z frontem.
 
-- `ApiError` (własny rekord) — `football`, `predictions` (część), `users`
-- `ProblemDetail` (RFC 9457) — `groups`, `leaderboard`, `predictions` (`SeasonMarket*`)
+Dwa różne kształty odpowiedzi błędu w tym samym API. Podział szedł **po handlerach**, a jest ich
+siedem:
 
-Front musi obsłużyć oba. To nie jest kosmetyka — to **kontrakt**.
+- `ApiError` (własny rekord: `status`, `error`, `message`, `details`, `timestamp`) —
+  `FootballExceptionHandler`, `PredictionExceptionHandler`, `SeasonMarketExceptionHandler`,
+  `AuthExceptionHandler`
+- `ProblemDetail` (RFC 9457) — `GroupExceptionHandler`, `LeaderboardExceptionHandler`
+  oraz `config/GlobalExceptionHandler` (catch-all)
 
-**Co zrobić.** Wybrać `ProblemDetail` (standard, wspierany przez Spring, `GlobalExceptionHandler`
-już go zwraca) i przepisać pozostałe handlery. Zmiana mechaniczna, ~6 plików.
+Czyli **cały `predictions` jest po stronie `ApiError`** — oba jego handlery, także ten od rynków
+sezonowych. Nowsze moduły (`groups`, `leaderboard`) poszły w `ProblemDetail`, starsze zostały
+przy `ApiError`, i tak to się rozjechało.
+
+Kwaśny szczegół: catch-all zwraca `ProblemDetail`, więc **ten sam endpoint** oddaje raz jeden
+kształt, raz drugi — `ApiError`, gdy trafi w handler modułowy, a `ProblemDetail`, gdy wyjątek
+przeleci do `GlobalExceptionHandler`. Front musi obsłużyć oba na każdej ścieżce. To nie jest
+kosmetyka — to **kontrakt**.
+
+**Co zrobić.** Wybrać `ProblemDetail` (standard, wspierany przez Spring, catch-all już go zwraca)
+i przepisać cztery handlery + skasować trzy rekordy `ApiError` = **7 plików**. Testy się nie
+ruszą — **żaden test nie asertuje dziś na kształcie ciała błędu** (zero odwołań do `$.status`,
+`$.detail` itp.), więc zmiana jest naprawdę mechaniczna. Przy okazji dopisz asercje na nowy
+kształt, żeby nie rozjechał się drugi raz.
 **Zrobić to ZANIM front zacznie kodować przeciw temu API** — potem to zmiana łamiąca.
 
 ---
 
 ## 5. Zbadane — nic nie rób
 
-- **OK1. `shared` jest czysty.** 11 plików, 83 linie: pięć zdarzeń i pięć enumów gry.
-  Zero logiki domenowej, zero przecieków. Dokładnie tak, jak wymaga §2a.5.
+- **OK1. `shared` jest czysty.** 11 plików, 83 linie: pięć zdarzeń, pięć enumów gry
+  i `package-info`. Zero logiki domenowej, zero przecieków. Dokładnie tak, jak wymaga §2a.5.
 - **OK2. `scoring` jest wzorcowy.** 201 linii, cztery zależności, zero encji własnych —
   czysty orkiestrator. Jeśli szukasz przykładu „modułu gotowego do wydzielenia", to ten.
 - **OK3. `notifications` ma dobrze ustawiony kierunek zależności.** Zależy tylko od `shared`;
   to `predictions` decyduje, kogo powiadomić. Odwrotny kierunek wymusiłby wystawienie cudzych
   typów publicznym API (uzasadnienie w `CLAUDE.md` §7c). **Nie odwracaj tego.**
-- **OK4. `football` jest duży (5365 linii), ale spójny.** 129 plików to głównie DTO klienta
-  API-Football (`internal/client/dto/**`) — z natury liczne i płaskie. Zależy tylko od `shared`
-  i pozostaje pierwszym kandydatem do wydzielenia, zgodnie z §2.
+- **OK4. `football` jest duży (5365 linii), ale spójny.** Te 129 plików to w większości małe,
+  płaskie rekordy: 31 DTO klienta (`internal/client/dto/**`), 26 klas domeny, 19 syncu,
+  ~18 publicznych rekordów widoku w korzeniu modułu, 9 gateway, 9 web, 6 mapperów. Żadna
+  pojedyncza grupa nie dominuje — to liczne drobiazgi, nie jedna puchnąca warstwa. Zależy tylko
+  od `shared` i pozostaje pierwszym kandydatem do wydzielenia, zgodnie z §2.
 - **OK5. Graf jest acykliczny**, granice egzekwowane testem, każda zależność przez port.
 
 ---
 
 ## 6. Miejsca wrażliwe — obejrzyj je świeżym okiem
 
-Trzy endpointy ujawniają dane **innych użytkowników**. Błąd w którymkolwiek psuje grę,
+Cztery endpointy ujawniają dane **innych użytkowników**. Błąd w którymkolwiek psuje grę,
 a nie tylko wyświetlanie:
 
 | endpoint | reguła | gdzie egzekwowana |
@@ -168,29 +197,40 @@ a nie tylko wyświetlanie:
 
 **Co sprawdzić przy przeglądzie:** czy sprawdzenie uprawnień jest **przed** odczytem
 (sprawdzenie po odczycie już wypuściło to, czego pilnuje) i czy `SecurityRulesTest` pokrywa
-każdy z nich. Dziś tak jest i są testy `never()` na repozytorium — ale to jest miejsce,
-gdzie regresja jest najdroższa.
+każdy z nich. Dziś oba warunki są spełnione dla **wszystkich czterech** — ścieżki są
+w `SecurityRulesTest`, a `PredictionComparisonServiceTest`, `MatchRankingServiceTest`,
+`LeaderboardQueryServiceTest` i `PredictionDistributionServiceTest` dowodzą, że przy odmowie
+repozytorium **w ogóle nie jest wołane**.
+
+Luka w czwartym teście została zamknięta 2026-08-02: `PredictionDistributionServiceTest` ma
+`verifyNoInteractions(repository)` na ścieżce przed lockiem i na ścieżce nieznanego meczu.
+Świadomie **`verifyNoInteractions`, nie wyliczanka `never()`** po trzech metodach — obroni też
+czwartą, którą ktoś dopisze. Test zweryfikowany mutacją: przeniesienie odczytu przed sprawdzenie
+locka wywala go. To jest miejsce, gdzie regresja jest najdroższa, więc test musi realnie gryźć.
 
 **Pułapka matcherów (`CLAUDE.md` §7) jest wciąż aktualna.** `SecurityConfig` ma **15 wpisów
 `permitAll`**, w tym `/api/fixtures/*`. Każda nowa ścieżka **jednosegmentowa** pod `/api/fixtures/`
 stanie się publiczna po cichu. Dlatego kalendarz siedzi pod `/api/me/fixtures/days`.
 **Trzymaj nowe user-scoped endpointy pod `/api/me/**`** — to jest bezpieczne z konstrukcji.
 
-⚠️ `DeviceController` ma `@RequestMapping("/api/me")` — **najszersze mapowanie w projekcie**.
-Dziś nie koliduje (ma konkretne podścieżki), ale to zaproszenie do kolizji. **Zawęź do
-`/api/me/devices`** i wystaw ustawienia osobnym kontrolerem.
+✅ ~~`DeviceController` ma `@RequestMapping("/api/me")`~~ — **zawężone 2026-08-02** do
+`/api/me/devices`, a ustawienia wyprowadzone do `NotificationSettingsController`
+(`/api/me/notification-settings`). **Ścieżki zewnętrzne bez zmian**, więc front nic nie zauważy;
+zniknęło tylko najszersze mapowanie w projekcie i zaproszenie do cichej kolizji.
 
 ---
 
 ## 7. Kolejność, gdybym miał to robić
 
-1. **§4 — ujednolicić błędy na `ProblemDetail`.** Jedyna pozycja, która jest **łamiąca dla
-   frontu, jeśli zrobiona później**. Mechaniczne, ~6 plików, zrób przed integracją.
-2. **§6 — zawęzić `DeviceController`** z `/api/me` do `/api/me/devices`. Pięć minut.
-3. **§3 — `ApiError` do kasacji** (wypada samo z punktu 1).
-4. **§3 — decyzja o `CurrentUserPort`** (wariant A czy B). Nie pilne, ale zapisz decyzję,
-   zanim dojdzie piąta kopia.
-5. **§2 — nic nie rób z hubem**, tylko trzymaj regułę: szósta zależność `predictions` =
+1. ~~**§4 — ujednolicić błędy na `ProblemDetail`**~~ — **ZROBIONE 2026-08-02**, przed integracją
+   z frontem, czyli zanim stałoby się zmianą łamiącą.
+2. ~~**§6 — zawęzić `DeviceController`**~~ — **ZROBIONE 2026-08-02.**
+3. ~~**§6 — dołożyć `never()` w `PredictionDistributionServiceTest`**~~ — **ZROBIONE 2026-08-02.**
+4. ~~**§3 — `ApiError` do kasacji**~~ — **ZROBIONE 2026-08-02** (wypadło z punktu 1).
+5. **§3 — decyzja o `CurrentUserPort`** (wariant A czy B) — **jedyna pozycja otwarta.**
+   Nie pilne, ale zapisz decyzję, zanim dojdzie piąta kopia. To decyzja architektoniczna,
+   nie zadanie — należy do usera (§11 `CLAUDE.md`).
+6. **§2 — nic nie rób z hubem**, tylko trzymaj regułę: szósta zależność `predictions` =
    sygnał do rozmowy o nowym module.
 
 **Czego bym NIE robił:** rozbijania `predictions` teraz. Za wcześnie, ryzyko wysokie,
@@ -201,8 +241,11 @@ do skalowania osobno.
 
 ## 8. Rzeczy spoza architektury, o których nie zapomnieć
 
-- **Rotacja klucza Firebase** przed produkcją (leżał chwilę niezabezpieczony w repo, jest
-  w `secrets/`, gitignored).
+- **Klucz Firebase (`secrets/fcm.json`) NIE wyciekł do gita** — sprawdzone: żaden commit na
+  żadnej gałęzi nie dodał pliku service-accountu ani nie niósł `private_key_id`, a `secrets/`
+  jest w `.gitignore` i nieśledzony. Leżał wyłącznie w katalogu roboczym. **Rotacja z powodu
+  wycieku jest więc niepotrzebna** — zostaje zwykła higiena: na produkcji montuj plik
+  read-only albo podaj `FCM_CREDENTIALS_B64`, nie kopiuj tego pliku na serwer ręcznie.
 - **`AUTH_COOKIE_SECURE=true`** na produkcji — po HTTP przeglądarka cicho odrzuci ciastko.
 - **`docker compose down -v`** przy pierwszym starcie po tej sesji (numeracja migracji się zmieniła).
 - **Weryfikacja pusha na urządzeniu** — potwierdzone jest tylko uwierzytelnienie w FCM
@@ -210,7 +253,9 @@ do skalowania osobno.
   `UNREGISTERED` wymaga prawdziwego telefonu.
 - **Dwa mecze w bazie dev mają ręcznie nadpisane wyniki** (`2480082`, `2480111`) z prób
   wymuszenia zdarzeń. Znikną przy `down -v`.
-- **Zakładka Profil** — jedyny ekran bez makiet i bez zakresu. Nie zaczynaj bez ustaleń.
+- **Makiet nie mają trzy zakładki: Grupy, Ranking i Profil** (`widoki.pdf` to wyłącznie flow
+  „Typy" — `todo.md`). Backend Grup i Rankingu i tak stoi, bo ich zakres dało się wyprowadzić
+  z reszty. **Profil jest jedyną bez makiety, bez zakresu i bez kodu** — nie zaczynaj bez ustaleń.
 
 ---
 

@@ -23,6 +23,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -74,14 +77,18 @@ class PredictionDistributionServiceTest {
 
         assertThat(distribution.locked()).isFalse();
         assertThat(distribution.markets()).isEmpty();
+        verifyNoInteractions(repository);
+        verify(fixturePort, never()).matchTruth(FIXTURE);
     }
 
     @Test
-    void unknownFixture_isReportedAsNotFound() {
+    void unknownFixture_isRejectedBeforeAnythingIsRead() {
         when(fixturePort.find(FIXTURE)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service().distribution(FIXTURE, null))
                 .isInstanceOf(FixtureNotFoundException.class);
+
+        verifyNoInteractions(repository);
     }
 
     @Test

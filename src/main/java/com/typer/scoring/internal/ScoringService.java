@@ -30,6 +30,12 @@ class ScoringService {
             log.info("Skipping rescore for fixture apiId={}: result not finished", fixtureApiId);
             return;
         }
+        if (!result.get().hasScore()) {
+            log.warn("Fixture apiId={} is finished but carries no score, voiding its predictions "
+                    + "instead of settling them against a fabricated 0-0", fixtureApiId);
+            voidFixture(fixtureApiId);
+            return;
+        }
         List<PredictionToScore> predictions = predictionsPort.findMatchPredictions(fixtureApiId);
         if (predictions.isEmpty()) {
             return;

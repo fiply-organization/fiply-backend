@@ -60,12 +60,15 @@ Moduły (`com.typer.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 `config` to nie moduł Modulitha, tylko konfiguracja aplikacji (`SecurityConfig`,
 `ClockConfig`, `AppJwtAuthenticationConverter`, `OpenApiConfig`).
 
-**`groups` nie zależy od `users`, a `predictions` zależy WYŁĄCZNIE prezentacyjnie.**
-Kontekst zalogowanego usera oba biorą wprost z `sub` w JWT
+**Zależność od `users` jest WYŁĄCZNIE prezentacyjna.** Mają ją `groups`, `predictions`
+i `leaderboard`, i w każdym z nich sprowadza się do jednego `UsersDirectoryAdapter`, który woła
+`UsersApi` po nick i avatar — nic więcej stamtąd nie przechodzi.
+**Tożsamości zalogowanego usera tą drogą NIE bierzemy**: kontekst idzie wprost z `sub` w JWT
 (`UUID.fromString(jwt.getSubject())` w adapterach `CurrentUserPort`) — `sub` **jest** `users.id`.
-Nie dokładaj tej zależności „dla wygody".
+Nie poszerzaj tej zależności „dla wygody"; `notifications` i `scoring` nie zależą od `users`
+w ogóle i mają tak zostać.
 
-Jedyny dopuszczony wyjątek (decyzja 2026-08-01): `predictions` → `users` przez
+Dlaczego `predictions` w ogóle tę zależność dostał (decyzja 2026-08-01): przez
 `UsersApi.findByIds(...) → UserRef{id, login, avatarUrl}`, bo ranking meczu i porównanie typów
 muszą wypisać **cudzy nick i avatar**. Granica jest wąska celowo: `UsersApi` oddaje wyłącznie
 dane do wyświetlenia, nigdy punktów ani tożsamości. Rozważany był wariant odwrotny (rankingi
@@ -74,11 +77,17 @@ publiczne API `predictions`, czyli moduł-właściciel reguły „widoczne po lo
 współczłonka grupy" oddawałby wrażliwe dane przez granicę, a egzekwowanie reguły
 wywędrowałoby gdzie indziej. **Dane i reguła zostają w jednym module.**
 
-Kto czym włada w URL-ach: `football` → `/api/sports/**`, `/api/competitions/{id}/{standings,
-leaders,players,teams}`, `/api/fixtures/{id}/**` (katalog);
+Kto czym włada w URL-ach:
+`football` → `/api/sports/**`, `/api/competitions/{id}/{standings,leaders,players,teams}`,
+`/api/fixtures/{id}/**` (katalog: detal, `players`, `lineups`, `stats`, `form`, `events`);
 `predictions` → `/api/fixtures/{id}/{prediction*,predictions/**,ranking}`,
-`/api/competitions/{id}/fixtures`, `/api/competitions/counts`; `leaderboard` → `/api/leaderboard`;
-`groups` → `/api/groups/**`, `/api/me/groups`; `users` → `/api/auth/**`.
+`/api/competitions/{id}/{fixtures,season-markets,season-predictions}`, `/api/competitions/counts`,
+`/api/me/{fixtures/days,season-markets}`;
+`groups` → `/api/groups/**`, `/api/me/groups`;
+`notifications` → `/api/me/devices` (`DeviceController`)
+i `/api/me/notification-settings` (`NotificationSettingsController`) — **osobne kontrolery celowo**,
+żeby żaden nie mapował gołego `/api/me` i nie zagarniał cudzych podścieżek;
+`leaderboard` → `/api/leaderboard`; `users` → `/api/auth/**`.
 
 **Reguła kierunku, gdy endpoint katalogowy zaczyna znać usera:** `football` zależy wyłącznie
 od `shared`, więc nie odfiltruje niczego po typach ani grupach. Taki endpoint **przenosi się
@@ -109,7 +118,7 @@ Moduł jest gotowy, gdy spełnia wszystkie poniższe:
 
 - Spring Boot 4.1.0 (Spring Framework 7) + Spring Modulith, **Java 25**, **Gradle**
 - PostgreSQL 16 (dane aplikacji), Flyway (migracje), `ddl-auto: validate`
-- Redis 7 (rate-limit, cache; leaderboardy — planowane)
+- Redis 7 — rate-limit, cache **oraz leaderboardy** (`LeaderboardStore`: sorted set + skrypt Lua)
 - **Auth passwordless** — backend **sam wystawia i waliduje JWT** (§7a), brak zewnętrznego IdP
 - Mail (kod logowania): dev Mailpit, prod Amazon SES SMTP
 - Docker Compose (cała infra lokalnie), springdoc-openapi 2.8.6
@@ -119,7 +128,7 @@ Moduł jest gotowy, gdy spełnia wszystkie poniższe:
 ## 4. Model domeny
 
 Pełny docelowy model w `db-uml.txt`. **Poniżej to, co realnie istnieje w bazie** —
-migracje `V1`–`V5`, 22 tabele:
+migracje `V1`–`V6`, 25 tabel (24 aplikacyjne + `event_publication` Modulitha):
 
 **Jeden plik migracji na moduł, w kolejności zależności** (uporządkowane 2026-08-02):
 
@@ -204,6 +213,14 @@ poleci dwa razy. I odporne na korekty wyniku (VAR, walkower): zmiana wyniku po f
 (detekcja: `fixtures.result_signature`, SHA-256 z goli + strzelców/asyst + liczby kartek)
 przelicza punkty i koryguje rankingi. Mecz odwołany → predykcje `VOID` (0 pkt).
 
+**Drugie źródło `VOID`: mecz FINISHED bez wyniku.** `FootballResultsPort.MatchResult` trzyma gole
+jako **`Integer`, nie `int`** — celowo, żeby „nie znamy wyniku" dało się odróżnić od „padło 0:0".
+Gdy oba są `null` (najbardziej prawdopodobne przy `AWD`/`WO`, które mapujemy na FINISHED),
+`ScoringService` **voiduje** typy i loguje WARN, zamiast rozliczać je przeciw zmyślonemu 0:0 —
+inaczej każdy, kto wytypował 0:0, dostawałby `EXACT_HIT` za mecz bez znanego wyniku.
+Nie „upraszczaj" tego z powrotem do `int` z domyślnym zerem; to jest ta sama reguła co §6
+„brak danej to `null`, nie `0`".
+
 **Scoring nie pisze po tabeli predictions** — woła `PredictionScoringApi.applyOutcomes(...)`;
 `predictions` persystuje i publikuje event punktowy. `users` aplikuje punkty tylko wtedy,
 gdy `calculatedAt` z eventu jest **ściśle nowszy** niż `points_calculated_at` (wartownik
@@ -213,14 +230,15 @@ przeciw zdarzeniom nie po kolei).
 (marker live), użyj `FootballApi.resultSnapshot(...)` w warstwie odczytu — **nie ruszaj
 `ScoringService`**.
 
-Zdarzenia są **chude** (`com.typer.shared.events`, `fixtureApiId` + `occurredAt`):
+Zdarzenia są **chude** (`com.typer.shared.events`, `fixtureApiId` + `occurredAt`) i jest ich pięć:
 `FixtureFinishedEvent`, `FixtureResultCorrectedEvent`, `FixtureCancelledEvent`,
+`FixtureScoreChangedEvent` (gol na żywo, §7c) oraz
 `UserPointsRecalculatedEvent(userId, totalPoints, calculatedAt)`. Konsument dociąga
 aktualną prawdę przez własny port — stąd idempotencja i odporność na kolejność.
 
-Enumy gry w `com.typer.shared.game`: `BetType` (`EXACT_SCORE`/`SCORER`/`ASSIST`/`CARDS`),
-`PredictionOutcome`, `CardsBucket`, `PredictionScope`. Rynki sezonowe dostaną **osobny
-enum `SeasonMarketType` i osobną kolumnę** — `BetType` zostaje meczowy.
+Enumy gry w `com.typer.shared.game` (pięć): `BetType` (`EXACT_SCORE`/`SCORER`/`ASSIST`/`CARDS`),
+`PredictionOutcome`, `CardsBucket`, `PredictionScope` oraz `SeasonMarketType` — rynki sezonowe
+mają **własny enum i własną kolumnę `market_type`**, `BetType` zostaje meczowy.
 
 ---
 
@@ -245,10 +263,12 @@ enum `SeasonMarketType` i osobną kolumnę** — `BetType` zostaje meczowy.
   - `UserAchievement(userId, achievementId)`, `UserFavorite*(userId, X)`
   - `UserIdentity(provider, subject)`
   - `apiId` UNIQUE na encjach z API
-- **`user_predictions` — partial unique indexes:**
-  - `(userId, fixtureApiId, type) WHERE fixture_api_id IS NOT NULL`
-  - `(userId, seasonApiId, type) WHERE season_api_id IS NOT NULL`
-  - CHECK: `scope=MATCH` ⇒ `fixture_api_id` NOT NULL & `season_api_id` NULL; `SEASON` odwrotnie.
+- **`user_predictions` — partial unique indexes** (nazwy kolumn dokładnie takie, `season_api_id`
+  **nie istnieje** — patrz korekta w §4):
+  - `uq_user_predictions_fixture (user_id, fixture_api_id, bet_type) WHERE fixture_api_id IS NOT NULL`
+  - `uq_user_predictions_season (user_id, league_api_id, season_year, market_type) WHERE market_type IS NOT NULL`
+  - CHECK `ck_user_predictions_scope`: `scope='MATCH'` ⇒ `fixture_api_id` i `bet_type` NOT NULL,
+    a `league_api_id`/`season_year`/`market_type` NULL; `'SEASON'` dokładnie odwrotnie.
 - Indeksy na wszystkich FK używanych w joinach/filtrach.
 - **Kolumny statystyk są NULLOWALNE.** Brak danej to `null`, nie `0` — front ma ukryć
   wiersz, a nie pokazać fałszywe zero.
@@ -273,9 +293,10 @@ enum `SeasonMarketType` i osobną kolumnę** — `BetType` zostaje meczowy.
   (`webAppContextSetup` + `springSecurity()`), inaczej wpadnie w `anyRequest().authenticated()`
   albo — gorzej — w za szeroki `permitAll`.
 - **Ta sama pułapka w drugą stronę — groźniejsza.** `*` to **dokładnie jeden segment**, więc
-  literalna ścieżka rodzeństwa `{id}` też się w nią łapie: `GET /api/fixtures/days`
-  (planowany kalendarz, user-scoped) wpadłby w `permitAll` na `/api/fixtures/*` i **cicho stał
-  się publiczny**. Routing zadziała (literał wygrywa z szablonem), więc nic nie krzyknie.
+  literalna ścieżka rodzeństwa `{id}` też się w nią łapie: `GET /api/fixtures/days` (kalendarz,
+  user-scoped) wpadłby w `permitAll` na `/api/fixtures/*` i **cicho stał się publiczny**.
+  Routing zadziała (literał wygrywa z szablonem), więc nic nie krzyknie. **Dlatego kalendarz
+  stoi pod `/api/me/fixtures/days`, a nie pod `/api/fixtures/days`** — to nie jest kwestia gustu.
   Nowy endpoint jednosegmentowy pod istniejącym `/*` = albo własny matcher **przed** tą linią,
   albo inna ścieżka (`/api/me/...`). Zawsze potwierdź testem 401 w `SecurityRulesTest`.
 - **Autoryzacja rolami: brak.** Nie ma endpointów admin ani `@PreAuthorize`; chronione
@@ -385,6 +406,18 @@ wstaje na Boot 4.1 / Spring 7**. UI: `/swagger-ui.html`, JSON: `/v3/api-docs`.
 **Konwencja: dokumentacja API to adnotacje springdoc, NIE Javadoc** (§12 zakazuje komentarzy).
 Opisy po angielsku. Prod: wyłącz (`SPRINGDOC_API_DOCS_ENABLED=false`,
 `SPRINGDOC_SWAGGER_UI_ENABLED=false`).
+
+### 7d. Kontrakt błędów
+
+**Każdy błąd wychodzi jako `ProblemDetail` (RFC 9457), `application/problem+json`** — wszystkie
+siedem `@RestControllerAdvice` plus catch-all. Handler zwraca **`ProblemDetail` wprost**, nie
+`ResponseEntity<...>`: `ProblemDetail.forStatusAndDetail(status, e.getMessage())`. Dodatkowe pola
+(np. lista błędów walidacji) idą przez `setProperty(...)`, bo to mechanizm rozszerzeń z RFC.
+
+Ujednolicone 2026-08-02; wcześniej połowa modułów zwracała własny rekord `ApiError`
+(`status`/`error`/`message`/`details`/`timestamp`), przez co **ten sam endpoint** oddawał raz
+jeden kształt, raz drugi — zależnie od tego, czy trafił w handler modułowy, czy przeleciał do
+catch-alla. **Nie wprowadzaj własnego typu błędu w nowym module.**
 
 ---
 
@@ -497,14 +530,22 @@ Reguły DTO (pod pułapki API i scoring §5/§6):
 - Każdy nowy zasób = nowy gateway, który zna swój `path` i woła
   `ApiFootballClient.get(...)` lub `getAllPages(...)`.
 
-**Zasób listowy → ZAWSZE `getAllPages(...)`, nigdy `get(...)`.** API-Football paginuje
-(`/players` co 20!), a `get` widzi tylko pierwszą stronę — braki wyglądają jak „liga ma mniej
+**Zasób listowy → ZAWSZE `getAllPages(...)`, nigdy `get(...)`.** API-Football paginuje, a rozmiar
+strony **różni się per endpoint**: `/players` co 20, `/odds` co 10, `/odds/mapping` co 100,
+`/players/profiles` co 250. `get` widzi tylko pierwszą stronę — braki wyglądają jak „liga ma mniej
 zawodników", nie jak błąd. `getAllPages` chodzi do `paging.total`, z limitem
 `apifootball.max-pages` (default 20) i WARN-em, gdy limit uciął dane. `get` zostaje wyłącznie
 dla zapytań z natury jednowynikowych (`?id=`, `?team=`, `?fixture=`, `/status`).
 
 **Limit planu darmowego to 100 requestów/dzień.** Dlatego statystyki zawodników chodzą
 **cronem dziennym**, nie fixed-delay (~25 requestów na ligę na przebieg).
+
+**Drugi limit, groźniejszy: na minutę.** Poza pulą dzienną (`x-ratelimit-requests-*`) API ma
+limit minutowy (`X-RateLimit-Limit`/`X-RateLimit-Remaining`), a jego przekroczenie — ciągłe albo
+skokiem ruchu — dokumentacja opisuje jako **blokadę przez firewall, czasową lub trwałą, bez
+uprzedzenia**. Dzienne 100 nie chroni przed tym: sto requestów wystrzelonych w jednej minucie
+mieści się w dziennej puli i może wywalić dostęp. Nowy sync puszczaj **rozłożony w czasie**.
+**Wywołanie `/status` nie zużywa puli dziennej** — nadaje się na health-check.
 
 ### Czego API-Football nie da — nie szukaj
 
@@ -513,7 +554,7 @@ dla zapytań z natury jednowynikowych (`?id=`, `?team=`, `?fixture=`, `/status`)
 | czyste konta per zawodnik | liczymy sami ze składów (start w wyjściowej XI + mecz bez straconego gola) |
 | reguły tie-breaku tabeli | zostają tekstem we froncie |
 | statystyka „big chances" | wiersz „Sytuacje bramkowe" **wypadł z projektu** — do naniesienia w Figmie |
-| podział statystyk na połowy | jeden zestaw na mecz |
+| ~~podział statystyk na połowy~~ **JEST od 3.9.3** | `/fixtures/statistics?half=true` — **dane od sezonu 2024**. Dziś nie wołamy tego parametru; jeśli front poprosi o statystyki per połowa, to jest do zrobienia, nie do odrzucenia. |
 | skład „przewidywany" vs „oficjalny" | jest tylko potwierdzony |
 | `expected_goals` wszędzie | tylko część rozgrywek; mock go nie emituje → w dev zawsze `null` |
 

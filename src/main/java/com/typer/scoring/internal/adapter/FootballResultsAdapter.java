@@ -23,8 +23,8 @@ class FootballResultsAdapter implements FootballResultsPort {
     private MatchResult toMatchResult(FixtureResultSnapshot snapshot) {
         return new MatchResult(
                 snapshot.status() == FixtureStatus.FINISHED,
-                snapshot.goalsHome() != null ? snapshot.goalsHome() : 0,
-                snapshot.goalsAway() != null ? snapshot.goalsAway() : 0,
+                snapshot.goalsHome(),
+                snapshot.goalsAway(),
                 snapshot.scorerApiIds(),
                 snapshot.assistApiIds(),
                 snapshot.totalCards()

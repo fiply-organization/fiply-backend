@@ -16,6 +16,10 @@ public record ApiResponse<T>(
         T response
 ) {
 
+    public static <T> ApiResponse<T> empty(String path) {
+        return new ApiResponse<>(path, null, null, 0, null, null);
+    }
+
     public boolean hasErrors() {
         return switch (errors) {
             case null -> false;

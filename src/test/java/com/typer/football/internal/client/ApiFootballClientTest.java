@@ -63,6 +63,27 @@ class ApiFootballClientTest {
     }
 
     @Test
+    void get_noContentIsAnEmptyResultNotAFailure() {
+        server.expect(requestTo("https://api.test/teams?league=1001"))
+                .andRespond(withStatus(HttpStatus.NO_CONTENT));
+
+        ApiResponse<List<String>> response = client(20).get("/teams", query(), LIST_TYPE);
+
+        assertThat(response.response()).isNull();
+        assertThat(response.hasErrors()).isFalse();
+        server.verify();
+    }
+
+    @Test
+    void getAllPages_noContentYieldsAnEmptyListWithoutFollowingPages() {
+        server.expect(requestTo("https://api.test/teams?league=1001&page=1"))
+                .andRespond(withStatus(HttpStatus.NO_CONTENT));
+
+        assertThat(client(20).getAllPages("/teams", query(), LIST_TYPE)).isEmpty();
+        server.verify();
+    }
+
+    @Test
     void getAllPages_singlePage_callsTheApiOnce() {
         server.expect(requestTo("https://api.test/teams?league=1001&page=1"))
                 .andRespond(withSuccess(page(1, 1, "a"), MediaType.APPLICATION_JSON));

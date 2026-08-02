@@ -9,11 +9,15 @@ public interface FootballResultsPort {
 
     record MatchResult(
             boolean finished,
-            int goalsHome,
-            int goalsAway,
+            Integer goalsHome,
+            Integer goalsAway,
             Set<Long> scorerApiIds,
             Set<Long> assistApiIds,
             int totalCards
     ) {
+
+        public boolean hasScore() {
+            return goalsHome != null && goalsAway != null;
+        }
     }
 }
