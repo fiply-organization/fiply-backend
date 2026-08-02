@@ -306,8 +306,23 @@ Idempotentne na wyścig. `login` generowany automatycznie z maila.
 ma limit prób (5). Trzymaj tę własność przy każdej zmianie; do domknięcia zostaje
 ujednolicenie komunikatu konfliktu (anty-enumeracja, `todo.md` §6 K1).
 
+**Transport refresha zależy od klienta — deklaruje go nagłówek `X-Auth-Transport`** (decyzja
+2026-08-02, `D4`). Bez nagłówka: refresh w body, jak dotąd — to wariant dla iOS/Androida, gdzie
+token trafia do Keychain/Keystore i nie ma powierzchni XSS. Z `X-Auth-Transport: cookie`
+(przeglądarki): token wraca jako ciastko `HttpOnly` + `Secure` + `SameSite=Strict`
+`Path=/api/auth` i **znika z body** — gdyby został w obu miejscach, ekspozycja na XSS byłaby
+ta sama, a zysk żaden. `/refresh` i `/logout` biorą token z ciastka, gdy jest, inaczej z body.
+
+**Dlaczego to nie otwiera CSRF, mimo że `csrf().disable()`:** `SameSite=Strict` w ogóle nie
+wysyła ciastka z cudzej strony, a autoryzacja **wszystkich pozostałych** endpointów idzie
+nagłówkiem `Bearer`, nie ciastkiem. Jedynym endpointem ufającym ciastku jest `/api/auth/refresh`.
+Warunkiem jest **same-site deployment** (§9) — front na obcej domenie wymusiłby `SameSite=None`
+i osobny token CSRF.
+
 Config: `app.auth.{issuer, access-ttl 15m, refresh-ttl 30d, email-code-ttl 10m, mail-from,
-rsa-private-key, rate-limit.*}`, `app.oauth.{google,apple}.client-ids` (CSV akceptowanych `aud`).
+rsa-private-key, rate-limit.*, cookie.{secure,same-site}}`,
+`app.oauth.{google,apple}.client-ids` (CSV akceptowanych `aud`).
+`AUTH_COOKIE_SECURE=false` tylko w dev — po HTTP przeglądarka odrzuci ciastko `Secure`.
 
 **Klucz podpisujący**: `AUTH_RSA_PRIVATE_KEY` (PKCS#8 PEM) na prodzie; pusty w dev →
 efemeryczny keypair na starcie (access nie przeżywa restartu, refresh w bazie żyje niezależnie).
@@ -355,7 +370,24 @@ Trzy różne kategorie — nie mieszać:
 ## 9. Infra (docker-compose)
 
 Serwisy: `app` (8080), `postgres` (5432), `redis` (6379), `mailpit` (SMTP 1025 / UI 8025),
-`api-football-mock` (8090). Sekrety przez `.env` — NIE commituj.
+`api-football-mock` (8090), `caddy` (80/443, profil `proxy`). Sekrety przez `.env` — NIE commituj.
+
+**Wszystkie porty są związane do `127.0.0.1`** — na maszynie z publicznym IP `5432:5432`
+wystawiłoby Postgresa całemu internetowi. Dev działa bez zmian (`localhost:8080` itd.),
+bo pętla zwrotna jest osiągalna z hosta; z zewnątrz nie ma nic.
+
+**Produkcja: jeden origin za reverse proxy.** `caddy` siedzi na 80/443 i rozdziela po ścieżce:
+`/api/*` → `app:8080`, reszta → statyki frontu z `WEB_DIST_PATH` (katalog z `npm run build`).
+Dzięki temu front i API są **tym samym originem**, więc CORS znika, a ciastko refresha
+(§7a) działa z `SameSite=Strict`. Caddy bierze certyfikat z Let's Encrypt sam.
+`actuator`, `swagger-ui` i `v3/api-docs` proxy zwraca jako 404 — nie są osiągalne z zewnątrz
+niezależnie od konfiguracji springdoc.
+
+```
+SITE_ADDRESS=typer.pl WEB_DIST_PATH=/srv/typer-web docker compose --profile proxy up -d
+```
+
+Bez `--profile proxy` Caddy nie wstaje, więc **dev zostaje bez zmian**.
 
 **Mock API-Football** (`mock-api-football/`, pełny opis w jego README): lokalny,
 deterministyczny symulator API-Football v3 (Node, zero zależności, bez bazy — świat

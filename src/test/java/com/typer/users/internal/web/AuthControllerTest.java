@@ -1,6 +1,7 @@
 package com.typer.users.internal.web;
 
 import com.typer.users.internal.AuthService;
+import com.typer.users.internal.identity.AuthProperties;
 import com.typer.users.internal.identity.AuthTokens;
 import com.typer.users.internal.identity.Provider;
 import com.typer.users.internal.identity.exception.InvalidCredentialsException;
@@ -14,6 +15,8 @@ import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+
+import java.time.Duration;
 
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -30,11 +33,17 @@ class AuthControllerTest {
 
     MockMvc mockMvc;
 
+    private static AuthProperties cookieProperties() {
+        return new AuthProperties("iss", Duration.ofMinutes(15), Duration.ofDays(30),
+                Duration.ofMinutes(10), "no-reply@typer.test", null,
+                new AuthProperties.Cookie(true, "Strict"));
+    }
+
     @BeforeEach
     void setUp() {
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(authService))
+        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(authService, new RefreshCookie(cookieProperties())))
                 .setControllerAdvice(new AuthExceptionHandler())
                 .setValidator(validator)
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())

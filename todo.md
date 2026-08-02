@@ -37,7 +37,7 @@ nie obejmują, więc **zakres trzeba najpierw ustalić, nie zgadywać**:
   otwarte §7.5 (właściciel grupy: `Group.ownerId` czy `MemberRole.OWNER`).
 - **Powiadomienia + FCM** (§4.2) — moduł to puste `package-info`.
 - **Kalendarz `K4`** (§3.7) — drobiazg, ale z pułapką matchera; opis gotowy.
-- **Dług przed produkcją** (§6): `D2`, `T15`, `T3/T5`, `K1`, `D4`, timeout SMTP, luki testowe.
+- **Dług przed produkcją** (§6): `T15`, `K1`, reszta `T3/T5`, timeout SMTP, luki testowe.
 
 Zakładki **Grupy / Ranking / Profil nie mają makiet** — ich zakres jest nieznany.
 
@@ -540,7 +540,11 @@ Pełny opis i lokalizacje w `review.md`. Priorytet do domknięcia niezależnie o
   (`/leagues?id=`, `/players/squads?team=`, `/fixtures/events?fixture=`, `/status`).
   Testy: `ApiFootballClientTest` (3 strony, 1 strona, ucięcie na `max-pages`, brak bloku
   `paging`, 429, 5xx, `errors` w ciele).
-- [ ] **D4** — refresh token w body vs `HttpOnly` cookie dla web (decyzja + ew. impl). (S/M)
+- [x] **D4** — ~~refresh token w body vs `HttpOnly` cookie~~ **ZROBIONE 2026-08-02: oba, wybór
+  po stronie klienta.** Nagłówek `X-Auth-Transport: cookie` → ciastko `HttpOnly`/`Secure`/
+  `SameSite=Strict` na `/api/auth` i **`refreshToken` znika z body**; brak nagłówka → body,
+  jak dotąd. Mobile zostaje przy body, bo Keychain/Keystore jest tam bezpieczny i cookies
+  w RN to udręka. Kontrakt **wstecznie zgodny** — istniejący klient nic nie zauważy.
 - [x] **D2** — ~~nieznany kod statusu cicho → `UPCOMING` + regresja statusu~~ **ZROBIONE 2026-08-02.**
   `FixtureStatus.parse` zwraca `Optional` i nie udaje już, że zna każdy kod; `fromShort`
   z fallbackiem został dla miejsc, które tylko routują. Guard siedzi w `FixtureMapper.update`,
@@ -559,7 +563,10 @@ Pełny opis i lokalizacje w `review.md`. Priorytet do domknięcia niezależnie o
   (WARN + skip, następny przebieg naprawia) — bez tego jeden konflikt zabijał całą partię.
   Test: `LiveFixtureSyncServiceTest`.
 - [ ] **T15** — bezpieczny catch-all w handlerach `predictions`/`football`. (S)
-- [ ] **T3/T5** — utwardzić actuator/swagger na prodzie (profil/env). (S)
+- 🟡 **T3/T5** — actuator/swagger. **Połowa zrobiona 2026-08-02**: reverse proxy zwraca 404
+  na `/actuator/*`, `/swagger-ui/*` i `/v3/api-docs*`, a `app` nie jest już osiągalny inaczej niż
+  przez proxy (porty na `127.0.0.1`). Zostaje wyłączenie springdoc zmienną na prodzie
+  (`SPRINGDOC_*_ENABLED=false`) jako druga warstwa. (S)
 - 🟡 **Testy** — luki z `review.md`. **Domknięte:** `ApiFootballClient` (429/5xx/`errors`
   w ciele/paginacja) → `ApiFootballClientTest`; `LiveFixtureSyncService` → `LiveFixtureSyncServiceTest`.
   **Zostaje:** `FixtureWindowSyncService`/`ReferenceSync*`, wyścig scoringu (K2), web-auth

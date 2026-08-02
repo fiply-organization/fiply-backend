@@ -1,17 +1,24 @@
 package com.typer.users.internal.web;
 
 import com.typer.users.internal.AuthService;
+import com.typer.users.internal.identity.AuthTokens;
+import com.typer.users.internal.identity.exception.InvalidCredentialsException;
 import com.typer.users.internal.web.dto.EmailCodeStartRequest;
 import com.typer.users.internal.web.dto.EmailCodeVerifyRequest;
 import com.typer.users.internal.web.dto.RefreshRequest;
 import com.typer.users.internal.web.dto.SocialLoginRequest;
 import com.typer.users.internal.web.dto.TokenResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -19,24 +26,32 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "Auth", description = "Passwordless authentication. The backend issues its own tokens; social identity is verified from the provider id_token, magic links are sent by email.")
+@Tag(name = "Auth", description = "Passwordless authentication. The backend issues its own tokens; social "
+        + "identity is verified from the provider id_token, magic links are sent by email. Send "
+        + "\"X-Auth-Transport: cookie\" to get the refresh token as an HttpOnly cookie instead of in the "
+        + "body: browsers should, native apps should not, since they keep it in the platform keystore.")
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
 class AuthController {
 
     private final AuthService authService;
+    private final RefreshCookie refreshCookie;
 
     @Operation(summary = "Log in with Apple or Google",
             description = "Verifies the provider id_token, provisions or links the local user, and returns access and refresh tokens.")
+    @Parameter(in = ParameterIn.HEADER, name = RefreshCookie.TRANSPORT_HEADER,
+            description = "Set to \"cookie\" to receive the refresh token as an HttpOnly cookie")
     @ApiResponses({
             @ApiResponse(responseCode = "401", description = "Invalid or untrusted identity token"),
             @ApiResponse(responseCode = "409", description = "Email is already associated with another account"),
             @ApiResponse(responseCode = "400", description = "Validation failed")
     })
     @PostMapping("/social")
-    TokenResponse social(@Valid @RequestBody SocialLoginRequest request) {
-        return TokenResponse.from(authService.loginWithSocial(request.provider(), request.idToken()));
+    TokenResponse social(@Valid @RequestBody SocialLoginRequest body,
+                         HttpServletRequest request,
+                         HttpServletResponse response) {
+        return issue(authService.loginWithSocial(body.provider(), body.idToken()), request, response);
     }
 
     @Operation(summary = "Request a 6-digit sign-in code by email",
@@ -44,34 +59,65 @@ class AuthController {
     @ApiResponses(@ApiResponse(responseCode = "400", description = "Validation failed"))
     @PostMapping("/email/start")
     @ResponseStatus(HttpStatus.OK)
-    void startEmailCode(@Valid @RequestBody EmailCodeStartRequest request) {
-        authService.startEmailCode(request.email());
+    void startEmailCode(@Valid @RequestBody EmailCodeStartRequest body) {
+        authService.startEmailCode(body.email());
     }
 
     @Operation(summary = "Exchange an emailed 6-digit code for tokens",
             description = "Verifies the code against the email and returns access and refresh tokens.")
+    @Parameter(in = ParameterIn.HEADER, name = RefreshCookie.TRANSPORT_HEADER,
+            description = "Set to \"cookie\" to receive the refresh token as an HttpOnly cookie")
     @ApiResponses({
             @ApiResponse(responseCode = "401", description = "Code is invalid, expired or too many attempts"),
             @ApiResponse(responseCode = "400", description = "Validation failed")
     })
     @PostMapping("/email/verify")
-    TokenResponse verifyEmailCode(@Valid @RequestBody EmailCodeVerifyRequest request) {
-        return TokenResponse.from(authService.verifyEmailCode(request.email(), request.code()));
+    TokenResponse verifyEmailCode(@Valid @RequestBody EmailCodeVerifyRequest body,
+                                  HttpServletRequest request,
+                                  HttpServletResponse response) {
+        return issue(authService.verifyEmailCode(body.email(), body.code()), request, response);
     }
 
     @Operation(summary = "Refresh tokens",
-            description = "Rotates the refresh token (reuse is detected) and returns a new access and refresh token pair.")
-    @ApiResponses(@ApiResponse(responseCode = "401", description = "Refresh token is invalid, expired or reused"))
+            description = "Rotates the refresh token (reuse is detected) and returns a new pair. The token is "
+                    + "taken from the HttpOnly cookie when one is present, otherwise from the body, so a "
+                    + "browser sends no body at all and a native app keeps sending one.")
+    @ApiResponse(responseCode = "401",
+            description = "Refresh token is missing, invalid, expired or reused")
     @PostMapping("/refresh")
-    TokenResponse refresh(@Valid @RequestBody RefreshRequest request) {
-        return TokenResponse.from(authService.refresh(request.refreshToken()));
+    TokenResponse refresh(@RequestBody(required = false) RefreshRequest body,
+                          HttpServletRequest request,
+                          HttpServletResponse response) {
+        AuthTokens tokens = authService.refresh(presentedToken(body, request));
+        return issue(tokens, request, response);
     }
 
     @Operation(summary = "Log out",
-            description = "Revokes the supplied refresh token.")
+            description = "Revokes the refresh token and clears the cookie when one was used.")
+    @ApiResponse(responseCode = "401", description = "No refresh token in either the cookie or the body")
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void logout(@Valid @RequestBody RefreshRequest request) {
-        authService.logout(request.refreshToken());
+    void logout(@RequestBody(required = false) RefreshRequest body,
+                HttpServletRequest request,
+                HttpServletResponse response) {
+        authService.logout(presentedToken(body, request));
+        if (refreshCookie.present(request)) {
+            response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie.clear().toString());
+        }
+    }
+
+    private TokenResponse issue(AuthTokens tokens, HttpServletRequest request, HttpServletResponse response) {
+        if (!refreshCookie.wanted(request) && !refreshCookie.present(request)) {
+            return TokenResponse.from(tokens);
+        }
+        response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie.issue(tokens.refreshToken()).toString());
+        return TokenResponse.inCookie(tokens);
+    }
+
+    private String presentedToken(RefreshRequest body, HttpServletRequest request) {
+        return refreshCookie.read(request)
+                .or(() -> java.util.Optional.ofNullable(body).map(RefreshRequest::refreshToken))
+                .filter(token -> !token.isBlank())
+                .orElseThrow(() -> new InvalidCredentialsException("No refresh token supplied"));
     }
 }

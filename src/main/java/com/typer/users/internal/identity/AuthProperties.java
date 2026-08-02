@@ -11,6 +11,10 @@ public record AuthProperties(
         Duration refreshTtl,
         Duration emailCodeTtl,
         String mailFrom,
-        String rsaPrivateKey
+        String rsaPrivateKey,
+        Cookie cookie
 ) {
+
+    public record Cookie(boolean secure, String sameSite) {
+    }
 }

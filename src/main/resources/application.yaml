@@ -65,6 +65,9 @@ app:
     rate-limit:
       requests: ${AUTH_RATE_LIMIT_REQUESTS:20}
       window: ${AUTH_RATE_LIMIT_WINDOW:60s}
+    cookie:
+      secure: ${AUTH_COOKIE_SECURE:true}
+      same-site: ${AUTH_COOKIE_SAME_SITE:Strict}
   oauth:
     google:
       client-ids: ${GOOGLE_CLIENT_IDS:}

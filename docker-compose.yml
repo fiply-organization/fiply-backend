@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-typer}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set up}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pg-data:/var/lib/postgresql/data
     healthcheck:
@@ -21,7 +21,7 @@ services:
     container_name: typer-redis
     command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis-data:/data
     healthcheck:
@@ -37,7 +37,7 @@ services:
       MOCK_SEED: ${MOCK_API_FOOTBALL_SEED:-42}
       MOCK_CYCLE_MINUTES: ${MOCK_API_FOOTBALL_CYCLE_MINUTES:-120}
     ports:
-      - "8090:8080"
+      - "127.0.0.1:8090:8080"
 
   mailpit:
     image: axllent/mailpit:latest
@@ -45,8 +45,8 @@ services:
     environment:
       MP_MAX_MESSAGES: 500
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
   app:
     build: .
@@ -65,10 +65,12 @@ services:
       GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
       APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:-}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      AUTH_COOKIE_SAME_SITE: ${AUTH_COOKIE_SAME_SITE:-Strict}
       MAIL_HOST: mailpit
       MAIL_PORT: 1025
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
@@ -77,6 +79,27 @@ services:
       mailpit:
         condition: service_started
 
+  caddy:
+    image: caddy:2-alpine
+    container_name: typer-caddy
+    profiles: ["proxy"]
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${WEB_DIST_PATH:-./deploy/web-placeholder}:/srv/web:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_started
+
 volumes:
   pg-data:
   redis-data:
+  caddy-data:
+  caddy-config:

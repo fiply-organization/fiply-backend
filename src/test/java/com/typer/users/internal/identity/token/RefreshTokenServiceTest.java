@@ -36,7 +36,7 @@ class RefreshTokenServiceTest {
     RefreshTokenRepository repository;
 
     private final AuthProperties properties = new AuthProperties("iss", Duration.ofMinutes(15),
-            Duration.ofDays(30), Duration.ofMinutes(10), "from", null);
+            Duration.ofDays(30), Duration.ofMinutes(10), "from", null, new AuthProperties.Cookie(true, "Strict"));
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
     private RefreshTokenService service() {
