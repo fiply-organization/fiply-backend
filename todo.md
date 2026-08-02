@@ -30,10 +30,10 @@ Kontrakty **ekran po ekranie** (co front oczekuje, z czego to policzyć, czego b
 
 ### Co robić dalej
 
-> **Wszystkie 18 ekranów z `widoki.pdf` jest pokrytych** (2026-08-02) i dług przed produkcją
-> jest zamknięty poza jedną luką testową (`FixtureWindowSyncService`/`ReferenceSync*`).
-> Zostały wyłącznie rzeczy, których **makiety nie opisują**: powiadomienia + FCM i zakładka
-> Profil. Zakres trzeba ustalić, nie zgadywać.
+> **Wszystkie 18 ekranów z `widoki.pdf` jest pokrytych, a dług przed produkcją zamknięty**
+> (2026-08-02). Powiadomienia idą przez FCM. Zostało to, czego **makiety nie opisują**:
+> zakładka **Profil** (nie wiadomo, co ma zawierać) oraz weryfikacja pusha **na prawdziwym
+> urządzeniu** — jedno i drugie po stronie produktu i zespołu mobilnego, nie backendu.
 
 **Cały flow „Typy" z makiet jest pokryty** — ETAP-y 0–5 zamknięte. Zostało to, czego makiety
 nie obejmują, więc **zakres trzeba najpierw ustalić, nie zgadywać**:
@@ -42,7 +42,7 @@ nie obejmują, więc **zakres trzeba najpierw ustalić, nie zgadywać**:
   otwarte §7.5 (właściciel grupy: `Group.ownerId` czy `MemberRole.OWNER`).
 - **Powiadomienia + FCM** (§4.2) — moduł to puste `package-info`.
 - **Kalendarz `K4`** (§3.7) — drobiazg, ale z pułapką matchera; opis gotowy.
-- **Dług przed produkcją** (§6): ✅ zamknięty poza testami `FixtureWindowSyncService`/`ReferenceSync*`.
+- **Dług przed produkcją** (§6): ✅ **zamknięty w całości**.
 
 Zakładki **Grupy / Ranking / Profil nie mają makiet** — ich zakres jest nieznany.
 
@@ -608,7 +608,9 @@ Pełny opis i lokalizacje w `review.md`. Priorytet do domknięcia niezależnie o
   statusu (`FixtureStatusGuardTest`), web-auth (`RefreshTransportTest` + `AuthControllerTest`),
   **łańcuch zdarzeń punktowych** (`PointsEventChainIntegrationTest` — jedna publikacja karmi
   `users` i `leaderboard`, a powtórne rozliczenie zbiega się zamiast dubl.
-  **Zostaje:** `FixtureWindowSyncService`/`ReferenceSync*`. (S)
+  **Domknięte 2026-08-02:** `FixtureWindowSyncService` (okno, limit zapytań, ogłaszanie wyniku
+  raz, przemiatanie korekt) i `ReferenceSyncService` (wybór sezonu, składy, odporność na błędy).
+  **Luk testowych z `review.md` nie ma już żadnych.**
 
 ---
 
