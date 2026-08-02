@@ -41,4 +41,21 @@ public class GroupMember {
 
     @Column(name = "joined_at", nullable = false)
     private OffsetDateTime joinedAt;
+
+    public static GroupMember join(Group group, UUID userId, MemberRole role, OffsetDateTime joinedAt) {
+        GroupMember member = new GroupMember();
+        member.group = group;
+        member.userId = userId;
+        member.role = role;
+        member.joinedAt = joinedAt;
+        return member;
+    }
+
+    public void changeRole(MemberRole role) {
+        this.role = role;
+    }
+
+    public boolean isOwner() {
+        return role == MemberRole.OWNER;
+    }
 }

@@ -4,6 +4,7 @@ import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.CurrentUserPort;
 import com.typer.predictions.internal.port.FixturePort;
+import com.typer.shared.game.BetType;
 import com.typer.shared.game.CardsBucket;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,7 +46,7 @@ class PredictionCommandServiceTest {
     CurrentUserPort currentUserPort;
 
     private PredictionCommandService service() {
-        return new PredictionCommandService(repository, fixturePort, currentUserPort, CLOCK);
+        return new PredictionCommandService(repository, fixturePort, currentUserPort, new PredictionLock(CLOCK));
     }
 
     private FixturePort.FixtureView openFixture() {
@@ -109,6 +110,41 @@ class PredictionCommandServiceTest {
         assertThatThrownBy(() -> service().savePrediction(FIXTURE, command))
                 .isInstanceOf(InvalidPredictionException.class);
         verify(repository, never()).save(any());
+    }
+
+    @Test
+    void savePrediction_scorerWithoutExactScore_persistsOnlyTheScorer() {
+        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
+        when(fixturePort.squadPlayerApiIds(FIXTURE)).thenReturn(Set.of(4001L));
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of());
+
+        SavePredictionCommand command = new SavePredictionCommand(null, null, 4001L, null, null);
+        PredictionSummary summary = service().savePrediction(FIXTURE, command);
+
+        ArgumentCaptor<UserPrediction> saved = ArgumentCaptor.forClass(UserPrediction.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().getBetType()).isEqualTo(BetType.SCORER);
+        assertThat(saved.getValue().getPredictedPlayerApiId()).isEqualTo(4001L);
+        assertThat(summary.betsPlaced()).isEqualTo(1);
+        assertThat(summary.exactScoreLabel()).isNull();
+    }
+
+    @Test
+    void savePrediction_omittedScore_removesItAndKeepsTheOtherBets() {
+        UserPrediction exact = UserPrediction.exactScore(USER_ID, FIXTURE, 2, 1);
+        UserPrediction cards = UserPrediction.cards(USER_ID, FIXTURE, CardsBucket.NONE);
+        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of(exact, cards));
+
+        SavePredictionCommand command = new SavePredictionCommand(null, null, null, null, CardsBucket.OVER_3);
+        PredictionSummary summary = service().savePrediction(FIXTURE, command);
+
+        verify(repository).delete(exact);
+        verify(repository, never()).delete(cards);
+        assertThat(cards.getPredictedCardsBucket()).isEqualTo(CardsBucket.OVER_3);
+        assertThat(summary.betsPlaced()).isEqualTo(1);
     }
 
     @Test

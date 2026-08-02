@@ -77,6 +77,24 @@ class ScoringServiceTest {
     }
 
     @Test
+    void rescore_voidsFinishedFixtureWithoutScoreInsteadOfTreatingItAsGoalless() {
+        PredictionToScore goalless = exact(0, 0);
+        PredictionToScore draw = exact(1, 1);
+        when(footballResultsPort.result(FIXTURE))
+                .thenReturn(Optional.of(new MatchResult(true, null, null, Set.of(), Set.of(), 0)));
+        when(predictionsPort.findMatchPredictions(FIXTURE)).thenReturn(List.of(goalless, draw));
+
+        service().rescore(FIXTURE);
+
+        ArgumentCaptor<List<BetOutcome>> outcomes = ArgumentCaptor.forClass(List.class);
+        verify(predictionsPort).applyOutcomes(eq(FIXTURE), outcomes.capture());
+        assertThat(outcomes.getValue()).containsExactly(
+                new BetOutcome(goalless.predictionId(), PredictionOutcome.VOID, 0),
+                new BetOutcome(draw.predictionId(), PredictionOutcome.VOID, 0));
+        verify(rulesetPort, never()).defaultRuleset();
+    }
+
+    @Test
     void rescore_skipsWhenNoSnapshot() {
         when(footballResultsPort.result(FIXTURE)).thenReturn(Optional.empty());
 

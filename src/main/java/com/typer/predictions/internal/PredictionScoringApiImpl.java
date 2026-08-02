@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,7 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
 
     private final UserPredictionRepository repository;
     private final ApplicationEventPublisher eventPublisher;
+    private final PredictionNotifier notifier;
     private final Clock clock;
 
     @Override
@@ -38,7 +40,7 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
                 .map(prediction -> new PredictionToScore(
                         prediction.getId(),
                         prediction.getUserId(),
-                        prediction.getType(),
+                        prediction.getBetType(),
                         prediction.getPredictedHomeGoals(),
                         prediction.getPredictedAwayGoals(),
                         prediction.getPredictedPlayerApiId(),
@@ -65,6 +67,17 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
             eventPublisher.publishEvent(new UserPointsRecalculatedEvent(
                     userId, repository.sumGlobalPointsByUserId(userId), calculatedAt));
         }
+        notifier.settled(fixtureApiId, pointsPerUser(fixtureApiId, affectedUsers));
+    }
+
+    private Map<UUID, Integer> pointsPerUser(long fixtureApiId, Set<UUID> affectedUsers) {
+        Map<UUID, Integer> points = new LinkedHashMap<>();
+        for (UserPrediction prediction : repository.findByFixtureApiId(fixtureApiId)) {
+            if (affectedUsers.contains(prediction.getUserId())) {
+                points.merge(prediction.getUserId(), prediction.getGlobalPoints(), Integer::sum);
+            }
+        }
+        return points;
     }
 
     private static PredictionResult toResult(PredictionOutcome outcome) {

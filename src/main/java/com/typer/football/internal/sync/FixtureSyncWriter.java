@@ -17,6 +17,7 @@ import com.typer.football.internal.mapper.FixtureEventMapper;
 import com.typer.football.internal.mapper.FixtureMapper;
 import com.typer.shared.events.FixtureCancelledEvent;
 import com.typer.shared.events.FixtureFinishedEvent;
+import com.typer.shared.events.FixtureScoreChangedEvent;
 import com.typer.shared.events.FixtureResultCorrectedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,7 +48,19 @@ class FixtureSyncWriter {
 
     @Transactional
     public void upsertFixture(FixtureDto dto) {
-        resolveFixture(dto).ifPresent(fixture -> fixtureMapper.update(fixture, dto));
+        resolveFixture(dto).ifPresent(fixture -> {
+            Integer goalsHomeBefore = fixture.getGoalsHome();
+            Integer goalsAwayBefore = fixture.getGoalsAway();
+            fixtureMapper.update(fixture, dto);
+            if (scoreChanged(goalsHomeBefore, fixture.getGoalsHome())
+                    || scoreChanged(goalsAwayBefore, fixture.getGoalsAway())) {
+                eventPublisher.publishEvent(new FixtureScoreChangedEvent(fixture.getApiId(), Instant.now()));
+            }
+        });
+    }
+
+    private static boolean scoreChanged(Integer before, Integer after) {
+        return after != null && !after.equals(before);
     }
 
     @Transactional

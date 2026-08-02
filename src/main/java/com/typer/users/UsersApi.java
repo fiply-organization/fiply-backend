@@ -1,6 +1,10 @@
 package com.typer.users;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+
 public interface UsersApi {
 
-    UserView getOrProvision(String externalId, String login, String email);
+    List<UserRef> findByIds(Collection<UUID> userIds);
 }

@@ -30,10 +30,12 @@ class ResolutionEngine {
     }
 
     private PredictionOutcome scoreExactScore(PredictionToScore prediction, MatchResult result) {
-        if (prediction.homeGoals() == result.goalsHome() && prediction.awayGoals() == result.goalsAway()) {
+        int actualHome = result.goalsHome();
+        int actualAway = result.goalsAway();
+        if (prediction.homeGoals() == actualHome && prediction.awayGoals() == actualAway) {
             return PredictionOutcome.EXACT_HIT;
         }
-        if (Integer.signum(prediction.homeGoals() - prediction.awayGoals()) == Integer.signum(result.goalsHome() - result.goalsAway())) {
+        if (Integer.signum(prediction.homeGoals() - prediction.awayGoals()) == Integer.signum(actualHome - actualAway)) {
             return PredictionOutcome.WINNER_HIT;
         }
         return PredictionOutcome.MISS;

@@ -1,5 +1,6 @@
 package com.typer.predictions.internal.domain;
 
+import com.typer.shared.game.BetType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -16,6 +17,59 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
 
     List<UserPrediction> findByFixtureApiId(long fixtureApiId);
 
+    List<UserPrediction> findByUserIdAndLeagueApiIdAndSeasonYear(UUID userId, long leagueApiId, int seasonYear);
+
+    @Query("""
+            select distinct new com.typer.predictions.internal.domain.PendingSeason(p.leagueApiId, p.seasonYear)
+            from UserPrediction p
+            where p.marketType is not null
+              and p.result = com.typer.predictions.internal.domain.PredictionResult.PENDING
+            """)
+    List<PendingSeason> findSeasonsAwaitingSettlement();
+
+    List<UserPrediction> findByLeagueApiIdAndSeasonYear(long leagueApiId, int seasonYear);
+
+    @Query("select p from UserPrediction p where p.userId = :userId and p.marketType is not null")
+    List<UserPrediction> findSeasonPicksByUser(@Param("userId") UUID userId);
+
+    List<UserPrediction> findByLeagueApiIdAndSeasonYearAndMarketType(
+            long leagueApiId, int seasonYear, com.typer.shared.game.SeasonMarketType marketType);
+
+    List<UserPrediction> findByFixtureApiIdAndUserIdIn(long fixtureApiId, Collection<UUID> userIds);
+
     @Query("select coalesce(sum(p.globalPoints), 0) from UserPrediction p where p.userId = :userId")
     int sumGlobalPointsByUserId(@Param("userId") UUID userId);
+
+    @Query("""
+            select new com.typer.predictions.internal.domain.PickCounts$ExactScore(
+                p.predictedHomeGoals, p.predictedAwayGoals, count(p))
+            from UserPrediction p
+            where p.fixtureApiId = :fixtureApiId
+              and p.betType = com.typer.shared.game.BetType.EXACT_SCORE
+            group by p.predictedHomeGoals, p.predictedAwayGoals
+            order by count(p) desc, p.predictedHomeGoals asc, p.predictedAwayGoals asc
+            """)
+    List<PickCounts.ExactScore> countExactScorePicks(@Param("fixtureApiId") long fixtureApiId);
+
+    @Query("""
+            select new com.typer.predictions.internal.domain.PickCounts$Player(
+                p.predictedPlayerApiId, count(p))
+            from UserPrediction p
+            where p.fixtureApiId = :fixtureApiId
+              and p.betType = :type
+            group by p.predictedPlayerApiId
+            order by count(p) desc, p.predictedPlayerApiId asc
+            """)
+    List<PickCounts.Player> countPlayerPicks(@Param("fixtureApiId") long fixtureApiId, @Param("type") BetType type);
+
+    @Query("""
+            select new com.typer.predictions.internal.domain.PickCounts$Cards(
+                p.predictedCardsBucket, count(p))
+            from UserPrediction p
+            where p.fixtureApiId = :fixtureApiId
+              and p.betType = com.typer.shared.game.BetType.CARDS
+            group by p.predictedCardsBucket
+            order by count(p) desc, p.predictedCardsBucket asc
+            """)
+    List<PickCounts.Cards> countCardsPicks(@Param("fixtureApiId") long fixtureApiId);
 }

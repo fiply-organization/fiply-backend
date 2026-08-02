@@ -1,6 +1,8 @@
 package com.typer.football.internal.web;
 
+import com.typer.football.FixtureEventInfo;
 import com.typer.football.FixtureInfo;
+import com.typer.football.FixtureLineups;
 import com.typer.football.FixtureStatus;
 import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
@@ -50,7 +52,9 @@ class FixtureControllerTest {
                 .andExpect(jsonPath("$.apiId").value(555))
                 .andExpect(jsonPath("$.kickoffAt").value("2026-07-06T18:00:00Z"))
                 .andExpect(jsonPath("$.lockTime").value("2026-07-06T18:00:00Z"))
-                .andExpect(jsonPath("$.home.name").value("Home"));
+                .andExpect(jsonPath("$.home.name").value("Home"))
+                .andExpect(jsonPath("$.home.code").value("HOM"))
+                .andExpect(jsonPath("$.away.code").value("AWY"));
     }
 
     @Test
@@ -80,10 +84,87 @@ class FixtureControllerTest {
     }
 
     @Test
+    void players_search_filtersByNameIgnoringCase() throws Exception {
+        when(footballApi.fixture(555L)).thenReturn(Optional.of(fixtureInfo(555L)));
+        when(footballApi.fixtureSquads(555L)).thenReturn(List.of(
+                candidate(1L, "Keeper", "Goalkeeper", 1, 0, 0),
+                candidate(3L, "Striker", "Attacker", 9, 5, 2),
+                candidate(4L, "Playmaker", "Midfielder", 8, 1, 6)
+        ));
+
+        mockMvc.perform(get("/api/fixtures/555/players").param("search", "KEEP"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].apiId").value(1));
+    }
+
+    @Test
     void players_unknownFixture_returnsNotFound() throws Exception {
         when(footballApi.fixture(999L)).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/api/fixtures/999/players"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void lineups_returnsSquadsWithSeasonNumbers() throws Exception {
+        when(footballApi.fixtureLineups(555L)).thenReturn(Optional.of(new FixtureLineups(
+                555L,
+                KICKOFF.minusHours(1),
+                true,
+                new FixtureLineups.TeamLineup(
+                        new TeamInfo(10L, "Home", "HOM", "homeLogo"),
+                        "4-3-3",
+                        new FixtureLineups.Coach(5001L, "Hansi Flick", "coach.png"),
+                        List.of(new FixtureLineups.LineupPlayer(7002L, "Lewandowski", 9, "F", "4:2", 26, 3, 0),
+                                new FixtureLineups.LineupPlayer(7004L, "Szczesny", 1, "G", "1:1", 0, 0, 12)),
+                        List.of(new FixtureLineups.LineupPlayer(7003L, "Torres", 11, "F", null, 10, 1, 0))),
+                new FixtureLineups.TeamLineup(
+                        new TeamInfo(20L, "Away", "AWY", "awayLogo"),
+                        null, null, List.of(), List.of()))));
+
+        mockMvc.perform(get("/api/fixtures/555/lineups"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(true))
+                .andExpect(jsonPath("$.availableFrom").value("2026-07-06T17:00:00Z"))
+                .andExpect(jsonPath("$.home.formation").value("4-3-3"))
+                .andExpect(jsonPath("$.home.coach.name").value("Hansi Flick"))
+                .andExpect(jsonPath("$.home.startingXi[0].seasonGoals").value(26))
+                .andExpect(jsonPath("$.home.substitutes[0].name").value("Torres"))
+                .andExpect(jsonPath("$.away.startingXi").isEmpty());
+    }
+
+    @Test
+    void lineups_unknownFixture_returnsNotFound() throws Exception {
+        when(footballApi.fixtureLineups(999L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/fixtures/999/lineups"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void events_returnsTimelineAsReturnedByTheApi() throws Exception {
+        when(footballApi.fixture(555L)).thenReturn(Optional.of(fixtureInfo(555L)));
+        when(footballApi.fixtureEvents(555L)).thenReturn(List.of(
+                new FixtureEventInfo(12, null, 10L, 7001L, "Scorer", 7002L, "Assister", "Goal", "Normal Goal"),
+                new FixtureEventInfo(45, 2, 20L, 7003L, "Booked", null, null, "Card", "Yellow Card")
+        ));
+
+        mockMvc.perform(get("/api/fixtures/555/events"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].minute").value(12))
+                .andExpect(jsonPath("$[0].playerName").value("Scorer"))
+                .andExpect(jsonPath("$[0].assistName").value("Assister"))
+                .andExpect(jsonPath("$[1].extraMinute").value(2))
+                .andExpect(jsonPath("$[1].type").value("Card"))
+                .andExpect(jsonPath("$[1].detail").value("Yellow Card"));
+    }
+
+    @Test
+    void events_unknownFixture_returnsNotFound() throws Exception {
+        when(footballApi.fixture(999L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/fixtures/999/events"))
                 .andExpect(status().isNotFound());
     }
 
@@ -92,16 +173,17 @@ class FixtureControllerTest {
                 id,
                 1001L,
                 KICKOFF,
+                KICKOFF.toLocalDate(),
                 FixtureStatus.UPCOMING,
                 null,
-                new TeamInfo(10L, "Home", "homeLogo"),
-                new TeamInfo(20L, "Away", "awayLogo"),
+                new TeamInfo(10L, "Home", "HOM", "homeLogo"),
+                new TeamInfo(20L, "Away", "AWY", "awayLogo"),
                 null,
                 null
         );
     }
 
     private static PlayerCandidate candidate(long id, String name, String position, Integer number, int goals, int assists) {
-        return new PlayerCandidate(id, name, position, number, "photo" + id, 10L, goals, assists);
+        return new PlayerCandidate(id, name, position, number, "photo" + id, 10L, goals, assists, 0, "26/27");
     }
 }

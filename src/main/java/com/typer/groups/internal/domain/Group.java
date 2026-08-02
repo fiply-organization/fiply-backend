@@ -32,4 +32,16 @@ public class Group {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
+
+    public static Group create(String name, OffsetDateTime createdAt) {
+        Group group = new Group();
+        group.id = UUID.randomUUID();
+        group.name = name;
+        group.createdAt = createdAt;
+        return group;
+    }
+
+    public void rename(String name) {
+        this.name = name;
+    }
 }

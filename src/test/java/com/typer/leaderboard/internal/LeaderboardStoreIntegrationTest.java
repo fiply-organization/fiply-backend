@@ -1,0 +1,101 @@
+package com.typer.leaderboard.internal;
+
+import com.typer.TestcontainersConfiguration;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.core.StringRedisTemplate;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest(properties = "football.sync.enabled=false")
+@Import(TestcontainersConfiguration.class)
+class LeaderboardStoreIntegrationTest {
+
+    private static final Instant NOON = Instant.parse("2026-08-01T12:00:00Z");
+
+    @Autowired
+    LeaderboardStore store;
+
+    @Autowired
+    StringRedisTemplate redis;
+
+    @BeforeEach
+    void clearLeaderboard() {
+        redis.delete(List.of("leaderboard:global", "leaderboard:calculated-at"));
+    }
+
+    @Test
+    void recordsScoresAndReadsThemBackHighestFirst() {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        store.record(first, 17, NOON);
+        store.record(second, 42, NOON);
+
+        assertThat(store.topScores(0, 10))
+                .extracting(LeaderboardStore.Entry::userId)
+                .containsExactly(second, first);
+        assertThat(store.totalRanked()).isEqualTo(2);
+    }
+
+    @Test
+    void anOlderEventNeverOverwritesAFresherTotal() {
+        UUID userId = UUID.randomUUID();
+        store.record(userId, 42, NOON);
+
+        boolean applied = store.record(userId, 5, NOON.minusSeconds(60));
+
+        assertThat(applied).isFalse();
+        assertThat(store.scoresOf(Set.of(userId))).containsEntry(userId, 42);
+    }
+
+    @Test
+    void replayingTheSameEventChangesNothing() {
+        UUID userId = UUID.randomUUID();
+        store.record(userId, 42, NOON);
+
+        assertThat(store.record(userId, 42, NOON)).as("at-least-once delivery must be harmless").isFalse();
+        assertThat(store.totalRanked()).isEqualTo(1);
+        assertThat(store.scoresOf(Set.of(userId))).containsEntry(userId, 42);
+    }
+
+    @Test
+    void aNewerEventReplacesTheTotal() {
+        UUID userId = UUID.randomUUID();
+        store.record(userId, 5, NOON);
+
+        assertThat(store.record(userId, 42, NOON.plusSeconds(60))).isTrue();
+        assertThat(store.scoresOf(Set.of(userId))).containsEntry(userId, 42);
+    }
+
+    @Test
+    void playersWithoutAnyRecordedTotalCountAsZero() {
+        UUID scored = UUID.randomUUID();
+        UUID never = UUID.randomUUID();
+        store.record(scored, 7, NOON);
+
+        assertThat(store.scoresOf(Set.of(scored, never)))
+                .containsEntry(scored, 7)
+                .containsEntry(never, 0);
+    }
+
+    @Test
+    void pagingWalksTheStandingInOrder() {
+        UUID top = UUID.randomUUID();
+        UUID middle = UUID.randomUUID();
+        UUID bottom = UUID.randomUUID();
+        store.record(top, 30, NOON);
+        store.record(middle, 20, NOON);
+        store.record(bottom, 10, NOON);
+
+        assertThat(store.topScores(0, 2)).extracting(LeaderboardStore.Entry::userId).containsExactly(top, middle);
+        assertThat(store.topScores(2, 2)).extracting(LeaderboardStore.Entry::userId).containsExactly(bottom);
+    }
+}

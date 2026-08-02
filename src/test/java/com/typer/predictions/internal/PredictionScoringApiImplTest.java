@@ -41,8 +41,11 @@ class PredictionScoringApiImplTest {
     @Mock
     ApplicationEventPublisher eventPublisher;
 
+    @Mock
+    PredictionNotifier notifier;
+
     private PredictionScoringApiImpl service() {
-        return new PredictionScoringApiImpl(repository, eventPublisher, CLOCK);
+        return new PredictionScoringApiImpl(repository, eventPublisher, notifier, CLOCK);
     }
 
     @Test

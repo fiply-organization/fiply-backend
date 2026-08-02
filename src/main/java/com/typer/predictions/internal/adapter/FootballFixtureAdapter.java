@@ -6,11 +6,15 @@ import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
 import com.typer.football.TeamInfo;
 import com.typer.predictions.internal.port.FixturePort;
+import com.typer.shared.game.CardsBucket;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -41,9 +45,39 @@ class FootballFixtureAdapter implements FixturePort {
     }
 
     @Override
+    public List<FixtureListItem> listFixtures(LocalDate date) {
+        return footballApi.fixtures(date).stream()
+                .map(this::toListItem)
+                .toList();
+    }
+
+    @Override
+    public List<FixtureListItem> listFixtures(YearMonth month) {
+        return footballApi.fixtures(month).stream()
+                .map(this::toListItem)
+                .toList();
+    }
+
+    @Override
     public Optional<FixtureOutcome> fixtureOutcome(long fixtureApiId) {
         return footballApi.fixture(fixtureApiId)
                 .map(fixture -> new FixtureOutcome(fixture.leagueApiId(), fixture.goalsHome(), fixture.goalsAway()));
+    }
+
+    @Override
+    public Optional<MatchTruth> matchTruth(long fixtureApiId) {
+        return footballApi.resultSnapshot(fixtureApiId)
+                .map(snapshot -> new MatchTruth(
+                        snapshot.goalsHome(),
+                        snapshot.goalsAway(),
+                        snapshot.scorerApiIds(),
+                        snapshot.assistApiIds(),
+                        CardsBucket.fromTotalCards(snapshot.totalCards())));
+    }
+
+    @Override
+    public Map<Long, String> playerNames(long fixtureApiId, Collection<Long> playerApiIds) {
+        return footballApi.playerNames(fixtureApiId, playerApiIds);
     }
 
     private FixtureView toView(FixtureInfo fixture) {
@@ -58,7 +92,9 @@ class FootballFixtureAdapter implements FixturePort {
     private FixtureListItem toListItem(FixtureInfo fixture) {
         return new FixtureListItem(
                 fixture.apiId(),
+                fixture.leagueApiId(),
                 fixture.kickoffAt(),
+                fixture.matchDay(),
                 toState(fixture.status()),
                 fixture.elapsed(),
                 toTeamRef(fixture.home()),
@@ -69,7 +105,7 @@ class FootballFixtureAdapter implements FixturePort {
     }
 
     private TeamRef toTeamRef(TeamInfo team) {
-        return new TeamRef(team.apiId(), team.name(), team.logo());
+        return new TeamRef(team.apiId(), team.name(), team.code(), team.logo());
     }
 
     private FixtureState toState(FixtureStatus status) {

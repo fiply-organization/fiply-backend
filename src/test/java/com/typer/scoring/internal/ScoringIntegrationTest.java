@@ -37,7 +37,7 @@ class ScoringIntegrationTest {
 
     private String betColumn(String type, String column) {
         return jdbcTemplate.queryForObject(
-                "select " + column + " from user_predictions where fixture_api_id = 980001 and type = ?",
+                "select " + column + " from user_predictions where fixture_api_id = 980001 and bet_type = ?",
                 String.class, type);
     }
 }

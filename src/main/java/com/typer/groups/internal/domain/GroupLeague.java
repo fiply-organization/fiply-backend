@@ -29,4 +29,11 @@ public class GroupLeague {
 
     @Column(name = "league_api_id", nullable = false)
     private long leagueApiId;
+
+    public static GroupLeague track(Group group, long leagueApiId) {
+        GroupLeague tracked = new GroupLeague();
+        tracked.group = group;
+        tracked.leagueApiId = leagueApiId;
+        return tracked;
+    }
 }

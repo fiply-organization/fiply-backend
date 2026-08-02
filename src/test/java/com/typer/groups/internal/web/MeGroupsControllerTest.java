@@ -43,11 +43,12 @@ class MeGroupsControllerTest {
         UUID userId = UUID.randomUUID();
         UUID groupId = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
         when(currentUserPort.currentUserId()).thenReturn(userId);
-        when(groupsApi.userGroups(userId)).thenReturn(List.of(new GroupInfo(groupId, "Ekipa z pracy")));
+        when(groupsApi.userGroups(userId)).thenReturn(List.of(new GroupInfo(groupId, "Ekipa z pracy", List.of(1001L))));
 
         mockMvc.perform(get("/api/me/groups"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(groupId.toString()))
-                .andExpect(jsonPath("$[0].name").value("Ekipa z pracy"));
+                .andExpect(jsonPath("$[0].name").value("Ekipa z pracy"))
+                .andExpect(jsonPath("$[0].leagueApiIds[0]").value(1001));
     }
 }

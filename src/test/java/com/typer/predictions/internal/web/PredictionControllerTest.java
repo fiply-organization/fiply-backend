@@ -1,8 +1,11 @@
 package com.typer.predictions.internal.web;
 
 import com.typer.predictions.internal.InvalidPredictionException;
+import com.typer.predictions.internal.MatchRankingService;
 import com.typer.predictions.internal.MyPrediction;
 import com.typer.predictions.internal.PredictionCommandService;
+import com.typer.predictions.internal.PredictionComparisonService;
+import com.typer.predictions.internal.PredictionDistributionService;
 import com.typer.predictions.internal.PredictionLockedException;
 import com.typer.predictions.internal.PredictionQueryService;
 import com.typer.predictions.internal.PredictionSummary;
@@ -26,6 +29,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -38,13 +42,22 @@ class PredictionControllerTest {
     @Mock
     PredictionQueryService queryService;
 
+    @Mock
+    PredictionDistributionService distributionService;
+
+    @Mock
+    MatchRankingService rankingService;
+
+    @Mock
+    PredictionComparisonService comparisonService;
+
     MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        mockMvc = MockMvcBuilders.standaloneSetup(new PredictionController(commandService, queryService))
+        mockMvc = MockMvcBuilders.standaloneSetup(new PredictionController(commandService, queryService, distributionService, rankingService, comparisonService))
                 .setControllerAdvice(new PredictionExceptionHandler())
                 .setValidator(validator)
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())
@@ -95,14 +108,38 @@ class PredictionControllerTest {
         mockMvc.perform(put("/api/fixtures/555/prediction")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"homeGoals\":1,\"awayGoals\":0,\"scorerPlayerId\":999}"))
-                .andExpect(status().isUnprocessableContent());
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(422))
+                .andExpect(jsonPath("$.detail").value("Player 999 is not in either squad"));
     }
 
     @Test
-    void savePrediction_missingGoals_returnsBadRequest() throws Exception {
+    void savePrediction_scorerWithoutScore_returnsSummary() throws Exception {
+        when(commandService.savePrediction(eq(555L), any()))
+                .thenReturn(new PredictionSummary(555L, 1, 4, null, false, null));
+
+        mockMvc.perform(put("/api/fixtures/555/prediction")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"scorerPlayerId\":4003}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.betsPlaced").value(1))
+                .andExpect(jsonPath("$.exactScoreLabel").doesNotExist());
+    }
+
+    @Test
+    void savePrediction_halfFilledScore_returnsBadRequest() throws Exception {
         mockMvc.perform(put("/api/fixtures/555/prediction")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"awayGoals\":1}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void savePrediction_noBetAtAll_returnsBadRequest() throws Exception {
+        mockMvc.perform(put("/api/fixtures/555/prediction")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isBadRequest());
     }
 

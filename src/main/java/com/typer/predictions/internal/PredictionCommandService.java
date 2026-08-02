@@ -9,8 +9,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Clock;
-import java.time.OffsetDateTime;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Set;
@@ -23,13 +21,13 @@ public class PredictionCommandService {
     private final UserPredictionRepository repository;
     private final FixturePort fixturePort;
     private final CurrentUserPort currentUserPort;
-    private final Clock clock;
+    private final PredictionLock predictionLock;
 
     @Transactional
     public PredictionSummary savePrediction(long fixtureApiId, SavePredictionCommand command) {
         FixturePort.FixtureView fixture = fixturePort.find(fixtureApiId)
                 .orElseThrow(() -> new FixtureNotFoundException(fixtureApiId));
-        if (isLocked(fixture)) {
+        if (predictionLock.isLocked(fixture)) {
             throw new PredictionLockedException(fixtureApiId);
         }
         validatePlayers(fixtureApiId, command);
@@ -37,18 +35,14 @@ public class PredictionCommandService {
         UUID userId = currentUserPort.currentUserId();
         Map<BetType, UserPrediction> existing = new EnumMap<>(BetType.class);
         repository.findByUserIdAndFixtureApiId(userId, fixtureApiId)
-                .forEach(prediction -> existing.put(prediction.getType(), prediction));
+                .forEach(prediction -> existing.put(prediction.getBetType(), prediction));
 
-        upsertExactScore(existing, userId, fixtureApiId, command);
+        upsertOrRemoveExactScore(existing, userId, fixtureApiId, command);
         upsertOrRemovePlayer(existing, BetType.SCORER, userId, fixtureApiId, command.scorerPlayerId());
         upsertOrRemovePlayer(existing, BetType.ASSIST, userId, fixtureApiId, command.assistPlayerId());
         upsertOrRemoveCards(existing, userId, fixtureApiId, command);
 
         return PredictionSummary.of(fixtureApiId, command);
-    }
-
-    private boolean isLocked(FixturePort.FixtureView fixture) {
-        return !fixture.upcoming() || !OffsetDateTime.now(clock).isBefore(fixture.kickoffAt());
     }
 
     private void validatePlayers(long fixtureApiId, SavePredictionCommand command) {
@@ -66,8 +60,14 @@ public class PredictionCommandService {
         }
     }
 
-    private void upsertExactScore(Map<BetType, UserPrediction> existing, UUID userId, long fixtureApiId, SavePredictionCommand command) {
+    private void upsertOrRemoveExactScore(Map<BetType, UserPrediction> existing, UUID userId, long fixtureApiId, SavePredictionCommand command) {
         UserPrediction current = existing.get(BetType.EXACT_SCORE);
+        if (!command.hasExactScore()) {
+            if (current != null) {
+                repository.delete(current);
+            }
+            return;
+        }
         if (current == null) {
             repository.save(UserPrediction.exactScore(userId, fixtureApiId, command.homeGoals(), command.awayGoals()));
         } else {

@@ -47,7 +47,7 @@ class CompetitionFixturesQueryTest {
     CurrentUserPort currentUserPort;
 
     private PredictionQueryService service() {
-        return new PredictionQueryService(repository, fixturePort, groupContextPort, currentUserPort, CLOCK);
+        return new PredictionQueryService(repository, fixturePort, groupContextPort, currentUserPort, new PredictionLock(CLOCK), CLOCK);
     }
 
     private void stubWorld() {
@@ -139,9 +139,9 @@ class CompetitionFixturesQueryTest {
 
     private static FixtureListItem item(long id, FixtureState state, OffsetDateTime kickoff, Integer goalsHome, Integer goalsAway) {
         Integer liveMinute = state == FixtureState.LIVE ? 30 : null;
-        return new FixtureListItem(id, kickoff, state, liveMinute,
-                new TeamRef(id * 10, "Home" + id, "h" + id),
-                new TeamRef(id * 10 + 1, "Away" + id, "a" + id),
+        return new FixtureListItem(id, LEAGUE, kickoff, kickoff.toLocalDate(), state, liveMinute,
+                new TeamRef(id * 10, "Home" + id, "H" + id, "h" + id),
+                new TeamRef(id * 10 + 1, "Away" + id, "A" + id, "a" + id),
                 goalsHome, goalsAway);
     }
 

@@ -26,36 +26,77 @@ spring:
     redis:
       host: ${SPRING_DATA_REDIS_HOST:localhost}
       port: ${SPRING_DATA_REDIS_PORT:6379}
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI:http://localhost:8081/realms/typer}
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_SMTP_STARTTLS:false}
+      mail.smtp.connectiontimeout: ${MAIL_CONNECT_TIMEOUT_MS:5000}
+      mail.smtp.timeout: ${MAIL_READ_TIMEOUT_MS:5000}
+      mail.smtp.writetimeout: ${MAIL_WRITE_TIMEOUT_MS:5000}
 
-keycloak:
-  server-url: ${KEYCLOAK_SERVER_URL:http://localhost:8081}
-  realm: ${KEYCLOAK_REALM:typer}
-  client-id: ${KEYCLOAK_CLIENT_ID:typer-backend}
-  client-secret: ${KEYCLOAK_CLIENT_SECRET:}
+fcm:
+  credentials-path: ${FCM_CREDENTIALS_PATH:}
+  credentials-base64: ${FCM_CREDENTIALS_B64:}
+
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_API_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${SPRINGDOC_SWAGGER_UI_ENABLED:true}
 
 apifootball:
   key: ${API_FOOTBALL_KEY:}
   base-url: ${API_FOOTBALL_BASE_URL:https://v3.football.api-sports.io}
   connect-timeout: 5s
   read-timeout: 15s
+  max-pages: ${API_FOOTBALL_MAX_PAGES:20}
 
 football:
   sync:
     enabled: ${FOOTBALL_SYNC_ENABLED:true}
     league-api-ids: ${FOOTBALL_SYNC_LEAGUES:1001,1002}
     correction-window: ${FOOTBALL_SYNC_CORRECTION_WINDOW:2h}
+    standings-interval: ${FOOTBALL_SYNC_STANDINGS_INTERVAL:PT30M}
+    lineups-interval: ${FOOTBALL_SYNC_LINEUPS_INTERVAL:PT5M}
+    statistics-interval: ${FOOTBALL_SYNC_STATISTICS_INTERVAL:PT5M}
+    predictions-interval: ${FOOTBALL_SYNC_PREDICTIONS_INTERVAL:PT30M}
+    player-statistics-cron: ${FOOTBALL_SYNC_PLAYER_STATS_CRON:0 30 4 * * *}
 
 app:
   display-zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}
+  auth:
+    issuer: ${AUTH_ISSUER:https://api.typer.local}
+    access-ttl: ${AUTH_ACCESS_TTL:15m}
+    refresh-ttl: ${AUTH_REFRESH_TTL:30d}
+    email-code-ttl: ${AUTH_EMAIL_CODE_TTL:10m}
+    mail-from: ${AUTH_MAIL_FROM:no-reply@typer.local}
+    rsa-private-key: ${AUTH_RSA_PRIVATE_KEY:}
+    rate-limit:
+      requests: ${AUTH_RATE_LIMIT_REQUESTS:20}
+      window: ${AUTH_RATE_LIMIT_WINDOW:60s}
+    cookie:
+      secure: ${AUTH_COOKIE_SECURE:true}
+      same-site: ${AUTH_COOKIE_SAME_SITE:Strict}
+  oauth:
+    google:
+      client-ids: ${GOOGLE_CLIENT_IDS:}
+    apple:
+      client-ids: ${APPLE_CLIENT_IDS:}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
 
 server:
   shutdown: graceful
   forward-headers-strategy: framework
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-exception: false
+    include-binding-errors: never
 
 management:
   endpoints:

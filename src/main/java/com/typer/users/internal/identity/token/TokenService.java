@@ -1,0 +1,48 @@
+package com.typer.users.internal.identity.token;
+
+import com.typer.users.internal.domain.User;
+import com.typer.users.internal.domain.UserRepository;
+import com.typer.users.internal.identity.AuthProperties;
+import com.typer.users.internal.identity.AuthTokens;
+import com.typer.users.internal.identity.exception.InvalidCredentialsException;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class TokenService {
+
+    private static final String BEARER = "Bearer";
+
+    private final TokenIssuer tokenIssuer;
+    private final RefreshTokenService refreshTokenService;
+    private final AuthProperties properties;
+    private final UserRepository userRepository;
+
+    public AuthTokens issueFor(User user) {
+        String access = tokenIssuer.issueAccessToken(user);
+        String refresh = refreshTokenService.issue(user.getId());
+        return toAuthTokens(access, refresh);
+    }
+
+    public AuthTokens refresh(String refreshToken) {
+        RefreshTokenService.Rotation rotation = refreshTokenService.rotate(refreshToken);
+        User user = userRepository.findById(rotation.userId())
+                .orElseThrow(() -> new InvalidCredentialsException("Unknown user"));
+        String access = tokenIssuer.issueAccessToken(user);
+        return toAuthTokens(access, rotation.refreshToken());
+    }
+
+    public void revoke(String refreshToken) {
+        refreshTokenService.revoke(refreshToken);
+    }
+
+    private AuthTokens toAuthTokens(String access, String refresh) {
+        return new AuthTokens(
+                access,
+                refresh,
+                properties.accessTtl().toSeconds(),
+                properties.refreshTtl().toSeconds(),
+                BEARER);
+    }
+}

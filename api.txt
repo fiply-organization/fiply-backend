@@ -2,6 +2,39 @@ API-Football v3 – Opis endpointów
 
 Poniższa lista zawiera wszystkie endpointy wersji 3 API-Football wraz z opisem działania, parametrami oraz strukturą zwracanych danych.
 Dokumentacja źródłowa: https://www.api-football.com/documentation-v3
+Zweryfikowane z dokumentacją w wersji API-FOOTBALL 3.9.3 (2026-08-02).
+
+---
+
+ZASADY OGÓLNE (nie wynikają z przykładów odpowiedzi niżej — łatwo je przeoczyć)
+
+Limity:
+- Plan darmowy: 100 requestów na DZIEŃ ("limit_day" w /status).
+- Osobno obowiązuje limit na MINUTĘ. Zwracają go nagłówki odpowiedzi:
+    x-ratelimit-requests-limit / x-ratelimit-requests-remaining  – pula dzienna
+    X-RateLimit-Limit / X-RateLimit-Remaining                    – pula minutowa
+  Przekroczenie limitu minutowego (ciągłe nadużycie albo skok ruchu) może skończyć się
+  ZABLOKOWANIEM PRZEZ FIREWALL, czasowym lub trwałym, bez uprzedzenia.
+- Wywołanie /status NIE zużywa limitu dziennego.
+- Pobieranie logo i obrazków (media.api-sports.io) NIE zużywa limitu dziennego,
+  ale podlega limitowi na sekundę/minutę — te dane należy cache'ować u siebie.
+
+Paginacja:
+- Przykłady odpowiedzi w tym pliku pokazują "paging": {"current": 1, "total": 1},
+  co MYLI — część endpointów realnie stronicuje i trzeba chodzić do "paging.total"
+  parametrem "page". Rozmiary strony:
+      /players/profiles  – 250 wyników na stronę
+      /odds/mapping      – 100 wyników na stronę
+      /players           –  20 wyników na stronę
+      /odds              –  10 wyników na stronę
+  Zasób listowy pobierany bez pętli po stronach wygląda jak "mniej danych",
+  nie jak błąd.
+
+Transport:
+- API przyjmuje wyłącznie żądania GET.
+- Dozwolony jest wyłącznie nagłówek x-apisports-key. Dodanie innych nagłówków
+  (część frameworków JS/Node dokłada je automatycznie) kończy się błędem.
+- Base URL: https://v3.football.api-sports.io/
 
 ---
 
@@ -658,6 +691,9 @@ Parametry:
 - season – rok sezonu
 - search – szukanie po nazwisku (min. 3 znaki)
 - page – strona
+Paginacja: 20 wyników na stronę. Przykład niżej pokazuje "total": 1, bo jest zapytaniem
+o jednego zawodnika po id — przy zapytaniu o ligę trzeba chodzić po stronach do
+"paging.total", inaczej dostaniesz pierwszych 20 i będzie to wyglądać na komplet.
 Odpowiedź (dla id):
 {
   "get": "players",
@@ -759,18 +795,25 @@ Endpoint: GET /fixtures
 Opis: Lista meczów z podstawowymi informacjami (data, wynik, status, sędzia, stadion). Bogaty zestaw filtrów.
 Parametry:
 - id – ID meczu
-- ids – lista ID (np. 1-2-3)
+- ids – lista ID (np. 1-2-3), MAKSYMALNIE 20 ID na wywołanie
 - live – all / id-id – tylko mecze live
 - date – data (YYYY-MM-DD)
 - league – ID ligi
 - season – rok sezonu
 - team – ID drużyny
+- venue – ID stadionu
 - last – N ostatnich meczów drużyny
 - next – N najbliższych meczów
 - from / to – zakres dat
 - round – runda (np. Regular Season - 1)
-- status – status meczu (NS, 1H, HT, 2H, FT, AET, PEN, PST, ...)
+- status – status meczu (NS, 1H, HT, 2H, FT, AET, PEN, PST, ...); można podać kilka naraz
 - timezone – strefa czasowa
+Pola dodane w 3.9.3:
+- fixture.status.extra – doliczony czas w danej połowie (potwierdzone w przykładzie
+  odpowiedzi w dokumentacji; w przykładzie NIŻEJ go brak, bo jest starszy)
+- standings – czy rozgrywka prowadzi tabelę (true/false). Changelog 3.9.3 wymienia to pole
+  przy /fixtures, ale przykład odpowiedzi w dokumentacji jeszcze go nie pokazuje —
+  dokładną ścieżkę w JSON-ie potwierdź na żywym wywołaniu, zanim się na niej oprzesz.
 Odpowiedź:
 {
   "get": "fixtures",
@@ -887,6 +930,8 @@ Opis: Statystyki meczowe obu drużyn (posiadanie piłki, strzały, faule itp.).
 Parametry:
 - fixture – ID meczu
 - team – ID drużyny (opcjonalnie)
+- half – true/false (domyślnie false); dokłada do odpowiedzi statystyki za pierwszą
+  połowę. Dane dostępne OD SEZONU 2024 (dodane w API 3.9.3).
 Odpowiedź:
 {
   "get": "fixtures/statistics",
@@ -2176,7 +2221,7 @@ Odpowiedź:
 }
 
 35. Injuries
-Endpoint: /injuries
+Endpoint: GET /injuries
 Opis: Get the list of players not participating in the fixtures for various reasons such as suspended, injured for example. There are two types:
 Missing Fixture : The player will not play the fixture.
 Questionable : The information is not yet 100% sure, the player may eventually play the fixture.
@@ -2374,8 +2419,9 @@ Odpowiedź:
 }
 
 36. players profiles
-Endpoint: /players/profiles
+Endpoint: GET /players/profiles
 Opis: Returns the list of all available players.
+Paginacja: 250 wyników na stronę (parametr "page").
 It is possible to call this endpoint without parameters, but you will need to use the pagination to get all available players.
 To get the photo of a player you have to call the following url: https://media.api-sports.io/football/players/{player_id}.png
 Parametry:
@@ -2419,7 +2465,7 @@ Odpowiedź:
 }
 
 37. players teams
-Endpoint: /players/teams
+Endpoint: GET /players/teams
 Opis: Returns the list of teams and seasons in which the player played during his career.
 This endpoint requires at least one parameter.
 Parametry:
@@ -2547,7 +2593,7 @@ Odpowiedź:
 }
 
 38. Sidelined
-Endpoint: /sidelines
+Endpoint: GET /sidelined
 Opis: Get all available sidelined for a player or a coach.
 This endpoint requires at least one parameter.
 Parametry:

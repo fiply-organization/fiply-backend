@@ -25,9 +25,6 @@ public class User {
     @Column(nullable = false, updatable = false)
     private UUID id;
 
-    @Column(name = "external_id", nullable = false, updatable = false)
-    private String externalId;
-
     @Column(nullable = false)
     private String login;
 
@@ -59,9 +56,8 @@ public class User {
     @Column(name = "points_calculated_at")
     private OffsetDateTime pointsCalculatedAt;
 
-    private User(UUID id, String externalId, String login, String email) {
+    private User(UUID id, String login, String email) {
         this.id = id;
-        this.externalId = externalId;
         this.login = login;
         this.email = email;
         this.role = UserGlobalRole.USER;
@@ -69,8 +65,8 @@ public class User {
         this.points = 0;
     }
 
-    public static User provision(String externalId, String login, String email) {
-        return new User(UUID.randomUUID(), externalId, login, email);
+    public static User provision(String login, String email) {
+        return new User(UUID.randomUUID(), login, email);
     }
 
     public void applyPoints(int totalPoints, OffsetDateTime calculatedAt) {

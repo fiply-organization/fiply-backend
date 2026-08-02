@@ -11,6 +11,7 @@ import com.typer.football.internal.domain.SeasonRepository;
 import com.typer.football.internal.gateway.FixtureApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
@@ -92,6 +93,8 @@ public class FixtureWindowSyncService {
                 } else {
                     writer.upsertFixture(dto);
                 }
+            } catch (OptimisticLockingFailureException e) {
+                log.warn("Fixture window apply hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
             } catch (ApiFootballException | RestClientException e) {
                 log.error("Fixture window apply failed for fixture apiId={}", apiId, e);
             }
@@ -111,6 +114,8 @@ public class FixtureWindowSyncService {
             }
             try {
                 writer.applyFinished(dto, fixtureApiClient.eventsByFixture(apiId), now);
+            } catch (OptimisticLockingFailureException e) {
+                log.warn("Correction sweep hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
             } catch (ApiFootballException | RestClientException e) {
                 log.error("Correction sweep failed for fixture apiId={}", apiId, e);
             }

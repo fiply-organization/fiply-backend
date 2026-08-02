@@ -4,6 +4,7 @@ import com.typer.shared.game.BetType;
 import com.typer.shared.game.CardsBucket;
 import com.typer.shared.game.PredictionOutcome;
 import com.typer.shared.game.PredictionScope;
+import com.typer.shared.game.SeasonMarketType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -39,12 +40,19 @@ public class UserPrediction {
     @Column(name = "fixture_api_id", updatable = false)
     private Long fixtureApiId;
 
-    @Column(name = "season_api_id", updatable = false)
-    private Long seasonApiId;
+    @Column(name = "league_api_id", updatable = false)
+    private Long leagueApiId;
+
+    @Column(name = "season_year", updatable = false)
+    private Integer seasonYear;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, updatable = false)
-    private BetType type;
+    @Column(name = "bet_type", updatable = false)
+    private BetType betType;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "market_type", updatable = false)
+    private SeasonMarketType marketType;
 
     @Column(name = "predicted_home_goals")
     private Integer predictedHomeGoals;
@@ -54,6 +62,9 @@ public class UserPrediction {
 
     @Column(name = "predicted_player_api_id")
     private Long predictedPlayerApiId;
+
+    @Column(name = "predicted_team_api_id")
+    private Long predictedTeamApiId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "predicted_cards_bucket")
@@ -86,7 +97,7 @@ public class UserPrediction {
         prediction.userId = userId;
         prediction.scope = PredictionScope.MATCH;
         prediction.fixtureApiId = fixtureApiId;
-        prediction.type = type;
+        prediction.betType = type;
         prediction.result = PredictionResult.PENDING;
         prediction.globalPoints = 0;
         return prediction;
@@ -115,6 +126,37 @@ public class UserPrediction {
         UserPrediction prediction = matchBet(userId, fixtureApiId, BetType.CARDS);
         prediction.predictedCardsBucket = cardsBucket;
         return prediction;
+    }
+
+    private static UserPrediction seasonPick(UUID userId, long leagueApiId, int seasonYear, SeasonMarketType type) {
+        UserPrediction prediction = new UserPrediction();
+        prediction.id = UUID.randomUUID();
+        prediction.userId = userId;
+        prediction.scope = PredictionScope.SEASON;
+        prediction.leagueApiId = leagueApiId;
+        prediction.seasonYear = seasonYear;
+        prediction.marketType = type;
+        prediction.result = PredictionResult.PENDING;
+        prediction.globalPoints = 0;
+        return prediction;
+    }
+
+    public static UserPrediction seasonTeamPick(UUID userId, long leagueApiId, int seasonYear,
+                                                SeasonMarketType type, long teamApiId) {
+        UserPrediction prediction = seasonPick(userId, leagueApiId, seasonYear, type);
+        prediction.predictedTeamApiId = teamApiId;
+        return prediction;
+    }
+
+    public static UserPrediction seasonPlayerPick(UUID userId, long leagueApiId, int seasonYear,
+                                                  SeasonMarketType type, long playerApiId) {
+        UserPrediction prediction = seasonPick(userId, leagueApiId, seasonYear, type);
+        prediction.predictedPlayerApiId = playerApiId;
+        return prediction;
+    }
+
+    public void updateTeam(long teamApiId) {
+        this.predictedTeamApiId = teamApiId;
     }
 
     public void updateScore(int homeGoals, int awayGoals) {

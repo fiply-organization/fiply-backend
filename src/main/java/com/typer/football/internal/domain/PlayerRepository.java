@@ -10,5 +10,7 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
 
     Optional<Player> findByApiId(Long apiId);
 
+    List<Player> findByApiIdIn(Collection<Long> apiIds);
+
     List<Player> findByTeamIn(Collection<Team> teams);
 }

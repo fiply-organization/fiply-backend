@@ -12,7 +12,10 @@ import org.springframework.web.context.WebApplicationContext;
 
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = "football.sync.enabled=false")
@@ -35,9 +38,16 @@ class SecurityRulesTest {
     void publicCatalogEndpoints_areReachableWithoutToken() throws Exception {
         mockMvc.perform(get("/api/sports")).andExpect(status().isOk());
         mockMvc.perform(get("/api/sports/football/competitions")).andExpect(status().isOk());
-        mockMvc.perform(get("/api/competitions/counts").param("date", "2026-07-06")).andExpect(status().isOk());
         mockMvc.perform(get("/api/fixtures/999999")).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/fixtures/999999/players")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/fixtures/999999/events")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/fixtures/999999/lineups")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/fixtures/999999/stats")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/fixtures/999999/form")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/competitions/999999/standings")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/competitions/999999/leaders")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/competitions/999999/players").param("search", "lew")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/competitions/999999/teams")).andExpect(status().isOk());
     }
 
     @Test
@@ -46,9 +56,41 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/fixtures/555/my-prediction")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/fixtures/555/prediction/result")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/competitions/555/fixtures").param("date", "2026-07-06")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/competitions/counts").param("date", "2026-07-06")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/fixtures/555/predictions/distribution")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/fixtures/555/ranking")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/fixtures/555/predictions/compare/00000000-0000-0000-0000-000000000001"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/leaderboard")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/competitions/555/season-markets")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/season-markets")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/fixtures/days").param("month", "2026-08")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/me/devices")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"abc\",\"platform\":\"ANDROID\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/notification-settings")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/groups/00000000-0000-0000-0000-000000000001")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/groups")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Ekipa\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/competitions/555/season-predictions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"picks\":[{\"type\":\"TOP_SCORER\",\"playerApiId\":7001}]}"))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/fixtures/555/prediction")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"homeGoals\":2,\"awayGoals\":1}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void corsPreflight_fromAllowedOrigin_isAllowed() throws Exception {
+        mockMvc.perform(options("/api/auth/social")
+                        .header("Origin", "http://localhost:3000")
+                        .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:3000"));
     }
 }

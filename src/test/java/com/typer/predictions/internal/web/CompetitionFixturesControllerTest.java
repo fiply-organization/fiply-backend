@@ -45,8 +45,8 @@ class CompetitionFixturesControllerTest {
         when(queryService.competitionFixtures(eq(1001L), eq(LocalDate.parse("2026-07-06")), eq(FixtureFilter.LIVE), eq(groupId)))
                 .thenReturn(List.of(new CompetitionFixture(
                         555L, 1001L,
-                        new CompetitionFixture.TeamCard(10L, "Home", "h"),
-                        new CompetitionFixture.TeamCard(20L, "Away", "a"),
+                        new CompetitionFixture.TeamCard(10L, "Home", "HOM", "h"),
+                        new CompetitionFixture.TeamCard(20L, "Away", "AWY", "a"),
                         kickoff, kickoff, "live", 30,
                         new CompetitionFixture.Score(1, 0), null)));
 
@@ -57,6 +57,8 @@ class CompetitionFixturesControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].fixtureId").value(555))
                 .andExpect(jsonPath("$[0].status").value("live"))
-                .andExpect(jsonPath("$[0].liveMinute").value(30));
+                .andExpect(jsonPath("$[0].liveMinute").value(30))
+                .andExpect(jsonPath("$[0].home.code").value("HOM"))
+                .andExpect(jsonPath("$[0].away.code").value("AWY"));
     }
 }

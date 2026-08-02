@@ -1,0 +1,100 @@
+package com.typer.notifications.internal.push;
+
+import com.google.firebase.messaging.BatchResponse;
+import com.google.firebase.messaging.FirebaseMessaging;
+import com.google.firebase.messaging.FirebaseMessagingException;
+import com.google.firebase.messaging.Message;
+import com.google.firebase.messaging.MessagingErrorCode;
+import com.google.firebase.messaging.Notification;
+import com.google.firebase.messaging.SendResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Component("fcmPushSender")
+@ConditionalOnExpression("!'${fcm.credentials-path:}'.isEmpty() or !'${fcm.credentials-base64:}'.isEmpty()")
+@RequiredArgsConstructor
+@Slf4j
+class FcmPushSender implements PushSender {
+
+    private static final int BATCH_LIMIT = 500;
+
+    private final FirebaseMessaging messaging;
+
+    @Override
+    public List<String> send(List<Delivery> deliveries) {
+        List<String> unregistered = new ArrayList<>();
+        for (int start = 0; start < deliveries.size(); start += BATCH_LIMIT) {
+            List<Delivery> batch = deliveries.subList(start, Math.min(start + BATCH_LIMIT, deliveries.size()));
+            unregistered.addAll(sendBatch(batch));
+        }
+        return unregistered;
+    }
+
+    private List<String> sendBatch(List<Delivery> batch) {
+        List<Message> messages = batch.stream().map(FcmPushSender::toMessage).toList();
+        BatchResponse response;
+        try {
+            response = messaging.sendEach(messages);
+        } catch (FirebaseMessagingException e) {
+            log.error("Firebase rejected a batch of {} messages", batch.size(), e);
+            return List.of();
+        }
+        List<String> unregistered = new ArrayList<>();
+        List<SendResponse> results = response.getResponses();
+        for (int index = 0; index < results.size(); index++) {
+            SendResponse result = results.get(index);
+            if (result.isSuccessful()) {
+                continue;
+            }
+            String token = batch.get(index).token();
+            if (forgetToken(errorCodeOf(result))) {
+                unregistered.add(token);
+            } else {
+                log.warn("Firebase could not deliver a message: {}", describe(result));
+            }
+        }
+        return unregistered;
+    }
+
+    private static MessagingErrorCode errorCodeOf(SendResponse result) {
+        return result.getException() == null ? null : result.getException().getMessagingErrorCode();
+    }
+
+    static boolean forgetToken(MessagingErrorCode code) {
+        return code == MessagingErrorCode.UNREGISTERED || code == MessagingErrorCode.INVALID_ARGUMENT;
+    }
+
+    private static String describe(SendResponse result) {
+        return result.getException() == null ? "unknown error" : String.valueOf(result.getException().getMessage());
+    }
+
+    private static Message toMessage(Delivery delivery) {
+        Notification.Builder notification = Notification.builder();
+        return Message.builder()
+                .setToken(delivery.token())
+                .setNotification(notification.build())
+                .putAllData(delivery.data())
+                .setAndroidConfig(com.google.firebase.messaging.AndroidConfig.builder()
+                        .setNotification(com.google.firebase.messaging.AndroidNotification.builder()
+                                .setTitleLocalizationKey(delivery.titleKey())
+                                .setBodyLocalizationKey(delivery.bodyKey())
+                                .addAllBodyLocalizationArgs(delivery.bodyArgs())
+                                .build())
+                        .build())
+                .setApnsConfig(com.google.firebase.messaging.ApnsConfig.builder()
+                        .setAps(com.google.firebase.messaging.Aps.builder()
+                                .setAlert(com.google.firebase.messaging.ApsAlert.builder()
+                                        .setTitleLocalizationKey(delivery.titleKey())
+                                        .setLocalizationKey(delivery.bodyKey())
+                                        .addAllLocalizationArgs(delivery.bodyArgs())
+                                        .build())
+                                .build())
+                        .build())
+                .build();
+    }
+}

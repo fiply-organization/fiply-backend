@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Component
@@ -26,5 +27,24 @@ class GroupsContextAdapter implements GroupContextPort {
         return groupsApi.groupsForUserAndLeague(userId, leagueApiId).stream()
                 .map(group -> new ScoringGroup(group.id(), group.name(), group.ruleset()))
                 .toList();
+    }
+
+    @Override
+    public Set<UUID> groupPeers(UUID userId) {
+        return groupsApi.groupPeers(userId);
+    }
+
+    @Override
+    public int defaultSeasonMarketPoints() {
+        return groupsApi.defaultRuleset().seasonMarket();
+    }
+
+    @Override
+    public Set<Long> leaguesTrackedByGroup(UUID userId, UUID groupId) {
+        return groupsApi.userGroups(userId).stream()
+                .filter(group -> group.id().equals(groupId))
+                .findFirst()
+                .map(group -> Set.copyOf(group.leagueApiIds()))
+                .orElseGet(Set::of);
     }
 }

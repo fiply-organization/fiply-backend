@@ -1,0 +1,666 @@
+# api-widoki.md — kontrakt API wyprowadzony z makiet
+
+> **Co to jest.** Mapa **ekran z `widoki.pdf` → endpoint → kształt odpowiedzi**, plus lista
+> tego, czego backend jeszcze nie ma. Powstało z przejrzenia całej planszy Figmy
+> (1 strona 9882×20331 pt, **43 ramki ekranów**, flow „Typowanie meczu" + „Typowanie
+> długoterminowe") i cross-referencji z kodem (2026-08-01).
+
+**Relacja do pozostałych plików — nie duplikuj, nie rozjeżdżaj:**
+
+| Pytanie | Plik |
+|---|---|
+| **Czego front oczekuje od API, ekran po ekranie** | **ten plik** |
+| Jak budujemy (architektura, konwencje, decyzje) | `CLAUDE.md` |
+| Co zostało do zbudowania i w jakiej kolejności | `todo.md` §8 |
+| Źródło graficzne | `widoki.pdf` |
+| Spec tekstowy frontu (**starszy** niż makiety) | `typowanie_opis_techniczny.md` |
+
+Ten plik **nie prowadzi statusów projektu** — kolumna „stan" jest tu tylko po to, żeby agent
+wiedział, czy pisze kod od zera, czy dokłada pole. Odhaczanie robisz w `todo.md`.
+
+**Legenda stanu:** ✅ jest w kodzie · 🟡 jest, ale nie pokrywa makiety · ❌ nie ma
+**Legenda auth:** 🌐 publiczny · 🔒 authenticated (reguła `CLAUDE.md` §7: chronione ⇔ dotyka kontekstu usera)
+
+**Uwaga o czytaniu `widoki.pdf`:** harness raportuje „118 stron" — to nieprawda, plansza ma
+**jedną stronę**. Czytaj przez render PyMuPDF (`page.get_pixmap(clip=...)`), nie przez `Read pages:`.
+
+---
+
+## 1. Mapa ekranów
+
+Nawigacja główna ma 4 zakładki: **Typy / Grupy / Ranking / Profil**. Makiety pokrywają
+**wyłącznie „Typy"**. Grupy, Ranking (globalny) i Profil **nie mają widoków** — ich zakres jest
+nieznany i tu go nie wyceniamy.
+
+| # | Ekran / sheet | Endpointy | Stan |
+|---|---|---|:--:|
+| 1 | Lista rozgrywek, zakładka **Mecze** | `K1`, `K2`, `K3`, `K5` | ✅ |
+| 2 | Akordeon rozwinięty — karty meczów | `L1` | ✅ |
+| 3 | Sheet **Wybierz rozgrywkę** (sport picker) | `K1` | ✅ |
+| 4 | Sheet **Filtruj** (status + grupa) | `K5` + parametry `L1`/`K3` | ✅ |
+| 5 | Sheet **Kalendarz** (siatka miesiąca) | `K4` | ✅ |
+| 6 | Ekran meczu → **Typowanie** (przed lockiem) | `M1`, `M3`, `M2`, `M8` | ✅ |
+| 7 | Sheet **Wybierz piłkarza** (strzelec / asysta) | `M8` | ✅ |
+| 8 | Ekran meczu → **Typowanie** (po locku: live / rozliczony / odwołany) | `M4`, `S1`, `S2` | ✅ |
+| 9 | Sekcja **Ranking meczu** | `S3` | ✅ |
+| 10 | Sheet **Widok wszystkich typów** (porównanie 2 graczy) | `S4` | ✅ |
+| 11 | Ekran meczu → **Statystyki** | `M5`, `M6` | ✅ |
+| 12 | Ekran meczu → **Forma** | `M7` | ✅ |
+| 13 | Ekran meczu → **Składy** | `M9` | ✅ |
+| 14 | Lista rozgrywek, zakładka **Długoterminowe** | `R1` | ✅ |
+| 15 | Ekran rozgrywek → **Typowanie** (6 rynków) | `R2`, `R3`, `R4` | ✅ |
+| 16 | Sheet **Wybierz drużynę / piłkarza** (rynki sezonowe) | `T3`, `T4` | ✅ |
+| 17 | Ekran rozgrywek → **Tabela** | `T1` | ✅ |
+| 18 | Ekran rozgrywek → **Statystyki** (4× top 5) | `T2` | ✅ |
+
+---
+
+## 2. Reguły przekrojowe
+
+Obowiązują **każdy** endpoint z tego pliku. Złamanie którejś to bug, nie „inna interpretacja".
+
+- **R-1. Lock = gwizdek.** `lockTime == kickoff`. Przed lockiem user widzi wyłącznie swoje typy;
+  od locku odsłaniają się: rozkład % (`S1`), ranking meczu (`S3`), cudze typy (`S4`).
+  Decyzja `todo.md` §7.12 — po locku nikt nie skopiuje cudzego typu, więc to bezpieczne.
+- **R-2. Empty-state to 200, nigdy 404.** Makiety mają wprost napisane: „Statystyki pojawią się,
+  gdy mecz zostanie rozpoczęty", „Składy będą dostępne na godzinę przed rozpoczęciem meczu".
+  Kontrakt: `{ available: false, availableFrom: <ISO>, ...puste }`.
+- **R-3. Brak danej to `null`, nie `0`.** Front ukrywa wiersz. Dotyczy w szczególności `xG`
+  (API-Football podaje tylko w części rozgrywek, mock nigdy).
+- **R-4. Odliczanie liczy front.** Backend zwraca `lockTime`/`deadline` (ISO-8601); czerwona
+  plakietka „🕐 10 min" i „Do 30.01" to formatowanie po stronie klienta. Nie dokładaj `minutesLeft`.
+- **R-5. Nowy endpoint = 4 rzeczy naraz:** adnotacje springdoc + reguła w `SecurityConfig`
+  + wpis w `SecurityRulesTest` + request w `http/typing.http`. Bez wpisu w `SecurityConfig`
+  endpoint wpada w `anyRequest().authenticated()`.
+- **R-6. Pułapka matcherów.** `/api/fixtures/*` łapie **dokładnie jeden segment**. Działa to
+  w obie strony i obie kosztują:
+  - **2+ segmentów wpada w `authenticated()`** — wszystko z §Społeczność
+    (`/predictions/distribution`, `/ranking`, `/predictions/compare/{userId}`) **musi** dostać
+    własny matcher, inaczej odpadnie mimo `permitAll` obok.
+  - **1 segment wpada w `permitAll`** — i to jest wariant groźniejszy, bo cichy.
+    `GET /api/fixtures/days` (`K4`, user-scoped 🔒) łapie się w `permitAll` na `/api/fixtures/*`
+    i **stałby się publiczny bez jednego ostrzeżenia**; routing zadziała normalnie, bo literał
+    wygrywa z szablonem `{id}`. Albo własny matcher **przed** tamtą linią, albo ścieżka
+    `/api/me/fixtures/days`. W obu wypadkach test 401 w `SecurityRulesTest` jest obowiązkowy.
+- **R-7. Scoring wyłącznie na `FINISHED`.** Marker live (`S2`) to warstwa **odczytu**
+  (`FootballApi.resultSnapshot`), nie rozliczenie. Nie ruszaj `ScoringService` (`CLAUDE.md` §5).
+
+---
+
+## 3. Katalog — Katalog i listy
+
+### `K1` — Sporty i rozgrywki 🌐 ✅
+
+```
+GET /api/sports                     → List<SportView>
+GET /api/sports/{id}/competitions   → List<CompetitionInfo>
+```
+
+Zasila nagłówek („Piłka nożna" jako przycisk sportu) i całą listę rozgrywek.
+`CompetitionInfo` ma już `seasonYear` + `seasonLabel` → karta „Hiszpania · Sezon 26/27". ✅
+
+Sheet „Wybierz rozgrywkę" pokazuje **listę pogrupowaną**: sporty płaskie (Piłka nożna,
+Koszykówka, Siatkówka, F1, Tenis, Sporty walki) + **nagłówek „E-sport"** z dziećmi
+(League of legends, Fortnite, Valorant, Counter Strike 2, Dota 2). Kontrakt to **pokrywa**:
+`SportView` ma `category` (`sport`/`esport`), `available` i `order`, więc front narysuje
+sekcję i wyszarzy niedostępne. Brakuje wyłącznie **danych** — `SportController.SPORTS` to
+lista jednoelementowa (`football`, `available = true`). Dopisanie pozostałych sportów to
+zmiana jednej stałej, nie zmiana API. **Nie jest to blokada MVP.**
+
+### `K2` — Podział listy na „Turnieje przypisane do grup" / „Reszta turniejów" 🔒 ✅
+
+```
+GET /api/me/groups → List<GroupInfo>   { id, name, leagueApiIds }
+```
+
+Front sumuje `leagueApiIds` ze wszystkich moich grup i tym dzieli katalog z `K1`.
+Katalog zostaje publiczny i cache'owalny — świadomie, jeden request więcej zamiast nowej ścieżki.
+
+### `K3` — Licznik „4 mecze" przy rozgrywce 🔒 ✅
+
+```
+GET /api/competitions/counts?date=YYYY-MM-DD&status=&groupId= → List<CompetitionDayCount>
+```
+
+Filtr na makiecie jest **globalny dla całej listy**, więc licznik go respektuje: `status`
+i `groupId` są te same co w `L1`, a nagłówek akordeonu zgadza się z tym, co akordeon rozwija.
+
+Dwie własności, na które trzeba uważać przy zmianach:
+
+- **Endpoint nie jest już publiczny.** Zna typy usera i jego grupy, więc mieszka
+  w module `predictions` (nie `football` — ten zależy wyłącznie od `shared` i nie odfiltruje
+  niczego po typach). To ta sama droga, którą wcześniej przeszło `/api/competitions/{id}/fixtures`.
+- **Rozgrywka bez pasującego meczu wypada z odpowiedzi**, nie wraca z `matchCount: 0`.
+  Zachowuje to dotychczasową semantykę i zostawia otwarte pytanie „wyszarzyć czy ukryć"
+  (§10, pytanie 5) po stronie frontu — front dostaje brak wiersza i decyduje sam.
+
+W zakładce **Długoterminowe** ten sam wiersz pokazuje licznik rynków, nie meczów → `marketCount`
+dochodzi razem z ETAP-em 5 (patrz `R1`); dziś byłoby to pole na stałe zerowe.
+
+### `K4` — Kalendarz (podświetlanie dni ze spotkaniami) 🔒 ✅
+
+**DECYZJA 2026-08-01: zakres globalny**, nie per rozgrywka — sheet otwiera się nad listą
+wszystkich rozgrywek, więc wariant `GET /api/competitions/{id}/fixtures/days` z `todo.md` §3.7
+kazałby frontowi zbierać dni z N rozgrywek i sumować je samemu.
+
+```
+GET /api/me/fixtures/days?month=YYYY-MM&status=&groupId= → { month, days: [ "2026-01-03", ... ] }
+```
+
+**Ścieżka to `/api/me/...`, nie `/api/fixtures/days`** — wariant jednosegmentowy wpadał
+w `permitAll` na `/api/fixtures/*` (R-6) i stałby się publiczny po cichu. Prefiks `/api/me`
+jest bezpieczny **z konstrukcji**, a nie dlatego, że ktoś pamiętał o kolejności matcherów;
+przy okazji ustawia się w jeden rząd z `/api/me/groups` i `/api/me/season-markets`.
+
+Sheet „Kalendarz" rysuje siatkę miesiąca; **dni bez zdarzeń są wyszarzone**, wybór potwierdza
+„Zatwierdź". Bez tego front musiałby wołać listę 31 razy albo nie wyszarzać nic.
+`status`/`groupId` te same co w `L1` — kalendarz respektuje globalny filtr listy, więc dzień
+odfiltrowany w całości ma być wyszarzony. To czyni endpoint user-scoped → 🔒.
+
+Filtrowanie wyszło **z tego samego kodu co `K3`** — ta sama pętla „mecze → typy usera →
+`matches(filter, …)`", puszczona po miesiącu zamiast po dniu.
+
+**Dzień liczy się w strefie `app.display-zone`, nie w UTC.** Mecz o 23:30 UTC to w Warszawie
+już następny dzień — kalendarz musi wyszarzać te same dni, które lista pokazuje jako pełne,
+więc obie rzeczy biorą `matchDay` wyliczone raz w module `football` (który jako jedyny zna strefę).
+Test pilnuje właśnie tego przypadku.
+
+### `K5` — Sheet „Filtruj" 🔒 ✅
+
+Makieta: sekcja **Status** (Wszystkie / Do wytypowania / Trwające / Obstawione / Rozstrzygnięte)
++ sekcja **Grupa** (nazwy moich grup: Studia, Praca, Ekipa z liceum) + „Zatwierdź".
+
+Mapuje się **1:1** na istniejące: `FixtureFilter` = `ALL | TO_PREDICT | LIVE | PLACED | RESOLVED`
+oraz `GET /api/me/groups`. Nic nowego. Front przekazuje wybór do `L1` **i** do `K3`.
+
+---
+
+## 4. Katalog — Lista meczów
+
+### `L1` — Karty meczów pod rozwiniętym akordeonem 🔒 ✅
+
+```
+GET /api/competitions/{id}/fixtures?date=&status=&groupId= → List<CompetitionFixture>
+```
+
+Karta z makiety = `TeamCard.code` (FCB/REA) + herb + `kickoffTime` („16:00" + „Dziś")
++ `prediction.betsPlaced`/`betsTotal` („0/4 – Obstaw") + `lockTime` (plakietka „🕐 10 min").
+Wszystko jest w kontrakcie. ✅
+
+Stany karty widoczne na makietach i ich źródło:
+
+| Stan karty | Sygnał w odpowiedzi |
+|---|---|
+| „16:00 / Dziś" + „0/4 – Obstaw" | `status=scheduled`, `prediction=null` lub `betsPlaced=0` |
+| „1:0 · 50'" (live) | `status=live`, `liveMinute`, `score` |
+| „3:1 / Dziś" + „4/4 – 4 Trafione" | `status=finished`, `prediction.resolved=true`, `points` |
+| „-:- / Odwołany" | `status=cancelled` |
+
+---
+
+## 5. Katalog — Ekran meczu
+
+Zakładki na makiecie: **Typowanie · Statystyki · Forma · Składy**
+(część ramek pokazuje 3 zakładki bez „Składy" — to starszy wariant).
+
+### `M1` — Szczegół meczu 🌐 ✅
+```
+GET /api/fixtures/{id} → FixtureDetailView
+```
+Nagłówek „Spotkanie": kody drużyn, herby, wynik/godzina, minuta live, `lockTime`.
+
+### `M2` — Zapis typu 🔒 ✅
+```
+PUT /api/fixtures/{id}/prediction
+body: { homeGoals?, awayGoals?, scorerPlayerId?, assistPlayerId?, cardsBucket? }
+→ PredictionSummary { fixtureId, betsPlaced, betsTotal, exactScoreLabel, resolved, points }
+```
+Przycisk „Zapisz typy" zapisuje **wszystkie 4 zakłady naraz** — kontrakt to pokrywa.
+Zakłady są **niezależne**: `homeGoals`/`awayGoals` oba naraz albo żadne (400), minimum jeden
+z czterech (400). Pusty `{}` **nie kasuje** typu. Błędy: 404 / 409 (locked) / 422 (gracz spoza kadr).
+
+### `M3` — Mój typ 🔒 ✅
+```
+GET /api/fixtures/{id}/my-prediction → MyPrediction { locked, exactScore, scorerPlayerId, assistPlayerId, cardsBucket, groups }
+```
+Zasila podpisy „3:1 – Obstawiono", „R. Lewandowski – Obstawiono", „Brak kartek – Obstawiono"
+oraz licznik „4/4 – Obstawione" w nagłówku.
+
+### `M4` — Rozstrzygnięcie 🔒 ✅
+```
+GET /api/fixtures/{id}/prediction/result → PredictionResultView
+```
+Zasila „3:1 – Trafiony" / „– Nietrafiony" / „– Odwołany" i nagłówek „4/4 – 4 Trafione".
+`BetResult.outcome` + `result` rozróżniają `MISS` od `VOID` — to jest to, czego wymaga
+osobny ekran meczu odwołanego. ✅ `PlayerRef { id, name }` daje „R. Lewandowski" zamiast id.
+
+### `M5` — Statystyki meczu 🌐 ✅
+```
+GET /api/fixtures/{id}/stats → FixtureStatistics
+```
+Sekcja „Podsumowanie meczu". Wiersze z makiety: Posiadanie, xG, **Sytuacje bramkowe**, Strzały,
+Strzały celne, Interwencje bramkarza, Rzuty rożne, Faule, Żółte kartki, Czerwone kartki, Spalone.
+
+> **„Sytuacje bramkowe" wypada z projektu** (decyzja `todo.md` §7.15) — API-Football nie ma
+> „big chances" i nie ma czym tego zastąpić. **Do naniesienia w Figmie**, backend nic nie robi.
+
+### `M6` — Przebieg meczu (timeline) 🌐 ✅
+```
+GET /api/fixtures/{id}/events → List<FixtureEventInfo>
+```
+„Start meczu / gol 12' z asystą / żółta kartka 14' / zmiana 34' (Za: …) / Start drugiej połowy".
+
+### `M7` — Forma 🌐 ✅
+```
+GET /api/fixtures/{id}/form?competition= → FixtureForm
+```
+Jedna odpowiedź na całą zakładkę, **osobnego `/h2h` nie ma**:
+- „Ostatnie spotkania między sobą" + bilans H2H (2–1–2),
+- „Ostatnie spotkania" per drużyna: `WWWWR` (najstarszy pierwszy), bilans bramkowy 19:7,
+  zwycięstwa z rzędu, mecze bez straty bramki, lista 5 meczów,
+- **chipsy rozgrywek** (La liga / Puchar / Liga Mistrzów) → lista w `availableCompetitions`,
+  wybór wraca parametrem `?competition=`. Lista jest **zawsze nieprzefiltrowana**, także gdy
+  `?competition=` jest ustawione — inaczej kliknięcie chipsa zwijałoby zestaw chipsów do jednego
+  i nie dałoby się wrócić,
+- „Potencjał obu zespołów" — 7 wierszy 1:1 z `fixture_predictions` (Siła, Potencjał ofensywny,
+  Potencjał defensywny, Prognoza wyniku, Siła w bezpośrednich starciach, Bramki
+  w bezpośrednich starciach, Faworyt meczu).
+
+> ⚠️ Forma liczona z **naszych** `fixtures` (okno syncu −1/+7 dni) → na starcie listy krótsze
+> niż 5. To oczekiwane, nie bug. Nie wołamy API-Football na odczycie.
+
+### `M8` — Picker zawodnika 🌐 ✅
+```
+GET /api/fixtures/{id}/players?search= → List<PlayerCandidate>
+```
+Sheet „Kto strzeli gola w meczu?" / „Kto zaliczy asystę w meczu?": pole Search, sekcja
+„Proponowane", wiersze `foto · nazwa · „26 goli w sezonie 25/26"`, single-select, „Zatwierdź".
+Bez `search` ta sama lista jest listą proponowanych. ✅
+
+### `M9` — Składy 🌐 ✅
+```
+GET /api/fixtures/{id}/lineups → FixtureLineups
+```
+Makieta: obie drużyny, trener, „Formacja 4-3-3", „Wyjściowa 11-tka", „Rezerwy”,
+w wierszu zawodnika **pozycja po polsku** (Bramkarz / Obrońca / Pomocnik / Napastnik) i statystyka.
+
+Wiersze bramkarzy i obrońców pokazują **„12 cz. konta"** — `LineupPlayer` niesie
+`seasonCleanSheets` obok `seasonGoals`/`seasonAssists` (źródło: `player_statistics.clean_sheets`,
+liczone w `PlayerStatisticsSyncWriter.recalculateCleanSheets`). Front wybiera liczbę wg
+`position`: G/D → czyste konta, M → asysty, F → gole. Brak danych to `0`, nie `null` —
+ta trójka jest zawsze policzalna, tylko bywa pusta na starcie sezonu.
+
+---
+
+## 6. Katalog — Warstwa społeczna (cała ❌, `todo.md` ETAP 4)
+
+To jedyna część ekranu meczu, której backend nie ma **w ogóle**. Wszystko widoczne **po locku** (R-1).
+
+> ### Gdzie mieszka warstwa społeczna — ROZSTRZYGNIĘTE 2026-08-01
+>
+> `S3` i `S4` wypisują **`login` i `avatar` cudzych graczy**, a moduł `users` nie miał
+> publicznego API. Rozważane były trzy warianty; wybrany:
+>
+> **`predictions` jest gospodarzem, `users` daje tylko dane prezentacyjne.**
+> Powstał wąski `UsersApi.findByIds(...) → List<UserRef>{id, login, avatarUrl}`, a `predictions`
+> sięga po niego przez `UserDirectoryPort` z lokalnym rekordem `PlayerProfile` (§2a.3).
+> `predictions` ma odtąd `allowedDependencies = {shared, football, groups, users}`.
+>
+> **Dlaczego nie `leaderboard`:** ranking i porównanie musiałyby wtedy pobierać **cudze
+> predykcje** przez publiczne API `predictions` — czyli moduł będący właścicielem reguły
+> „tylko po locku i tylko dla współczłonka grupy" oddawałby wrażliwe dane przez granicę,
+> a egzekwowanie reguły wywędrowałoby gdzie indziej. Tak zostają **razem**: dane i reguła
+> w jednym module, a zależność od `users` jest wyłącznie prezentacyjna.
+>
+> **Ranking meczu to nie leaderboard.** `S3` liczy punkty **z jednego meczu**, czyli zwykłe
+> zapytanie po `user_predictions` — Redis nie jest do tego potrzebny. Moduł `leaderboard`
+> zostaje przy tym, do czego służy: sorted sety punktów **całkowitych** zasilane eventem.
+
+### `S1` — Rozkład popularności typów 🔒 ✅
+
+Po locku **każda** karta rynku zamienia listę opcji na **3 najpopularniejsze** z paskiem i procentem.
+Dowód, że to agregat globalny, a nie typy usera: te same 3 opcje widać na ekranie, gdzie user
+**nic nie obstawił** („Nie obstawiono, czas minął").
+
+```
+GET /api/fixtures/{id}/predictions/distribution?groupId=
+→ {
+    fixtureId, locked,
+    markets: [
+      { betType: "EXACT_SCORE", totalCount: 305,
+        options: [ { homeGoals: 3, awayGoals: 1, count: 128, percent: 42, live: false }, ... ] },
+      { betType: "SCORER", options: [ { player: { id, name }, count, percent, live } ], ... },
+      { betType: "ASSIST", ... },
+      { betType: "CARDS",  options: [ { cardsBucket: "NONE", count, percent, live } ], ... }
+    ]
+  }
+```
+
+- **Bez pola `label`** — wcześniejszy szkic tego pliku je zakładał, ale backend musiałby wtedy
+  zwracać polski tekst UI („Brak kartek"), a `CLAUDE.md` §12 trzyma teksty w kodzie po angielsku
+  i lokalizacja należy do frontu. Zamiast tego wraca **surowa wartość**: `homeGoals`+`awayGoals`
+  dla `EXACT_SCORE`, `player` dla `SCORER`/`ASSIST`, `cardsBucket` dla `CARDS`. Wypełniona jest
+  zawsze **dokładnie jedna** grupa, zgodnie z `betType`. Front i tak potrzebuje wartości surowej,
+  żeby podświetlić własny typ z `M3`.
+- **Rynek, na który nikt nie postawił, wypada z listy** (a nie wraca z `totalCount: 0`).
+- **Top-3 per `BetType`**, procent liczony od `totalCount` danego rynku.
+- **Zakres GLOBALNY** (decyzja `todo.md` §7.9), ale `groupId` jest w kontrakcie **od początku**
+  i dziś **ignorowany** — inaczej późniejsze wejście zakresu grupowego złamie front.
+- Przed lockiem: `locked=false` + `markets: []` (nie 403 — front i tak nie rysuje tej sekcji).
+- Cache w Redis. **Uwaga na „invalidacja przy locku": takiego zdarzenia nie ma.** Lock jest
+  stanem **pochodnym** (`now ≥ kickoff`), nikt nie publikuje eventu o gwizdku —
+  w `shared.events` są tylko `FixtureFinished/ResultCorrected/Cancelled`. Realne opcje to
+  **TTL na kluczu** (rozkład i tak zmienia się do samego locku) albo klucz zawierający
+  `locked` wyliczone przy odczycie. Invalidacja **przy rozliczeniu** działa normalnie — tam
+  event jest.
+
+### `S2` — Marker „to się właśnie dzieje" 🔒 ✅
+
+Na meczu live **zielony ptaszek** stoi przy opcji, która **aktualnie jest prawdą** — przy `1:0`,
+przy zawodniku, który ma asystę, przy „Brak kartek" — **niezależnie od tego, co obstawił user**.
+
+Detal z makiety, który zmienia implementację: przy „Kto strzeli gola?" ptaszka **nie ma**, mimo
+że jest gol — bo faktyczny strzelec nie mieści się w top-3. **Marker dotyczy wyłącznie opcji
+wyświetlonych**, nie „prawdy w ogóle". Dlatego najtaniej jest wystawić go jako pole `live`
+w `S1` (bool per opcja), a nie osobnym endpointem.
+
+Zrobione jako **pole `live` w `S1`**, nie osobny endpoint — jeden request, zero rozjazdu między
+listami. Źródłem jest `FootballApi.resultSnapshot(...)`, wcześniej używany tylko przez scoring;
+`predictions` sięga po niego przez `FixturePort.matchTruth(...)` z lokalnym rekordem `MatchTruth`
+(§2a.3). `ScoringService` **nietknięty** — rozliczenie dalej wyłącznie na `FINISHED` (R-7).
+
+Test pilnuje detalu z makiety: przy strzelcu spoza top-3 **żadna** wyświetlona opcja nie dostaje
+ptaszka, mimo że gol padł.
+
+### `S3` — Ranking meczu 🔒 ✅
+
+Lista pod kartami rynków: **strzałka trendu · pozycja · avatar · nick · „4/4 Typy" · punkty**,
+na końcu „Pokaż więcej znajomych".
+
+```
+GET /api/fixtures/{id}/ranking?limit=20&cursor=
+→ { rows: [ { userId, login, avatar, rank: 1, trend: "UP"|"DOWN"|"SAME"|"NEW",
+              betsPlaced: 4, betsTotal: 4, points: 6, me: false } ],
+    nextCursor }
+```
+
+- **„Znajomi" = członkowie moich grup**, suma wszystkich moich grup **bez duplikatów**
+  (decyzja `todo.md` §7.10). Encji `friendship` **nie budujemy**.
+- **Trend nie ma wielkości.** Makieta pokazuje sam chevron (zielony w górę / czerwony w dół /
+  szara kreska) obok **numeru pozycji** — liczba przy strzałce to rank, nie delta.
+  *(`todo.md` §3.8 W3 opisuje to jako „^1 / v2 / –3", czyli deltę — makieta tego nie potwierdza;
+  enum `UP/DOWN/SAME` wystarczy i jest tańszy.)*
+- **⚠️ `trend` jest dziś ZAWSZE `null`** (decyzja 2026-08-01). Wymaga snapshotu pozycji sprzed
+  rozliczenia meczu, którego nikt jeszcze nie zapisuje — sam sorted-set Redisa nie wystarczy.
+  Pole jest w kontrakcie od początku, więc **front musi umieć go nie rysować**; wartości dojdą
+  razem z modułem `leaderboard` (`todo.md` §4.3). Dzięki temu ranking wszedł, nie czekając
+  na leaderboardy.
+- **Paginacja kursorem.** `nextCursor` jest **nieprzezroczysty** — oddawaj go bez interpretacji.
+  Kursor, którego endpoint nie wydał, to **400**, nie ciche zignorowanie. `rank` liczy się
+  ciągle przez strony (druga strona zaczyna się od 21, nie od 1).
+- Punkty w wierszu to punkty **z tego meczu**, nie totalne.
+- **DECYZJA 2026-08-01: ranking widzą tylko uczestnicy meczu.** Ekran „Nie obstawiono, czas
+  minął" **celowo** nie ma tej sekcji. User bez żadnego typu na tym meczu dostaje **200 z pustym
+  `rows`** (nie 403 — front po prostu nie rysuje sekcji). Rozkład % (`S1`) obowiązuje odwrotnie:
+  widzą go **wszyscy** po locku, też ci, którzy nie obstawili.
+
+### `S4` — Sheet „Widok wszystkich typów" 🔒 ✅
+
+> **DECYZJA 2026-08-01: jeden endpoint `compare/{userId}`**, backend zwraca obie strony gotowe
+> do wyrenderowania. Wariant „`predictions/{userId}` + sklejanie na froncie" **odrzucony** —
+> front musiałby dopasowywać zakłady po `BetType` i sam liczyć punkty, a na meczu LIVE
+> nie ma ich jeszcze po żadnej ze stron.
+
+Tap na wierszu rankingu otwiera sheet, który jest **porównaniem head-to-head dwóch graczy**,
+a nie podglądem cudzych typów:
+
+```
+┌ Widok wszystkich typów                    ✕ ┐
+│  (A) Patryk                      Karol (A)  │
+│      4/4 Typy · 6 pt        3 pt · 3/4 Typy │
+├─────────────────────────────────────────────┤
+│  3:1              3 pt  [🗓]  0 pt      1:1 │
+│  R. Lewandowski   3 pt  [⚽]  1 pt  R. Lew. │
+│  Lamine Yamal     3 pt  [👟]  1 pt  L. Yamal│
+│  Więcej niż 3 k…  3 pt  [🟨]  1 pt  Więcej… │
+└─────────────────────────────────────────────┘
+```
+
+Lewa kolumna = **gracz, w którego kliknąłem**, prawa = **ja**. Cztery wiersze = cztery `BetType`
+(ikona w środku identyfikuje rynek). Kolor zielony = trafione, biały = pudło (u Karola „1:1", 0 pt).
+
+```
+GET /api/fixtures/{id}/predictions/compare/{userId}
+→ { fixtureId, locked: true,
+    left:  { userId, login, avatar, betsPlaced, betsTotal, points },
+    right: { userId, login, avatar, betsPlaced, betsTotal, points },
+    rows: [ { betType: "EXACT_SCORE",
+              left:  { homeGoals: 3, awayGoals: 1, outcome: "EXACT_HIT", points: 3 },
+              right: { homeGoals: 1, awayGoals: 1, outcome: "MISS",      points: 0 } }, ... ] }
+```
+
+- **Wartości surowe, bez `label`** — dokładnie ten sam kształt `Pick` co opcje w `S1`, więc front
+  renderuje jedno i drugie tym samym kodem.
+- **Wiersz powstaje, gdy postawiła choć jedna strona**; brakująca strona to `null` (stąd „3/4"
+  obok „4/4"). Rynek, na który nie postawił nikt z dwójki, wypada.
+
+**Twarda reguła widoczności — pomyłka tutaj psuje grę:**
+1. tylko **po locku** (§7.12) — przed lockiem 403/404 **nawet dla współczłonka grupy**,
+2. tylko dla **współczłonka którejś z moich grup** (§7.10),
+3. **test bezpieczeństwa obowiązkowy** (`SecurityRulesTest` + test serwisowy na obie reguły).
+
+Dziś każdy odczyt predykcji jest twardo `currentUserPort.currentUserId()` — to jedyne miejsce
+w projekcie, gdzie backend ujawnia **cudze** dane. Rób je świeżą głową.
+
+Na meczu **live** (makieta pokazuje sheet przy 1:0) punktów jeszcze nie ma — wtedy `points`
+jest `null` po **obu** stronach, a `outcome` puste. Nie wymyślaj punktów cząstkowych: scoring
+leci wyłącznie na `FINISHED` (R-7).
+
+---
+
+## 7. Katalog — Rynki długoterminowe (cała ❌, `todo.md` ETAP 5)
+
+**Sześć rynków** (decyzja §7.13; licznik „0/4" na makiecie to nieaktualny artefakt, ma być **0/6**):
+
+| Etykieta na makiecie | `SeasonMarketType` | Źródło rozstrzygnięcia |
+|---|---|---|
+| Zwycięzca rozgrywek | `COMPETITION_WINNER` | `standings` |
+| Najsłabszy spadkowicz | `WORST_RELEGATED` | `standings` |
+| Najwięcej goli | `TOP_SCORER` | `player_statistics` |
+| Najwięcej asyst | `TOP_ASSISTS` | `player_statistics` |
+| Najwięcej czystych kont w bramce | `MOST_CLEAN_SHEETS_GK` | `player_statistics.clean_sheets` |
+| Najwięcej czystych kont w defensywie | `MOST_CLEAN_SHEETS_DEF` | `player_statistics.clean_sheets` |
+
+Dane pod wszystkie sześć **już są** (ETAP 2). Rozstrzyganie **auto** po zamknięciu sezonu,
+bez wariantu ręcznego i bez endpointów admina (§7.2).
+
+### `R1` — Lista rozgrywek w zakładce „Długoterminowe" 🔒 ✅
+
+Makieta: **ta sama lista rozgrywek**, ale wiersz nie ma licznika meczów — ma **własny licznik
+typów i deadline**: „0/4 – Obstaw · 🕐 10 min" albo „0/4 – Obstaw · Do 30.01". Rozgrywki
+są tak samo podzielone na „przypisane do grup" / „resztę".
+
+```
+GET /api/me/season-markets → List<{ leagueApiId, seasonYear, seasonLabel, betsPlaced, betsTotal, deadline }>
+```
+Osobny endpoint, nie `marketCount` w `K3` — `counts` jest per dzień (`?date=`), a rynki sezonowe
+nie mają z dniem nic wspólnego. `betsTotal` to rynki **faktycznie oferowane** dla rozgrywki
+(6 w lidze, 4 w pucharze), a `deadline` jest **jeden na wiersz**, bo wszystkie rynki rozgrywki
+zamykają się tym samym pierwszym gwizdkiem sezonu.
+
+### `R2` — Lista rynków rozgrywki 🔒 ✅
+
+```
+GET /api/competitions/{id}/season-markets?status=&type=
+→ [ { type: "COMPETITION_WINNER", label, deadline, status: "OPEN|CLOSED|RESOLVED",
+      candidateKind: "TEAM|PLAYER",
+      myPick: { id, name, subtitle } | null,
+      distribution: [ { label, count, percent } ] | null,
+      result: { actual: { id, name }, outcome, points } | null } ]
+```
+
+- **Rynek adresujemy przez `type`, nie przez `marketId`.** Rynek jest jednoznacznie wyznaczony
+  przez `(rozgrywka, sezon, typ)`, a zapis i tak idzie batchem per rozgrywka (`R3`, decyzja D2),
+  gdzie kluczem jest `type`. Osobne `marketId` dawałoby dwa sposoby adresowania tego samego
+  i pierwszą okazję, żeby się rozjechały.
+- `candidateKind` mówi frontowi, który picker otworzyć (`T3` drużyny vs `T4` zawodnicy).
+- **Wygaszanie rynków niedostępnych** (spec §8.2): „Najsłabszy spadkowicz" **nie istnieje
+  w pucharach**. Sygnał mamy za darmo — puchar nie ma `standings`, więc rynki oparte o tabelę
+  po prostu nie trafiają na listę (albo lecą z `status: "UNAVAILABLE"`).
+- `distribution` i `result` niepuste dopiero po deadlinie — te same reguły co `S1`/`M4`.
+
+### `R3` — Zapis typów sezonowych 🔒 ✅
+
+Ekran ma **jeden przycisk „Zapisz typy"** na wszystkie 6 rynków, dokładnie jak ekran meczu
+(`M2`), oraz „Zmień" przy pojedynczym rynku.
+
+**DECYZJA 2026-08-01: batch per rozgrywka**, symetrycznie do `M2` — jeden request na „Zapisz
+typy", jedna walidacja deadline'u, jedna transakcja. Wariant per rynek
+(`PUT /api/season-markets/{id}/prediction`, zakładany w `todo.md` §5.2) **odrzucony**: robiłby
+z „Zapisz typy" 6 requestów i dopuszczał zapis częściowy, gdy któryś padnie.
+**Przy realizacji ETAP-u 5 popraw `todo.md` §5.2.**
+
+```
+PUT /api/competitions/{id}/season-predictions
+body: { picks: [ { type: "COMPETITION_WINNER", teamApiId: 529 },
+                 { type: "TOP_SCORER",         playerApiId: 521 } ] }
+→ { betsPlaced, betsTotal: 6 }
+```
+
+Reguły zapisu — **te same co w meczu** (`M2`), żeby front miał jeden model mentalny:
+- pominięty `type` = **usunięcie** tego typu; pusta lista `picks` = 400, **nie** wyczyszczenie
+  wszystkiego (świadome kasowanie = przyszły `DELETE`),
+- kandydat musi należeć do bieżącego sezonu rozgrywki → 422,
+- rynek po `deadline` → 409; **zapis jest per rynek atomowy**: jeden zamknięty rynek w paczce
+  odrzuca cały request, żeby nie zostawić usera z połową zapisanych typów.
+
+### `R4` — Rozstrzygnięcie rynku 🔒 ✅
+
+Zawarte w `R2` jako pole `result` (makieta pokazuje rozkład % + „– Trafiony" **na tej samej
+liście**, nie na osobnym ekranie). Osobny `GET .../result` nie jest potrzebny — chyba że
+`R2` zrobi się za ciężkie.
+
+Punktacja: **5 pkt** za trafiony rynek (`point_rulesets.season_market_points`, seed w `V4`).
+Idempotencja i odporność na korekty — jak w meczach (`CLAUDE.md` §5).
+
+> ⚠️ Czyste konta liczymy z **naszych** składów, zbieranych od 2026-07-28 → pierwszy sezon
+> będzie niepełny dla dwóch rynków. **Backend radzi sobie z tym sam:** rynek, dla którego nie ma
+> danych, zostaje `PENDING` i nie jest rozstrzygany, a pozostałe rozliczają się normalnie.
+> Do decyzji zostaje wyłącznie komunikat w UI.
+
+---
+
+## 8. Katalog — Ekran rozgrywek: Tabela i Statystyki
+
+Zakładki: **Typowanie · Tabela · Statystyki**.
+
+### `T1` — Tabela 🌐 ✅
+```
+GET /api/competitions/{id}/standings → List<StandingRow>
+```
+Kolumny z makiety `Klub | M | Z | R | P | Pkt`, **kolorowe strefy** (Liga Mistrzów / Liga Europy /
+Liga Konferencji / Spadek) → `QualificationZone`. Brak tabeli (puchar) = **200 z pustą listą**.
+
+**Legenda tie-breaków zostaje tekstem we froncie** — API-Football nie zwraca reguł kolejności.
+Makieta ma je wypisane wprost (H2H → różnica goli → gole strzelone) i to jest statyczny tekst.
+
+### `T2` — Statystyki rozgrywek 🌐 ✅
+```
+GET /api/competitions/{id}/leaders → CompetitionLeaders
+```
+Cztery listy top 5: `topScorers`, `topAssists`, `topCleanSheetsGoalkeepers`,
+`topCleanSheetsDefenders` — 1:1 z makietą („Najlepsi strzelcy 25/26", „Najlepsi asystenci 25/26",
+„Czyste konta w bramce 25/26", „Czyste konta w obronie 25/26"). ✅
+
+### `T3` / `T4` — Pickery pod rynki sezonowe 🌐 ✅
+```
+GET /api/competitions/{id}/teams?search=   → List<TeamCandidate>
+GET /api/competitions/{id}/players?search= → List<PlayerCandidate>
+```
+Podtytuły wierszy z makiety mają pokrycie w kontrakcie:
+- picker drużyn — **„miejsce w sezonie"**: `TeamCandidate.seasonRank` (ze `standings`).
+  **`seasonRank` jest nullowalny** — puchar nie ma tabeli, więc front musi obsłużyć jego brak
+  (R-3: ukryj podtytuł, nie pokazuj „0 miejsce").
+- picker zawodników — **„10 czystych kont w sezonie"**: `PlayerCandidate.seasonCleanSheets`.
+
+> **Dlaczego osobny `TeamCandidate`, a nie `seasonRank` w `TeamInfo`:** `TeamInfo` siedzi
+> w składach, statystykach, tabeli i na każdej karcie meczu. Pozycja w tabeli ma sens wyłącznie
+> w pickerze, więc w pozostałych miejscach byłaby polem stale `null`. Picker dostał własny DTO,
+> `TeamInfo` zostaje chudy.
+
+**Sezon w podtytule nie jest już zgadywany**: oba pickery (a także `M8`) zwracają `seasonLabel`
+sezonu, z którego pochodzą liczby. Front pisze „w sezonie {seasonLabel}" zamiast wyprowadzać
+rok z czegokolwiek innego — to zamyka pytanie otwarte 3 z §10.
+
+---
+
+## 9. Luki w **istniejących** kontraktach — zbiorczo
+
+Nie są to braki funkcji, tylko pola, których makieta wymaga, a DTO nie ma. Wszystkie tanie,
+warto zrobić **zanim front zacznie kodować przeciw temu API**.
+
+**Zamknięte 2026-08-01** (kod + testy, `./gradlew test` zielony):
+
+| # | Gdzie | Co doszło |
+|---|---|---|
+| G1 | `FixtureLineups.LineupPlayer` | `seasonCleanSheets` — „12 cz. konta" w składzie |
+| G2 | `PlayerCandidate` | `seasonCleanSheets` + `seasonLabel` |
+| G3 | `TeamCandidate` (nowy DTO pickera) | `seasonRank` + `seasonLabel`; `TeamInfo` zostaje chudy |
+| G4 | `CompetitionDayCount` | `status` + `groupId`, endpoint przeniesiony do `predictions` i zdjęty z `permitAll` |
+| G7 | `FixtureForm` | `availableCompetitions` — chipsy rozgrywek, zawsze nieprzefiltrowane |
+| G8 | pickery `M8`/`T3`/`T4` | `seasonLabel` — koniec zgadywania sezonu w podtytule |
+
+**Otwarte:**
+
+| # | Gdzie | Czego brakuje | Kiedy |
+|---|---|---|---|
+| G5 | `SportController.SPORTS` | **nie luka kontraktu** — `SportView` ma już `category`/`available`/`order`, brakuje wierszy poza piłką | gdy wejdzie drugi sport |
+| ~~G6~~ | ~~`MATCH_BET_TOTAL`~~ | zamknięte: mecz liczy `BetType.values().length`, sezon liczy rynki oferowane dla rozgrywki | ✅ |
+| ~~G9~~ | ~~`CompetitionDayCount`~~ | ~~`marketCount`~~ **zamknięte inaczej**: osobny `GET /api/me/season-markets` (`R1`) | ✅ |
+
+---
+
+## 10. Decyzje i pytania otwarte
+
+### Rozstrzygnięte 2026-08-01 — nie podważaj
+
+| # | Decyzja | Gdzie opisana |
+|---|---|---|
+| D1 | `S4` to **jeden endpoint `compare/{userId}`**, backend zwraca obie strony | §6 `S4` |
+| D2 | Rynki sezonowe zapisujemy **batchem per rozgrywka**, nie per rynek | §7 `R3` |
+| D3 | **Ranking meczu widzą tylko uczestnicy**; kto nie obstawił, dostaje puste `rows` | §6 `S3` |
+| D4 | Kalendarz jest **globalny** (`GET /api/fixtures/days`), nie per rozgrywka | §3 `K4` |
+| D5 | Endpoint katalogowy, który zaczyna znać usera, **przenosi się do `predictions`** — `football` zależy tylko od `shared` | §3 `K3`, `CLAUDE.md` §2 |
+| D6 | Picker drużyn dostaje **własny DTO** (`TeamCandidate`), `TeamInfo` zostaje chudy | §8 `T3`/`T4` |
+| D7 | Rynki sezonowe adresujemy przez **`type`**, bez `marketId` | §7 `R2` |
+
+D2 wymaga poprawki w `todo.md` §5.2 przy realizacji ETAP-u 5.
+
+### Nadal otwarte
+
+Rzeczy, których **nie da się wyczytać z makiet** albo gdzie makieta przeczy sama sobie.
+Nie zgaduj — dopytaj.
+
+1. **Mecz odwołany — sprzeczność w makietach.** Jedna ramka pokazuje per zakład „– Odwołany”
+   (zgodne z `VOID`), inna „4/4 – Nietrafione” i „3:1 – Nietrafiony”, a jeszcze inna miesza
+   „Trafiony"/„Nietrafiony" przy `-:-`. Backend ma `VOID` = 0 pkt i to jest właściwe —
+   potwierdzić, że **nagłówek ma mówić „Odwołany", nie „Nietrafione"**, i poprawić Figmę.
+2. **Ranking na meczu odwołanym** pokazuje 6 pt / 3 pt, choć `VOID` = 0 pkt. Ranking meczu
+   odwołanego ma znikać, czy pokazywać same zera?
+3. ~~**Sezon w podtytułach pickerów.**~~ **Zamknięte 2026-08-01:** backend zwraca `seasonLabel`
+   sezonu, z którego pochodzą liczby (`M8`, `T3`, `T4`), a front go po prostu wypisuje.
+   „25/26" na makiecie to artefakt — nie ma czego zgadywać, więc nie ma o co pytać.
+4. **`S1`: co przy remisie popularności / mniej niż 3 opcjach?** Rynek, w którym padły tylko
+   2 różne typy — pokazujemy 2 wiersze czy dopychamy do 3 pustymi?
+5. **Rozgrywka bez pasujących meczów w liczniku (`K3`) — wyszarzyć czy ukryć?** Backend dziś
+   **pomija ją w odpowiedzi** (brak wiersza, nie `matchCount: 0`), więc front może zrobić jedno
+   i drugie: pominięcie = ukrycie, a wyszarzenie = zestawienie odpowiedzi `K3` z pełną listą
+   z `K1`. Decyzja nic dziś nie blokuje, ale gdy padnie na „wyszarzyć", warto rozważyć zwracanie
+   zer wprost, żeby front nie robił różnicy zbiorów. To ten sam temat co `todo.md` §11.8.
+
+---
+
+*Podstawa: `widoki.pdf` (43 ramki, przegląd 2026-08-01) + cross-reference z kodem
+(`SecurityConfig`, kontrolery `football`/`predictions`/`groups`, DTO w `com.typer.football`
+i `com.typer.predictions.internal`). Decyzje produktowe pochodzą z `todo.md` §7 i `CLAUDE.md` §5/§11 —
+tu są tylko **przywołane**, nie podważane.*

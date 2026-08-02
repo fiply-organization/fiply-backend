@@ -5,6 +5,7 @@ import com.typer.groups.GroupWithRuleset;
 import com.typer.groups.GroupsApi;
 import com.typer.groups.RulesetPoints;
 import com.typer.groups.internal.domain.Group;
+import com.typer.groups.internal.domain.GroupLeagueRow;
 import com.typer.groups.internal.domain.GroupRepository;
 import com.typer.groups.internal.domain.PointRuleset;
 import com.typer.groups.internal.domain.PointRulesetRepository;
@@ -13,7 +14,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -25,8 +29,16 @@ class GroupsApiImpl implements GroupsApi {
 
     @Override
     public List<GroupInfo> userGroups(UUID userId) {
-        return groupRepository.findGroupsByMember(userId).stream()
-                .map(group -> new GroupInfo(group.getId(), group.getName()))
+        List<Group> groups = groupRepository.findGroupsByMember(userId);
+        if (groups.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, List<Long>> leaguesByGroup = groupRepository.findLeaguesByGroupIds(groups.stream().map(Group::getId).toList()).stream()
+                .collect(Collectors.groupingBy(GroupLeagueRow::groupId,
+                        Collectors.mapping(GroupLeagueRow::leagueApiId, Collectors.toList())));
+        return groups.stream()
+                .map(group -> new GroupInfo(group.getId(), group.getName(),
+                        leaguesByGroup.getOrDefault(group.getId(), List.of())))
                 .toList();
     }
 
@@ -36,6 +48,16 @@ class GroupsApiImpl implements GroupsApi {
         return groupRepository.findGroupsByMemberAndLeague(userId, leagueApiId).stream()
                 .map(group -> new GroupWithRuleset(group.getId(), group.getName(), effectiveRuleset(group, defaultRuleset)))
                 .toList();
+    }
+
+    @Override
+    public Set<UUID> groupPeers(UUID userId) {
+        return groupRepository.findPeerUserIds(userId);
+    }
+
+    @Override
+    public Set<UUID> groupMembers(UUID groupId) {
+        return groupRepository.findMemberUserIds(groupId);
     }
 
     @Override

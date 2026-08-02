@@ -1,11 +1,13 @@
 package com.typer.football.internal.domain;
 
 import com.typer.football.FixtureStatus;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -37,15 +39,18 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
                                               @Param("to") OffsetDateTime to);
 
     @Query("""
-            select new com.typer.football.internal.domain.CompetitionCountRow(l.apiId, count(f))
-            from Fixture f
-            join f.season s
-            join s.league l
+            select f from Fixture f
+            join fetch f.homeTeam
+            join fetch f.awayTeam
+            join fetch f.season s
+            join fetch s.league l
             where f.kickoffAt >= :from and f.kickoffAt < :to
-            group by l.apiId
+            order by l.apiId, f.kickoffAt
             """)
-    List<CompetitionCountRow> countByLeagueForKickoffRange(@Param("from") OffsetDateTime from,
-                                                           @Param("to") OffsetDateTime to);
+    List<Fixture> findByKickoffRange(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
+
+    @Query("select min(f.kickoffAt) from Fixture f where f.season = :season")
+    Optional<OffsetDateTime> findEarliestKickoff(@Param("season") Season season);
 
     @Query("""
             select f from Fixture f
@@ -56,4 +61,69 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
                                          @Param("now") OffsetDateTime now);
 
     List<Fixture> findByStatusAndFinishedAnnouncedAtAfter(FixtureStatus status, OffsetDateTime after);
+
+    @Query("""
+            select f from Fixture f
+            join fetch f.homeTeam
+            join fetch f.awayTeam
+            join fetch f.season s
+            join fetch s.league
+            where f.status = :finished
+              and (f.homeTeam = :team or f.awayTeam = :team)
+            order by f.kickoffAt desc
+            """)
+    List<Fixture> findRecentByTeam(@Param("team") Team team,
+                                   @Param("finished") FixtureStatus finished,
+                                   Limit limit);
+
+    @Query("""
+            select f from Fixture f
+            join fetch f.homeTeam
+            join fetch f.awayTeam
+            join fetch f.season s
+            join fetch s.league l
+            where f.status = :finished
+              and (f.homeTeam = :team or f.awayTeam = :team)
+              and l.apiId = :leagueApiId
+            order by f.kickoffAt desc
+            """)
+    List<Fixture> findRecentByTeamAndLeague(@Param("team") Team team,
+                                            @Param("leagueApiId") long leagueApiId,
+                                            @Param("finished") FixtureStatus finished,
+                                            Limit limit);
+
+    @Query("""
+            select f from Fixture f
+            join fetch f.homeTeam
+            join fetch f.awayTeam
+            join fetch f.season s
+            join fetch s.league
+            where f.status = :finished
+              and ((f.homeTeam = :one and f.awayTeam = :other)
+                or (f.homeTeam = :other and f.awayTeam = :one))
+            order by f.kickoffAt desc
+            """)
+    List<Fixture> findHeadToHead(@Param("one") Team one,
+                                 @Param("other") Team other,
+                                 @Param("finished") FixtureStatus finished,
+                                 Limit limit);
+
+    @Query("""
+            select f.apiId from Fixture f
+            where f.status = :live
+               or (f.status = :finished and f.finishedAnnouncedAt >= :since)
+            """)
+    List<Long> findStatisticsCandidates(@Param("live") FixtureStatus live,
+                                        @Param("finished") FixtureStatus finished,
+                                        @Param("since") OffsetDateTime since);
+
+    @Query("""
+            select f.apiId from Fixture f
+            where f.kickoffAt >= :from and f.kickoffAt < :to
+              and f.status in (:statuses)
+            order by f.kickoffAt
+            """)
+    List<Long> findApiIdsKickingOffBetween(@Param("from") OffsetDateTime from,
+                                           @Param("to") OffsetDateTime to,
+                                           @Param("statuses") Collection<FixtureStatus> statuses);
 }

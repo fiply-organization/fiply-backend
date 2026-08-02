@@ -45,13 +45,15 @@ class SportControllerTest {
     @Test
     void competitions_returnsFootballCompetitions() throws Exception {
         when(footballApi.competitions()).thenReturn(List.of(
-                new CompetitionInfo(1001L, "Mock League A", "League", "logoA", "Mockland", "flagA")
+                new CompetitionInfo(1001L, "Mock League A", "League", "logoA", "Mockland", "flagA", 2026, "26/27")
         ));
 
         mockMvc.perform(get("/api/sports/football/competitions"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].apiId").value(1001))
-                .andExpect(jsonPath("$[0].name").value("Mock League A"));
+                .andExpect(jsonPath("$[0].name").value("Mock League A"))
+                .andExpect(jsonPath("$[0].seasonYear").value(2026))
+                .andExpect(jsonPath("$[0].seasonLabel").value("26/27"));
     }
 
     @Test

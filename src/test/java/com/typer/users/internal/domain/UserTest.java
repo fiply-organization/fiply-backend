@@ -8,10 +8,9 @@ class UserTest {
 
     @Test
     void provision_setsDefaults() {
-        User user = User.provision("kc-sub-123", "jan", "jan@example.com");
+        User user = User.provision("jan", "jan@example.com");
 
         assertThat(user.getId()).isNotNull();
-        assertThat(user.getExternalId()).isEqualTo("kc-sub-123");
         assertThat(user.getLogin()).isEqualTo("jan");
         assertThat(user.getEmail()).isEqualTo("jan@example.com");
         assertThat(user.getRole()).isEqualTo(UserGlobalRole.USER);
@@ -21,8 +20,8 @@ class UserTest {
 
     @Test
     void provision_generatesDistinctIds() {
-        User a = User.provision("ext-a", "a", "a@example.com");
-        User b = User.provision("ext-b", "b", "b@example.com");
+        User a = User.provision("a", "a@example.com");
+        User b = User.provision("b", "b@example.com");
 
         assertThat(a.getId()).isNotEqualTo(b.getId());
     }

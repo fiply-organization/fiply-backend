@@ -9,7 +9,8 @@ public record ApiFootballProperties(
         String key,
         String baseUrl,
         Duration connectTimeout,
-        Duration readTimeout
+        Duration readTimeout,
+        Integer maxPages
 ) {
 
     public ApiFootballProperties {
@@ -21,6 +22,9 @@ public record ApiFootballProperties(
         }
         if (readTimeout == null) {
             readTimeout = Duration.ofSeconds(15);
+        }
+        if (maxPages == null || maxPages < 1) {
+            maxPages = 20;
         }
     }
 

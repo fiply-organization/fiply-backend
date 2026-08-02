@@ -6,9 +6,11 @@ import com.typer.football.internal.client.dto.fixture.FixtureDto;
 import com.typer.football.internal.domain.Fixture;
 import com.typer.football.internal.domain.Season;
 import com.typer.football.internal.domain.Team;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 @Component
+@Slf4j
 public class FixtureMapper {
 
     public Fixture toEntity(FixtureDto dto, Season season, Team homeTeam, Team awayTeam) {
@@ -25,12 +27,24 @@ public class FixtureMapper {
     }
 
     public void update(Fixture fixture, FixtureDto dto) {
+        String shortStatus = dto.fixture().status().shortStatus();
+        FixtureStatus incoming = FixtureStatus.parse(shortStatus).orElse(null);
+        if (incoming == null) {
+            log.warn("Fixture apiId={} reported unknown status code \"{}\", leaving it at {}",
+                    fixture.getApiId(), shortStatus, fixture.getStatus());
+            return;
+        }
+        if (fixture.finishAnnounced() && !incoming.isSettled()) {
+            log.warn("Fixture apiId={} regressed from {} to {} after its result was announced, payload ignored",
+                    fixture.getApiId(), fixture.getStatus(), incoming);
+            return;
+        }
         GoalsDto fulltime = dto.score() != null ? dto.score().fulltime() : null;
         fixture.updateFromApi(
                 dto.fixture().date(),
                 dto.league() != null ? dto.league().round() : null,
-                dto.fixture().status().shortStatus(),
-                FixtureStatus.fromShort(dto.fixture().status().shortStatus()),
+                shortStatus,
+                incoming,
                 dto.fixture().status().elapsed(),
                 dto.goals() != null ? dto.goals().home() : null,
                 dto.goals() != null ? dto.goals().away() : null,
@@ -38,4 +52,5 @@ public class FixtureMapper {
                 fulltime != null ? fulltime.away() : null
         );
     }
+
 }
