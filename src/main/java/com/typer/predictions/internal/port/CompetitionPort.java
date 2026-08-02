@@ -31,6 +31,6 @@ public interface CompetitionPort {
     record CompetitionSeasonView(long leagueApiId, SeasonView season) {
     }
 
-    record SeasonView(int year, String label, OffsetDateTime firstKickoff, boolean hasStandings) {
+    record SeasonView(int year, String label, OffsetDateTime startsAt, boolean hasStandings) {
     }
 }

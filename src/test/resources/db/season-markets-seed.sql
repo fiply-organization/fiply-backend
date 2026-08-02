@@ -3,7 +3,7 @@ OVERRIDING SYSTEM VALUE VALUES (910001, 910001, 'Season League', 'League', 'Test
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO seasons (id, league_id, year, start_date, end_date, current)
-OVERRIDING SYSTEM VALUE VALUES (910001, 910001, 2026, DATE '2026-08-01', DATE '2027-05-31', TRUE)
+OVERRIDING SYSTEM VALUE VALUES (910001, 910001, 2026, (now() + interval '10 days')::date, (now() + interval '300 days')::date, TRUE)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO teams (id, api_id, name, code)

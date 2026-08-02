@@ -33,7 +33,6 @@ import com.typer.football.internal.domain.PlayerRepository;
 import com.typer.football.internal.domain.PlayerStatistic;
 import com.typer.football.internal.domain.PlayerStatisticRepository;
 import com.typer.football.internal.domain.Season;
-import com.typer.football.internal.domain.SeasonKickoff;
 import com.typer.football.internal.domain.SeasonRepository;
 import com.typer.football.internal.domain.Standing;
 import com.typer.football.internal.domain.StandingRepository;
@@ -240,7 +239,7 @@ public class FootballApiImpl implements FootballApi {
                         leagueApiId,
                         season.getYear(),
                         seasonLabel(season),
-                        fixtureRepository.findEarliestKickoff(season).orElse(null),
+                        seasonStart(season),
                         standingRepository.existsBySeason(season)));
     }
 
@@ -250,15 +249,13 @@ public class FootballApiImpl implements FootballApi {
         if (seasons.isEmpty()) {
             return List.of();
         }
-        Map<Long, OffsetDateTime> kickoffs = fixtureRepository.findEarliestKickoffs(seasons).stream()
-                .collect(Collectors.toMap(SeasonKickoff::seasonId, SeasonKickoff::firstKickoff));
         Set<Long> withTable = standingRepository.findSeasonIdsWithTable(seasons);
         return seasons.stream()
                 .map(season -> new SeasonInfo(
                         season.getLeague().getApiId(),
                         season.getYear(),
                         seasonLabel(season),
-                        kickoffs.get(season.getId()),
+                        seasonStart(season),
                         withTable.contains(season.getId())))
                 .toList();
     }
@@ -293,6 +290,13 @@ public class FootballApiImpl implements FootballApi {
                             first(playerStatisticRepository.findSeasonTopCleanSheets(season, GOALKEEPER_POSITION, Limit.of(1))),
                             first(playerStatisticRepository.findSeasonTopCleanSheets(season, DEFENDER_POSITION, Limit.of(1))));
                 });
+    }
+
+    private OffsetDateTime seasonStart(Season season) {
+        if (season.getStartDate() != null) {
+            return dayStart(season.getStartDate());
+        }
+        return fixtureRepository.findEarliestKickoff(season).orElse(null);
     }
 
     private boolean hasEnded(Season season) {

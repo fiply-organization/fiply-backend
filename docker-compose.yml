@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-typer}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set up}
     ports:
-      - "127.0.0.1:5432:5432"
+      - "${DOCKER_BIND_HOST:-127.0.0.1}:${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
       - pg-data:/var/lib/postgresql/data
     healthcheck:
@@ -21,7 +21,7 @@ services:
     container_name: typer-redis
     command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "127.0.0.1:6379:6379"
+      - "${DOCKER_BIND_HOST:-127.0.0.1}:${REDIS_HOST_PORT:-6379}:6379"
     volumes:
       - redis-data:/data
     healthcheck:
@@ -37,7 +37,7 @@ services:
       MOCK_SEED: ${MOCK_API_FOOTBALL_SEED:-42}
       MOCK_CYCLE_MINUTES: ${MOCK_API_FOOTBALL_CYCLE_MINUTES:-120}
     ports:
-      - "127.0.0.1:8090:8080"
+      - "${DOCKER_BIND_HOST:-127.0.0.1}:${MOCK_HOST_PORT:-8090}:8080"
 
   mailpit:
     image: axllent/mailpit:latest
@@ -45,8 +45,8 @@ services:
     environment:
       MP_MAX_MESSAGES: 500
     ports:
-      - "127.0.0.1:1025:1025"
-      - "127.0.0.1:8025:8025"
+      - "${DOCKER_BIND_HOST:-127.0.0.1}:${MAILPIT_SMTP_HOST_PORT:-1025}:1025"
+      - "${DOCKER_BIND_HOST:-127.0.0.1}:${MAILPIT_UI_HOST_PORT:-8025}:8025"
 
   app:
     build: .
@@ -70,7 +70,7 @@ services:
       MAIL_HOST: mailpit
       MAIL_PORT: 1025
     ports:
-      - "127.0.0.1:8080:8080"
+      - "${DOCKER_BIND_HOST:-127.0.0.1}:${APP_HOST_PORT:-8080}:8080"
     depends_on:
       postgres:
         condition: service_healthy

@@ -424,6 +424,14 @@ SITE_ADDRESS=typer.pl WEB_DIST_PATH=/srv/typer-web docker compose --profile prox
 
 Bez `--profile proxy` Caddy nie wstaje, więc **dev zostaje bez zmian**.
 
+**Porty hosta są konfigurowalne i domyślnie związane do `127.0.0.1`** (`DOCKER_BIND_HOST`,
+`POSTGRES_HOST_PORT` itd.). Wiązanie do pętli zwrotnej trzyma bazę poza internetem na maszynie
+z publicznym IP. Jeśli kontener staje w stanie **`Created`** i `docker compose start` mówi
+*„Ports are not available … forbidden by its access permissions"*, to **port hosta jest zajęty**
+— najczęściej przez lokalnie zainstalowanego Postgresa na 5432. Nie odwiązuj od `127.0.0.1`,
+tylko zmień port hosta (`POSTGRES_HOST_PORT=5433`); aplikacja i tak gada z bazą po sieci
+dockerowej, a port hosta służy wyłącznie narzędziom (psql, IDE).
+
 **Mock API-Football** (`mock-api-football/`, pełny opis w jego README): lokalny,
 deterministyczny symulator API-Football v3 (Node, zero zależności, bez bazy — świat
 = funkcja `(seed, czas)`). 2 ligi (1001/1002) × 10 drużyn, sezony = rok kalendarzowy,

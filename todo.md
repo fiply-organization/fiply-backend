@@ -439,6 +439,9 @@ Filtr (status + grupa) jest na makiecie **globalny dla całej listy**, więc lic
 - [x] **Treść to klucze lokalizacyjne**, nie proza — `titleKey`/`bodyKey`/`bodyArgs`
   (FCM `*_loc_key`). Backend nie wysyła polskiego tekstu (§12), aplikacja renderuje ze swoich
   stringów.
+- [x] **Tor sprawdzony na żywej aplikacji 2026-08-02**: zdarzenie → odbiorcy → urządzenie →
+  sender, z kluczami lokalizacyjnymi. Zaobserwowano powiadomienie o rozliczeniu; gałąź „gol"
+  pokrywają testy jednostkowe (mock strzela nieregularnie, nie dało się jej wywołać w oknie).
 - [ ] **Implementacja FCM** — dziś `LoggingPushSender` tylko loguje. Wymaga service-account
   key Firebase; bean nazwany `fcmPushSender` przesłoni logujący. **To jedyne, czego brakuje,
   żeby push realnie wyszedł.** (M)

@@ -41,7 +41,7 @@ public class SeasonMarketService {
         List<SeasonMarketType> offered = offeredTypes(season);
         Map<SeasonMarketType, UserPrediction> picks = picksOf(userId, leagueApiId, season.year());
         Map<SeasonMarketType, SeasonMarketResult> results = resultsOf(leagueApiId, season.year());
-        SeasonMarketView.Status baseStatus = statusFor(season.firstKickoff());
+        SeasonMarketView.Status baseStatus = statusFor(season.startsAt());
 
         Names names = resolveNames(offered, picks, results);
         List<SeasonMarketView> markets = new ArrayList<>(offered.size());
@@ -54,7 +54,7 @@ public class SeasonMarketService {
                 season.label(),
                 picks.size(),
                 offered.size(),
-                season.firstKickoff(),
+                season.startsAt(),
                 List.copyOf(markets));
     }
 
@@ -72,7 +72,7 @@ public class SeasonMarketService {
                         entry.season().label(),
                         placed.getOrDefault(key(entry.leagueApiId(), entry.season().year()), 0L).intValue(),
                         offeredTypes(entry.season()).size(),
-                        entry.season().firstKickoff()))
+                        entry.season().startsAt()))
                 .toList();
     }
 
@@ -141,7 +141,7 @@ public class SeasonMarketService {
                 season.label(),
                 type,
                 type.candidate(),
-                season.firstKickoff(),
+                season.startsAt(),
                 result == null ? baseStatus : SeasonMarketView.Status.RESOLVED,
                 toPick(type, pickedId(pick), names),
                 result == null ? null : toPick(type, winnerId(result), names),

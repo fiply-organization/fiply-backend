@@ -79,6 +79,22 @@ class SeasonMarketIntegrationTest {
     }
 
     @Test
+    void picksCloseWhenTheSeasonStartsNotWhenOurOldestSyncedMatchWas() {
+        signedIn();
+
+        SeasonMarketView.Summary summary = marketService.markets(LEAGUE);
+
+        assertThat(summary.deadline().toLocalTime())
+                .as("a season start is a date, so the deadline lands on midnight rather than on some kickoff")
+                .isEqualTo(java.time.LocalTime.MIDNIGHT);
+        assertThat(summary.deadline())
+                .as("the seeded season starts in ten days while its only fixture kicks off in seven, so a "
+                        + "deadline taken from fixtures would be earlier. The sync window holds a rolling few "
+                        + "days, which would put that deadline permanently in the past and close every market")
+                .isAfter(java.time.OffsetDateTime.now().plusDays(8));
+    }
+
+    @Test
     void picksSurviveTheSchemaAndComeBackWithResolvedNames() {
         signedIn();
 

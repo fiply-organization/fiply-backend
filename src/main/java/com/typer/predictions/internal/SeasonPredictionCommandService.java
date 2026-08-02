@@ -35,7 +35,7 @@ public class SeasonPredictionCommandService {
             throw new InvalidPredictionException("At least one pick is required; an empty list never clears picks");
         }
         Set<SeasonMarketType> offered = offeredTypes(season);
-        boolean closed = season.firstKickoff() != null && !OffsetDateTime.now(clock).isBefore(season.firstKickoff());
+        boolean closed = season.startsAt() != null && !OffsetDateTime.now(clock).isBefore(season.startsAt());
 
         Set<SeasonMarketType> seen = new HashSet<>();
         for (SaveSeasonPicksCommand.Pick pick : command.picks()) {
