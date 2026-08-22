@@ -16,6 +16,7 @@ kłamać w tygodniu, w którym ktoś zmieni kod i zapomni o pliku.
 | Co zostało do zbudowania i w jakiej kolejności | `todo.md` (§8 = plan) |
 | Jak działa auth, jakie decyzje za nim stoją | `auth-plan.md` |
 | Czego oczekuje front | `typowanie_opis_techniczny.md` + `widoki.pdf` (makiety) |
+| Czego front oczekuje w zakładce „Profil" | `api-widoki-profil.md` + `api-widoki-profil.pdf` |
 | Dług techniczny i audyt | `review.md` (pozycje przeniesione do `todo.md` §6) |
 | Przegląd architektury: hub, duplikaty, kontrakt błędów | `architektura-przeglad.md` |
 | Co jest zaimplementowane | **kod**; requesty ręczne w `http/auth.http`, `http/typing.http` |
@@ -87,7 +88,9 @@ Kto czym włada w URL-ach:
 `notifications` → `/api/me/devices` (`DeviceController`)
 i `/api/me/notification-settings` (`NotificationSettingsController`) — **osobne kontrolery celowo**,
 żeby żaden nie mapował gołego `/api/me` i nie zagarniał cudzych podścieżek;
-`leaderboard` → `/api/leaderboard`; `users` → `/api/auth/**`.
+`leaderboard` → `/api/leaderboard`; `users` → `/api/auth/**` i `/api/me/account/**`
+(`AccountController` — konto zalogowanego gracza; **nie** goły `/api/me`, z tego samego powodu
+co przy `notifications`).
 
 **Reguła kierunku, gdy endpoint katalogowy zaczyna znać usera:** `football` zależy wyłącznie
 od `shared`, więc nie odfiltruje niczego po typach ani grupach. Taki endpoint **przenosi się
@@ -207,6 +210,10 @@ Kluczowe decyzje modelowe:
     NIE zapisywane w MVP (materializacja później).
 - `Group.rulesetId` null → leci na ruleset `isDefault`. Fallback liczony **w serwisie**
   (unit-testowalny bez DB), nie w SQL.
+- **„Skuteczność" na profilu (decyzja 2026-08-22): per ZAKŁAD, a `VOID` wypada z mianownika.**
+  Trafione = `result = WON` (czyli `EXACT_HIT`, `WINNER_HIT` i `HIT` razem) / rozliczone
+  (`WON` + `LOST`). Mecz odwołany nie jest błędem gracza, więc nie może obniżać wyniku;
+  typ nierozliczony też się nie liczy. Brak rozliczonych typów = `accuracy` **`null`**, nie `0`.
 
 **Rozliczanie (`scoring`) MUSI być idempotentne** — mecz rozlicza się raz, nawet gdy job
 poleci dwa razy. I odporne na korekty wyniku (VAR, walkower): zmiana wyniku po fakcie
@@ -230,10 +237,11 @@ przeciw zdarzeniom nie po kolei).
 (marker live), użyj `FootballApi.resultSnapshot(...)` w warstwie odczytu — **nie ruszaj
 `ScoringService`**.
 
-Zdarzenia są **chude** (`com.typer.shared.events`, `fixtureApiId` + `occurredAt`) i jest ich pięć:
+Zdarzenia są **chude** (`com.typer.shared.events`, `fixtureApiId` + `occurredAt`) i jest ich sześć:
 `FixtureFinishedEvent`, `FixtureResultCorrectedEvent`, `FixtureCancelledEvent`,
-`FixtureScoreChangedEvent` (gol na żywo, §7c) oraz
-`UserPointsRecalculatedEvent(userId, totalPoints, calculatedAt)`. Konsument dociąga
+`FixtureScoreChangedEvent` (gol na żywo, §7c),
+`UserPointsRecalculatedEvent(userId, totalPoints, calculatedAt)` oraz
+`UserDeletedEvent(userId, occurredAt)` (§7e). Konsument dociąga
 aktualną prawdę przez własny port — stąd idempotencja i odporność na kolejność.
 
 Enumy gry w `com.typer.shared.game` (pięć): `BetType` (`EXACT_SCORE`/`SCORER`/`ASSIST`/`CARDS`),
@@ -331,9 +339,29 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
 zweryfikowanym mailu** do istniejącego usera, inaczej nowy `User` + `UserIdentity`.
 Idempotentne na wyścig. `login` generowany automatycznie z maila.
 
+**`TokenResponse.newUser` (2026-08-22) mówi, czy to logowanie właśnie założyło konto** — aplikacja
+decyduje po nim, czy pokazać onboarding. Nie da się tego wyprowadzić z profilu: `login`
+**nigdy nie jest pusty**, bo generujemy go z adresu e-mail, więc „pusta nazwa" nie jest sygnałem.
+Przy `/refresh` flaga jest zawsze `false`.
+
 `/api/auth/email/start` **zawsze zwraca 200** — no-leak istnienia konta. Weryfikacja kodu
 ma limit prób (5). Trzymaj tę własność przy każdej zmianie; do domknięcia zostaje
 ujednolicenie komunikatu konfliktu (anty-enumeracja, `todo.md` §6 K1).
+
+**Zmiana adresu e-mail (2026-08-22) — trzy rzeczy trzymają się razem, nie ruszaj jednej z osobna:**
+
+1. **Kod ma cel.** `email_login_codes` niesie `purpose` (`LOGIN`/`EMAIL_CHANGE`) i `user_id`.
+   Bez tego kod wysłany „na potwierdzenie nowego adresu" **byłby kodem logowania** na ten adres,
+   a kod logowania pozwalałby przejąć cudzy adres. `EmailCodeService` weryfikuje oba pola.
+2. **Tożsamość idzie za adresem.** Dla providera `EMAIL` `user_identities.subject` **jest**
+   adresem, więc sama zmiana `users.email` zostawiłaby stary adres jako działający login.
+   `AccountUpdateService` przepina identity w tej samej transakcji (delete + `flush()` + link —
+   §13, Hibernate porządkuje INSERT-y przed DELETE-ami).
+3. **Zajęty adres nie może się zdradzić.** `start` zwraca 200 i **nie wysyła** kodu, a `verify`
+   kończy się neutralnym „Invalid or expired code". Ta sama własność co `/api/auth/email/start`.
+
+Nick zmienia się przez `PUT /api/me/account/login` i **tu 409 jest w porządku** — nick jest
+publiczny (widać go w rankingach), więc „zajęty" niczego nie ujawnia.
 
 **Transport refresha zależy od klienta — deklaruje go nagłówek `X-Auth-Transport`** (decyzja
 2026-08-02, `D4`). Bez nagłówka: refresh w body, jak dotąd — to wariant dla iOS/Androida, gdzie
@@ -382,6 +410,12 @@ dotknie tokenów. Brak wiersza = wszystko włączone, więc świeże konto nie m
 Wyłączenie obu wycisza push **bez wyrejestrowywania urządzenia** — po ponownym włączeniu
 po prostu działa.
 
+**Wyciszenie (2026-08-22) jest osobną osią od kategorii** — makieta „Powiadomienia" to lista
+`Włącz / Wyłącz na 15 min … na czas nieokreślony`. Model: `muted` + `muted_until`
+(`muted && (muted_until IS NULL || now < muted_until)`), więc **wyciszenie wygasa samo, bez joba**,
+a kategorie zachowują swój stan i wracają nietknięte. Klient podaje `minutes`, **deadline liczy
+serwer** — zegar telefonu nie jest źródłem prawdy.
+
 **Wybór sendera zależy od konfiguracji, nie od kolejności beanów.** `FcmPushSender` wstaje, gdy
 ustawiono `FCM_CREDENTIALS_PATH` albo `FCM_CREDENTIALS_B64`; bez nich wstaje `LoggingPushSender`,
 który tylko loguje, co poszłoby na telefon. Oba mają `@ConditionalOnExpression` na tej samej
@@ -407,6 +441,11 @@ wstaje na Boot 4.1 / Spring 7**. UI: `/swagger-ui.html`, JSON: `/v3/api-docs`.
 Opisy po angielsku. Prod: wyłącz (`SPRINGDOC_API_DOCS_ENABLED=false`,
 `SPRINGDOC_SWAGGER_UI_ENABLED=false`).
 
+**`springdoc.default-{produces,consumes}-media-type: application/json`** (2026-08-22) — bez tego
+springdoc wpisuje do schematu `*/*`, bo żaden kontroler nie deklaruje `produces`. Generator
+klienta odwzorowuje to jeden do jednego i front musi sięgać po `content["*/*"]`. Jedna właściwość
+zamiast `produces` przy każdym mapowaniu; **nie dodawaj `produces` do kontrolerów.**
+
 ### 7d. Kontrakt błędów
 
 **Każdy błąd wychodzi jako `ProblemDetail` (RFC 9457), `application/problem+json`** — wszystkie
@@ -418,6 +457,30 @@ Ujednolicone 2026-08-02; wcześniej połowa modułów zwracała własny rekord `
 (`status`/`error`/`message`/`details`/`timestamp`), przez co **ten sam endpoint** oddawał raz
 jeden kształt, raz drugi — zależnie od tego, czy trafił w handler modułowy, czy przeleciał do
 catch-alla. **Nie wprowadzaj własnego typu błędu w nowym module.**
+
+### 7e. Usunięcie konta (decyzja 2026-08-22)
+
+`DELETE /api/me/account` **anonimizuje** (§8), nie kasuje: `login`/`email` na wartości
+techniczne, `avatar_url` na `null`, `status = DELETED`, kasacja `user_identities` (żaden dostawca
+nie wejdzie już na to konto) i rewokacja refresh tokenów. **Punkty i predykcje zostają** — inaczej
+posypałyby się cudze rankingi.
+
+**Sprzątanie w innych modułach idzie zdarzeniem `UserDeletedEvent`, nie zapytaniem.** `users`
+**nie może** zapytać `groups`, czy usuwany jest gdzieś właścicielem: `groups` już zależy od `users`,
+więc odwrotna strzałka to cykl i czerwone `ModularityTests`. Dlatego `users` tylko ogłasza fakt,
+a nasłuchujący sprzątają u siebie: `groups` **rozwiązuje grupy, w których usunięty był właścicielem**
+(pozostałe członkostwa po prostu kasuje), `notifications` kasuje device-tokeny i ustawienia.
+
+**Właściwa ochrona jest po stronie klienta i jest świadoma:** `GET /api/me/groups` zwraca
+`owner`, więc aplikacja umie powiedzieć „jesteś właścicielem 2 grup, przekaż je albo rozwiąż,
+zanim usuniesz konto". Zdarzenie jest **siatką bezpieczeństwa** na wypadek pominięcia frontu —
+nie chcemy grup-widm bez nikogo, kto może je prowadzić (ta sama reguła co „właściciel nie może
+wyjść z grupy", §11).
+
+**Świadoma luka:** access token żyje do 15 minut, więc usunięte konto może jeszcze przez ten czas
+wołać API. Refresh jest już rewokowany, więc sesja nie przedłuży się ani o minutę.
+Zamknięcie tej szpary wymaga listy unieważnionych tokenów — do zrobienia, gdy ktoś uzna, że warto.
+
 
 ---
 
@@ -574,6 +637,10 @@ na odczycie.
 - **Rynek rozstrzygnięty** — pokazywać zdobyte punkty + faktycznego zwycięzcę jak w meczach?
 - **Liga z 0 zdarzeń w danym dniu** — wyszarzyć czy ukryć?
 - **Zakres „Grupy"** — czy CRUD grup wchodzi teraz, czy to osobny dokument.
+- **Zakładka „Profil"** — komplet pytań (rangi, definicja skuteczności, odznaki i osiągnięcia,
+  awatar, eksport danych, usunięcie konta a własność grupy) siedzi w **`api-widoki-profil.md` §7**
+  jako `O-1`…`O-9`. Nie zgaduj żadnego z nich; kod konta (`A1`–`A3`) i wyciszenia (`U1`) jest
+  zrobiony właśnie dlatego, że jako jedyny niczego nie zakładał.
 
 ### Rozstrzygnięte 2026-08-02 — nie podważaj
 

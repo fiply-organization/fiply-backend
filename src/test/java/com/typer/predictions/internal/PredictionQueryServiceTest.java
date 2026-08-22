@@ -20,6 +20,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -89,5 +90,86 @@ class PredictionQueryServiceTest {
 
         assertThatThrownBy(() -> service().myPrediction(FIXTURE))
                 .isInstanceOf(FixtureNotFoundException.class);
+    }
+
+    @Test
+    void history_withoutAnyBets_asksFootballNothing() {
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(repository.findDistinctFixtureApiIds(USER_ID)).thenReturn(List.of());
+
+        PredictionHistory history = service().history(null, null);
+
+        assertThat(history.rows()).isEmpty();
+        assertThat(history.nextCursor()).isNull();
+        verifyNoInteractions(fixturePort);
+    }
+
+    @Test
+    void history_asksForOneMoreThanThePageAndHandsBackACursor() {
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(repository.findDistinctFixtureApiIds(USER_ID)).thenReturn(List.of(901L, 902L, 903L));
+        when(fixturePort.listFixturesNewestFirst(List.of(901L, 902L, 903L), null, null, 3))
+                .thenReturn(List.of(playedFixture(903L, NOW.minusDays(1)),
+                        playedFixture(902L, NOW.minusDays(2)),
+                        playedFixture(901L, NOW.minusDays(3))));
+        when(repository.findByUserIdAndFixtureApiIdIn(USER_ID, List.of(903L, 902L))).thenReturn(List.of(
+                UserPrediction.exactScore(USER_ID, 903L, 2, 1),
+                UserPrediction.exactScore(USER_ID, 902L, 0, 0),
+                UserPrediction.scorer(USER_ID, 902L, 4003L)));
+
+        PredictionHistory history = service().history(2, null);
+
+        assertThat(history.rows()).extracting(CompetitionFixture::fixtureId)
+                .as("newest kickoff first, and only the page the caller asked for")
+                .containsExactly(903L, 902L);
+        assertThat(history.rows().getFirst().prediction().betsPlaced()).isEqualTo(1);
+        assertThat(history.rows().get(1).prediction().betsPlaced())
+                .as("every row carries my own summary, since these are matches I bet on")
+                .isEqualTo(2);
+        assertThat(history.nextCursor())
+                .isEqualTo(NOW.minusDays(2).toInstant().toEpochMilli() + ":902");
+    }
+
+    @Test
+    void history_lastPageEndsWithoutACursor() {
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(repository.findDistinctFixtureApiIds(USER_ID)).thenReturn(List.of(901L));
+        when(fixturePort.listFixturesNewestFirst(List.of(901L), null, null, 21))
+                .thenReturn(List.of(playedFixture(901L, NOW.minusDays(3))));
+        when(repository.findByUserIdAndFixtureApiIdIn(USER_ID, List.of(901L))).thenReturn(List.of(
+                UserPrediction.exactScore(USER_ID, 901L, 0, 0)));
+
+        assertThat(service().history(null, null).nextCursor()).isNull();
+    }
+
+    @Test
+    void history_continuesFromTheCursorItIssued() {
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(repository.findDistinctFixtureApiIds(USER_ID)).thenReturn(List.of(901L, 902L));
+        OffsetDateTime kickoff = NOW.minusDays(2);
+        when(fixturePort.listFixturesNewestFirst(List.of(901L, 902L), kickoff, 902L, 21))
+                .thenReturn(List.of(playedFixture(901L, NOW.minusDays(3))));
+        when(repository.findByUserIdAndFixtureApiIdIn(USER_ID, List.of(901L))).thenReturn(List.of());
+
+        PredictionHistory history = service().history(null, kickoff.toInstant().toEpochMilli() + ":902");
+
+        assertThat(history.rows()).extracting(CompetitionFixture::fixtureId).containsExactly(901L);
+    }
+
+    @Test
+    void history_madeUpCursor_isRejected() {
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(repository.findDistinctFixtureApiIds(USER_ID)).thenReturn(List.of(901L));
+
+        assertThatThrownBy(() -> service().history(null, "not-a-cursor"))
+                .isInstanceOf(InvalidCursorException.class);
+    }
+
+    private static FixturePort.FixtureListItem playedFixture(long apiId, OffsetDateTime kickoffAt) {
+        return new FixturePort.FixtureListItem(apiId, LEAGUE, kickoffAt, kickoffAt.toLocalDate(),
+                FixturePort.FixtureState.FINISHED, null,
+                new FixturePort.TeamRef(1L, "Home FC", "HOM", "home.png"),
+                new FixturePort.TeamRef(2L, "Away FC", "AWA", "away.png"),
+                2, 1);
     }
 }

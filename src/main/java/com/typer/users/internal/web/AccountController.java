@@ -1,0 +1,96 @@
+package com.typer.users.internal.web;
+
+import com.typer.users.internal.AccountUpdateService;
+import com.typer.users.internal.AccountView;
+import com.typer.users.internal.web.dto.ChangeEmailStartRequest;
+import com.typer.users.internal.web.dto.ChangeEmailVerifyRequest;
+import com.typer.users.internal.web.dto.ChangeLoginRequest;
+import com.typer.users.internal.web.dto.DeleteAccountRequest;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@Tag(name = "Account", description = "The signed-in player's own account: nickname and sign-in address. "
+        + "Reading it from here rather than from the access token matters, because the token keeps the old "
+        + "values until it is refreshed.")
+@RestController
+@RequestMapping("/api/me/account")
+@RequiredArgsConstructor
+class AccountController {
+
+    private final AccountUpdateService accountUpdateService;
+
+    @Operation(summary = "My account")
+    @GetMapping
+    AccountView account() {
+        return accountUpdateService.currentAccount();
+    }
+
+    @Operation(summary = "Change my nickname",
+            description = "Nicknames are public, so a taken one is reported as such. Saving the nickname the "
+                    + "player already has changes nothing and still succeeds.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "409", description = "Nickname is already taken"),
+            @ApiResponse(responseCode = "400", description = "Validation failed")
+    })
+    @PutMapping("/login")
+    AccountView changeLogin(@Valid @RequestBody ChangeLoginRequest body) {
+        return accountUpdateService.changeLogin(body.login());
+    }
+
+    @Operation(summary = "Request a code confirming a new email address",
+            description = "The code goes to the new address, since that is the one being proven. Responds 200 "
+                    + "whether or not the address is free, so the endpoint cannot be used to discover who has "
+                    + "an account here.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "409", description = "Address already on this account"),
+            @ApiResponse(responseCode = "400", description = "Validation failed")
+    })
+    @PostMapping("/email/start")
+    @ResponseStatus(HttpStatus.OK)
+    void startEmailChange(@Valid @RequestBody ChangeEmailStartRequest body) {
+        accountUpdateService.startEmailChange(body.email());
+    }
+
+    @Operation(summary = "Confirm the new email address",
+            description = "On success the address becomes the one the account signs in with, and the old one "
+                    + "stops working immediately.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "401", description = "Code is invalid, expired or too many attempts"),
+            @ApiResponse(responseCode = "409", description = "Address was taken in the meantime"),
+            @ApiResponse(responseCode = "400", description = "Validation failed")
+    })
+    @PostMapping("/email/verify")
+    AccountView verifyEmailChange(@Valid @RequestBody ChangeEmailVerifyRequest body) {
+        return accountUpdateService.confirmEmailChange(body.email(), body.code());
+    }
+
+    @Operation(summary = "Delete my account",
+            description = "Anonymises the account and revokes every refresh token; predictions and points "
+                    + "stay, otherwise the rankings other players earned would fall apart. Groups the player "
+                    + "owned are dissolved by the groups module, so hand ownership over first if the group "
+                    + "should live on. The typed confirmation from the screen is a client-side guard; the API "
+                    + "asks for an explicit flag instead, because the app is localised and a Polish word would "
+                    + "stop matching the moment somebody switches language.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Account deleted"),
+            @ApiResponse(responseCode = "400", description = "Deletion was not confirmed")
+    })
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteAccount(@Valid @RequestBody DeleteAccountRequest body) {
+        accountUpdateService.deleteAccount();
+    }
+}

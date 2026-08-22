@@ -41,6 +41,57 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
     int sumGlobalPointsByUserId(@Param("userId") UUID userId);
 
     @Query("""
+            select distinct p.fixtureApiId
+            from UserPrediction p
+            where p.userId = :userId and p.fixtureApiId is not null
+            """)
+    List<Long> findDistinctFixtureApiIds(@Param("userId") UUID userId);
+
+    @Query("""
+            select new com.typer.predictions.internal.domain.PredictionTally(
+                count(p),
+                coalesce(sum(case when p.result in (com.typer.predictions.internal.domain.PredictionResult.WON,
+                                                    com.typer.predictions.internal.domain.PredictionResult.LOST)
+                                  then 1L else 0L end), 0L),
+                coalesce(sum(case when p.result = com.typer.predictions.internal.domain.PredictionResult.WON
+                                  then 1L else 0L end), 0L),
+                coalesce(sum(p.globalPoints), 0L))
+            from UserPrediction p
+            where p.userId = :userId
+            """)
+    PredictionTally tallyByUser(@Param("userId") UUID userId);
+
+    @Query("""
+            select new com.typer.predictions.internal.domain.GroupedTally(
+                p.fixtureApiId,
+                count(p),
+                coalesce(sum(case when p.result in (com.typer.predictions.internal.domain.PredictionResult.WON,
+                                                    com.typer.predictions.internal.domain.PredictionResult.LOST)
+                                  then 1L else 0L end), 0L),
+                coalesce(sum(case when p.result = com.typer.predictions.internal.domain.PredictionResult.WON
+                                  then 1L else 0L end), 0L))
+            from UserPrediction p
+            where p.userId = :userId and p.fixtureApiId is not null
+            group by p.fixtureApiId
+            """)
+    List<GroupedTally> tallyByFixture(@Param("userId") UUID userId);
+
+    @Query("""
+            select new com.typer.predictions.internal.domain.GroupedTally(
+                p.leagueApiId,
+                count(p),
+                coalesce(sum(case when p.result in (com.typer.predictions.internal.domain.PredictionResult.WON,
+                                                    com.typer.predictions.internal.domain.PredictionResult.LOST)
+                                  then 1L else 0L end), 0L),
+                coalesce(sum(case when p.result = com.typer.predictions.internal.domain.PredictionResult.WON
+                                  then 1L else 0L end), 0L))
+            from UserPrediction p
+            where p.userId = :userId and p.leagueApiId is not null
+            group by p.leagueApiId
+            """)
+    List<GroupedTally> tallyByLeague(@Param("userId") UUID userId);
+
+    @Query("""
             select new com.typer.predictions.internal.domain.PickCounts$ExactScore(
                 p.predictedHomeGoals, p.predictedAwayGoals, count(p))
             from UserPrediction p

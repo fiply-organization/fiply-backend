@@ -19,6 +19,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -155,5 +156,61 @@ class NotificationDeliveryIntegrationTest {
 
         assertThat(settings.matchGoals()).isTrue();
         assertThat(settings.matchResults()).isTrue();
+        assertThat(settings.muted()).isFalse();
+        assertThat(settings.mutedUntil()).isNull();
+    }
+
+    @Test
+    void mutingSilencesEveryCategoryAtOnce() {
+        signedIn();
+        registrationService.register(TOKEN, DevicePlatform.ANDROID);
+
+        NotificationSettingsView settings = registrationService.mute(Duration.ofMinutes(15));
+        notifications.send(List.of(message(PushCategory.MATCH_GOAL), message(PushCategory.MATCH_RESULT)));
+
+        assertThat(settings.muted()).isTrue();
+        assertThat(settings.mutedUntil()).isNotNull();
+        assertThat(settings.matchGoals()).as("the categories keep their state while muted").isTrue();
+        assertThat(pushSender.sent).isEmpty();
+    }
+
+    @Test
+    void anIndefiniteMuteHasNoDeadline() {
+        signedIn();
+
+        NotificationSettingsView settings = registrationService.mute(null);
+
+        assertThat(settings.muted()).isTrue();
+        assertThat(settings.mutedUntil()).isNull();
+    }
+
+    @Test
+    void unmutingBringsBackTheCategoriesThatWereOn() {
+        signedIn();
+        registrationService.register(TOKEN, DevicePlatform.ANDROID);
+        registrationService.changeSettings(false, true);
+        registrationService.mute(Duration.ofMinutes(15));
+
+        NotificationSettingsView settings = registrationService.unmute();
+        notifications.send(List.of(message(PushCategory.MATCH_GOAL), message(PushCategory.MATCH_RESULT)));
+
+        assertThat(settings.muted()).isFalse();
+        assertThat(pushSender.sent)
+                .as("goals stay off because that is what the player chose, results come back")
+                .hasSize(1);
+    }
+
+    @Test
+    void anExpiredMuteStopsCountingWithoutAnybodyCleaningItUp() {
+        signedIn();
+        registrationService.register(TOKEN, DevicePlatform.ANDROID);
+        registrationService.mute(Duration.ofMinutes(15));
+        jdbcTemplate.update("update notification_settings set muted_until = now() - interval '1 minute' "
+                + "where user_id = ?", PLAYER);
+
+        notifications.send(List.of(message(PushCategory.MATCH_RESULT)));
+
+        assertThat(pushSender.sent).hasSize(1);
+        assertThat(registrationService.settings().muted()).isFalse();
     }
 }

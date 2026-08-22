@@ -88,6 +88,22 @@ class GroupController {
         commandService.leave(groupId);
     }
 
+    @Operation(summary = "Remove somebody from the group",
+            description = "Owner only. The owner cannot remove themselves this way either: they hand the "
+                    + "group over or dissolve it, so a group is never left without somebody running it.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "403", description = "Only the owner may remove members"),
+            @ApiResponse(responseCode = "409", description = "The owner has to hand the group over or dissolve it"),
+            @ApiResponse(responseCode = "422", description = "That player is not in this group"),
+            @ApiResponse(responseCode = "404", description = "No such group you belong to")
+    })
+    @DeleteMapping("/{groupId}/members/{memberId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void removeMember(@Parameter(description = "Group id") @PathVariable UUID groupId,
+                      @Parameter(description = "Player to remove") @PathVariable UUID memberId) {
+        commandService.removeMember(groupId, memberId);
+    }
+
     @Operation(summary = "Hand the group over to another member",
             description = "Owner only, and only to somebody already in the group. The previous owner stays "
                     + "on as an ordinary member.")

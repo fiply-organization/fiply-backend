@@ -2,6 +2,7 @@ package com.typer.leaderboard.internal.web;
 
 import com.typer.leaderboard.internal.Leaderboard;
 import com.typer.leaderboard.internal.LeaderboardQueryService;
+import com.typer.leaderboard.internal.LeaderboardScope;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -24,22 +25,26 @@ class LeaderboardController {
     private final LeaderboardQueryService queryService;
 
     @Operation(summary = "Standing by total points",
-            description = "Without groupId this is the global standing, which only lists players who have "
-                    + "scored at least once. With groupId it is that group's standing, where every member "
-                    + "appears, players yet to score included, sitting on zero. Points are lifetime totals, "
-                    + "unlike the per-match figures on the match ranking.")
+            description = "Three standings behind one endpoint. Default is global, which lists only players "
+                    + "who have scored at least once. \"scope=friends\" is everybody from all your groups "
+                    + "counted once, matching what \"friends\" means on the match ranking. \"groupId\" is "
+                    + "one group, where every member appears, players yet to score included, sitting on zero. "
+                    + "Points are lifetime totals, unlike the per-match figures on the match ranking.")
     @ApiResponses({
             @ApiResponse(responseCode = "404", description = "No such group you belong to"),
-            @ApiResponse(responseCode = "400", description = "Cursor was not issued by this endpoint")
+            @ApiResponse(responseCode = "400", description = "Cursor was not issued by this endpoint, or a "
+                    + "group and the friends scope were asked for at once")
     })
     @GetMapping
     Leaderboard standing(
+            @Parameter(description = "GLOBAL (default) or FRIENDS, everybody from all your groups")
+            @RequestParam(required = false, defaultValue = "GLOBAL") LeaderboardScope scope,
             @Parameter(description = "Limit the standing to one of your groups; omit for the global one")
             @RequestParam(required = false) UUID groupId,
             @Parameter(description = "Rows per page, 20 by default and 100 at most")
             @RequestParam(required = false) Integer limit,
             @Parameter(description = "Opaque cursor from the previous page's nextCursor")
             @RequestParam(required = false) String cursor) {
-        return queryService.standing(groupId, limit, cursor);
+        return queryService.standing(scope, groupId, limit, cursor);
     }
 }

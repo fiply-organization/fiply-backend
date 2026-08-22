@@ -21,9 +21,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class MatchRankingService {
 
-    private static final int DEFAULT_LIMIT = 20;
-    private static final int MAX_LIMIT = 100;
-
     private final UserPredictionRepository repository;
     private final FixturePort fixturePort;
     private final GroupContextPort groupContextPort;
@@ -72,8 +69,8 @@ public class MatchRankingService {
                         .thenComparing(Scored::userId))
                 .toList();
 
-        int offset = offset(cursor);
-        int pageSize = pageSize(limit);
+        int offset = Pagination.offset(cursor);
+        int pageSize = Pagination.pageSize(limit);
         List<MatchRanking.Row> rows = new java.util.ArrayList<>();
         for (int index = offset; index < Math.min(offset + pageSize, ordered.size()); index++) {
             Scored scored = ordered.get(index);
@@ -91,23 +88,5 @@ public class MatchRankingService {
         int next = offset + rows.size();
         String nextCursor = next < ordered.size() ? String.valueOf(next) : null;
         return new MatchRanking(fixtureApiId, true, List.copyOf(rows), nextCursor);
-    }
-
-    private static int pageSize(Integer limit) {
-        if (limit == null || limit <= 0) {
-            return DEFAULT_LIMIT;
-        }
-        return Math.min(limit, MAX_LIMIT);
-    }
-
-    private static int offset(String cursor) {
-        if (cursor == null || cursor.isBlank()) {
-            return 0;
-        }
-        try {
-            return Math.max(0, Integer.parseInt(cursor.trim()));
-        } catch (NumberFormatException ignored) {
-            throw new InvalidCursorException(cursor);
-        }
     }
 }

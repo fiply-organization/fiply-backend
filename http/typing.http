@@ -64,6 +64,10 @@ Content-Type: application/json
   "userId": "{{otherUserId}}"
 }
 
+### 2d-bis. Remove somebody from the group — owner only; 409 if you aim it at yourself
+DELETE {{host}}/api/groups/{{groupId}}/members/{{otherUserId}}
+Authorization: Bearer {{token}}
+
 ### 2e. Leave a group — 409 while you still own it
 DELETE {{host}}/api/groups/{{groupId}}/members/me
 Authorization: Bearer {{token}}
@@ -216,6 +220,10 @@ Authorization: Bearer {{token}}
 
 ### 12b. Standing inside one of my groups — every member shows up, newcomers on zero
 GET {{host}}/api/leaderboard?groupId={{groupId}}
+Authorization: Bearer {{token}}
+
+### 12b-bis. Standing among friends — everybody from all my groups, counted once
+GET {{host}}/api/leaderboard?scope=FRIENDS
 Authorization: Bearer {{token}}
 
 ### 12c-bis. The "Długoterminowe" tab — one row per competition with its own counter and deadline

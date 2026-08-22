@@ -6,6 +6,7 @@ import com.typer.predictions.internal.InvalidPredictionException;
 import com.typer.predictions.internal.PredictionLockedException;
 import com.typer.predictions.internal.PredictionResultNotReadyException;
 import com.typer.predictions.internal.PredictionsNotVisibleException;
+import com.typer.predictions.internal.UnknownSportException;
 import com.typer.predictions.internal.UserNotVisibleException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -16,7 +17,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @Order(Ordered.HIGHEST_PRECEDENCE)
-@RestControllerAdvice(assignableTypes = PredictionController.class)
+@RestControllerAdvice(assignableTypes = {PredictionController.class, MeStatsController.class,
+        MePredictionsController.class})
 class PredictionExceptionHandler {
 
     @ExceptionHandler({FixtureNotFoundException.class, PredictionResultNotReadyException.class,
@@ -30,8 +32,8 @@ class PredictionExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
-    @ExceptionHandler(InvalidCursorException.class)
-    ProblemDetail handleInvalidCursor(InvalidCursorException e) {
+    @ExceptionHandler({InvalidCursorException.class, UnknownSportException.class})
+    ProblemDetail handleBadRequest(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 

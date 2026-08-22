@@ -47,12 +47,19 @@ CREATE INDEX idx_refresh_tokens_user ON refresh_tokens (user_id);
 CREATE TABLE email_login_codes (
     id          UUID         NOT NULL,
     email       VARCHAR(255) NOT NULL,
+    purpose     VARCHAR(16)  NOT NULL,
+    user_id     UUID,
     code_hash   VARCHAR(64)  NOT NULL,
     attempts    INTEGER      NOT NULL DEFAULT 0,
     created_at  TIMESTAMPTZ  NOT NULL,
     expires_at  TIMESTAMPTZ  NOT NULL,
     consumed_at TIMESTAMPTZ,
-    CONSTRAINT pk_email_login_codes PRIMARY KEY (id)
+    CONSTRAINT pk_email_login_codes PRIMARY KEY (id),
+    CONSTRAINT fk_email_login_codes_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT ck_email_login_codes_purpose CHECK (
+        (purpose = 'LOGIN' AND user_id IS NULL) OR
+        (purpose = 'EMAIL_CHANGE' AND user_id IS NOT NULL)
+    )
 );
 
-CREATE INDEX idx_email_login_codes_email ON email_login_codes (email);
+CREATE INDEX idx_email_login_codes_email ON email_login_codes (email, purpose);

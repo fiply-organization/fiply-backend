@@ -15,6 +15,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -62,7 +63,7 @@ class LeaderboardQueryServiceTest {
         when(store.totalRanked()).thenReturn(2L);
         profilesResolve();
 
-        Leaderboard leaderboard = service().standing(null, null, null);
+        Leaderboard leaderboard = service().standing(LeaderboardScope.GLOBAL, null, null, null);
 
         assertThat(leaderboard.groupId()).isNull();
         assertThat(leaderboard.rows()).hasSize(2);
@@ -81,7 +82,7 @@ class LeaderboardQueryServiceTest {
         when(store.totalRanked()).thenReturn(50L);
         profilesResolve();
 
-        Leaderboard leaderboard = service().standing(null, null, "20");
+        Leaderboard leaderboard = service().standing(LeaderboardScope.GLOBAL, null, null, "20");
 
         assertThat(leaderboard.rows().getFirst().rank()).isEqualTo(21);
         assertThat(leaderboard.nextCursor()).isEqualTo("21");
@@ -95,7 +96,7 @@ class LeaderboardQueryServiceTest {
         when(store.scoresOf(anyCollection())).thenReturn(Map.of(ME, 17, PEER, 42));
         profilesResolve();
 
-        Leaderboard leaderboard = service().standing(GROUP, null, null);
+        Leaderboard leaderboard = service().standing(LeaderboardScope.GLOBAL, GROUP, null, null);
 
         assertThat(leaderboard.groupId()).isEqualTo(GROUP);
         assertThat(leaderboard.rows()).extracting(Leaderboard.Row::login)
@@ -111,7 +112,7 @@ class LeaderboardQueryServiceTest {
         when(currentUserPort.currentUserId()).thenReturn(ME);
         when(groupMembershipPort.isMember(ME, GROUP)).thenReturn(false);
 
-        assertThatThrownBy(() -> service().standing(GROUP, null, null))
+        assertThatThrownBy(() -> service().standing(LeaderboardScope.GLOBAL, GROUP, null, null))
                 .isInstanceOf(GroupNotVisibleException.class);
 
         verify(groupMembershipPort, never()).membersOf(GROUP);
@@ -121,8 +122,47 @@ class LeaderboardQueryServiceTest {
     void aCursorWeNeverIssuedIsRejected() {
         when(currentUserPort.currentUserId()).thenReturn(ME);
 
-        assertThatThrownBy(() -> service().standing(null, null, "not-a-cursor"))
+        assertThatThrownBy(() -> service().standing(LeaderboardScope.GLOBAL, null, null, "not-a-cursor"))
                 .isInstanceOf(InvalidCursorException.class);
+    }
+
+    @Test
+    void friendsAreEverybodyFromMyGroupsCountedOnce() {
+        when(currentUserPort.currentUserId()).thenReturn(ME);
+        when(groupMembershipPort.peersOf(ME)).thenReturn(Set.of(ME, PEER, QUIET));
+        when(store.scoresOf(Set.of(ME, PEER, QUIET))).thenReturn(Map.of(PEER, 42, ME, 17));
+        profilesResolve();
+
+        Leaderboard leaderboard = service().standing(LeaderboardScope.FRIENDS, null, null, null);
+
+        assertThat(leaderboard.groupId()).as("the friends standing is not one group").isNull();
+        assertThat(leaderboard.rows()).extracting(Leaderboard.Row::points)
+                .as("a group mate who has not scored sits on zero rather than disappearing")
+                .containsExactly(42, 17, 0);
+        verify(groupMembershipPort, never()).membersOf(any());
+    }
+
+    @Test
+    void aPlayerWithoutGroupsSeesAnEmptyFriendsStanding() {
+        when(currentUserPort.currentUserId()).thenReturn(ME);
+        when(groupMembershipPort.peersOf(ME)).thenReturn(Set.of());
+
+        Leaderboard leaderboard = service().standing(LeaderboardScope.FRIENDS, null, null, null);
+
+        assertThat(leaderboard.rows()).isEmpty();
+        verify(store, never()).scoresOf(anyCollection());
+    }
+
+    @Test
+    void askingForAGroupAndForFriendsAtOnceIsRejected() {
+        when(currentUserPort.currentUserId()).thenReturn(ME);
+
+        assertThatThrownBy(() -> service().standing(LeaderboardScope.FRIENDS, GROUP, null, null))
+                .as("silently picking one of the two would hide a client bug")
+                .isInstanceOf(ConflictingScopeException.class);
+
+        verify(groupMembershipPort, never()).membersOf(GROUP);
+        verify(groupMembershipPort, never()).peersOf(ME);
     }
 
     @Test
@@ -131,7 +171,7 @@ class LeaderboardQueryServiceTest {
         when(store.topScores(0, 100)).thenReturn(List.of());
         when(store.totalRanked()).thenReturn(0L);
 
-        service().standing(null, 5000, null);
+        service().standing(LeaderboardScope.GLOBAL, null, 5000, null);
 
         verify(store).topScores(0, 100);
     }

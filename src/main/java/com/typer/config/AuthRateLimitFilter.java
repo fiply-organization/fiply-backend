@@ -15,12 +15,13 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 @Slf4j
 @Component
 class AuthRateLimitFilter extends OncePerRequestFilter {
 
-    private static final String AUTH_PATH_PREFIX = "/api/auth/";
+    private static final List<String> LIMITED_PATH_PREFIXES = List.of("/api/auth/", "/api/me/account/email/");
     private static final String KEY_PREFIX = "rl:auth:";
 
     private final StringRedisTemplate redis;
@@ -37,8 +38,7 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !("POST".equalsIgnoreCase(request.getMethod())
-                && request.getRequestURI().startsWith(AUTH_PATH_PREFIX));
+        return !("POST".equalsIgnoreCase(request.getMethod()) && limited(request.getRequestURI()));
     }
 
     @Override
@@ -46,11 +46,17 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         if (isOverLimit(request.getRemoteAddr())) {
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
-            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            response.getWriter().write("{\"status\":429,\"message\":\"Too many requests\"}");
+            response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+            response.getWriter().write(
+                    "{\"type\":\"about:blank\",\"title\":\"Too Many Requests\",\"status\":429,"
+                            + "\"detail\":\"Too many requests\"}");
             return;
         }
         chain.doFilter(request, response);
+    }
+
+    private static boolean limited(String path) {
+        return LIMITED_PATH_PREFIXES.stream().anyMatch(path::startsWith);
     }
 
     private boolean isOverLimit(String clientIp) {

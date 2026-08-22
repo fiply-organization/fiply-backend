@@ -20,7 +20,8 @@ dopisuj tam wyłącznie nowe decyzje, konwencje i pułapki.
 | 3 | Pionowe ekranu meczu (Składy, Statystyki, Forma) | ✅ |
 | 4 | Warstwa społeczna + leaderboardy | ✅ (trend i materializacja punktów grupowych świadomie odłożone) |
 | 5 | Rynki długoterminowe (6 rynków) | ✅ |
-| 6 | Powiadomienia, CRUD grup, kalendarz, reszta długu | ❌ **następny** — zakres do ustalenia |
+| 6 | Powiadomienia, CRUD grup, kalendarz, reszta długu | ✅ (zostaje maskowanie PII w logach, §4.2) |
+| 7 | **Profil i ustawienia** (`api-widoki-profil.pdf`) | 🟡 **tu jesteśmy** — konto + wyciszenie zrobione, reszta czeka na decyzje |
 
 **Cały ekran meczu i cała nawigacja z makiet są pokryte.** Zostały dwie funkcje:
 społeczność (rozkład %, ranking meczu, porównanie typów) i rynki sezonowe.
@@ -35,21 +36,24 @@ Kontrakty **ekran po ekranie** (co front oczekuje, z czego to policzyć, czego b
 
 ### Co robić dalej
 
-> **Wszystkie 18 ekranów z `widoki.pdf` jest pokrytych, a dług przed produkcją zamknięty**
-> (2026-08-02). Powiadomienia idą przez FCM. Zostało to, czego **makiety nie opisują**:
-> zakładka **Profil** (nie wiadomo, co ma zawierać) oraz weryfikacja pusha **na prawdziwym
-> urządzeniu** — jedno i drugie po stronie produktu i zespołu mobilnego, nie backendu.
+> **Profil dostał makiety** (`api-widoki-profil.pdf`, „FLOW WIĘCEJ", 2026-08-22) — kontrakt
+> ekran po ekranie jest w **`api-widoki-profil.md`**, plan w §8 ETAP 7 tutaj.
+> Flow „Typy" z `widoki.pdf` jest pokryty w całości, a dług przed produkcją zamknięty.
 
-**Cały flow „Typy" z makiet jest pokryty** — ETAP-y 0–5 zamknięte. Zostało to, czego makiety
-nie obejmują, więc **zakres trzeba najpierw ustalić, nie zgadywać**:
+**Zrobione w ETAP-ie 7 (2026-08-22):** `GET /api/me/account`, zmiana nicku, zmiana adresu e-mail
+kodem 6-cyfrowym (osobny `purpose` kodu + przepięcie `user_identities`), wyciszanie powiadomień
+(`PUT/DELETE /api/me/notification-settings/mute`), statystyki profilu
+(`GET /api/me/stats`, `GET /api/me/stats/competitions`), historia typów
+(`GET /api/me/predictions`) i usunięcie konta (`DELETE /api/me/account`).
 
-- **CRUD grup** (§4.3) — dziś grupy to read-model, membership seeduje SQL. Blokuje to pytanie
-  otwarte §7.5 (właściciel grupy: `Group.ownerId` czy `MemberRole.OWNER`).
-- **Powiadomienia + FCM** (§4.2) — moduł to puste `package-info`.
-- **Kalendarz `K4`** (§3.7) — drobiazg, ale z pułapką matchera; opis gotowy.
-- **Dług przed produkcją** (§6): ✅ **zamknięty w całości**.
+**Nie ruszaj bez decyzji usera** (pełna lista w `api-widoki-profil.md` §7): model rang (`O-1`),
+lista odznak i osiągnięć (`O-3`), awatar (`O-4`), eksport danych (`O-5`).
+**Rozstrzygnięte przez usera 2026-08-22:** skuteczność (`O-2`) = per zakład, VOID poza mianownikiem;
+historia typów (`O-10`) = sortowana po dacie meczu; usunięcie konta (`O-6`) = front blokuje,
+`UserDeletedEvent` sprząta.
 
-Zakładki **Grupy / Ranking / Profil nie mają makiet** — ich zakres jest nieznany.
+Zakładki **Grupy i Ranking nadal nie mają makiet** — ich backend stoi, bo zakres dało się
+wyprowadzić z reszty.
 
 ⚠️ **Po tej sesji zmienił się schemat `user_predictions`** — `docker compose down -v` przed
 kolejnym startem, inaczej Flyway wywali się na checksumie.
@@ -91,8 +95,9 @@ Dwie rzeczy zostawione świadomie, **żadna nic nie blokuje**:
 - **`CLAUDE.md`** — architektura, konwencje, decyzje. Czytaj przed pisaniem kodu.
 - **ten plik** — pozostały zakres i plan (§8).
 - `widoki.pdf` — makiety Figmy, **jedna plansza** 9882×20331 pt, wyłącznie flow „Typy"
-  (typowanie meczu + długoterminowe). Zakładki **Grupy / Ranking / Profil nie mają widoków** —
-  ich zakres jest nieznany i nie jest tu wyceniany.
+  (typowanie meczu + długoterminowe). Zakładki **Grupy i Ranking nadal nie mają widoków**.
+- `api-widoki-profil.pdf` + **`api-widoki-profil.md`** — makieta „FLOW WIĘCEJ" (jedna plansza
+  5307×7753 pt) i wyprowadzony z niej kontrakt zakładki **Profil** wraz z listą decyzji otwartych.
 - `typowanie_opis_techniczny.md` — spec frontu; **starszy niż makiety**, przy rozbieżności
   wygrywa makieta, ale dopytaj.
 - `review.md` — audyt techniczny (dług, bugi); pozycje przeniesione do §6.
@@ -425,8 +430,8 @@ Filtr (status + grupa) jest na makiecie **globalny dla całej listy**, więc lic
   `UserPointsRecalculatedEvent`, `LeaderboardStore` trzyma **jeden** sorted set
   `leaderboard:global`. Zapis idzie **skryptem Lua**, który porównuje znacznik czasu i pisze
   atomowo — listener znosi duplikaty i zmianę kolejności (§2a.4).
-- [x] **Endpoint — ZROBIONE.** `GET /api/leaderboard?groupId=&limit=&cursor=`, jeden endpoint
-  na oba warianty. **Bez osobnych setów per grupa**: ranking grupy powstaje z listy członków
+- [x] **Endpoint — ZROBIONE.** `GET /api/leaderboard?scope=&groupId=&limit=&cursor=`, jeden endpoint
+  na trzy warianty (globalny, „znajomi" = suma moich grup wg §7.10, jedna grupa). **Bez osobnych setów per grupa**: ranking grupy powstaje z listy członków
   (`GroupsApi.groupMembers`) + `ZSCORE` po globalnym secie. Dzięki temu **zmiana składu grupy
   nie wymaga żadnej inwalidacji** — członkostwo czytamy na bieżąco.
 - [ ] **Strzałki trendu w `4.4`** — wciąż `null`. Wymagają snapshotu pozycji sprzed rozliczenia
@@ -958,19 +963,87 @@ Decyzje podjęte (§7.1, §7.2, §7.13). Dane pod wszystkie 6 rynków **już są
 
 ---
 
-### ETAP 6 — Reszta · ⬅ **TU ZACZNIJ** · po ustaleniu zakresu
+### ETAP 6 — Reszta · ✅ ZAMKNIĘTY 2026-08-02
 
-Powiadomienia + FCM (§4.2), CRUD grup (§4.3), kalendarz (§3.7), pozostały dług z §6
-(`K1` komunikat konfliktu, `K2` wyścig na `User.points`, `D2`, `D4`, `T15`, `T3/T5`,
-timeout SMTP, luki testowe). **`T9` i `D8` są zamknięte** — nie wracaj do nich.
+Powiadomienia + FCM (§4.2), CRUD grup (§4.3), kalendarz (§3.7) i cały dług z §6
+(`K1`, `K2`, `D1` łącznie z timeoutami SMTP, `D2`, `D4`, `D8`, `T3/T5`, `T9`, `T15`, luki
+testowe). **Zostaje jedna pozycja: maskowanie PII i tokenów w logach** (§4.2, `CLAUDE.md` §8).
+
+---
+
+### ETAP 7 — Profil i ustawienia (`api-widoki-profil.md`) · 🟡 W TOKU
+
+Kontrakty ekran po ekranie: **`api-widoki-profil.md`**. Kolejność stamtąd (§8), bo pierwszy krok
+jako jedyny nie czeka na żadną decyzję produktową.
+
+- [x] **7.1. Konto — rdzeń (`A1`, `A2`, `A3`) + wyciszenie push (`U1`) — ZROBIONE 2026-08-22.**
+  `GET /api/me/account` (token nosi `preferred_username`/`email`, ale kłamie po zmianie aż do
+  refreshu — stąd osobny endpoint), `PUT /api/me/account/login` (409 przy zajętym nicku, bo nick
+  jest publiczny), `POST /api/me/account/email/{start,verify}`.
+  **Trzy rzeczy, które musiały wejść razem ze zmianą maila:** `email_login_codes` dostało
+  `purpose` + `user_id` (bez tego kod zmiany adresu **był kodem logowania** na ten adres),
+  `user_identities` jest przepinane na nowy `subject` (inaczej stary adres dalej by logował),
+  a zajęty adres nie dostaje maila i kończy się neutralnym 401 zamiast „zajęty" (anty-enumeracja).
+  Wyciszenie: `muted` + `muted_until` w `notification_settings`, termin liczy serwer z `minutes`,
+  wygasa samo bez joba; kategorie (`match_goals`/`match_results`) **zostają** obok.
+  Rate-limit `AuthRateLimitFilter` objął `/api/me/account/email/**` i zwraca `ProblemDetail`
+  zamiast własnego kształtu.
+  ⚠️ **Zmieniony schemat `V2` i `V6` w miejscu → `docker compose down -v` przed startem.**
+- [x] **7.2. Statystyki profilu (`P3`, `P4`) — ZROBIONE 2026-08-22.** `GET /api/me/stats`
+  i `GET /api/me/stats/competitions` w `predictions` (dane są jego, żadnej nowej zależności
+  modułu nie przybyło). **Skuteczność: per zakład, VOID poza mianownikiem** (decyzja usera) —
+  „trafione" to `result = WON`, więc `EXACT_HIT`, `WINNER_HIT` i `HIT` razem. Trzy agregaty
+  w SQL zamiast wciągania typów do pamięci; brak rozliczonych typów daje `accuracy = null`,
+  a rozgrywka bez rozliczonego typu **wypada z listy** zamiast pokazywać 0%.
+  Skuteczność per rozgrywka poszła **bulk-portem** `FixturePort.leaguesOf(...)` nad nowym
+  `FootballApi.fixtureLeagues(...)`, nie denormalizacją ligi na predykcji — liga meczu należy
+  do `football` i kopia rozjechałaby się przy przepięciu meczu. Wiersz łączy typy meczowe
+  z rynkami sezonowymi tej samej ligi. `sport` walidowany (nieznany = 400).
+- [x] **7.2b. Historia typów (`P5`) — ZROBIONE 2026-08-22.** `GET /api/me/predictions?limit=&cursor=`,
+  **sortowanie po dacie meczu** (decyzja usera). Wiersz to ten sam `CompetitionFixture`, co lista
+  meczów rozgrywki — front ma jeden komponent, backend jedno mapowanie.
+  Kickoffu **nie denormalizowaliśmy**: `predictions` podaje swoje `fixture_api_id`, a stronę
+  sortuje i tnie `football` (`FixturePort.listFixturesNewestFirst`). Kopia kickoffu rozjeżdżałaby
+  się przy przełożeniu meczu, a w `shared` nie ma zdarzenia „mecz przeniesiony", więc nie byłoby
+  czym jej naprawiać. Kursor **keysetowy** (`kickoffMillis:apiId`), nie offsetowy — offset przez
+  `Pageable` liczy strony i cicho przeskakiwałby rekordy przy kursorze niebędącym wielokrotnością
+  `limit`. Przy okazji wspólne `Pagination` zamiast trzeciej kopii helperów kursora.
+- [ ] **7.3. Ranga** (`P1`, `P2`) — po `O-1`. (M)
+- [ ] **7.4. Odznaki i osiągnięcia** (`P6`, `P7`) — po `O-3`, **nowy moduł**. (L)
+- [x] **7.5. Usunięcie konta (`A6`) — ZROBIONE 2026-08-22.** `DELETE /api/me/account` anonimizuje
+  (`status=DELETED`, login/email/avatar wyczyszczone), kasuje `user_identities` i rewokuje refresh
+  tokeny; punkty i predykcje **zostają**, inaczej posypałyby się cudze rankingi.
+  **Sprzątanie idzie zdarzeniem `UserDeletedEvent`, nie zapytaniem** — `users` nie może zapytać
+  `groups`, bo `groups` już zależy od `users` i powstałby cykl. `groups` rozwiązuje grupy,
+  w których usunięty był właścicielem, i kasuje pozostałe członkostwa; `notifications` kasuje
+  device-tokeny i ustawienia. Do tego `GET /api/me/groups` zwraca `owner`, żeby front zablokował
+  usunięcie, zanim ktoś odbierze ludziom grupę bez pytania (decyzja usera: front blokuje,
+  event jest siatką bezpieczeństwa).
+  ⚠️ Świadoma luka: access token żyje jeszcze do 15 minut po usunięciu (refresh już nie).
+- [ ] **7.5b. Awatar i eksport danych** (`A4`, `A5`) — po `O-4` i `O-5`; oba wymagają magazynu
+  plików, którego projekt nie ma. (L)
+- [x] **7.6. Uwagi z przeglądu klienta mobilnego — ZROBIONE 2026-08-22** (trzy pozycje bez decyzji):
+  - **`springdoc.default-{produces,consumes}-media-type: application/json`** — schemat deklarował
+    `*/*`, bo żaden kontroler nie ustawia `produces`; generator klienta odwzorowywał to jeden do
+    jednego. Jedna właściwość, zero zmian w kontrolerach (`CLAUDE.md` §7b).
+  - **`TokenResponse.newUser`** — front nie wiedział, czy pokazać onboarding. Drugi wariant
+    z przeglądu („nazwa jest pusta") u nas **nie działa**: `login` generujemy z maila, więc nigdy
+    nie jest pusty. `AccountService` zwraca teraz `ResolvedAccount(user, created)`.
+  - **`DELETE /api/groups/{id}/members/{memberId}`** — właściciel wyrzuca członka; siebie nie
+    (409, ta sama reguła co przy wychodzeniu), nie-członka odrzuca 422. Literał `/members/me`
+    wygrywa z szablonem, więc wyjście z grupy działa bez zmian.
+  - **`GET /api/leaderboard?scope=FRIENDS`** — zakładka „Znajomi" liczona wg §7.10 (suma
+    wszystkich moich grup, bez duplikatów), przez `GroupsApi.groupPeers`. `scope` razem
+    z `groupId` to **400**, nie ciche pierwszeństwo jednego z nich.
 
 ---
 
 ### Ścieżka krytyczna w jednym zdaniu
 
 ~~0 (decyzje) → 1 (szlif kontraktu) → 2 (fundament danych) → 3 (pionowe meczu)
-→ 4 (społeczność + leaderboardy) → 5 (rynki sezonowe)~~ **ZROBIONE** → **6 (reszta)** ⬅ tu jesteśmy.
-Flow „Typy" z makiet jest pokryty w całości; dalej idzie zakres, którego makiety nie obejmują.
+→ 4 (społeczność + leaderboardy) → 5 (rynki sezonowe) → 6 (reszta)~~ **ZROBIONE**
+→ **7 (profil i ustawienia)** ⬅ tu jesteśmy, krok 7.1 zamknięty.
+Flow „Typy" jest pokryty w całości; dalej idzie zakładka Profil z `api-widoki-profil.pdf`.
 
 ---
 

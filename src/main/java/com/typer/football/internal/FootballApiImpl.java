@@ -20,6 +20,7 @@ import com.typer.football.internal.domain.FixtureEvent;
 import com.typer.football.internal.domain.FixtureEventRepository;
 import com.typer.football.internal.domain.FixtureLineup;
 import com.typer.football.internal.domain.FixtureLineupPlayer;
+import com.typer.football.internal.domain.FixtureLeague;
 import com.typer.football.internal.domain.FixtureLineupRepository;
 import com.typer.football.internal.domain.FixtureRepository;
 import com.typer.football.internal.domain.FixtureStatistic;
@@ -147,6 +148,17 @@ public class FootballApiImpl implements FootballApi {
         OffsetDateTime from = dayStart(month.atDay(1));
         OffsetDateTime to = dayStart(month.plusMonths(1).atDay(1));
         return fixtureRepository.findByKickoffRange(from, to).stream()
+                .map(this::toFixtureInfo)
+                .toList();
+    }
+
+    @Override
+    public List<FixtureInfo> fixturesNewestFirst(Collection<Long> apiIds, OffsetDateTime before,
+                                                 Long beforeApiId, int limit) {
+        if (apiIds.isEmpty() || limit <= 0) {
+            return List.of();
+        }
+        return fixtureRepository.findByApiIdsNewestFirst(apiIds, before, beforeApiId, Limit.of(limit)).stream()
                 .map(this::toFixtureInfo)
                 .toList();
     }
@@ -368,6 +380,16 @@ public class FootballApiImpl implements FootballApi {
         playerRepository.findByApiIdIn(playerApiIds)
                 .forEach(player -> names.put(player.getApiId(), player.getName()));
         return Map.copyOf(names);
+    }
+
+    @Override
+    public Map<Long, Long> fixtureLeagues(Collection<Long> fixtureApiIds) {
+        if (fixtureApiIds.isEmpty()) {
+            return Map.of();
+        }
+        return fixtureRepository.findLeaguesByApiIds(fixtureApiIds).stream()
+                .collect(Collectors.toMap(FixtureLeague::fixtureApiId, FixtureLeague::leagueApiId,
+                        (first, second) -> first));
     }
 
     @Override

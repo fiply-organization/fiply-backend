@@ -12,6 +12,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -29,6 +31,7 @@ class NotificationsApiImpl implements NotificationsApi {
     private final DeviceTokenRepository repository;
     private final NotificationSettingsRepository settingsRepository;
     private final PushSender pushSender;
+    private final Clock clock;
 
     @Override
     @Transactional
@@ -36,6 +39,7 @@ class NotificationsApiImpl implements NotificationsApi {
         if (messages.isEmpty()) {
             return;
         }
+        OffsetDateTime now = OffsetDateTime.now(clock);
         Set<UUID> recipients = messages.stream().map(PushMessage::userId).collect(Collectors.toSet());
         Map<UUID, List<DeviceToken>> devicesByUser = repository.findByUserIdIn(recipients).stream()
                 .collect(Collectors.groupingBy(DeviceToken::getUserId));
@@ -44,7 +48,7 @@ class NotificationsApiImpl implements NotificationsApi {
 
         List<PushSender.Delivery> deliveries = new ArrayList<>();
         for (PushMessage message : messages) {
-            if (!allows(settingsByUser.get(message.userId()), message)) {
+            if (!allows(settingsByUser.get(message.userId()), message, now)) {
                 continue;
             }
             for (DeviceToken device : devicesByUser.getOrDefault(message.userId(), List.of())) {
@@ -62,7 +66,7 @@ class NotificationsApiImpl implements NotificationsApi {
         }
     }
 
-    private static boolean allows(NotificationSettings settings, PushMessage message) {
-        return settings == null || settings.allows(message.category());
+    private static boolean allows(NotificationSettings settings, PushMessage message, OffsetDateTime now) {
+        return settings == null || settings.allows(message.category(), now);
     }
 }

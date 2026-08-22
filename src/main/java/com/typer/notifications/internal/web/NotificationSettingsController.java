@@ -4,12 +4,16 @@ import com.typer.notifications.internal.DeviceRegistrationService;
 import com.typer.notifications.internal.NotificationSettingsView;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.time.Duration;
 
 @Tag(name = "Notification settings", description = "Which push notifications the signed-in player wants.")
 @RestController
@@ -34,5 +38,21 @@ class NotificationSettingsController {
     @PutMapping
     NotificationSettingsView changeSettings(@RequestBody NotificationSettingsRequest request) {
         return registrationService.changeSettings(request.matchGoals(), request.matchResults());
+    }
+
+    @Operation(summary = "Silence push for a while",
+            description = "Mutes every category at once and expires by itself, so nobody stays silent by "
+                    + "accident. An absent \"minutes\" means indefinitely, until the player turns push back on.")
+    @PutMapping("/mute")
+    NotificationSettingsView mute(@Valid @RequestBody(required = false) MuteRequest request) {
+        Integer minutes = request == null ? null : request.minutes();
+        return registrationService.mute(minutes == null ? null : Duration.ofMinutes(minutes));
+    }
+
+    @Operation(summary = "Turn push back on",
+            description = "Lifts the silence and leaves the category switches exactly as they were.")
+    @DeleteMapping("/mute")
+    NotificationSettingsView unmute() {
+        return registrationService.unmute();
     }
 }

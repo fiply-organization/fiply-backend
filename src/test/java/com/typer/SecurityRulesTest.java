@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -70,7 +71,36 @@ class SecurityRulesTest {
                         .content("{\"token\":\"abc\",\"platform\":\"ANDROID\"}"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/notification-settings")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/me/notification-settings/mute")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"minutes\":15}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/me/notification-settings/mute")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/account")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/stats")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/stats/competitions")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/predictions")).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/me/account")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"confirm\":true}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/me/account/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"login\":\"joki\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/me/account/email/start")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"new@example.com\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/me/account/email/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"new@example.com\",\"code\":\"123456\"}"))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/groups/00000000-0000-0000-0000-000000000001")).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/groups/00000000-0000-0000-0000-000000000001/members/"
+                        + "00000000-0000-0000-0000-000000000002"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/leaderboard").param("scope", "FRIENDS")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/groups")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Ekipa\"}"))

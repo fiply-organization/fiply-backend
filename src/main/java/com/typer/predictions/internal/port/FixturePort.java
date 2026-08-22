@@ -29,6 +29,11 @@ public interface FixturePort {
 
     Map<Long, String> playerNames(long fixtureApiId, Collection<Long> playerApiIds);
 
+    Map<Long, Long> leaguesOf(Collection<Long> fixtureApiIds);
+
+    List<FixtureListItem> listFixturesNewestFirst(Collection<Long> apiIds, OffsetDateTime before,
+                                                  Long beforeApiId, int limit);
+
     record FixtureView(long apiId, long leagueApiId, OffsetDateTime kickoffAt, boolean upcoming) {
     }
 

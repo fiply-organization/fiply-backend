@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -42,23 +43,44 @@ public class DeviceRegistrationService {
 
     @Transactional(readOnly = true)
     public NotificationSettingsView settings() {
-        UUID userId = currentUserPort.currentUserId();
-        return settingsRepository.findById(userId)
-                .map(settings -> new NotificationSettingsView(settings.isMatchGoals(), settings.isMatchResults()))
-                .orElseGet(() -> new NotificationSettingsView(true, true));
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        return settingsRepository.findById(currentUserPort.currentUserId())
+                .map(settings -> view(settings, now))
+                .orElseGet(NotificationSettingsView::allowingEverything);
     }
 
     @Transactional
     public NotificationSettingsView changeSettings(boolean matchGoals, boolean matchResults) {
-        UUID userId = currentUserPort.currentUserId();
         OffsetDateTime now = OffsetDateTime.now(clock);
-        settingsRepository.findById(userId).ifPresentOrElse(
-                settings -> settings.change(matchGoals, matchResults, now),
-                () -> {
-                    NotificationSettings settings = NotificationSettings.defaultsFor(userId, now);
-                    settings.change(matchGoals, matchResults, now);
-                    settingsRepository.save(settings);
-                });
-        return new NotificationSettingsView(matchGoals, matchResults);
+        NotificationSettings settings = existingOrDefaults(now);
+        settings.change(matchGoals, matchResults, now);
+        return view(settings, now);
+    }
+
+    @Transactional
+    public NotificationSettingsView mute(Duration duration) {
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        NotificationSettings settings = existingOrDefaults(now);
+        settings.mute(duration == null ? null : now.plus(duration), now);
+        return view(settings, now);
+    }
+
+    @Transactional
+    public NotificationSettingsView unmute() {
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        NotificationSettings settings = existingOrDefaults(now);
+        settings.unmute(now);
+        return view(settings, now);
+    }
+
+    private NotificationSettings existingOrDefaults(OffsetDateTime now) {
+        UUID userId = currentUserPort.currentUserId();
+        return settingsRepository.findById(userId)
+                .orElseGet(() -> settingsRepository.save(NotificationSettings.defaultsFor(userId, now)));
+    }
+
+    private static NotificationSettingsView view(NotificationSettings settings, OffsetDateTime now) {
+        return new NotificationSettingsView(settings.isMatchGoals(), settings.isMatchResults(),
+                settings.isMutedAt(now), settings.mutedUntilAt(now));
     }
 }

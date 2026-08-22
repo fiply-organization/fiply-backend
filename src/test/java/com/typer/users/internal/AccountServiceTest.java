@@ -42,9 +42,10 @@ class AccountServiceTest {
         when(identityRepository.findByProviderAndSubject(Provider.GOOGLE, "g-1")).thenReturn(Optional.of(identity));
         when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
 
-        User result = service().resolveOrCreate(new VerifiedIdentity(Provider.GOOGLE, "g-1", "jan@example.com", true));
+        ResolvedAccount result = service().resolveOrCreate(new VerifiedIdentity(Provider.GOOGLE, "g-1", "jan@example.com", true));
 
-        assertThat(result).isSameAs(user);
+        assertThat(result.user()).isSameAs(user);
+        assertThat(result.created()).as("a known identity is never a fresh account").isFalse();
         verify(userRepository, never()).save(any());
     }
 
@@ -55,9 +56,12 @@ class AccountServiceTest {
         when(userRepository.findByEmail("jan@example.com")).thenReturn(Optional.of(existing));
         when(identityRepository.save(any(UserIdentity.class))).thenAnswer(i -> i.getArgument(0));
 
-        User result = service().resolveOrCreate(new VerifiedIdentity(Provider.APPLE, "a-1", "jan@example.com", true));
+        ResolvedAccount result = service().resolveOrCreate(new VerifiedIdentity(Provider.APPLE, "a-1", "jan@example.com", true));
 
-        assertThat(result).isSameAs(existing);
+        assertThat(result.user()).isSameAs(existing);
+        assertThat(result.created())
+                .as("linking a second provider to an account somebody already has is not onboarding")
+                .isFalse();
         verify(userRepository, never()).save(any());
         verify(identityRepository).save(any(UserIdentity.class));
     }
@@ -70,10 +74,11 @@ class AccountServiceTest {
         when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
         when(identityRepository.save(any(UserIdentity.class))).thenAnswer(i -> i.getArgument(0));
 
-        User result = service().resolveOrCreate(new VerifiedIdentity(Provider.GOOGLE, "g-2", "new@example.com", true));
+        ResolvedAccount result = service().resolveOrCreate(new VerifiedIdentity(Provider.GOOGLE, "g-2", "new@example.com", true));
 
-        assertThat(result.getEmail()).isEqualTo("new@example.com");
-        assertThat(result.getLogin()).isEqualTo("new");
+        assertThat(result.user().getEmail()).isEqualTo("new@example.com");
+        assertThat(result.user().getLogin()).isEqualTo("new");
+        assertThat(result.created()).as("this is the sign-in that should open onboarding").isTrue();
         verify(userRepository).save(any(User.class));
         verify(identityRepository).save(any(UserIdentity.class));
     }

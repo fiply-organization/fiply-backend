@@ -36,9 +36,11 @@ class GroupsApiImpl implements GroupsApi {
         Map<UUID, List<Long>> leaguesByGroup = groupRepository.findLeaguesByGroupIds(groups.stream().map(Group::getId).toList()).stream()
                 .collect(Collectors.groupingBy(GroupLeagueRow::groupId,
                         Collectors.mapping(GroupLeagueRow::leagueApiId, Collectors.toList())));
+        Set<UUID> owned = groupRepository.findGroupIdsOwnedBy(userId);
         return groups.stream()
                 .map(group -> new GroupInfo(group.getId(), group.getName(),
-                        leaguesByGroup.getOrDefault(group.getId(), List.of())))
+                        leaguesByGroup.getOrDefault(group.getId(), List.of()),
+                        owned.contains(group.getId())))
                 .toList();
     }
 

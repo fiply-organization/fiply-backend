@@ -1,6 +1,5 @@
 package com.typer.users.internal;
 
-import com.typer.users.internal.domain.User;
 import com.typer.users.internal.identity.AuthTokens;
 import com.typer.users.internal.identity.EmailCodeService;
 import com.typer.users.internal.identity.Provider;
@@ -19,20 +18,16 @@ public class AuthService {
     private final AccountService accountService;
     private final TokenService tokenService;
 
-    public AuthTokens loginWithSocial(Provider provider, String idToken) {
-        VerifiedIdentity identity = socialVerifiers.verify(provider, idToken);
-        User user = accountService.resolveOrCreate(identity);
-        return tokenService.issueFor(user);
+    public LoginResult loginWithSocial(Provider provider, String idToken) {
+        return issue(socialVerifiers.verify(provider, idToken));
     }
 
     public void startEmailCode(String email) {
         emailCodeService.start(email);
     }
 
-    public AuthTokens verifyEmailCode(String email, String code) {
-        VerifiedIdentity identity = emailCodeService.verify(email, code);
-        User user = accountService.resolveOrCreate(identity);
-        return tokenService.issueFor(user);
+    public LoginResult verifyEmailCode(String email, String code) {
+        return issue(emailCodeService.verify(email, code));
     }
 
     public AuthTokens refresh(String refreshToken) {
@@ -41,5 +36,10 @@ public class AuthService {
 
     public void logout(String refreshToken) {
         tokenService.revoke(refreshToken);
+    }
+
+    private LoginResult issue(VerifiedIdentity identity) {
+        ResolvedAccount account = accountService.resolveOrCreate(identity);
+        return new LoginResult(tokenService.issueFor(account.user()), account.created());
     }
 }

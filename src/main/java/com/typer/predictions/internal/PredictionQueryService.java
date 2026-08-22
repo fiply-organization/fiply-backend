@@ -76,6 +76,31 @@ public class PredictionQueryService {
     }
 
     @Transactional(readOnly = true)
+    public PredictionHistory history(Integer limit, String cursor) {
+        UUID userId = currentUserPort.currentUserId();
+        List<Long> fixtureIds = repository.findDistinctFixtureApiIds(userId);
+        if (fixtureIds.isEmpty()) {
+            return new PredictionHistory(List.of(), null);
+        }
+        int pageSize = Pagination.pageSize(limit);
+        HistoryCursor position = HistoryCursor.parse(cursor);
+        List<FixturePort.FixtureListItem> page = fixturePort.listFixturesNewestFirst(
+                fixtureIds, position.kickoffAt(), position.fixtureApiId(), pageSize + 1);
+
+        boolean more = page.size() > pageSize;
+        List<FixturePort.FixtureListItem> rows = more ? page.subList(0, pageSize) : page;
+        Map<Long, List<UserPrediction>> predictionsByFixture = repository
+                .findByUserIdAndFixtureApiIdIn(userId, rows.stream().map(FixturePort.FixtureListItem::apiId).toList())
+                .stream()
+                .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
+
+        List<CompetitionFixture> cards = rows.stream()
+                .map(item -> toCard(item.leagueApiId(), item, summarize(predictionsByFixture.get(item.apiId()))))
+                .toList();
+        return new PredictionHistory(cards, more ? HistoryCursor.of(rows.getLast()) : null);
+    }
+
+    @Transactional(readOnly = true)
     public List<CompetitionDayCount> competitionCounts(LocalDate date, FixtureFilter filter, UUID groupId) {
         UUID userId = currentUserPort.currentUserId();
         List<FixturePort.FixtureListItem> fixtures = fixturePort.listFixtures(date);

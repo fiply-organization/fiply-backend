@@ -69,6 +69,26 @@ public class User {
         return new User(UUID.randomUUID(), login, email);
     }
 
+    public void changeLogin(String login) {
+        this.login = login;
+    }
+
+    public void changeEmail(String email) {
+        this.email = email;
+    }
+
+    public void anonymize() {
+        String marker = id.toString().replace("-", "").substring(0, 12);
+        this.login = "deleted_" + marker;
+        this.email = "deleted+" + marker + "@invalid";
+        this.avatarUrl = null;
+        this.status = UserStatus.DELETED;
+    }
+
+    public boolean isDeleted() {
+        return status == UserStatus.DELETED;
+    }
+
     public void applyPoints(int totalPoints, OffsetDateTime calculatedAt) {
         this.points = totalPoints;
         this.pointsCalculatedAt = calculatedAt;

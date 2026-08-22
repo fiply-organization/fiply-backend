@@ -1,7 +1,10 @@
 package com.typer.users.internal.domain;
 
+import com.typer.users.internal.identity.EmailCodePurpose;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
@@ -24,6 +27,13 @@ public class EmailLoginCode {
     @Column(nullable = false, updatable = false)
     private String email;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, updatable = false)
+    private EmailCodePurpose purpose;
+
+    @Column(name = "user_id", updatable = false)
+    private UUID userId;
+
     @Column(name = "code_hash", nullable = false, updatable = false)
     private String codeHash;
 
@@ -39,21 +49,36 @@ public class EmailLoginCode {
     @Column(name = "consumed_at")
     private OffsetDateTime consumedAt;
 
-    private EmailLoginCode(UUID id, String email, String codeHash, OffsetDateTime createdAt, OffsetDateTime expiresAt) {
+    private EmailLoginCode(UUID id, String email, EmailCodePurpose purpose, UUID userId, String codeHash,
+                           OffsetDateTime createdAt, OffsetDateTime expiresAt) {
         this.id = id;
         this.email = email;
+        this.purpose = purpose;
+        this.userId = userId;
         this.codeHash = codeHash;
         this.createdAt = createdAt;
         this.expiresAt = expiresAt;
         this.attempts = 0;
     }
 
-    public static EmailLoginCode issue(String email, String codeHash, OffsetDateTime createdAt, OffsetDateTime expiresAt) {
-        return new EmailLoginCode(UUID.randomUUID(), email, codeHash, createdAt, expiresAt);
+    public static EmailLoginCode issueForLogin(String email, String codeHash,
+                                               OffsetDateTime createdAt, OffsetDateTime expiresAt) {
+        return new EmailLoginCode(UUID.randomUUID(), email, EmailCodePurpose.LOGIN, null,
+                codeHash, createdAt, expiresAt);
+    }
+
+    public static EmailLoginCode issueForEmailChange(String email, UUID userId, String codeHash,
+                                                     OffsetDateTime createdAt, OffsetDateTime expiresAt) {
+        return new EmailLoginCode(UUID.randomUUID(), email, EmailCodePurpose.EMAIL_CHANGE, userId,
+                codeHash, createdAt, expiresAt);
     }
 
     public boolean isUsable(OffsetDateTime now, int maxAttempts) {
         return consumedAt == null && expiresAt.isAfter(now) && attempts < maxAttempts;
+    }
+
+    public boolean belongsTo(UUID candidateUserId) {
+        return userId != null && userId.equals(candidateUserId);
     }
 
     public boolean matches(String candidateCodeHash) {

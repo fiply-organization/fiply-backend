@@ -16,26 +16,32 @@ public record TokenResponse(
         @Schema(description = "Refresh token lifetime in seconds")
         long refreshExpiresIn,
         @Schema(description = "Token type", example = "Bearer")
-        String tokenType
+        String tokenType,
+        @Schema(description = "True when this sign-in created the account. The nickname is generated from "
+                + "the email address, so it is never empty and the client cannot tell a fresh account apart "
+                + "any other way. Always false when refreshing.")
+        boolean newUser
 ) {
 
-    public static TokenResponse inCookie(AuthTokens tokens) {
+    public static TokenResponse inCookie(AuthTokens tokens, boolean newUser) {
         return new TokenResponse(
                 tokens.accessToken(),
                 null,
                 tokens.expiresIn(),
                 tokens.refreshExpiresIn(),
-                tokens.tokenType()
+                tokens.tokenType(),
+                newUser
         );
     }
 
-    public static TokenResponse from(AuthTokens tokens) {
+    public static TokenResponse from(AuthTokens tokens, boolean newUser) {
         return new TokenResponse(
                 tokens.accessToken(),
                 tokens.refreshToken(),
                 tokens.expiresIn(),
                 tokens.refreshExpiresIn(),
-                tokens.tokenType()
+                tokens.tokenType(),
+                newUser
         );
     }
 }

@@ -14,6 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -45,9 +46,11 @@ class GroupsApiImplTest {
         when(groupRepository.findGroupsByMember(USER_ID)).thenReturn(List.of(group));
         when(groupRepository.findLeaguesByGroupIds(List.of(groupId)))
                 .thenReturn(List.of(new GroupLeagueRow(groupId, 1001L), new GroupLeagueRow(groupId, 1002L)));
+        when(groupRepository.findGroupIdsOwnedBy(USER_ID)).thenReturn(Set.of(groupId));
 
         assertThat(groupsApi.userGroups(USER_ID))
-                .containsExactly(new GroupInfo(groupId, "Ekipa z pracy", List.of(1001L, 1002L)));
+                .as("the owner flag lets the app stop somebody deleting an account that still runs a group")
+                .containsExactly(new GroupInfo(groupId, "Ekipa z pracy", List.of(1001L, 1002L), true));
     }
 
     @Test
@@ -58,9 +61,10 @@ class GroupsApiImplTest {
         when(group.getName()).thenReturn("Studia");
         when(groupRepository.findGroupsByMember(USER_ID)).thenReturn(List.of(group));
         when(groupRepository.findLeaguesByGroupIds(List.of(groupId))).thenReturn(List.of());
+        when(groupRepository.findGroupIdsOwnedBy(USER_ID)).thenReturn(Set.of());
 
         assertThat(groupsApi.userGroups(USER_ID))
-                .containsExactly(new GroupInfo(groupId, "Studia", List.of()));
+                .containsExactly(new GroupInfo(groupId, "Studia", List.of(), false));
     }
 
     @Test

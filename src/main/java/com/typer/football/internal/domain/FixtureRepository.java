@@ -126,4 +126,28 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
     List<Long> findApiIdsKickingOffBetween(@Param("from") OffsetDateTime from,
                                            @Param("to") OffsetDateTime to,
                                            @Param("statuses") Collection<FixtureStatus> statuses);
+
+    @Query("""
+            select new com.typer.football.internal.domain.FixtureLeague(f.apiId, f.season.league.apiId)
+            from Fixture f
+            where f.apiId in :apiIds
+            """)
+    List<FixtureLeague> findLeaguesByApiIds(@Param("apiIds") Collection<Long> apiIds);
+
+    @Query("""
+            select f from Fixture f
+            join fetch f.homeTeam
+            join fetch f.awayTeam
+            join fetch f.season s
+            join fetch s.league
+            where f.apiId in :apiIds
+              and (:before is null
+                   or f.kickoffAt < :before
+                   or (f.kickoffAt = :before and f.apiId < :beforeApiId))
+            order by f.kickoffAt desc, f.apiId desc
+            """)
+    List<Fixture> findByApiIdsNewestFirst(@Param("apiIds") Collection<Long> apiIds,
+                                          @Param("before") OffsetDateTime before,
+                                          @Param("beforeApiId") Long beforeApiId,
+                                          Limit limit);
 }

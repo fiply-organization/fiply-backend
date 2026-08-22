@@ -192,4 +192,46 @@ class GroupLifecycleIntegrationTest {
         return jdbcTemplate.queryForObject(
                 "select count(*) from group_members where group_id = ? and role = 'OWNER'", Integer.class, groupId);
     }
+
+    @Test
+    void theOwnerCanRemoveSomebodyFromTheGroup() {
+        UUID groupId = groupOwnedByOwner();
+        signedInAs(FRIEND);
+        commandService.join(groupId);
+
+        signedInAs(OWNER);
+        commandService.removeMember(groupId, FRIEND);
+
+        signedInAs(FRIEND);
+        assertThatThrownBy(() -> queryService.detail(groupId))
+                .as("a removed player stops seeing the group entirely")
+                .isInstanceOf(GroupNotFoundException.class);
+    }
+
+    @Test
+    void onlyTheOwnerMayRemoveAnybody() {
+        UUID groupId = groupOwnedByOwner();
+        signedInAs(FRIEND);
+        commandService.join(groupId);
+
+        assertThatThrownBy(() -> commandService.removeMember(groupId, OWNER))
+                .isInstanceOf(NotGroupOwnerException.class);
+    }
+
+    @Test
+    void theOwnerCannotRemoveThemselvesThisWayEither() {
+        UUID groupId = groupOwnedByOwner();
+
+        assertThatThrownBy(() -> commandService.removeMember(groupId, OWNER))
+                .as("the way out is handing over or dissolving, so no group is left headless")
+                .isInstanceOf(OwnerCannotLeaveException.class);
+    }
+
+    @Test
+    void removingSomebodyWhoIsNotInTheGroupIsRefused() {
+        UUID groupId = groupOwnedByOwner();
+
+        assertThatThrownBy(() -> commandService.removeMember(groupId, OUTSIDER))
+                .isInstanceOf(InvalidGroupException.class);
+    }
 }

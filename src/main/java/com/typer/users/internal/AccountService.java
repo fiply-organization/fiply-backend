@@ -22,9 +22,9 @@ class AccountService {
     private final UserIdentityRepository identityRepository;
 
     @Transactional
-    User resolveOrCreate(VerifiedIdentity identity) {
+    ResolvedAccount resolveOrCreate(VerifiedIdentity identity) {
         return identityRepository.findByProviderAndSubject(identity.provider(), identity.subject())
-                .map(this::loadUser)
+                .map(identity1 -> new ResolvedAccount(loadUser(identity1), false))
                 .orElseGet(() -> provision(identity));
     }
 
@@ -33,30 +33,33 @@ class AccountService {
                 .orElseThrow(() -> new IllegalStateException("Identity references a missing user"));
     }
 
-    private User provision(VerifiedIdentity identity) {
+    private ResolvedAccount provision(VerifiedIdentity identity) {
         String email = identity.email();
         if (email == null || email.isBlank()) {
             throw new InvalidCredentialsException("Email is required to create an account");
         }
         try {
-            User user = resolveUser(identity, email);
-            identityRepository.save(UserIdentity.link(user.getId(), identity.provider(), identity.subject(), email));
-            return user;
+            ResolvedAccount resolved = resolveUser(identity, email);
+            identityRepository.save(
+                    UserIdentity.link(resolved.user().getId(), identity.provider(), identity.subject(), email));
+            return resolved;
         } catch (DataIntegrityViolationException e) {
             return identityRepository.findByProviderAndSubject(identity.provider(), identity.subject())
-                    .map(this::loadUser)
+                    .map(existing -> new ResolvedAccount(loadUser(existing), false))
                     .orElseThrow(() -> e);
         }
     }
 
-    private User resolveUser(VerifiedIdentity identity, String email) {
+    private ResolvedAccount resolveUser(VerifiedIdentity identity, String email) {
         if (identity.emailVerified()) {
-            return userRepository.findByEmail(email).orElseGet(() -> createUser(email));
+            return userRepository.findByEmail(email)
+                    .map(user -> new ResolvedAccount(user, false))
+                    .orElseGet(() -> new ResolvedAccount(createUser(email), true));
         }
         if (userRepository.existsByEmail(email)) {
             throw new IdentityConflictException("Sign in with the method you used to create this account");
         }
-        return createUser(email);
+        return new ResolvedAccount(createUser(email), true);
     }
 
     private User createUser(String email) {

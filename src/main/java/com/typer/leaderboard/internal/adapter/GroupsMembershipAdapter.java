@@ -26,4 +26,9 @@ class GroupsMembershipAdapter implements GroupMembershipPort {
     public Set<UUID> membersOf(UUID groupId) {
         return groupsApi.groupMembers(groupId);
     }
+
+    @Override
+    public Set<UUID> peersOf(UUID userId) {
+        return groupsApi.groupPeers(userId);
+    }
 }

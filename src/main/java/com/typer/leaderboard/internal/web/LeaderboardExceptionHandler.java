@@ -1,5 +1,6 @@
 package com.typer.leaderboard.internal.web;
 
+import com.typer.leaderboard.internal.ConflictingScopeException;
 import com.typer.leaderboard.internal.GroupNotVisibleException;
 import com.typer.leaderboard.internal.InvalidCursorException;
 import org.springframework.core.Ordered;
@@ -18,8 +19,8 @@ class LeaderboardExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
-    @ExceptionHandler(InvalidCursorException.class)
-    ProblemDetail handleInvalidCursor(InvalidCursorException e) {
+    @ExceptionHandler({InvalidCursorException.class, ConflictingScopeException.class})
+    ProblemDetail handleBadRequest(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 }

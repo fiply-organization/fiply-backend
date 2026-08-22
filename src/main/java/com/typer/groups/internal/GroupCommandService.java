@@ -77,6 +77,17 @@ public class GroupCommandService {
     }
 
     @Transactional
+    public void removeMember(UUID groupId, UUID memberId) {
+        Group group = ownedGroup(groupId);
+        if (currentUserPort.currentUserId().equals(memberId)) {
+            throw new OwnerCannotLeaveException(groupId);
+        }
+        GroupMember member = memberRepository.findByGroupAndUserId(group, memberId)
+                .orElseThrow(() -> new InvalidGroupException("Player " + memberId + " is not in this group"));
+        memberRepository.delete(member);
+    }
+
+    @Transactional
     public void handOver(UUID groupId, UUID newOwnerId) {
         Group group = ownedGroup(groupId);
         UUID userId = currentUserPort.currentUserId();
@@ -93,7 +104,21 @@ public class GroupCommandService {
 
     @Transactional
     public void dissolve(UUID groupId) {
-        Group group = ownedGroup(groupId);
+        dissolve(ownedGroup(groupId));
+    }
+
+    @Transactional
+    public void forgetMember(UUID userId) {
+        memberRepository.findByUserId(userId).forEach(member -> {
+            if (member.isOwner()) {
+                dissolve(member.getGroup());
+            } else {
+                memberRepository.delete(member);
+            }
+        });
+    }
+
+    private void dissolve(Group group) {
         leagueRepository.deleteByGroup(group);
         memberRepository.deleteByGroup(group);
         leagueRepository.flush();

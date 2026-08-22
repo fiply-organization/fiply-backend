@@ -1,6 +1,7 @@
 package com.typer.users.internal.web;
 
 import com.typer.users.internal.AuthService;
+import com.typer.users.internal.LoginResult;
 import com.typer.users.internal.identity.AuthProperties;
 import com.typer.users.internal.identity.AuthTokens;
 import jakarta.servlet.http.Cookie;
@@ -50,13 +51,17 @@ class RefreshTransportTest {
                 .build();
     }
 
+    private static LoginResult login() {
+        return new LoginResult(tokens(), false);
+    }
+
     private static AuthTokens tokens() {
         return new AuthTokens("access-jwt", "refresh-raw", 900, 2592000, "Bearer");
     }
 
     @Test
     void aNativeClientKeepsGettingTheRefreshTokenInTheBody() throws Exception {
-        when(authService.verifyEmailCode("dev@example.com", "123456")).thenReturn(tokens());
+        when(authService.verifyEmailCode("dev@example.com", "123456")).thenReturn(login());
 
         mockMvc.perform(post("/api/auth/email/verify")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -68,7 +73,7 @@ class RefreshTransportTest {
 
     @Test
     void aBrowserAsksForCookieTransportAndTheTokenLeavesTheBodyEntirely() throws Exception {
-        when(authService.verifyEmailCode("dev@example.com", "123456")).thenReturn(tokens());
+        when(authService.verifyEmailCode("dev@example.com", "123456")).thenReturn(login());
 
         mockMvc.perform(post("/api/auth/email/verify")
                         .header(RefreshCookie.TRANSPORT_HEADER, "cookie")
@@ -85,7 +90,7 @@ class RefreshTransportTest {
 
     @Test
     void theCookieIsScopedSoItNeverRidesAlongWithOrdinaryApiCalls() throws Exception {
-        when(authService.verifyEmailCode("dev@example.com", "123456")).thenReturn(tokens());
+        when(authService.verifyEmailCode("dev@example.com", "123456")).thenReturn(login());
 
         mockMvc.perform(post("/api/auth/email/verify")
                         .header(RefreshCookie.TRANSPORT_HEADER, "cookie")

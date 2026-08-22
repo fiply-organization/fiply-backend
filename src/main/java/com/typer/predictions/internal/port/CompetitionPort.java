@@ -25,6 +25,11 @@ public interface CompetitionPort {
 
     Optional<SeasonOutcomeView> finishedSeasonOutcome(long leagueApiId, int seasonYear);
 
+    List<CompetitionRef> competitions();
+
+    record CompetitionRef(long apiId, String name, String logo) {
+    }
+
     record SeasonOutcomeView(Map<SeasonMarketType, Long> winners) {
     }
 

@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.util.Collection;
 import java.util.List;
@@ -78,6 +79,19 @@ class FootballFixtureAdapter implements FixturePort {
     @Override
     public Map<Long, String> playerNames(long fixtureApiId, Collection<Long> playerApiIds) {
         return footballApi.playerNames(fixtureApiId, playerApiIds);
+    }
+
+    @Override
+    public Map<Long, Long> leaguesOf(Collection<Long> fixtureApiIds) {
+        return footballApi.fixtureLeagues(fixtureApiIds);
+    }
+
+    @Override
+    public List<FixtureListItem> listFixturesNewestFirst(Collection<Long> apiIds, OffsetDateTime before,
+                                                         Long beforeApiId, int limit) {
+        return footballApi.fixturesNewestFirst(apiIds, before, beforeApiId, limit).stream()
+                .map(this::toListItem)
+                .toList();
     }
 
     private FixtureView toView(FixtureInfo fixture) {

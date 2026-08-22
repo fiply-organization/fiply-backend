@@ -1,6 +1,7 @@
 package com.typer.users.internal.web;
 
 import com.typer.users.internal.AuthService;
+import com.typer.users.internal.LoginResult;
 import com.typer.users.internal.identity.AuthProperties;
 import com.typer.users.internal.identity.AuthTokens;
 import com.typer.users.internal.identity.Provider;
@@ -55,14 +56,38 @@ class AuthControllerTest {
     @Test
     void social_returnsTokens() throws Exception {
         when(authService.loginWithSocial(eq(Provider.GOOGLE), eq("id-token")))
-                .thenReturn(tokens());
+                .thenReturn(login());
 
         mockMvc.perform(post("/api/auth/social")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"provider\":\"GOOGLE\",\"idToken\":\"id-token\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").value("access"))
-                .andExpect(jsonPath("$.tokenType").value("Bearer"));
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.newUser").value(false));
+    }
+
+    @Test
+    void social_firstEverSignIn_saysSoSoTheAppCanOpenOnboarding() throws Exception {
+        when(authService.loginWithSocial(eq(Provider.GOOGLE), eq("id-token")))
+                .thenReturn(new LoginResult(tokens(), true));
+
+        mockMvc.perform(post("/api/auth/social")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provider\":\"GOOGLE\",\"idToken\":\"id-token\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.newUser").value(true));
+    }
+
+    @Test
+    void refresh_neverLooksLikeAFirstSignIn() throws Exception {
+        when(authService.refresh("refresh")).thenReturn(tokens());
+
+        mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"refresh\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.newUser").value(false));
     }
 
     @Test
@@ -113,7 +138,7 @@ class AuthControllerTest {
 
     @Test
     void verifyEmailCode_returnsTokens() throws Exception {
-        when(authService.verifyEmailCode("jan@example.com", "123456")).thenReturn(tokens());
+        when(authService.verifyEmailCode("jan@example.com", "123456")).thenReturn(login());
 
         mockMvc.perform(post("/api/auth/email/verify")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -160,6 +185,10 @@ class AuthControllerTest {
                 .andExpect(status().isNoContent());
 
         verify(authService).logout("refresh");
+    }
+
+    private LoginResult login() {
+        return new LoginResult(tokens(), false);
     }
 
     private AuthTokens tokens() {

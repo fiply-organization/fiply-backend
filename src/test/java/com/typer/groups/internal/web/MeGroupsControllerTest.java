@@ -43,7 +43,7 @@ class MeGroupsControllerTest {
         UUID userId = UUID.randomUUID();
         UUID groupId = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
         when(currentUserPort.currentUserId()).thenReturn(userId);
-        when(groupsApi.userGroups(userId)).thenReturn(List.of(new GroupInfo(groupId, "Ekipa z pracy", List.of(1001L))));
+        when(groupsApi.userGroups(userId)).thenReturn(List.of(new GroupInfo(groupId, "Ekipa z pracy", List.of(1001L), true)));
 
         mockMvc.perform(get("/api/me/groups"))
                 .andExpect(status().isOk())

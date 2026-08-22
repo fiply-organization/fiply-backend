@@ -35,6 +35,13 @@ class FootballCompetitionAdapter implements CompetitionPort {
     }
 
     @Override
+    public List<CompetitionRef> competitions() {
+        return footballApi.competitions().stream()
+                .map(competition -> new CompetitionRef(competition.apiId(), competition.name(), competition.logo()))
+                .toList();
+    }
+
+    @Override
     public Set<Long> seasonTeamApiIds(long leagueApiId) {
         return footballApi.seasonTeamApiIds(leagueApiId);
     }

@@ -1,6 +1,7 @@
 package com.typer.users.internal.web;
 
 import com.typer.users.internal.AuthService;
+import com.typer.users.internal.LoginResult;
 import com.typer.users.internal.identity.AuthTokens;
 import com.typer.users.internal.identity.exception.InvalidCredentialsException;
 import com.typer.users.internal.web.dto.EmailCodeStartRequest;
@@ -88,8 +89,7 @@ class AuthController {
     TokenResponse refresh(@RequestBody(required = false) RefreshRequest body,
                           HttpServletRequest request,
                           HttpServletResponse response) {
-        AuthTokens tokens = authService.refresh(presentedToken(body, request));
-        return issue(tokens, request, response);
+        return issue(new LoginResult(authService.refresh(presentedToken(body, request)), false), request, response);
     }
 
     @Operation(summary = "Log out",
@@ -106,12 +106,13 @@ class AuthController {
         }
     }
 
-    private TokenResponse issue(AuthTokens tokens, HttpServletRequest request, HttpServletResponse response) {
+    private TokenResponse issue(LoginResult login, HttpServletRequest request, HttpServletResponse response) {
+        AuthTokens tokens = login.tokens();
         if (!refreshCookie.wanted(request) && !refreshCookie.present(request)) {
-            return TokenResponse.from(tokens);
+            return TokenResponse.from(tokens, login.newUser());
         }
         response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie.issue(tokens.refreshToken()).toString());
-        return TokenResponse.inCookie(tokens);
+        return TokenResponse.inCookie(tokens, login.newUser());
     }
 
     private String presentedToken(RefreshRequest body, HttpServletRequest request) {

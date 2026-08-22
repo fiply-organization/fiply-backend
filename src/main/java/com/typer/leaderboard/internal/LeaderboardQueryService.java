@@ -25,13 +25,23 @@ public class LeaderboardQueryService {
     private final GroupMembershipPort groupMembershipPort;
     private final CurrentUserPort currentUserPort;
 
-    public Leaderboard standing(UUID groupId, Integer limit, String cursor) {
+    public Leaderboard standing(LeaderboardScope scope, UUID groupId, Integer limit, String cursor) {
         UUID userId = currentUserPort.currentUserId();
         int offset = offset(cursor);
         int pageSize = pageSize(limit);
-        return groupId == null
-                ? global(userId, offset, pageSize)
-                : group(userId, groupId, offset, pageSize);
+        if (groupId != null) {
+            if (scope == LeaderboardScope.FRIENDS) {
+                throw new ConflictingScopeException();
+            }
+            return group(userId, groupId, offset, pageSize);
+        }
+        return scope == LeaderboardScope.FRIENDS
+                ? friends(userId, offset, pageSize)
+                : global(userId, offset, pageSize);
+    }
+
+    private Leaderboard friends(UUID userId, int offset, int pageSize) {
+        return standingOf(null, groupMembershipPort.peersOf(userId), userId, offset, pageSize);
     }
 
     private Leaderboard global(UUID userId, int offset, int pageSize) {
@@ -46,7 +56,10 @@ public class LeaderboardQueryService {
         if (!groupMembershipPort.isMember(userId, groupId)) {
             throw new GroupNotVisibleException(groupId);
         }
-        Set<UUID> members = groupMembershipPort.membersOf(groupId);
+        return standingOf(groupId, groupMembershipPort.membersOf(groupId), userId, offset, pageSize);
+    }
+
+    private Leaderboard standingOf(UUID groupId, Set<UUID> members, UUID userId, int offset, int pageSize) {
         if (members.isEmpty()) {
             return new Leaderboard(groupId, List.of(), null);
         }
