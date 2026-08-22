@@ -114,5 +114,5 @@ management:
 logging:
   level:
     root: INFO
-    com.typer: DEBUG
+    com.typer: ${LOG_LEVEL_APP:INFO}
     org.springframework.modulith: INFO

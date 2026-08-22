@@ -1,5 +1,6 @@
 package com.typer.config;
 
+import com.typer.shared.LogMasking;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
@@ -17,7 +18,8 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ProblemDetail handleAnythingElse(Exception e, HttpServletRequest request) {
-        log.error("Unhandled exception on {} {}", request.getMethod(), request.getRequestURI(), e);
+        log.error("Unhandled exception on {} {}{}{}", request.getMethod(), request.getRequestURI(),
+                System.lineSeparator(), LogMasking.describe(e));
         return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong");
     }
 }

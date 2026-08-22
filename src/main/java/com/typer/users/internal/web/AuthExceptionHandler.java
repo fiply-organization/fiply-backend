@@ -1,5 +1,6 @@
 package com.typer.users.internal.web;
 
+import com.typer.shared.LogMasking;
 import com.typer.users.internal.identity.exception.IdentityConflictException;
 import com.typer.users.internal.identity.exception.IdentityProviderException;
 import com.typer.users.internal.identity.exception.InvalidCredentialsException;
@@ -34,7 +35,7 @@ class AuthExceptionHandler {
 
     @ExceptionHandler(IdentityProviderException.class)
     ProblemDetail handleProvider(IdentityProviderException e) {
-        log.error("Identity provider error: {}", e.getMessage());
+        log.error("Identity provider error: {}", LogMasking.apply(e.getMessage()));
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY,
                 "Identity provider is currently unavailable");
     }
@@ -52,7 +53,7 @@ class AuthExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ProblemDetail handleUnexpected(Exception e) {
-        log.error("Unexpected error in auth layer", e);
+        log.error("Unexpected error in auth layer{}{}", System.lineSeparator(), LogMasking.describe(e));
         return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error");
     }
 

@@ -506,7 +506,17 @@ Trzy różne kategorie — nie mieszać:
   inaczej rozsypią się rankingi.
 - **Minimalizacja danych**: zbieraj tylko to, co potrzebne. Jeśli data urodzenia miałaby
   służyć wyłącznie weryfikacji wieku — rozważ flagę „18+" zamiast pełnej daty.
-- **Logi: zero PII i zero tokenów.** Maskowanie ustaw od startu — wyciek przez logi jest częsty.
+- **Logi: zero PII i zero tokenów.** `shared/LogMasking` (2026-08-22) czyści adresy e-mail
+  (`<email>@domena`, domena zostaje, bo bez niej nie zdiagnozujesz dostawcy poczty), JWT-y,
+  nagłówki `Bearer` i długie sekrety (hashe, tokeny urządzeń). **Identyfikatory zostają** —
+  UUID usera i `apiId` meczu są nam potrzebne do debugowania i nie są danymi wrażliwymi.
+  Wołają go **oba miejsca logujące wyjątki**: `config/GlobalExceptionHandler`
+  i `AuthExceptionHandler`. To nie kosmetyka: komunikat `DataIntegrityViolationException`
+  z Postgresa cytuje wartość, która złamała unique — czyli **adres e-mail wprost w stacktrace**.
+  Dlatego logujemy `LogMasking.describe(e)` zamiast przekazywać wyjątek do loggera.
+  Poziom naszych pakietów to `LOG_LEVEL_APP` (**domyślnie `INFO`**, dev podnosi do `DEBUG`).
+  ⚠️ Maskowanie działa na **naszych** logach; biblioteki logujące własnym kanałem (Hibernate SQL,
+  Spring) go nie przechodzą — trzymaj je na `INFO` i nie włączaj `show-sql` na produkcji.
 
 ---
 

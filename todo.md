@@ -459,7 +459,12 @@ Filtr (status + grupa) jest na makiecie **globalny dla całej listy**, więc lic
   uwierzytelnienie przechodzi, a odrzucany jest sam token.
   ⚠️ **Czego NIE zweryfikowano**: faktycznego dostarczenia na urządzenie i kasowania tokenów
   po `UNREGISTERED` — jedno i drugie wymaga prawdziwego telefonu (FCM nie ma trybu testowego).
-- [ ] Maskowanie PII/tokenów w logach (`CLAUDE.md` §8). (S)
+- [x] **Maskowanie PII/tokenów w logach — ZROBIONE 2026-08-22.** `shared/LogMasking` maskuje
+  e-maile, JWT-y, nagłówki `Bearer` i długie sekrety, a **zostawia UUID-y i `apiId`**, bez których
+  logi przestają się nadawać do debugowania. Wpięte w `GlobalExceptionHandler`
+  i `AuthExceptionHandler`, bo to jedyne dwa miejsca logujące wyjątki — i jednocześnie te, przez
+  które wyciekał adres e-mail w komunikacie unique violation z Postgresa. Do tego
+  `com.typer` schodzi z `DEBUG` na `${LOG_LEVEL_APP:INFO}`.
 - [x] **Preferencje per user — ZROBIONE 2026-08-02** (decyzja usera). `GET/PUT
   /api/me/notification-settings` z dwoma przełącznikami: gole i wyniki. Filtrowanie siedzi
   w `notifications` (to on zna preferencje), a `predictions` tylko deklaruje `PushCategory`.
