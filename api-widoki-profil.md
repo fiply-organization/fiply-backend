@@ -33,9 +33,9 @@ Czytaj przez render PyMuPDF (`page.get_pixmap(clip=...)`), nie przez `Read pages
 
 | # | Ekran / sheet | Endpointy | Stan |
 |---|---|---|:--:|
-| 1 | **Profil** — nagłówek (avatar, nick, tytuł rangi) | `P1` | ❌ |
+| 1 | **Profil** — nagłówek (avatar, nick, tytuł rangi) | `P1` | ✅ |
 | 2 | Profil — przełącznik sportu („Piłka nożna") | `K1` z `api-widoki.md` | 🟡 |
-| 3 | Profil — kafel **Rangi** (odznaka, `64/100`, pasek, 3 liczby) | `P2` | ❌ |
+| 3 | Profil — kafel **Rangi** (odznaka, `64/100`, pasek, 3 liczby) | `P2` | ✅ |
 | 4 | Profil — **Statystyki** (Typy / Skuteczność / Punkty) | `P3` | ✅ |
 | 5 | Profil — **Skuteczność per rozgrywka** (La Liga 100%…) | `P4` | ✅ |
 | 6 | Profil — **Historia typów** (osobny ekran, bez makiety) | `P5` | ✅ |
@@ -79,31 +79,51 @@ Czytaj przez render PyMuPDF (`page.get_pixmap(clip=...)`), nie przez `Read pages
 
 ## 3. Profil
 
-### `P1` — Nagłówek profilu 🔒 ❌
+### `P1` — Nagłówek profilu 🔒 ✅
 
 Avatar, nick, **tytuł rangi** pod nickiem, „⋮" prowadzące do Ustawień.
 
-```
-GET /api/me/profile
-→ { userId, login, avatarUrl, title, memberSince, sport: "football" }
-```
+**Osobnego `GET /api/me/profile` NIE MA i nie powinno być** — nagłówek składa się z dwóch
+istniejących odpowiedzi: `A1` daje `login`, `avatarUrl` i `createdAt`, `P2` daje `tier`, który jest
+tytułem pod nickiem. Trzeci endpoint tylko sklejałby te dwa i dawał frontowi trzecie miejsce,
+w którym te same dane mogą się rozjechać.
 
-`title` to nazwa rangi (patrz `P2`) — **klucz**, nie polski napis (PR-3).
+Tytuł to **klucz enuma** (`GOLD_3`), nie polski napis (PR-3); nazwy dywizji renderuje aplikacja.
 
-### `P2` — Kafel rangi 🔒 ❌
+### `P2` — Kafel rangi 🔒 ✅
 
 Makieta: odznaka, nazwa rangi, „64/100 Subtitle", pasek postępu, a pod tym trzy liczby:
 **50 Ostatnie Typy · 51% Skuteczność · 340 Punkty**.
 
 ```
 GET /api/me/rank
-→ { key, tier, progress: { current: 64, target: 100 },
-    window: { predictions: 50, accuracy: 0.51, points: 340 } }
+→ { tier, rating, progress: { current, target }, settledPredictions, changedAt }
+
+GET /api/me/rank/history
+→ [ { previousTier, tier, direction: FIRST|UP|DOWN, rating, changedAt } ]
 ```
 
-**Nie ma z czego tego policzyć bez decyzji produktowej** — `users` zna wyłącznie `points`
-(suma życiowa). Do ustalenia: progi rang, z czego liczy się postęp i jak długie jest okno
-(patrz §7, `O-1`).
+**Zrobione 2026-08-22** (decyzje usera, `D-11`). Drabinka ma **27 progów**: `UNRANKED`,
+Brąz/Srebro/Złoto/Platyna/Diament po pięć dywizji, `MASTER`.
+
+**Rangę napędza okno ostatnich 50 rozliczonych typów, nie suma życiowa** — czyli forma, a nie
+staż. To pociąga za sobą dwie rzeczy: ranga **spada**, gdy słabe typy wypchną dobre z okna, i
+właśnie dlatego historia ma sens jako osobny byt.
+
+**Progi liczy wzór z konfiguracji**, nie stałe w kodzie: `app.rank.{window-size, min-predictions,
+top-rating, curve}`. Balans stroi się bez migracji i bez nowego wdrożenia. Poniżej
+`min-predictions` (domyślnie 10) gracz jest `UNRANKED`, a pasek pokazuje **typy do progu wejścia**,
+nie punkty — to jedyny moment, gdy `progress` liczy co innego niż punkty w dywizji.
+
+**Historia zapisuje wyłącznie zmiany progu**, w obie strony. Seria meczów, która nie ruszyła rangi,
+nie zostawia wiersza — inaczej „historia" byłaby dziennikiem rozliczeń, a nie wspinaczką.
+`direction` mówi wprost `FIRST`/`UP`/`DOWN`, żeby front nie porównywał enumów po `ordinal`.
+
+**Dlaczego to osobny moduł `ranks`, a nie `users`:** okno typów należy do `predictions`, a `users`
+nie może o nie zapytać, bo `predictions` już zależy od `users` i strzałka z powrotem zamknęłaby
+cykl. `ranks` zależy od `predictions` acyklicznie i czyta jedną wąską metodę
+`PlayerFormApi.recentSettledPoints`. Przeliczenie wisi na istniejącym `UserPointsRecalculatedEvent`,
+a `UserDeletedEvent` kasuje rangę razem z kontem.
 
 ### `P3` — Statystyki (życiowe, per sport) 🔒 ✅
 
@@ -380,11 +400,11 @@ Wersja aplikacji, w całości front.
 | `D-8` | **Skuteczność liczymy per zakład, a VOID wypada z mianownika** (decyzja usera 2026-08-22) | mecz odwołany nie jest błędem gracza; „trafione" = `result = WON`, czyli `EXACT_HIT`, `WINNER_HIT` i `HIT` razem |
 | `D-9` | **Historia typów sortowana po dacie meczu** (decyzja usera 2026-08-22), stronicowana keysetem po stronie `football` | „historia" znaczy dla gracza kolejność rozgrywania, nie kolejność klikania; kickoff zostaje w module, który nim włada |
 | `D-10` | **Usunięcie konta: front blokuje, zdarzenie sprząta** (decyzja usera 2026-08-22) | nikt nie traci grupy przez cudze kliknięcie, a API i tak nie zostawia grupy bez właściciela, gdy front zostanie pominięty |
+| `D-11` | **Ranga z okna 50 ostatnich typów, progi z wzoru w konfiguracji** (decyzja usera 2026-08-22) | ranga ma mówić o formie, nie o stażu; skoro może spaść, historia zmian jest osobnym bytem, a wzór pozwala stroić balans bez migracji |
 
 ### Otwarte — dopytaj przed implementacją
 
-- **`O-1` Model rang.** Progi, nazwy, z czego liczy się postęp (`64/100` czego?), jak długie jest
-  okno („50 Ostatnie Typy" — ostatnie 50 typów? ostatnie 30 dni?). Bez tego `P1`/`P2` nie ruszają.
+- ~~**`O-1` Model rang**~~ — **ROZSTRZYGNIĘTE 2026-08-22**, patrz `D-11`.
 - ~~**`O-2` Definicja „skuteczności"**~~ — **ROZSTRZYGNIĘTE 2026-08-22**, patrz `D-8`.
 - **`O-3` Lista osiągnięć i odznak.** Co dokładnie, jakie progi, czy odznaka = ukończone
   osiągnięcie, czy osobny byt (makieta pokazuje dwie sekcje).
@@ -409,8 +429,8 @@ Etapy dobrane tak, żeby **nic w pierwszym nie czekało na decyzję produktową*
 1. ~~**Konto — rdzeń** (`A1`, `A2`, `A3`) + **wyciszenie powiadomień** (`U1`)~~ —
    **ZROBIONE 2026-08-22.**
 2. ~~**Statystyki profilu** (`P3`, `P4`, `P5`)~~ — **ZROBIONE 2026-08-22** (`D-8`, `D-6`, `D-9`).
-3. **Ranga** (`P1`, `P2`) — po `O-1`. ⬅ **następne w kolejce**
-4. **Odznaki i osiągnięcia** (`P6`, `P7`) — po `O-3`, nowy moduł.
+3. ~~**Ranga** (`P1`, `P2`)~~ — **ZROBIONE 2026-08-22** (`D-11`), razem z historią rang.
+4. **Odznaki i osiągnięcia** (`P6`, `P7`) — po `O-3`, nowy moduł. ⬅ **następne w kolejce**
 5. **Usunięcie konta** (`A6`) — **ZROBIONE 2026-08-22** (`D-10`).
 6. **Awatar i eksport danych** (`A4`, `A5`) — po `O-4` i `O-5`; oba wymagają magazynu plików,
    którego projekt nie ma.

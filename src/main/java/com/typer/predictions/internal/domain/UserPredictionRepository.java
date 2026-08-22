@@ -1,6 +1,7 @@
 package com.typer.predictions.internal.domain;
 
 import com.typer.shared.game.BetType;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -39,6 +40,16 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
 
     @Query("select coalesce(sum(p.globalPoints), 0) from UserPrediction p where p.userId = :userId")
     int sumGlobalPointsByUserId(@Param("userId") UUID userId);
+
+    @Query("""
+            select p.globalPoints
+            from UserPrediction p
+            where p.userId = :userId
+              and p.result in (com.typer.predictions.internal.domain.PredictionResult.WON,
+                               com.typer.predictions.internal.domain.PredictionResult.LOST)
+            order by p.updatedAt desc, p.id desc
+            """)
+    List<Integer> findRecentSettledPoints(@Param("userId") UUID userId, Limit limit);
 
     @Query("""
             select distinct p.fixtureApiId

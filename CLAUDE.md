@@ -56,6 +56,7 @@ Moduły (`com.typer.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 | `scoring` | `shared`, `predictions`, `football`, `groups` | rozliczanie po meczu, aktualizacja rankingów. |
 | `leaderboard` | `shared`, `users`, `groups` | rankingi na Redis (sorted set punktów **całkowitych**), zasilane `UserPointsRecalculatedEvent`. |
 | `notifications` | `shared` | **wyłącznie dostarczanie**: rejestr device-tokenów + wysyłka push. Nie wie nic o meczach ani typach. |
+| `ranks` | `shared`, `predictions` | drabinka rang (27 progów) i **historia awansów/spadków**. Ranga liczona z **okna ostatnich 50 rozliczonych typów**, więc spada tak samo jak rośnie. |
 | `shared` | — | wspólne typy bazowe i typy zdarzeń. BEZ logiki domenowej. |
 
 `config` to nie moduł Modulitha, tylko konfiguracja aplikacji (`SecurityConfig`,
@@ -88,6 +89,7 @@ Kto czym włada w URL-ach:
 `notifications` → `/api/me/devices` (`DeviceController`)
 i `/api/me/notification-settings` (`NotificationSettingsController`) — **osobne kontrolery celowo**,
 żeby żaden nie mapował gołego `/api/me` i nie zagarniał cudzych podścieżek;
+`ranks` → `/api/me/rank/**`;
 `leaderboard` → `/api/leaderboard`; `users` → `/api/auth/**` i `/api/me/account/**`
 (`AccountController` — konto zalogowanego gracza; **nie** goły `/api/me`, z tego samego powodu
 co przy `notifications`).
@@ -145,9 +147,10 @@ migracje `V1`–`V6`, 25 tabel (24 aplikacyjne + `event_publication` Modulitha):
   `group_leagues`.
 - **`V5` (predictions)** — `user_predictions`, `season_market_results`.
 - **`V6` (notifications)** — `device_tokens`, `notification_settings`.
+- **`V7` (ranks)** — `player_ranks` (bieżący próg gracza), `rank_changes` (historia, tylko rośnie).
 
-Dopisując tabelę, **dopisz ją do pliku swojego modułu** — nie twórz `V7`. Nowy moduł dostaje
-nowy plik na końcu.
+Dopisując tabelę, **dopisz ją do pliku swojego modułu** — nie twórz nowej wersji. Nowy moduł
+dostaje nowy plik na końcu (tak powstało `V7` razem z modułem `ranks`).
 
 **Planowane, tabel NIE MA** (nie zakładaj, że istnieją): `Country`, `Venue`, `Odds`,
 `Bookmaker`, `Injury`, `Transfer`, `TeamStatistics`, `Achievement`, `UserAchievement`,
@@ -647,6 +650,15 @@ na odczycie.
 - **Rynek rozstrzygnięty** — pokazywać zdobyte punkty + faktycznego zwycięzcę jak w meczach?
 - **Liga z 0 zdarzeń w danym dniu** — wyszarzyć czy ukryć?
 - **Zakres „Grupy"** — czy CRUD grup wchodzi teraz, czy to osobny dokument.
+- ~~**Model rang**~~ — **ROZSTRZYGNIĘTE 2026-08-22 (decyzja usera).** Drabinka: `UNRANKED`,
+  Brąz/Srebro/Złoto/Platyna/Diament po 5 dywizji, `MASTER` — **27 progów**. Rangę napędza
+  **okno ostatnich 50 rozliczonych typów** (nie suma życiowa), więc **można spaść** i po to jest
+  historia. Progi liczy **wzór z konfiguracji** (`app.rank.{window-size,min-predictions,top-rating,
+  curve}`), nie stałe w kodzie — balans stroi się bez migracji i bez wdrożenia.
+  Poniżej `min-predictions` (default 10 rozliczonych typów) gracz jest `UNRANKED`, a pasek liczy
+  typy do progu wejścia, nie punkty.
+  **Historia zapisuje wyłącznie zmiany progu**, w obie strony: przebieg meczów, który nie ruszył
+  rangi, nie zostawia wiersza — dzięki temu `GET /api/me/rank/history` czyta się jak sama wspinaczka.
 - **Zakładka „Profil"** — komplet pytań (rangi, definicja skuteczności, odznaki i osiągnięcia,
   awatar, eksport danych, usunięcie konta a własność grupy) siedzi w **`api-widoki-profil.md` §7**
   jako `O-1`…`O-9`. Nie zgaduj żadnego z nich; kod konta (`A1`–`A3`) i wyciszenia (`U1`) jest

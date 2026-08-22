@@ -83,6 +83,11 @@ app:
     cookie:
       secure: ${AUTH_COOKIE_SECURE:true}
       same-site: ${AUTH_COOKIE_SAME_SITE:Strict}
+  rank:
+    window-size: ${RANK_WINDOW_SIZE:50}
+    min-predictions: ${RANK_MIN_PREDICTIONS:10}
+    top-rating: ${RANK_TOP_RATING:120}
+    curve: ${RANK_CURVE:1.6}
   oauth:
     google:
       client-ids: ${GOOGLE_CLIENT_IDS:}
