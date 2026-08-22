@@ -1,0 +1,751 @@
+# CLAUDE.md — kontekst projektu dla agenta
+
+Ten plik mówi **jak** budujemy: architektura, konwencje, decyzje i ich uzasadnienia.
+Zapisane tu decyzje są **już podjęte** — nie podważaj ich bez wyraźnej prośby użytkownika.
+Sekcja §11 to decyzje **otwarte** — dopytaj, zanim zaimplementujesz.
+
+**Czego tu NIE ma i nie powinno być:** kroniki zrobionych faz ani inwentarza klas
+i endpointów. To wyczytasz z kodu szybciej i pewniej, a odpisane do dokumentu zaczyna
+kłamać w tygodniu, w którym ktoś zmieni kod i zapomni o pliku.
+
+**Źródła prawdy:**
+
+| Pytanie | Plik |
+|---|---|
+| Jak budujemy, co zdecydowaliśmy | ten plik |
+| Co zostało do zbudowania i w jakiej kolejności | `todo.md` (§8 = plan) |
+| Jak działa auth, jakie decyzje za nim stoją | `auth-plan.md` |
+| Czego oczekuje front | `typowanie_opis_techniczny.md` + `widoki.pdf` (makiety) |
+| Czego front oczekuje w zakładce „Profil" | `api-widoki-profil.md` + `api-widoki-profil.pdf` |
+| Dług techniczny i audyt | `review.md` (pozycje przeniesione do `todo.md` §6) |
+| Przegląd architektury: hub, duplikaty, kontrakt błędów | `architektura-przeglad.md` |
+| Co jest zaimplementowane | **kod**; requesty ręczne w `http/auth.http`, `http/typing.http` |
+
+Przy rozbieżności `typowanie_opis_techniczny.md` vs `widoki.pdf` wygrywa makieta — ale dopytaj.
+
+---
+
+## 1. Czym jest projekt
+
+Aplikacja typerska piłkarska (prediction game). Użytkownik typuje wyniki meczów
+i rynki sezonowe; za trafienia dostaje punkty. Gra toczy się w grupach.
+Dane piłkarskie pochodzą z **API-Football** (źródło prawdy, my cache'ujemy).
+
+Klienci: web (React), iOS + Android (React Native + Expo). To repo = **backend**.
+
+---
+
+## 2. Architektura
+
+**Modularny monolit** na Spring Boot 4.1 + **Spring Modulith** (Java 25).
+Jeden deployowalny artefakt, twarde granice modułów w środku.
+
+Zasada żelazna: **moduły komunikują się przez publiczne API modułu i zdarzenia
+(ApplicationEvents), NIGDY przez wspólne tabele ani wewnętrzne klasy innego
+modułu.** `ApplicationModules.verify()` pilnuje tego w testach — naruszenie = czerwony test.
+
+Moduły (`com.typer.<moduł>`); kolumna „zależy od" to **faktyczna** zawartość
+`allowedDependencies` w `package-info.java` — jeśli zmieniasz, zmień w obu miejscach:
+
+| moduł | zależy od | odpowiedzialność |
+|---|---|---|
+| `football` | `shared` | sync + odczyt danych z API-Football; scheduler, cache. Profil I/O-heavy. **Pierwszy kandydat do wydzielenia** — trzymaj najczystiej. |
+| `users` | `shared` | profil, punkty, rangi. Tożsamość passwordless (§7a). |
+| `groups` | `shared`, `users` | grupy, członkostwo, ligi grupy, `PointRuleset`. Zależność od `users` wyłącznie prezentacyjna (nick/avatar członka). |
+| `predictions` | `shared`, `football`, `groups`, `users`, `notifications` | typy usera; walidacja deadline'u, zamrażanie `oddSnapshot`. Warstwa społeczna ekranu meczu. |
+| `scoring` | `shared`, `predictions`, `football`, `groups` | rozliczanie po meczu, aktualizacja rankingów. |
+| `leaderboard` | `shared`, `users`, `groups` | rankingi na Redis (sorted set punktów **całkowitych**), zasilane `UserPointsRecalculatedEvent`. |
+| `notifications` | `shared` | **wyłącznie dostarczanie**: rejestr device-tokenów + wysyłka push. Nie wie nic o meczach ani typach. |
+| `shared` | — | wspólne typy bazowe i typy zdarzeń. BEZ logiki domenowej. |
+
+`config` to nie moduł Modulitha, tylko konfiguracja aplikacji (`SecurityConfig`,
+`ClockConfig`, `AppJwtAuthenticationConverter`, `OpenApiConfig`).
+
+**Zależność od `users` jest WYŁĄCZNIE prezentacyjna.** Mają ją `groups`, `predictions`
+i `leaderboard`, i w każdym z nich sprowadza się do jednego `UsersDirectoryAdapter`, który woła
+`UsersApi` po nick i avatar — nic więcej stamtąd nie przechodzi.
+**Tożsamości zalogowanego usera tą drogą NIE bierzemy**: kontekst idzie wprost z `sub` w JWT
+(`UUID.fromString(jwt.getSubject())` w adapterach `CurrentUserPort`) — `sub` **jest** `users.id`.
+Nie poszerzaj tej zależności „dla wygody"; `notifications` i `scoring` nie zależą od `users`
+w ogóle i mają tak zostać.
+
+Dlaczego `predictions` w ogóle tę zależność dostał (decyzja 2026-08-01): przez
+`UsersApi.findByIds(...) → UserRef{id, login, avatarUrl}`, bo ranking meczu i porównanie typów
+muszą wypisać **cudzy nick i avatar**. Granica jest wąska celowo: `UsersApi` oddaje wyłącznie
+dane do wyświetlenia, nigdy punktów ani tożsamości. Rozważany był wariant odwrotny (rankingi
+w `leaderboard`) i **został odrzucony** — wymuszałby wystawienie **cudzych predykcji** przez
+publiczne API `predictions`, czyli moduł-właściciel reguły „widoczne po locku i tylko dla
+współczłonka grupy" oddawałby wrażliwe dane przez granicę, a egzekwowanie reguły
+wywędrowałoby gdzie indziej. **Dane i reguła zostają w jednym module.**
+
+Kto czym włada w URL-ach:
+`football` → `/api/sports/**`, `/api/competitions/{id}/{standings,leaders,players,teams}`,
+`/api/fixtures/{id}/**` (katalog: detal, `players`, `lineups`, `stats`, `form`, `events`);
+`predictions` → `/api/fixtures/{id}/{prediction*,predictions/**,ranking}`,
+`/api/competitions/{id}/{fixtures,season-markets,season-predictions}`, `/api/competitions/counts`,
+`/api/me/{fixtures/days,season-markets}`;
+`groups` → `/api/groups/**`, `/api/me/groups`;
+`notifications` → `/api/me/devices` (`DeviceController`)
+i `/api/me/notification-settings` (`NotificationSettingsController`) — **osobne kontrolery celowo**,
+żeby żaden nie mapował gołego `/api/me` i nie zagarniał cudzych podścieżek;
+`leaderboard` → `/api/leaderboard`; `users` → `/api/auth/**` i `/api/me/account/**`
+(`AccountController` — konto zalogowanego gracza; **nie** goły `/api/me`, z tego samego powodu
+co przy `notifications`).
+
+**Reguła kierunku, gdy endpoint katalogowy zaczyna znać usera:** `football` zależy wyłącznie
+od `shared`, więc nie odfiltruje niczego po typach ani grupach. Taki endpoint **przenosi się
+do `predictions`** (tak zawędrowały tam `/api/competitions/{id}/fixtures` i `counts`), a nie
+odwrotnie — nie dokładaj `predictions`/`groups` do zależności `football`.
+
+### 2a. Kryteria gotowości modułu do wydzielenia
+
+Modulith to **rampa** do mikroserwisów, nie cel sam w sobie. Zasada nawyku:
+**projektuj każdy moduł tak, jakby jutro miał wyjechać na własny serwis.**
+Moduł jest gotowy, gdy spełnia wszystkie poniższe:
+
+1. **Własne tabele.** Czyta/pisze tylko swoje — ZERO joinów do tabel innego modułu.
+   Cudze dane bierzesz przez jego API albo zdarzenia, nigdy SQL-em po jego tabelach.
+2. **Komunikacja przez zdarzenia.** Reakcje na zmiany w innym module idą przez
+   `ApplicationEvents` (externalizowalne na broker przez `event_publication`).
+3. **Synchroniczne zależności schowane za interfejsem.** Gdzie request/response jest
+   nieunikniony („daj fixture po id"), wołaj przez **port zdefiniowany w module wołającym**,
+   z **lokalnym rekordem widoku** — żeby podmienić impl na klienta REST/gRPC bez ruszania logiki.
+4. **Idempotentne, at-least-once listenery.** Listener znosi duplikaty i zmianę kolejności.
+5. **`shared` bez przecieków.** Tylko czyste typy bazowe i typy zdarzeń.
+6. **Brak współdzielonego stanu w pamięci** (statyki, wspólny cache) z innym modułem.
+7. **Granice zielone w teście.**
+
+---
+
+## 3. Stack
+
+- Spring Boot 4.1.0 (Spring Framework 7) + Spring Modulith, **Java 25**, **Gradle**
+- PostgreSQL 16 (dane aplikacji), Flyway (migracje), `ddl-auto: validate`
+- Redis 7 — rate-limit, cache **oraz leaderboardy** (`LeaderboardStore`: sorted set + skrypt Lua)
+- **Auth passwordless** — backend **sam wystawia i waliduje JWT** (§7a), brak zewnętrznego IdP
+- Mail (kod logowania): dev Mailpit, prod Amazon SES SMTP
+- Docker Compose (cała infra lokalnie), springdoc-openapi 2.8.6
+
+---
+
+## 4. Model domeny
+
+Pełny docelowy model w `db-uml.txt`. **Poniżej to, co realnie istnieje w bazie** —
+migracje `V1`–`V6`, 25 tabel (24 aplikacyjne + `event_publication` Modulitha):
+
+**Jeden plik migracji na moduł, w kolejności zależności** (uporządkowane 2026-08-02):
+
+- **`V1`** — `event_publication` (Modulith).
+- **`V2` (users)** — `users` (z `points_calculated_at`), `user_identities`, `refresh_tokens`,
+  `email_login_codes`.
+- **`V3` (football)** — `leagues`, `seasons`, `teams`, `players`, `fixtures`
+  (+ `version` = optimistic locking), `fixture_events`, `standings`, `player_statistics`,
+  `fixture_lineups`, `fixture_lineup_players`, `fixture_statistics`, `fixture_predictions`.
+- **`V4` (groups)** — `point_rulesets` (+ seed domyślnego), `groups`, `group_members`,
+  `group_leagues`.
+- **`V5` (predictions)** — `user_predictions`, `season_market_results`.
+- **`V6` (notifications)** — `device_tokens`, `notification_settings`.
+
+Dopisując tabelę, **dopisz ją do pliku swojego modułu** — nie twórz `V7`. Nowy moduł dostaje
+nowy plik na końcu.
+
+**Planowane, tabel NIE MA** (nie zakładaj, że istnieją): `Country`, `Venue`, `Odds`,
+`Bookmaker`, `Injury`, `Transfer`, `TeamStatistics`, `Achievement`, `UserAchievement`,
+`UserFavorite{Team,League,Player}`, `Notification`, `CurrencyTransaction`.
+
+**`season_markets` NIE ISTNIEJE i nie powinno** (decyzja 2026-08-01). Rynek sezonowy nie ma
+własnego stanu do przechowania: *które* rynki istnieją mówi enum `SeasonMarketType`,
+*czy* są dostępne wynika z obecności `standings` (puchar nie ma tabeli → 4 rynki zamiast 6),
+*deadline* to pierwszy gwizdek sezonu, a *status* liczy się z deadline'u. Persystujemy
+wyłącznie **rozstrzygnięcie** — `season_market_results`. Tabela rynków byłaby stanem, który
+trzeba seedować i pilnować, żeby nie rozjechał się z enumem.
+
+Kluczowe decyzje modelowe:
+- **Season należy do League** → `Standing`/`PlayerStatistics` NIE mają `leagueId`
+  (liga wynika z sezonu).
+- **`Player.teamId` = denormalizowany „obecny klub"** (nullable). Historia przez
+  `PlayerStatistics(season, team)`. `PlayerTeamSeason` to opcja post-MVP.
+- **`teams` NIE ma FK do ligi** (drużyna gra w wielu rozgrywkach). Skład rozgrywek
+  wyprowadzamy z `fixtures` bieżącego sezonu — działa też dla pucharów bez tabeli.
+- **Referencje między modułami po `apiId` football**, nie po naszych UUID-ach:
+  `user_predictions.fixture_api_id`, `group_leagues.league_api_id`, ścieżki REST.
+  Zero cross-module FK (§2a.1).
+- **Sezon identyfikujemy parą `(league_api_id, season_year)`, nie „season apiId"**
+  (korekta 2026-08-01). API-Football **nie ma identyfikatorów sezonów** — sezon to
+  `(liga, rok)`, i tak też wygląda nasza tabela `seasons` (`UNIQUE(league_id, year)`).
+  Pierwotna kolumna `user_predictions.season_api_id` była projektowana zawczasu i nie miała
+  czym się wypełnić: jedna wartość na ligę kolidowałaby między latami w partial unique.
+  Nie sięgaj po `seasons.id` — to wewnętrzny surogat modułu `football`.
+- **Predykcja nie ma kolumny statusu** — stan jest pochodny: saved = wiersz istnieje,
+  locked = `now ≥ kickoff`, resolved/void = kolumny `result`/`outcome`.
+
+---
+
+## 5. REGUŁY SCORINGU (serce aplikacji — czytaj uważnie)
+
+**DECYZJA (2026-07-05): MVP = punktacja STAŁA; kursy wracają POST-MVP.**
+
+- **Punktacja stała z `PointRuleset`** (domyślny `isDefault = true`, seed w `V4`):
+  dokładny wynik = **3 pkt**; sam poprawny zwycięzca/remis = **1 pkt**; każdy bonus
+  (strzelec / asysta / kartki) = **1 pkt**; rynek sezonowy = **5 pkt**.
+  Pudło = 0, **nigdy ujemne**.
+- **Kartki (bucket):** `NONE` = 0 kartek, `UNDER_3` = 1–2, `OVER_3` = ≥3 (dokładnie 3 → `OVER_3`).
+- **Strzelec/asysta:** karny **się liczy**; gol samobójczy i niestrzelony karny **NIE**.
+  AET/PEN rozliczane po wyniku z 90 minut (`score.fulltime` → `fulltime_home/away`).
+- **Kursy = POST-MVP:** schema jest forward-compatible (`user_predictions.odd_snapshot
+  NUMERIC NULL`, `point_rulesets.odd_multiplier NUMERIC NULL`, `odds_bookmaker_api_id NULL`).
+  W MVP NIE liczymy punktów z kursów; przejście na `round(oddSnapshot * oddMultiplier)`
+  ma się odbyć bez łamiącej migracji.
+- **Jedna predykcja na `(user, mecz/sezon, type)` — NIE per grupa** (shared prediction).
+  To rozwiązuje farming: globalny wynik liczony raz.
+- **4 zakłady meczowe są NIEZALEŻNE** (decyzja 2026-07-28). Wynik nie jest obowiązkowy;
+  „tylko strzelec" to poprawny zapis. Kontrakt zapisu: `homeGoals`/`awayGoals` **oba naraz
+  albo żadne** (400), **min. jeden z 4 zakładów** (400). Pusty `{}` **NIE kasuje typu** —
+  żeby zgubione ciało requestu nie wyczyściło 4/4. Świadome kasowanie = przyszły `DELETE`.
+- **Dual scoring:**
+  - `globalPoints` — wg domyślnego rulesetu; scoring zapisuje granularny `outcome`
+    (`EXACT_HIT`/`WINNER_HIT`/`HIT`/`MISS`/`VOID`) + `globalPoints` na predykcji; suma
+    zasila `User.points` przez event `UserPointsRecalculatedEvent` (**total absolutny**).
+  - punkty grupowe — wyliczane **na odczyt**: `ruleset_grupy.pointsFor(betType, outcome)`.
+    NIE zapisywane w MVP (materializacja później).
+- `Group.rulesetId` null → leci na ruleset `isDefault`. Fallback liczony **w serwisie**
+  (unit-testowalny bez DB), nie w SQL.
+- **„Skuteczność" na profilu (decyzja 2026-08-22): per ZAKŁAD, a `VOID` wypada z mianownika.**
+  Trafione = `result = WON` (czyli `EXACT_HIT`, `WINNER_HIT` i `HIT` razem) / rozliczone
+  (`WON` + `LOST`). Mecz odwołany nie jest błędem gracza, więc nie może obniżać wyniku;
+  typ nierozliczony też się nie liczy. Brak rozliczonych typów = `accuracy` **`null`**, nie `0`.
+
+**Rozliczanie (`scoring`) MUSI być idempotentne** — mecz rozlicza się raz, nawet gdy job
+poleci dwa razy. I odporne na korekty wyniku (VAR, walkower): zmiana wyniku po fakcie
+(detekcja: `fixtures.result_signature`, SHA-256 z goli + strzelców/asyst + liczby kartek)
+przelicza punkty i koryguje rankingi. Mecz odwołany → predykcje `VOID` (0 pkt).
+
+**Drugie źródło `VOID`: mecz FINISHED bez wyniku.** `FootballResultsPort.MatchResult` trzyma gole
+jako **`Integer`, nie `int`** — celowo, żeby „nie znamy wyniku" dało się odróżnić od „padło 0:0".
+Gdy oba są `null` (najbardziej prawdopodobne przy `AWD`/`WO`, które mapujemy na FINISHED),
+`ScoringService` **voiduje** typy i loguje WARN, zamiast rozliczać je przeciw zmyślonemu 0:0 —
+inaczej każdy, kto wytypował 0:0, dostawałby `EXACT_HIT` za mecz bez znanego wyniku.
+Nie „upraszczaj" tego z powrotem do `int` z domyślnym zerem; to jest ta sama reguła co §6
+„brak danej to `null`, nie `0`".
+
+**Scoring nie pisze po tabeli predictions** — woła `PredictionScoringApi.applyOutcomes(...)`;
+`predictions` persystuje i publikuje event punktowy. `users` aplikuje punkty tylko wtedy,
+gdy `calculatedAt` z eventu jest **ściśle nowszy** niż `points_calculated_at` (wartownik
+przeciw zdarzeniom nie po kolei).
+
+**Rozliczenie tylko na `FINISHED`.** Jeśli potrzebujesz „co jest prawdą w trakcie meczu"
+(marker live), użyj `FootballApi.resultSnapshot(...)` w warstwie odczytu — **nie ruszaj
+`ScoringService`**.
+
+Zdarzenia są **chude** (`com.typer.shared.events`, `fixtureApiId` + `occurredAt`) i jest ich sześć:
+`FixtureFinishedEvent`, `FixtureResultCorrectedEvent`, `FixtureCancelledEvent`,
+`FixtureScoreChangedEvent` (gol na żywo, §7c),
+`UserPointsRecalculatedEvent(userId, totalPoints, calculatedAt)` oraz
+`UserDeletedEvent(userId, occurredAt)` (§7e). Konsument dociąga
+aktualną prawdę przez własny port — stąd idempotencja i odporność na kolejność.
+
+Enumy gry w `com.typer.shared.game` (pięć): `BetType` (`EXACT_SCORE`/`SCORER`/`ASSIST`/`CARDS`),
+`PredictionOutcome`, `CardsBucket`, `PredictionScope` oraz `SeasonMarketType` — rynki sezonowe
+mają **własny enum i własną kolumnę `market_type`**, `BetType` zostaje meczowy.
+
+---
+
+## 6. Warstwa danych — konwencje
+
+- Schemat robi **Flyway** (`db/migration`), nie Hibernate.
+- **Migracje edytujemy W MIEJSCU** (decyzja 2026-07-28). Projekt nie jest na produkcji,
+  więc zamiast dokładać `V6`, `V7`… **dopisujemy do istniejących plików**.
+  Konsekwencja: po każdej zmianie schematu **`docker compose down -v`**, inaczej Flyway
+  wywali się na niezgodnym checksumie. Ta reguła przestanie obowiązywać w dniu pierwszego
+  deployu na produkcję — wtedy wraca „nowy schemat = nowa wersja".
+- **Pieniądze/kursy = `NUMERIC` w SQL i `BigDecimal` w Javie.** Nigdy `float`/`double`
+  (`oddSnapshot`, `odd`, `currency`, `amount`). `Transfer.fee` to `String`
+  (API zwraca też „free"/„loan"/„undisclosed").
+- **FK ≠ UNIQUE.** Pamiętaj o composite unique, inaczej sync zrobi duplikaty:
+  - `Season(leagueId, year)`
+  - `Standing(seasonId, teamId)`, `TeamStatistics(seasonId, teamId)`
+  - `PlayerStatistics(seasonId, teamId, playerId)`
+  - `FixtureStatistic(fixtureId, teamId)`, `FixtureLineup(fixtureId, teamId)`
+  - `Odds(fixtureId, bookmakerId, market, value)`
+  - `GroupMember(groupId, userId)`, `GroupLeague(groupId, leagueApiId)`
+  - `UserAchievement(userId, achievementId)`, `UserFavorite*(userId, X)`
+  - `UserIdentity(provider, subject)`
+  - `apiId` UNIQUE na encjach z API
+- **`user_predictions` — partial unique indexes** (nazwy kolumn dokładnie takie, `season_api_id`
+  **nie istnieje** — patrz korekta w §4):
+  - `uq_user_predictions_fixture (user_id, fixture_api_id, bet_type) WHERE fixture_api_id IS NOT NULL`
+  - `uq_user_predictions_season (user_id, league_api_id, season_year, market_type) WHERE market_type IS NOT NULL`
+  - CHECK `ck_user_predictions_scope`: `scope='MATCH'` ⇒ `fixture_api_id` i `bet_type` NOT NULL,
+    a `league_api_id`/`season_year`/`market_type` NULL; `'SEASON'` dokładnie odwrotnie.
+- Indeksy na wszystkich FK używanych w joinach/filtrach.
+- **Kolumny statystyk są NULLOWALNE.** Brak danej to `null`, nie `0` — front ma ukryć
+  wiersz, a nie pokazać fałszywe zero.
+- `groups` to **poprawna** nazwa tabeli w Postgresie (`GROUP` jest zarezerwowane, `GROUPS` nie).
+
+---
+
+## 7. Bezpieczeństwo
+
+- **Backend jest własnym wystawcą tokenów** (self-issued), NIE resource serverem cudzego IdP.
+  Access = podpisany **JWT RS256** (`JwtKeyConfig`: `JwtEncoder` + `JwtDecoder` z pary RSA).
+  Resource server bierze nasz `JwtDecoder` (Boot backoff `@ConditionalOnMissingBean`),
+  waliduje podpis + `iss` (`app.auth.issuer`).
+- `SecurityConfig`: STATELESS, bez sesji, CSRF off (API + JWT), każdy request authenticated
+  poza jawną listą `permitAll`.
+- **Reguła podziału auth**: endpoint jest chroniony ⇔ **dotyka kontekstu usera**
+  (typ, grupy, punkty). Katalog bezosobowy (sporty, rozgrywki, mecz, składy, statystyki,
+  forma, tabela, liderzy) = publiczny — szybszy i cache'owalny bez walidacji JWT.
+- **PUŁAPKA matcherów**: `/api/fixtures/*` (1 segment, publiczny detal) **NIE łapie**
+  `/api/fixtures/{id}/my-prediction` ani `.../prediction/result` (2 segmenty → authenticated).
+  Każdy nowy endpoint = wpis w `SecurityConfig` **i** w `SecurityRulesTest`
+  (`webAppContextSetup` + `springSecurity()`), inaczej wpadnie w `anyRequest().authenticated()`
+  albo — gorzej — w za szeroki `permitAll`.
+- **Ta sama pułapka w drugą stronę — groźniejsza.** `*` to **dokładnie jeden segment**, więc
+  literalna ścieżka rodzeństwa `{id}` też się w nią łapie: `GET /api/fixtures/days` (kalendarz,
+  user-scoped) wpadłby w `permitAll` na `/api/fixtures/*` i **cicho stał się publiczny**.
+  Routing zadziała (literał wygrywa z szablonem), więc nic nie krzyknie. **Dlatego kalendarz
+  stoi pod `/api/me/fixtures/days`, a nie pod `/api/fixtures/days`** — to nie jest kwestia gustu.
+  Nowy endpoint jednosegmentowy pod istniejącym `/*` = albo własny matcher **przed** tą linią,
+  albo inna ścieżka (`/api/me/...`). Zawsze potwierdź testem 401 w `SecurityRulesTest`.
+- **Autoryzacja rolami: brak.** Nie ma endpointów admin ani `@PreAuthorize`; chronione
+  wymagają tylko *authenticated*. Role z claimu `roles` mapuje
+  `config/AppJwtAuthenticationConverter` (`roles` → `ROLE_<UPPER>`, principal = `sub`).
+- **`users` NIE trzyma haseł ani `external_id`.** `sub` naszego JWT = `users.id` (UUID);
+  federowane tożsamości w `user_identities`.
+- Hardening zrobiony: rate-limit `/api/auth/**` (`AuthRateLimitFilter`, Redis, fixed window
+  per IP) + CORS (`SecurityConfig.corsConfigurationSource`, whitelist `CORS_ALLOWED_ORIGINS`).
+
+### 7a. Auth (passwordless)
+
+**DECYZJA (2026-07-18): Keycloak USUNIĘTY.** Logowanie i rejestracja to jeden ekran
+z trzema metodami: **Apple, Google, kod e-mail 6-cyfrowy**. Hasła nie istnieją w projekcie.
+Pełen rejestr decyzji: **`auth-plan.md`**.
+
+Model: frontend robi natywne logowanie i posyła do NAS `id_token` (Apple/Google) albo
+email + 6-cyfrowy kod; backend weryfikuje i wydaje **własne** tokeny (access JWT RS256
++ **opaque** refresh w Postgresie). Frontend gada wyłącznie z `/api/auth/*`.
+
+Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
+
+1. **Refresh ma rotację i reuse-detection** — użycie zużytego tokenu rewokuje **całą rodzinę**
+   (`RefreshTokenService`). To nie jest opcjonalny detal, tylko cała ochrona przed kradzieżą.
+2. **`AuthService` NIE jest `@Transactional` wokół całości** — w środku są wywołania zdalne
+   (JWKS dostawcy, SMTP). DB tylko w wąskich transakcjach. Nie owijaj tego „dla porządku".
+3. **Provisioning dzieje się przy logowaniu**, nie „przy pierwszym requeście". User istnieje,
+   zanim powstanie jakikolwiek token. Dawny JIT provisioning i `UsersApi.getOrProvision`
+   zostały usunięte — nie przywracaj ich.
+
+`AccountService` robi resolve-or-create: po `(provider, subject)`, inaczej **link po
+zweryfikowanym mailu** do istniejącego usera, inaczej nowy `User` + `UserIdentity`.
+Idempotentne na wyścig. `login` generowany automatycznie z maila.
+
+**`TokenResponse.newUser` (2026-08-22) mówi, czy to logowanie właśnie założyło konto** — aplikacja
+decyduje po nim, czy pokazać onboarding. Nie da się tego wyprowadzić z profilu: `login`
+**nigdy nie jest pusty**, bo generujemy go z adresu e-mail, więc „pusta nazwa" nie jest sygnałem.
+Przy `/refresh` flaga jest zawsze `false`.
+
+`/api/auth/email/start` **zawsze zwraca 200** — no-leak istnienia konta. Weryfikacja kodu
+ma limit prób (5). Trzymaj tę własność przy każdej zmianie; do domknięcia zostaje
+ujednolicenie komunikatu konfliktu (anty-enumeracja, `todo.md` §6 K1).
+
+**Zmiana adresu e-mail (2026-08-22) — trzy rzeczy trzymają się razem, nie ruszaj jednej z osobna:**
+
+1. **Kod ma cel.** `email_login_codes` niesie `purpose` (`LOGIN`/`EMAIL_CHANGE`) i `user_id`.
+   Bez tego kod wysłany „na potwierdzenie nowego adresu" **byłby kodem logowania** na ten adres,
+   a kod logowania pozwalałby przejąć cudzy adres. `EmailCodeService` weryfikuje oba pola.
+2. **Tożsamość idzie za adresem.** Dla providera `EMAIL` `user_identities.subject` **jest**
+   adresem, więc sama zmiana `users.email` zostawiłaby stary adres jako działający login.
+   `AccountUpdateService` przepina identity w tej samej transakcji (delete + `flush()` + link —
+   §13, Hibernate porządkuje INSERT-y przed DELETE-ami).
+3. **Zajęty adres nie może się zdradzić.** `start` zwraca 200 i **nie wysyła** kodu, a `verify`
+   kończy się neutralnym „Invalid or expired code". Ta sama własność co `/api/auth/email/start`.
+
+Nick zmienia się przez `PUT /api/me/account/login` i **tu 409 jest w porządku** — nick jest
+publiczny (widać go w rankingach), więc „zajęty" niczego nie ujawnia.
+
+**Transport refresha zależy od klienta — deklaruje go nagłówek `X-Auth-Transport`** (decyzja
+2026-08-02, `D4`). Bez nagłówka: refresh w body, jak dotąd — to wariant dla iOS/Androida, gdzie
+token trafia do Keychain/Keystore i nie ma powierzchni XSS. Z `X-Auth-Transport: cookie`
+(przeglądarki): token wraca jako ciastko `HttpOnly` + `Secure` + `SameSite=Strict`
+`Path=/api/auth` i **znika z body** — gdyby został w obu miejscach, ekspozycja na XSS byłaby
+ta sama, a zysk żaden. `/refresh` i `/logout` biorą token z ciastka, gdy jest, inaczej z body.
+
+**Dlaczego to nie otwiera CSRF, mimo że `csrf().disable()`:** `SameSite=Strict` w ogóle nie
+wysyła ciastka z cudzej strony, a autoryzacja **wszystkich pozostałych** endpointów idzie
+nagłówkiem `Bearer`, nie ciastkiem. Jedynym endpointem ufającym ciastku jest `/api/auth/refresh`.
+Warunkiem jest **same-site deployment** (§9) — front na obcej domenie wymusiłby `SameSite=None`
+i osobny token CSRF.
+
+Config: `app.auth.{issuer, access-ttl 15m, refresh-ttl 30d, email-code-ttl 10m, mail-from,
+rsa-private-key, rate-limit.*, cookie.{secure,same-site}}`,
+`app.oauth.{google,apple}.client-ids` (CSV akceptowanych `aud`).
+`AUTH_COOKIE_SECURE=false` tylko w dev — po HTTP przeglądarka odrzuci ciastko `Secure`.
+
+**Klucz podpisujący**: `AUTH_RSA_PRIVATE_KEY` (PKCS#8 PEM) na prodzie; pusty w dev →
+efemeryczny keypair na starcie (access nie przeżywa restartu, refresh w bazie żyje niezależnie).
+**Social login w dev** wymaga `GOOGLE_CLIENT_IDS`/`APPLE_CLIENT_IDS`, inaczej weryfikacja
+`id_token` odrzuca wszystko (401).
+
+### 7c. Powiadomienia push
+
+**Kierunek zależności jest odwrócony względem odruchu.** `notifications` NIE pyta, kto obstawił
+mecz — jest czystym mechanizmem dostarczania (`NotificationsApi.send`) i zależy tylko od `shared`.
+O tym, *kogo* i *o czym* powiadomić, decyduje `predictions`, bo to on jako jedyny zna zakłady.
+Gdyby było odwrotnie, `predictions` musiałby wystawić cudze typy publicznym API — czyli dokładnie
+to, czego unikamy przy `S4` (§2).
+
+**Backend NIE wysyła gotowego tekstu.** `PushMessage` niesie `titleKey`, `bodyKey` i `bodyArgs`
+(FCM `title_loc_key`/`body_loc_key`/`body_loc_args`), a napisy renderuje aplikacja ze swoich
+stringów. Powód podwójny: §12 zakazuje polskiego tekstu w kodzie, a lokalizacja i tak należy
+do klienta. Data-only push odpadł, bo na iOS nie wyświetli się przy ubitej aplikacji.
+
+**Gol wykrywamy jako zmianę wyniku**, nie z listy zdarzeń: w trakcie meczu sync pobiera sam
+wynik, a `fixture_events` (z nazwiskami) dociągamy dopiero przy `FINISHED`. Dociąganie zdarzeń
+na żywo kosztowałoby zapytania z limitu 100/dzień. Stąd `FixtureScoreChangedEvent` publikowany
+przez `FixtureSyncWriter.upsertFixture` po porównaniu goli sprzed i po aktualizacji.
+
+**Co user dostaje, wybiera user.** `notification_settings` trzyma dwa przełączniki
+(`match_goals`, `match_results`), a `NotificationsApi.send` odsiewa po `PushCategory` **zanim**
+dotknie tokenów. Brak wiersza = wszystko włączone, więc świeże konto nie musi nic wołać.
+Wyłączenie obu wycisza push **bez wyrejestrowywania urządzenia** — po ponownym włączeniu
+po prostu działa.
+
+**Wyciszenie (2026-08-22) jest osobną osią od kategorii** — makieta „Powiadomienia" to lista
+`Włącz / Wyłącz na 15 min … na czas nieokreślony`. Model: `muted` + `muted_until`
+(`muted && (muted_until IS NULL || now < muted_until)`), więc **wyciszenie wygasa samo, bez joba**,
+a kategorie zachowują swój stan i wracają nietknięte. Klient podaje `minutes`, **deadline liczy
+serwer** — zegar telefonu nie jest źródłem prawdy.
+
+**Wybór sendera zależy od konfiguracji, nie od kolejności beanów.** `FcmPushSender` wstaje, gdy
+ustawiono `FCM_CREDENTIALS_PATH` albo `FCM_CREDENTIALS_B64`; bez nich wstaje `LoggingPushSender`,
+który tylko loguje, co poszłoby na telefon. Oba mają `@ConditionalOnExpression` na tej samej
+właściwości — **nie `@ConditionalOnMissingBean`**, bo ten na skanowanym komponencie zależy od
+kolejności rejestracji i bywa niedeterministyczny.
+
+**Klucz service-account NIGDY nie wchodzi do repo** (§8). `secrets/` i `*firebase-adminsdk*.json`
+są w `.gitignore`; na produkcji montuj plik read-only (`FCM_CREDENTIALS_FILE` → `FCM_CREDENTIALS_PATH`)
+albo podaj JSON-a base64 w `FCM_CREDENTIALS_B64`.
+
+**Token retirement:** `PushSender.send` zwraca tokeny, których dostawca nie zna, a
+`NotificationsApiImpl` je kasuje — inaczej odinstalowana aplikacja kosztowałaby request przy
+każdym meczu. Kasujemy **tylko** na `UNREGISTERED`/`INVALID_ARGUMENT`; awaria dostawcy
+(`UNAVAILABLE`, `INTERNAL`, `QUOTA_EXCEEDED`) nie może wyczyścić wszystkim urządzeń.
+
+### 7b. OpenAPI / Swagger
+
+springdoc-openapi 2.8.6 — oficjalnie pod Boot 3, ale **zweryfikowane testem kontekstu, że
+wstaje na Boot 4.1 / Spring 7**. UI: `/swagger-ui.html`, JSON: `/v3/api-docs`.
+`OpenApiConfig` ustawia schemat `bearer-jwt` → w Swaggerze jest przycisk **Authorize**.
+
+**Konwencja: dokumentacja API to adnotacje springdoc, NIE Javadoc** (§12 zakazuje komentarzy).
+Opisy po angielsku. Prod: wyłącz (`SPRINGDOC_API_DOCS_ENABLED=false`,
+`SPRINGDOC_SWAGGER_UI_ENABLED=false`).
+
+**`springdoc.default-{produces,consumes}-media-type: application/json`** (2026-08-22) — bez tego
+springdoc wpisuje do schematu `*/*`, bo żaden kontroler nie deklaruje `produces`. Generator
+klienta odwzorowuje to jeden do jednego i front musi sięgać po `content["*/*"]`. Jedna właściwość
+zamiast `produces` przy każdym mapowaniu; **nie dodawaj `produces` do kontrolerów.**
+
+### 7d. Kontrakt błędów
+
+**Każdy błąd wychodzi jako `ProblemDetail` (RFC 9457), `application/problem+json`** — wszystkie
+siedem `@RestControllerAdvice` plus catch-all. Handler zwraca **`ProblemDetail` wprost**, nie
+`ResponseEntity<...>`: `ProblemDetail.forStatusAndDetail(status, e.getMessage())`. Dodatkowe pola
+(np. lista błędów walidacji) idą przez `setProperty(...)`, bo to mechanizm rozszerzeń z RFC.
+
+Ujednolicone 2026-08-02; wcześniej połowa modułów zwracała własny rekord `ApiError`
+(`status`/`error`/`message`/`details`/`timestamp`), przez co **ten sam endpoint** oddawał raz
+jeden kształt, raz drugi — zależnie od tego, czy trafił w handler modułowy, czy przeleciał do
+catch-alla. **Nie wprowadzaj własnego typu błędu w nowym module.**
+
+### 7e. Usunięcie konta (decyzja 2026-08-22)
+
+`DELETE /api/me/account` **anonimizuje** (§8), nie kasuje: `login`/`email` na wartości
+techniczne, `avatar_url` na `null`, `status = DELETED`, kasacja `user_identities` (żaden dostawca
+nie wejdzie już na to konto) i rewokacja refresh tokenów. **Punkty i predykcje zostają** — inaczej
+posypałyby się cudze rankingi.
+
+**Sprzątanie w innych modułach idzie zdarzeniem `UserDeletedEvent`, nie zapytaniem.** `users`
+**nie może** zapytać `groups`, czy usuwany jest gdzieś właścicielem: `groups` już zależy od `users`,
+więc odwrotna strzałka to cykl i czerwone `ModularityTests`. Dlatego `users` tylko ogłasza fakt,
+a nasłuchujący sprzątają u siebie: `groups` **rozwiązuje grupy, w których usunięty był właścicielem**
+(pozostałe członkostwa po prostu kasuje), `notifications` kasuje device-tokeny i ustawienia.
+
+**Właściwa ochrona jest po stronie klienta i jest świadoma:** `GET /api/me/groups` zwraca
+`owner`, więc aplikacja umie powiedzieć „jesteś właścicielem 2 grup, przekaż je albo rozwiąż,
+zanim usuniesz konto". Zdarzenie jest **siatką bezpieczeństwa** na wypadek pominięcia frontu —
+nie chcemy grup-widm bez nikogo, kto może je prowadzić (ta sama reguła co „właściciel nie może
+wyjść z grupy", §11).
+
+**Świadoma luka:** access token żyje do 15 minut, więc usunięte konto może jeszcze przez ten czas
+wołać API. Refresh jest już rewokowany, więc sesja nie przedłuży się ani o minutę.
+Zamknięcie tej szpary wymaga listy unieważnionych tokenów — do zrobienia, gdy ktoś uzna, że warto.
+
+
+---
+
+## 8. Sekrety i dane wrażliwe
+
+Trzy różne kategorie — nie mieszać:
+
+**Sekrety aplikacji** (klucz API-Football, hasła do baz, `AUTH_RSA_PRIVATE_KEY`, SMTP, klucz FCM):
+- NIGDY w kodzie, w commitowanym `application.yaml`, w `docker-compose.yml` z wartościami,
+  ani w obrazie Dockera. Konfiguracja czyta wszystko przez `${ZMIENNA}` — trzymaj tak.
+- Dev: `.env` (szablon `.env.example`), w `.gitignore`. Compose czyta go sam.
+- Prod: menedżer sekretów hosta lub Vault / Docker/K8s Secrets. **Ten sam obraz na dev
+  i prod** — różni się tylko źródło zmiennych środowiskowych.
+
+**Hasła**: nie ma żadnych i nie będzie — auth jest passwordless (§7a).
+
+**PII userów** (email, login) — Postgres, podlega RODO:
+- Szyfrowanie at-rest na poziomie wolumenu bazy (przełącznik hostingu). Szyfrowanie
+  kolumnowe tylko dla naprawdę wrażliwych pól — email zwykle go nie wymaga.
+- **Płatności (jeśli kiedyś wejdą): nie trzymać u siebie** — operator (Stripe/Przelewy24),
+  dane kart nie dotykają naszej bazy.
+- **Usunięcie konta = anonimizacja, nie twardy DELETE** — predykcje i punkty muszą przetrwać,
+  inaczej rozsypią się rankingi.
+- **Minimalizacja danych**: zbieraj tylko to, co potrzebne. Jeśli data urodzenia miałaby
+  służyć wyłącznie weryfikacji wieku — rozważ flagę „18+" zamiast pełnej daty.
+- **Logi: zero PII i zero tokenów.** `shared/LogMasking` (2026-08-22) czyści adresy e-mail
+  (`<email>@domena`, domena zostaje, bo bez niej nie zdiagnozujesz dostawcy poczty), JWT-y,
+  nagłówki `Bearer` i długie sekrety (hashe, tokeny urządzeń). **Identyfikatory zostają** —
+  UUID usera i `apiId` meczu są nam potrzebne do debugowania i nie są danymi wrażliwymi.
+  Wołają go **oba miejsca logujące wyjątki**: `config/GlobalExceptionHandler`
+  i `AuthExceptionHandler`. To nie kosmetyka: komunikat `DataIntegrityViolationException`
+  z Postgresa cytuje wartość, która złamała unique — czyli **adres e-mail wprost w stacktrace**.
+  Dlatego logujemy `LogMasking.describe(e)` zamiast przekazywać wyjątek do loggera.
+  Poziom naszych pakietów to `LOG_LEVEL_APP` (**domyślnie `INFO`**, dev podnosi do `DEBUG`).
+  ⚠️ Maskowanie działa na **naszych** logach; biblioteki logujące własnym kanałem (Hibernate SQL,
+  Spring) go nie przechodzą — trzymaj je na `INFO` i nie włączaj `show-sql` na produkcji.
+
+---
+
+## 9. Infra (docker-compose)
+
+Serwisy: `app` (8080), `postgres` (5432), `redis` (6379), `mailpit` (SMTP 1025 / UI 8025),
+`api-football-mock` (8090), `caddy` (80/443, profil `proxy`). Sekrety przez `.env` — NIE commituj.
+
+**Wszystkie porty są związane do `127.0.0.1`** — na maszynie z publicznym IP `5432:5432`
+wystawiłoby Postgresa całemu internetowi. Dev działa bez zmian (`localhost:8080` itd.),
+bo pętla zwrotna jest osiągalna z hosta; z zewnątrz nie ma nic.
+
+**Produkcja: jeden origin za reverse proxy.** `caddy` siedzi na 80/443 i rozdziela po ścieżce:
+`/api/*` → `app:8080`, reszta → statyki frontu z `WEB_DIST_PATH` (katalog z `npm run build`).
+Dzięki temu front i API są **tym samym originem**, więc CORS znika, a ciastko refresha
+(§7a) działa z `SameSite=Strict`. Caddy bierze certyfikat z Let's Encrypt sam.
+`actuator`, `swagger-ui` i `v3/api-docs` proxy zwraca jako 404 — nie są osiągalne z zewnątrz
+niezależnie od konfiguracji springdoc.
+
+```
+SITE_ADDRESS=typer.pl WEB_DIST_PATH=/srv/typer-web docker compose --profile proxy up -d
+```
+
+Bez `--profile proxy` Caddy nie wstaje, więc **dev zostaje bez zmian**.
+
+**Porty hosta są konfigurowalne i domyślnie związane do `127.0.0.1`** (`DOCKER_BIND_HOST`,
+`POSTGRES_HOST_PORT` itd.). Wiązanie do pętli zwrotnej trzyma bazę poza internetem na maszynie
+z publicznym IP. Jeśli kontener staje w stanie **`Created`** i `docker compose start` mówi
+*„Ports are not available … forbidden by its access permissions"*, to **port hosta jest zajęty**
+— najczęściej przez lokalnie zainstalowanego Postgresa na 5432. Nie odwiązuj od `127.0.0.1`,
+tylko zmień port hosta (`POSTGRES_HOST_PORT=5433`); aplikacja i tak gada z bazą po sieci
+dockerowej, a port hosta służy wyłącznie narzędziom (psql, IDE).
+
+**Mock API-Football** (`mock-api-football/`, pełny opis w jego README): lokalny,
+deterministyczny symulator API-Football v3 (Node, zero zależności, bez bazy — świat
+= funkcja `(seed, czas)`). 2 ligi (1001/1002) × 10 drużyn, sezony = rok kalendarzowy,
+mecz w lidze co `MOCK_CYCLE_MINUTES` (default 120; ligi przesunięte o pół cyklu → ~2 mecze
+zawsze live, progresują w czasie rzeczywistym). Przełączenie:
+`API_FOOTBALL_BASE_URL=http://api-football-mock:8080` + dowolny niepusty `API_FOOTBALL_KEY`
+(z hosta: `http://localhost:8090`). Klucz `force-429` wymusza HTTP 429.
+
+```
+cp .env.example .env      # API_FOOTBALL_KEY, hasła; opcj. GOOGLE/APPLE_CLIENT_IDS + AUTH_RSA_PRIVATE_KEY
+docker compose up -d --build
+./gradlew test            # w tym granice modułów; contextLoads wymaga Dockera (Testcontainers)
+```
+
+**Seed dev grup** (`dev/seed-dev-groups.sql`, **poza** classpath Flyway): membership wymaga
+userów sprovisionowanych w runtime, więc Flyway tego nie zna. Rerunnable
+(`ON CONFLICT DO NOTHING`). Odpal po starcie stacku i po zarejestrowaniu userów:
+
+```
+docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < dev/seed-dev-groups.sql
+```
+
+**Mail.** Dev: `mailpit`, kody lądują w UI `http://localhost:8025`, nic nie wychodzi na świat.
+Prod: **Amazon SES SMTP** — **NIE wysyłać kodów z SMTP samego VPS-a** (Hetzner: IP na
+blacklistach, a deliverability kodu logowania jest krytyczna). Host aplikacji: Hetzner CX33.
+
+**Setup od zera**: `git clone` → wrzuć otrzymany `.env` do roota → `docker compose up -d --build`.
+Reset bazy po zmianie migracji: `docker compose down -v`.
+
+---
+
+## 10. Warstwa klienta API-Football
+
+Wszystko w `com.typer.football.internal.client` (niewidoczne dla innych modułów).
+
+Warstwy: **API JSON → DTO → mapper → encja JPA**. Żelazna zasada: **DTO ≠ encja.**
+DTO odwzorowuje brzydki kształt API (nullable, snake_case), encja to nasz czysty model.
+Nigdy nie używaj DTO jako encji.
+
+Struktura: `ApiFootballClient` + `ApiResponse<T>` + `Paging` w korzeniu; `config/`
+(`RestClient` na JDK `HttpClient`, nagłówek `x-apisports-key`, timeouty, interceptor
+logujący rate-limit — **NIGDY klucza**); `exception/`; `dto/<zasób>/` + `dto/common/`.
+
+Reguły DTO (pod pułapki API i scoring §5/§6):
+- **`odd` zostaje `String`** w DTO → `BigDecimal` dopiero w mapperze.
+- **`value` w oddsach i `fixtures/statistics` = `Object`** (raz liczba, raz `"62%"`, raz `null`).
+  Wartość nieparsowalna → `null`, nie wysypanie syncu.
+- `@JsonIgnoreProperties(ignoreUnknown = true)` na każdym rekordzie.
+- Pole JSON `for` (słowo kluczowe Javy) → `@JsonProperty("for")` **na komponencie rekordu**
+  (nie jawny konstruktor — Sonar S6207). Daty: `OffsetDateTime`/`LocalDate`.
+- Każdy nowy zasób = nowy gateway, który zna swój `path` i woła
+  `ApiFootballClient.get(...)` lub `getAllPages(...)`.
+
+**Zasób listowy → ZAWSZE `getAllPages(...)`, nigdy `get(...)`.** API-Football paginuje, a rozmiar
+strony **różni się per endpoint**: `/players` co 20, `/odds` co 10, `/odds/mapping` co 100,
+`/players/profiles` co 250. `get` widzi tylko pierwszą stronę — braki wyglądają jak „liga ma mniej
+zawodników", nie jak błąd. `getAllPages` chodzi do `paging.total`, z limitem
+`apifootball.max-pages` (default 20) i WARN-em, gdy limit uciął dane. `get` zostaje wyłącznie
+dla zapytań z natury jednowynikowych (`?id=`, `?team=`, `?fixture=`, `/status`).
+
+**Limit planu darmowego to 100 requestów/dzień.** Dlatego statystyki zawodników chodzą
+**cronem dziennym**, nie fixed-delay (~25 requestów na ligę na przebieg).
+
+**Drugi limit, groźniejszy: na minutę.** Poza pulą dzienną (`x-ratelimit-requests-*`) API ma
+limit minutowy (`X-RateLimit-Limit`/`X-RateLimit-Remaining`), a jego przekroczenie — ciągłe albo
+skokiem ruchu — dokumentacja opisuje jako **blokadę przez firewall, czasową lub trwałą, bez
+uprzedzenia**. Dzienne 100 nie chroni przed tym: sto requestów wystrzelonych w jednej minucie
+mieści się w dziennej puli i może wywalić dostęp. Nowy sync puszczaj **rozłożony w czasie**.
+**Wywołanie `/status` nie zużywa puli dziennej** — nadaje się na health-check.
+
+### Czego API-Football nie da — nie szukaj
+
+| Czego brakuje | Co robimy |
+|---|---|
+| czyste konta per zawodnik | liczymy sami ze składów (start w wyjściowej XI + mecz bez straconego gola) |
+| reguły tie-breaku tabeli | zostają tekstem we froncie |
+| statystyka „big chances" | wiersz „Sytuacje bramkowe" **wypadł z projektu** — do naniesienia w Figmie |
+| ~~podział statystyk na połowy~~ **JEST od 3.9.3** | `/fixtures/statistics?half=true` — **dane od sezonu 2024**. Dziś nie wołamy tego parametru; jeśli front poprosi o statystyki per połowa, to jest do zrobienia, nie do odrzucenia. |
+| skład „przewidywany" vs „oficjalny" | jest tylko potwierdzony |
+| `expected_goals` wszędzie | tylko część rozgrywek; mock go nie emituje → w dev zawsze `null` |
+
+**Część danych budujemy sami i mamy je dopiero od teraz:** czyste konta liczymy ze składów
+(zbieranych od 2026-07-28), forma z **naszych** `fixtures` (okno syncu −1/+7 dni). Pierwsze
+tygodnie będą niepełne i **to jest oczekiwane, nie bug**. Nie „naprawiaj" tego wołaniem API
+na odczycie.
+
+---
+
+## 11. OTWARTE DECYZJE (dopytaj usera przed implementacją)
+
+- **Shared-prediction**: przyjęto, że typ jest jeden i wspólny dla wszystkich grup.
+  Jeśli user chce typy niezależne per grupa — wraca `groupId` na `UserPrediction`
+  i temat farmingu do osobnego rozwiązania.
+- **`Achievement.rewardPoints`** wpada do `points` (ranking) czy `currency`?
+- **Rynek rozstrzygnięty** — pokazywać zdobyte punkty + faktycznego zwycięzcę jak w meczach?
+- **Liga z 0 zdarzeń w danym dniu** — wyszarzyć czy ukryć?
+- **Zakres „Grupy"** — czy CRUD grup wchodzi teraz, czy to osobny dokument.
+- **Zakładka „Profil"** — komplet pytań (rangi, definicja skuteczności, odznaki i osiągnięcia,
+  awatar, eksport danych, usunięcie konta a własność grupy) siedzi w **`api-widoki-profil.md` §7**
+  jako `O-1`…`O-9`. Nie zgaduj żadnego z nich; kod konta (`A1`–`A3`) i wyciszenia (`U1`) jest
+  zrobiony właśnie dlatego, że jako jedyny niczego nie zakładał.
+
+### Rozstrzygnięte 2026-08-02 — nie podważaj
+
+- **Właścicielem grupy jest `MemberRole.OWNER`, NIE `Group.ownerId`.** Jedno źródło prawdy;
+  `groups` nie dostaje kolumny właściciela. Gwarancję „najwyżej jeden właściciel" daje
+  **partial unique index** `uq_group_members_owner ON group_members (group_id) WHERE role = 'OWNER'`
+  — ten sam chwyt co przy `user_predictions`. Kolumna duplikowałaby fakt, który już jest
+  w `group_members.role`, zamykała drogę do `ADMIN`/`MODERATOR` bez migracji i pozwalała
+  zapisać właściciela spoza grupy. Właściciel z definicji jest członkiem.
+- **Właściciel nie może wyjść z grupy.** Najpierw przekazuje własność albo rozwiązuje grupę
+  (`PUT /api/groups/{id}/owner` lub `DELETE /api/groups/{id}`). Partial unique broni przed
+  dwoma właścicielami, ale nie przed zerem — dlatego bronimy tego regułą, nie automatyczną
+  promocją, która zaskakiwałaby ludzi.
+
+### Rozstrzygnięte 2026-07-28 — nie podważaj
+
+Pełne uzasadnienia w `todo.md` §7.
+
+- **4 zakłady meczowe są NIEZALEŻNE** — szczegóły kontraktu w §5.
+- **Rozkład % typów: globalnie**, ale `groupId` w kontrakcie od początku (dziś ignorowany),
+  żeby późniejsze wejście zakresu grupowego nie łamało frontu.
+- **„Znajomi" = członkowie moich grup** — encji `friendship` NIE budujemy. Przy kilku grupach
+  suma wszystkich, bez duplikatów.
+- **Cudze typy widoczne PO LOCKU** (od gwizdka), nie po rozliczeniu. Po locku nikt nie
+  skopiuje cudzego typu, więc to bezpieczne. **Test bezpieczeństwa obowiązkowy.**
+- **Rynków długoterminowych jest 6** (nie 4 — licznik „0/4" w makiecie jest nieaktualny):
+  zwycięzca, spadkowicz, król strzelców, król asyst, czyste konta GK, czyste konta DEF.
+- **`SeasonMarketType` = nowy enum + osobna kolumna**; `BetType` zostaje meczowy.
+- **Rynki sezonowe rozstrzygane AUTO** ze `standings` i `player_statistics` — bez wariantu
+  ręcznego, więc bez kolumny `resolution_method` i bez endpointów admina.
+- **`GET /api/competitions/counts` dostaje `status` i `groupId`** i tym samym **wypada
+  z publicznych**. Zrobione 2026-08-01: endpoint mieszka w `predictions`, jest `authenticated`,
+  a rozgrywka bez pasującego meczu **wypada z odpowiedzi** (nie wraca z zerem).
+- **Wiersz „Sytuacje bramkowe" wypada z projektu graficznego** — do naniesienia w Figmie.
+- **`ApiPrediction` NIE jest post-MVP** — zakładka „Forma" go używa (`fixture_predictions`).
+- **Migracje edytujemy w miejscu** — §6.
+
+---
+
+## 12. Styl pracy z tym repo
+
+- **ŻADNYCH komentarzy w kodzie** — zero `//`, `/* */`, `/** */`. Kod ma być samoopisowy.
+  Tekst nieunikniony w kodzie (logi, komunikaty wyjątków, identyfikatory, nazwy testów)
+  → **po angielsku**. Proza, dokumentacja, ten plik → **po polsku**.
+- Dokumentacja API = **adnotacje springdoc**, nie Javadoc.
+- Trzymaj kod w odpowiednim module; nie przeciekaj logiki do `shared`.
+- Zmiana schematu → **dopisz do istniejącej migracji** (§6) + `docker compose down -v`.
+- Każda zmiana w modelu pieniędzy/kursów → sprawdź, czy to `BigDecimal`/`NUMERIC`.
+- **Nowy endpoint = adnotacje springdoc + reguła w `SecurityConfig` + wpis
+  w `SecurityRulesTest` + request w `http/`.**
+- Po zmianach `./gradlew test` — pilnuje też granic modułów.
+- Po domkniętej pozycji odhacz ją w `todo.md`. **Nie dopisuj tu kroniki „co zrobione"** —
+  ten plik ma zostać krótki, żeby dało się go czytać w całości przed pracą.
+
+---
+
+## 13. Pułapki tego stacku (kosztowały czas, nie odkrywaj ponownie)
+
+- **Jackson 3.** Boot 4.1 ma główny databind `tools.jackson:jackson-databind` (Jackson 2 tylko
+  tranzytywnie). W testach MockMvc używaj `JacksonJsonHttpMessageConverter`, nie przestarzałego
+  `MappingJackson2…`. Jackson 3 domyślnie serializuje daty jako ISO-8601 — nie trzeba wyłączać
+  timestampów.
+- **Spring 7 deprecations.** `HttpStatus.UNPROCESSABLE_ENTITY` → `UNPROCESSABLE_CONTENT`,
+  `status().isUnprocessableEntity()` → `isUnprocessableContent()` (RFC 9110).
+- **`@ControllerAdvice` bez `@Order` ma `LOWEST_PRECEDENCE` — tyle samo co globalny catch-all.**
+  Przy remisie kolejność rozstrzyga się przypadkiem, więc `handleAnythingElse(Exception)`
+  potrafi przechwycić modułowe 404 i zamienić je w 500. Handlery modułowe mają
+  `@Order(HIGHEST_PRECEDENCE)`, globalny `LOWEST_PRECEDENCE` — **dodając nowy advice, nadaj mu
+  kolejność jawnie.**
+- **Dwa bloki o tym samym kluczu w `application.yaml` to twardy błąd startu**
+  (`DuplicateKeyException` ze snakeyaml, kontekst w ogóle nie wstaje). `server:` występuje raz —
+  dopisuj do istniejącego bloku, nie twórz drugiego.
+- **Kolizja nazw beanów.** Dwie klasy `@Component` o tej samej nazwie w różnych modułach
+  (np. bliźniacze `JwtCurrentUserAdapter`) → `ConflictingBeanDefinitionException`.
+  Nadaj jawne nazwy: `@Component("...")`. Łapie to `contextLoads` **przed** Dockerem.
+- **`contextLoads` wymaga Dockera** (Testcontainers). Bez Docker Desktop padają testy
+  integracyjne, reszta przechodzi — to nie jest błąd w kodzie.
+- **Deadline testowalny przez bean `Clock`** (`config/ClockConfig`), nie `Instant.now()`
+  rozsiane po serwisach.
+- **Empty-state to kontrakt, nie 404.** Endpointy, których dane pojawiają się w czasie
+  (składy, statystyki), zwracają **200 z pustą treścią + `available`/`availableFrom`**.
+- **Parametr `date`** (liczniki, listy) interpretowany w strefie `app.display-zone`
+  (default `Europe/Warsaw`), nie UTC.
+- **`groups` to poprawna nazwa tabeli** w Postgresie — zarezerwowane jest `GROUP`, nie `GROUPS`.
+- **Hibernate porządkuje INSERT-y PRZED DELETE-ami.** „Skasuj wiersze i wstaw nowe" w jednej
+  transakcji (`replaceLeagues` w grupach) wywala się na unique, mimo że kod czyta się poprawnie —
+  bo delete poleci dopiero na commicie. Wymuś kolejność `flush()` po kasowaniu. Ta sama rodzina
+  pułapek co niżej: **kolejność instrukcji w kodzie ≠ kolejność SQL-a**.
+- **Bulk update JPQL (`@Modifying`) omija kontekst persystencji.** `UserRepository.applyPointsIfNewer`
+  pisze prosto do bazy, więc `findById` **w tej samej transakcji** zwróci encję sprzed zapisu
+  (dostaniesz ją z cache'u 1. poziomu, nie z bazy). Listener punktów nic po zapisie nie czyta,
+  więc jest bezpieczny — ale jeśli kiedyś dopiszesz odczyt, zrób go w osobnej transakcji albo
+  po `flush()`+`clear()`. Ta sama pułapka wywróciła pierwszą wersję testu.
+- **Wartownik kolejności zdarzeń trzymaj w JEDNEJ instrukcji.** `UserPointsRecalculatedEvent`
+  niesie **total absolutny**, a zdarzenia bywają nie po kolei i przychodzą at-least-once.
+  Sprawdzenie „czy nowszy" w Javie, a potem zapis, to klasyczny lost update przy dwóch
+  równoległych listenerach. Zarówno `users` (warunkowy `UPDATE ... WHERE points_calculated_at <`),
+  jak i `leaderboard` (skrypt Lua na Redisie) porównują znacznik i piszą **atomowo**.

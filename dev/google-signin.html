@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Google id_token tester</title>
+  <script src="https://accounts.google.com/gsi/client" async></script>
+  <style>
+    body { font-family: sans-serif; max-width: 720px; margin: 40px auto; }
+    pre { white-space: pre-wrap; word-break: break-all; background: #f4f4f4; padding: 12px; border-radius: 6px; }
+    button { margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h3>Google id_token tester</h3>
+  <p>Set <code>data-client_id</code> below to your Web OAuth Client ID, serve this file
+     from <code>http://localhost:3000</code> and sign in. The id_token appears below.</p>
+
+  <div id="g_id_onload"
+       data-client_id="827183020598-oodrk5ak2ohk2hdc2l4aqbaj7k21bd1l.apps.googleusercontent.com"
+       data-callback="onSignIn"></div>
+  <div class="g_id_signin" data-type="standard"></div>
+
+  <h4>id_token (send this as idToken to /api/auth/social)</h4>
+  <pre id="out">Sign in above, then copy the token.</pre>
+  <button onclick="navigator.clipboard.writeText(document.getElementById('out').textContent)">Copy</button>
+
+  <script>
+    function onSignIn(response) {
+      document.getElementById('out').textContent = response.credential;
+      console.log('id_token:', response.credential);
+    }
+  </script>
+</body>
+</html>

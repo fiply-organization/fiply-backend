@@ -1,0 +1,26 @@
+package com.typer.leaderboard.internal;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+import java.util.List;
+import java.util.UUID;
+
+@Schema(description = "Standing by total points, either across everyone or inside one group.")
+public record Leaderboard(
+        @Schema(description = "Group the standing is limited to, null for the global one") UUID groupId,
+        @Schema(description = "Players ranked by total points, highest first") List<Row> rows,
+        @Schema(description = "Pass back as cursor to get the next page, null on the last one")
+        String nextCursor
+) {
+
+    @Schema(description = "One player's standing.")
+    public record Row(
+            UUID userId,
+            String login,
+            @Schema(description = "Avatar URL, null when the player has none") String avatar,
+            @Schema(description = "Position, 1-based") int rank,
+            @Schema(description = "Total points across everything the player has bet on") int points,
+            @Schema(description = "True on the row of the player asking") boolean me
+    ) {
+    }
+}

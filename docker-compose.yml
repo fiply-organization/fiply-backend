@@ -1,0 +1,108 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: typer-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-typer}
+      POSTGRES_USER: ${POSTGRES_USER:-typer}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set up}
+    ports:
+      - "${DOCKER_BIND_HOST:-127.0.0.1}:${POSTGRES_HOST_PORT:-5432}:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-typer} -d ${POSTGRES_DB:-typer}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: typer-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${DOCKER_BIND_HOST:-127.0.0.1}:${REDIS_HOST_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api-football-mock:
+    build: ./mock-api-football
+    container_name: typer-api-football-mock
+    environment:
+      MOCK_SEED: ${MOCK_API_FOOTBALL_SEED:-42}
+      MOCK_CYCLE_MINUTES: ${MOCK_API_FOOTBALL_CYCLE_MINUTES:-120}
+    ports:
+      - "${DOCKER_BIND_HOST:-127.0.0.1}:${MOCK_HOST_PORT:-8090}:8080"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: typer-mailpit
+    environment:
+      MP_MAX_MESSAGES: 500
+    ports:
+      - "${DOCKER_BIND_HOST:-127.0.0.1}:${MAILPIT_SMTP_HOST_PORT:-1025}:1025"
+      - "${DOCKER_BIND_HOST:-127.0.0.1}:${MAILPIT_UI_HOST_PORT:-8025}:8025"
+
+  app:
+    build: .
+    container_name: typer-app
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-typer}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-typer}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set up}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      API_FOOTBALL_KEY: ${API_FOOTBALL_KEY:?set up}
+      API_FOOTBALL_BASE_URL: ${API_FOOTBALL_BASE_URL:-https://v3.football.api-sports.io}
+      AUTH_ISSUER: ${AUTH_ISSUER:-https://api.typer.local}
+      AUTH_RSA_PRIVATE_KEY: ${AUTH_RSA_PRIVATE_KEY:-}
+      AUTH_MAIL_FROM: ${AUTH_MAIL_FROM:-no-reply@typer.local}
+      GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
+      APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      FCM_CREDENTIALS_PATH: ${FCM_CREDENTIALS_PATH:-}
+      AUTH_COOKIE_SAME_SITE: ${AUTH_COOKIE_SAME_SITE:-Strict}
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+    ports:
+      - "${DOCKER_BIND_HOST:-127.0.0.1}:${APP_HOST_PORT:-8080}:8080"
+    volumes:
+      - ${FCM_CREDENTIALS_FILE:-./deploy/web-placeholder}:${FCM_CREDENTIALS_PATH:-/run/secrets/unused}:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: typer-caddy
+    profiles: ["proxy"]
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${WEB_DIST_PATH:-./deploy/web-placeholder}:/srv/web:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_started
+
+volumes:
+  pg-data:
+  redis-data:
+  caddy-data:
+  caddy-config:

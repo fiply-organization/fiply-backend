@@ -1,0 +1,139 @@
+package com.typer.predictions.internal;
+
+import com.typer.notifications.NotificationsApi;
+import com.typer.notifications.PushMessage;
+import com.typer.predictions.internal.domain.UserPrediction;
+import com.typer.predictions.internal.domain.UserPredictionRepository;
+import com.typer.predictions.internal.port.FixturePort;
+import com.typer.shared.events.FixtureScoreChangedEvent;
+import com.typer.shared.game.CardsBucket;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class PredictionNotifierTest {
+
+    private static final long FIXTURE = 555L;
+    private static final UUID BETTOR = UUID.randomUUID();
+    private static final UUID OTHER_BETTOR = UUID.randomUUID();
+    private static final Instant NOW = Instant.parse("2026-08-02T20:15:00Z");
+
+    @Mock
+    UserPredictionRepository repository;
+
+    @Mock
+    FixturePort fixturePort;
+
+    @Mock
+    NotificationsApi notifications;
+
+    private PredictionNotifier notifier() {
+        return new PredictionNotifier(repository, fixturePort, notifications);
+    }
+
+    private void scoreIs(int home, int away) {
+        when(fixturePort.matchTruth(FIXTURE)).thenReturn(Optional.of(
+                new FixturePort.MatchTruth(home, away, Set.of(), Set.of(), CardsBucket.NONE)));
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<PushMessage> captureSent() {
+        ArgumentCaptor<Collection<PushMessage>> captor = ArgumentCaptor.forClass(Collection.class);
+        verify(notifications).send(captor.capture());
+        return List.copyOf(captor.getValue());
+    }
+
+    @Test
+    void aGoalReachesEverybodyWhoBetOnThatMatch() {
+        when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of(
+                UserPrediction.exactScore(BETTOR, FIXTURE, 3, 1),
+                UserPrediction.scorer(BETTOR, FIXTURE, 7001L),
+                UserPrediction.exactScore(OTHER_BETTOR, FIXTURE, 1, 1)));
+        scoreIs(1, 0);
+
+        notifier().onScoreChanged(new FixtureScoreChangedEvent(FIXTURE, NOW));
+
+        List<PushMessage> sent = captureSent();
+        assertThat(sent).extracting(PushMessage::userId)
+                .as("two bets by one player are still one push")
+                .containsExactlyInAnyOrder(BETTOR, OTHER_BETTOR);
+    }
+
+    @Test
+    void nobodyBetSoNothingIsSentAndTheMatchIsNotEvenRead() {
+        when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of());
+
+        notifier().onScoreChanged(new FixtureScoreChangedEvent(FIXTURE, NOW));
+
+        verify(notifications, never()).send(any());
+        verify(fixturePort, never()).matchTruth(FIXTURE);
+    }
+
+    @Test
+    void theMessageCarriesKeysAndArgumentsRatherThanReadyProse() {
+        when(repository.findByFixtureApiId(FIXTURE))
+                .thenReturn(List.of(UserPrediction.exactScore(BETTOR, FIXTURE, 3, 1)));
+        scoreIs(2, 1);
+
+        notifier().onScoreChanged(new FixtureScoreChangedEvent(FIXTURE, NOW));
+
+        PushMessage message = captureSent().getFirst();
+        assertThat(message.category()).isEqualTo(com.typer.notifications.PushCategory.MATCH_GOAL);
+        assertThat(message.titleKey()).isEqualTo("push.goal.title");
+        assertThat(message.bodyArgs())
+                .as("the client renders the text from its own strings, so the backend ships no wording")
+                .containsExactly("2", "1");
+        assertThat(message.data()).containsEntry("type", "SCORE_CHANGED")
+                .containsEntry("fixtureId", "555");
+    }
+
+    @Test
+    void aMatchWithoutAKnownScoreIsSkipped() {
+        when(repository.findByFixtureApiId(FIXTURE))
+                .thenReturn(List.of(UserPrediction.exactScore(BETTOR, FIXTURE, 3, 1)));
+        when(fixturePort.matchTruth(FIXTURE)).thenReturn(Optional.empty());
+
+        notifier().onScoreChanged(new FixtureScoreChangedEvent(FIXTURE, NOW));
+
+        verify(notifications, never()).send(any());
+    }
+
+    @Test
+    void settlingTellsWinnersAndLosersApart() {
+        notifier().settled(FIXTURE, Map.of(BETTOR, 4, OTHER_BETTOR, 0));
+
+        List<PushMessage> sent = captureSent();
+        PushMessage won = sent.stream().filter(m -> m.userId().equals(BETTOR)).findFirst().orElseThrow();
+        PushMessage lost = sent.stream().filter(m -> m.userId().equals(OTHER_BETTOR)).findFirst().orElseThrow();
+
+        assertThat(won.category()).isEqualTo(com.typer.notifications.PushCategory.MATCH_RESULT);
+        assertThat(won.titleKey()).isEqualTo("push.settled.won.title");
+        assertThat(won.bodyArgs()).containsExactly("4");
+        assertThat(lost.titleKey()).isEqualTo("push.settled.lost.title");
+        assertThat(lost.bodyArgs()).isEmpty();
+    }
+
+    @Test
+    void settlingNobodySendsNothing() {
+        notifier().settled(FIXTURE, Map.of());
+
+        verify(notifications, never()).send(any());
+    }
+}

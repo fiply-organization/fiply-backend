@@ -1,0 +1,17 @@
+{
+  "get": "players/squads",
+  "parameters": { "team": "2001" },
+  "errors": [],
+  "results": 1,
+  "paging": { "current": 1, "total": 1 },
+  "response": [
+    {
+      "team": { "id": 2001, "name": "Mock United", "logo": "https://mock/teams/2001.png" },
+      "players": [
+        { "id": 4001, "name": "John Keeper", "age": 28, "number": 1, "position": "Goalkeeper", "photo": "https://mock/players/4001.png" },
+        { "id": 4002, "name": "Adam Defender", "age": 25, "number": 4, "position": "Defender", "photo": "https://mock/players/4002.png" },
+        { "id": 4003, "name": "Leo Striker", "age": 23, "number": 9, "position": "Attacker", "photo": "https://mock/players/4003.png" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,237 @@
+package com.typer.users.internal;
+
+import com.typer.shared.events.UserDeletedEvent;
+import com.typer.users.internal.domain.RefreshToken;
+import com.typer.users.internal.domain.RefreshTokenRepository;
+import com.typer.users.internal.domain.User;
+import com.typer.users.internal.domain.UserIdentity;
+import com.typer.users.internal.domain.UserIdentityRepository;
+import com.typer.users.internal.domain.UserRepository;
+import com.typer.users.internal.identity.EmailCodeService;
+import com.typer.users.internal.identity.Provider;
+import com.typer.users.internal.identity.exception.IdentityConflictException;
+import com.typer.users.internal.identity.exception.InvalidCredentialsException;
+import com.typer.users.internal.port.CurrentUserPort;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class AccountUpdateServiceTest {
+
+    private static final UUID PLAYER = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final String CURRENT_EMAIL = "patryk@example.com";
+    private static final String NEW_EMAIL = "patryk@new.example.com";
+
+    @Mock
+    UserRepository userRepository;
+    @Mock
+    UserIdentityRepository identityRepository;
+    @Mock
+    EmailCodeService emailCodeService;
+    @Mock
+    CurrentUserPort currentUserPort;
+    @Mock
+    RefreshTokenRepository refreshTokenRepository;
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
+    private static final Instant NOW = Instant.parse("2026-08-22T10:00:00Z");
+    private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+
+    AccountUpdateService service;
+    User player;
+
+    @BeforeEach
+    void setUp() {
+        service = new AccountUpdateService(userRepository, identityRepository, refreshTokenRepository,
+                emailCodeService, currentUserPort, eventPublisher, clock);
+        player = User.provision("patryk", CURRENT_EMAIL);
+        when(currentUserPort.currentUserId()).thenReturn(PLAYER);
+    }
+
+    private void accountExists() {
+        when(userRepository.findById(PLAYER)).thenReturn(Optional.of(player));
+    }
+
+    @Test
+    void currentAccount_showsWhatTheAccountScreenNeeds() {
+        accountExists();
+
+        AccountView view = service.currentAccount();
+
+        assertThat(view.login()).isEqualTo("patryk");
+        assertThat(view.email()).isEqualTo(CURRENT_EMAIL);
+        assertThat(view.avatarUrl()).isNull();
+    }
+
+    @Test
+    void changeLogin_takesAFreeNickname() {
+        accountExists();
+        when(userRepository.existsByLogin("joki")).thenReturn(false);
+
+        AccountView view = service.changeLogin("joki");
+
+        assertThat(view.login()).isEqualTo("joki");
+        assertThat(player.getLogin()).isEqualTo("joki");
+    }
+
+    @Test
+    void changeLogin_takenNickname_isRejected() {
+        accountExists();
+        when(userRepository.existsByLogin("joki")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.changeLogin("joki"))
+                .isInstanceOf(IdentityConflictException.class);
+
+        assertThat(player.getLogin()).as("a rejected change leaves the account alone").isEqualTo("patryk");
+    }
+
+    @Test
+    void changeLogin_theSameNickname_changesNothing() {
+        accountExists();
+
+        AccountView view = service.changeLogin("patryk");
+
+        assertThat(view.login()).isEqualTo("patryk");
+        verify(userRepository, never()).existsByLogin(anyString());
+    }
+
+    @Test
+    void startEmailChange_sendsTheCodeToTheNewAddress() {
+        accountExists();
+        when(userRepository.existsByEmail(NEW_EMAIL)).thenReturn(false);
+
+        service.startEmailChange(NEW_EMAIL);
+
+        verify(emailCodeService).startEmailChange(NEW_EMAIL, PLAYER);
+    }
+
+    @Test
+    void startEmailChange_addressTakenByAnotherAccount_saysNothingAndSendsNothing() {
+        accountExists();
+        when(userRepository.existsByEmail(NEW_EMAIL)).thenReturn(true);
+
+        service.startEmailChange(NEW_EMAIL);
+
+        verifyNoInteractions(emailCodeService);
+    }
+
+    @Test
+    void startEmailChange_addressAlreadyOnThisAccount_isRejected() {
+        accountExists();
+
+        assertThatThrownBy(() -> service.startEmailChange(CURRENT_EMAIL))
+                .isInstanceOf(IdentityConflictException.class);
+
+        verifyNoInteractions(emailCodeService);
+    }
+
+    @Test
+    void confirmEmailChange_movesTheSignInIdentityToTheNewAddress() {
+        accountExists();
+        UserIdentity previous = UserIdentity.link(PLAYER, Provider.EMAIL, CURRENT_EMAIL, CURRENT_EMAIL);
+        when(identityRepository.findByUserIdAndProvider(PLAYER, Provider.EMAIL)).thenReturn(List.of(previous));
+
+        AccountView view = service.confirmEmailChange(NEW_EMAIL, "123456");
+
+        assertThat(view.email()).isEqualTo(NEW_EMAIL);
+        assertThat(player.getEmail()).isEqualTo(NEW_EMAIL);
+        verify(identityRepository).deleteAll(List.of(previous));
+        ArgumentCaptor<UserIdentity> linked = ArgumentCaptor.forClass(UserIdentity.class);
+        verify(identityRepository).save(linked.capture());
+        assertThat(linked.getValue().getSubject())
+                .as("the old address must stop being a way in")
+                .isEqualTo(NEW_EMAIL);
+    }
+
+    @Test
+    void confirmEmailChange_socialOnlyAccount_hasNoIdentityToMove() {
+        accountExists();
+        when(identityRepository.findByUserIdAndProvider(PLAYER, Provider.EMAIL)).thenReturn(List.of());
+
+        service.confirmEmailChange(NEW_EMAIL, "123456");
+
+        assertThat(player.getEmail()).isEqualTo(NEW_EMAIL);
+        verify(identityRepository, never()).save(any(UserIdentity.class));
+    }
+
+    @Test
+    void confirmEmailChange_badCode_changesNothing() {
+        doThrow(new InvalidCredentialsException("Invalid or expired code"))
+                .when(emailCodeService).confirmEmailChange(NEW_EMAIL, "000000", PLAYER);
+
+        assertThatThrownBy(() -> service.confirmEmailChange(NEW_EMAIL, "000000"))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        assertThat(player.getEmail()).isEqualTo(CURRENT_EMAIL);
+        verifyNoInteractions(identityRepository);
+    }
+
+    @Test
+    void deleteAccount_anonymisesRevokesAndAnnouncesIt() {
+        accountExists();
+        UserIdentity identity = UserIdentity.link(PLAYER, Provider.EMAIL, CURRENT_EMAIL, CURRENT_EMAIL);
+        when(identityRepository.findByUserId(PLAYER)).thenReturn(List.of(identity));
+        RefreshToken token = RefreshToken.issue(PLAYER, "hash",
+                OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC), OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC).plusDays(30));
+        when(refreshTokenRepository.findByUserIdAndRevokedAtIsNull(PLAYER)).thenReturn(List.of(token));
+
+        service.deleteAccount();
+
+        assertThat(player.getLogin()).as("the nickname stops identifying anybody").startsWith("deleted_");
+        assertThat(player.getEmail()).doesNotContain("patryk");
+        assertThat(player.isDeleted()).isTrue();
+        assertThat(token.isRevoked()).as("a live session must not survive the deletion").isTrue();
+        verify(identityRepository).deleteAll(List.of(identity));
+        verify(eventPublisher).publishEvent(new UserDeletedEvent(PLAYER, NOW));
+    }
+
+    @Test
+    void deleteAccount_twice_changesNothingTheSecondTime() {
+        accountExists();
+        when(identityRepository.findByUserId(PLAYER)).thenReturn(List.of());
+        when(refreshTokenRepository.findByUserIdAndRevokedAtIsNull(PLAYER)).thenReturn(List.of());
+
+        service.deleteAccount();
+        String anonymised = player.getLogin();
+        service.deleteAccount();
+
+        assertThat(player.getLogin()).isEqualTo(anonymised);
+        verify(eventPublisher, times(1)).publishEvent(any(UserDeletedEvent.class));
+    }
+
+    @Test
+    void confirmEmailChange_addressTakenSinceTheCodeWasSent_isRejected() {
+        when(userRepository.existsByEmail(NEW_EMAIL)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.confirmEmailChange(NEW_EMAIL, "123456"))
+                .isInstanceOf(IdentityConflictException.class);
+
+        assertThat(player.getEmail()).isEqualTo(CURRENT_EMAIL);
+        verifyNoInteractions(identityRepository);
+    }
+}

@@ -1,0 +1,29 @@
+{$SITE_ADDRESS:localhost}
+
+encode zstd gzip
+
+handle /api/* {
+	reverse_proxy app:8080
+}
+
+handle /actuator/* {
+	respond 404
+}
+
+handle /swagger-ui/* {
+	respond 404
+}
+
+handle /v3/api-docs* {
+	respond 404
+}
+
+handle {
+	root * /srv/web
+	try_files {path} /index.html
+	file_server
+}
+
+header /assets/* Cache-Control "public, max-age=31536000, immutable"
+header / Cache-Control "no-cache"
+header /index.html Cache-Control "no-cache"

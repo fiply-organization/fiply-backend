@@ -1,0 +1,38 @@
+package com.typer.football.internal.gateway;
+
+import com.typer.football.internal.client.ApiFootballClient;
+import com.typer.football.internal.client.ApiResponse;
+import com.typer.football.internal.client.dto.standing.StandingsResponseDto;
+import lombok.RequiredArgsConstructor;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+
+import java.util.List;
+import java.util.Objects;
+
+@Component
+@RequiredArgsConstructor
+public class StandingApiClient {
+
+    private static final ParameterizedTypeReference<ApiResponse<List<StandingsResponseDto>>> RESPONSE_TYPE =
+            new ParameterizedTypeReference<>() {
+            };
+
+    private final ApiFootballClient client;
+
+    public List<StandingsResponseDto.Standing> standingsByLeagueSeason(long leagueApiId, int seasonYear) {
+        MultiValueMap<String, String> query = new LinkedMultiValueMap<>();
+        query.add("league", String.valueOf(leagueApiId));
+        query.add("season", String.valueOf(seasonYear));
+        return client.getAllPages("/standings", query, RESPONSE_TYPE).stream()
+                .map(StandingsResponseDto::league)
+                .filter(league -> league != null && league.standings() != null)
+                .flatMap(league -> league.standings().stream())
+                .filter(Objects::nonNull)
+                .flatMap(List::stream)
+                .filter(standing -> standing != null && standing.team() != null && standing.team().id() != null)
+                .toList();
+    }
+}

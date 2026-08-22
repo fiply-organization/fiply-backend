@@ -1,0 +1,65 @@
+package com.typer.users.internal.identity.token;
+
+import com.typer.users.internal.domain.RefreshToken;
+import com.typer.users.internal.domain.RefreshTokenRepository;
+import com.typer.users.internal.identity.AuthProperties;
+import com.typer.users.internal.identity.Tokens;
+import com.typer.users.internal.identity.exception.InvalidCredentialsException;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+class RefreshTokenService {
+
+    private final RefreshTokenRepository repository;
+    private final AuthProperties properties;
+    private final Clock clock;
+
+    @Transactional
+    String issue(UUID userId) {
+        String raw = Tokens.random();
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        repository.save(RefreshToken.issue(userId, Tokens.sha256Hex(raw), now, now.plus(properties.refreshTtl())));
+        return raw;
+    }
+
+    @Transactional
+    Rotation rotate(String rawToken) {
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        RefreshToken current = repository.findByTokenHash(Tokens.sha256Hex(rawToken))
+                .orElseThrow(() -> new InvalidCredentialsException("Invalid refresh token"));
+
+        if (current.isRevoked()) {
+            revokeAllActive(current.getUserId(), now);
+            throw new InvalidCredentialsException("Refresh token reuse detected");
+        }
+        if (!current.isActive(now)) {
+            throw new InvalidCredentialsException("Refresh token expired");
+        }
+
+        String newRaw = Tokens.random();
+        RefreshToken successor = RefreshToken.issue(current.getUserId(), Tokens.sha256Hex(newRaw), now, now.plus(properties.refreshTtl()));
+        repository.save(successor);
+        current.rotateTo(successor.getId(), now);
+        return new Rotation(current.getUserId(), newRaw);
+    }
+
+    @Transactional
+    void revoke(String rawToken) {
+        repository.findByTokenHash(Tokens.sha256Hex(rawToken))
+                .ifPresent(token -> token.revoke(OffsetDateTime.now(clock)));
+    }
+
+    private void revokeAllActive(UUID userId, OffsetDateTime now) {
+        repository.findByUserIdAndRevokedAtIsNull(userId).forEach(token -> token.revoke(now));
+    }
+
+    record Rotation(UUID userId, String refreshToken) {
+    }
+}

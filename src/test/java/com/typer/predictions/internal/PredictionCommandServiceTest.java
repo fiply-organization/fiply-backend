@@ -1,0 +1,169 @@
+package com.typer.predictions.internal;
+
+import com.typer.predictions.internal.domain.UserPrediction;
+import com.typer.predictions.internal.domain.UserPredictionRepository;
+import com.typer.predictions.internal.port.CurrentUserPort;
+import com.typer.predictions.internal.port.FixturePort;
+import com.typer.shared.game.BetType;
+import com.typer.shared.game.CardsBucket;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class PredictionCommandServiceTest {
+
+    private static final long FIXTURE = 555L;
+    private static final long LEAGUE = 1001L;
+    private static final UUID USER_ID = UUID.randomUUID();
+    private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-07-06T12:00:00Z");
+    private static final Clock CLOCK = Clock.fixed(NOW.toInstant(), ZoneOffset.UTC);
+
+    @Mock
+    UserPredictionRepository repository;
+
+    @Mock
+    FixturePort fixturePort;
+
+    @Mock
+    CurrentUserPort currentUserPort;
+
+    private PredictionCommandService service() {
+        return new PredictionCommandService(repository, fixturePort, currentUserPort, new PredictionLock(CLOCK));
+    }
+
+    private FixturePort.FixtureView openFixture() {
+        return new FixturePort.FixtureView(FIXTURE, LEAGUE, NOW.plusHours(2), true);
+    }
+
+    private SavePredictionCommand exactScoreOnly() {
+        return new SavePredictionCommand(2, 1, null, null, null);
+    }
+
+    @Test
+    void savePrediction_persistsExactScore_whenNoneExists() {
+        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of());
+
+        PredictionSummary summary = service().savePrediction(FIXTURE, exactScoreOnly());
+
+        ArgumentCaptor<UserPrediction> saved = ArgumentCaptor.forClass(UserPrediction.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().getPredictedHomeGoals()).isEqualTo(2);
+        assertThat(saved.getValue().getPredictedAwayGoals()).isEqualTo(1);
+        assertThat(summary.betsPlaced()).isEqualTo(1);
+        assertThat(summary.betsTotal()).isEqualTo(4);
+        assertThat(summary.exactScoreLabel()).isEqualTo("2:1");
+    }
+
+    @Test
+    void savePrediction_lockedAfterKickoff_throwsConflict() {
+        FixturePort.FixtureView kickedOff = new FixturePort.FixtureView(FIXTURE, LEAGUE, NOW.minusMinutes(1), true);
+        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(kickedOff));
+
+        assertThatThrownBy(() -> service().savePrediction(FIXTURE, exactScoreOnly()))
+                .isInstanceOf(PredictionLockedException.class);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void savePrediction_notUpcoming_throwsConflict() {
+        FixturePort.FixtureView notUpcoming = new FixturePort.FixtureView(FIXTURE, LEAGUE, NOW.plusHours(2), false);
+        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(notUpcoming));
+
+        assertThatThrownBy(() -> service().savePrediction(FIXTURE, exactScoreOnly()))
+                .isInstanceOf(PredictionLockedException.class);
+    }
+
+    @Test
+    void savePrediction_unknownFixture_throwsNotFound() {
+        when(fixturePort.find(FIXTURE)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service().savePrediction(FIXTURE, exactScoreOnly()))
+                .isInstanceOf(FixtureNotFoundException.class);
+    }
+
+    @Test
+    void savePrediction_scorerOutsideSquad_throwsUnprocessable() {
+        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
+        when(fixturePort.squadPlayerApiIds(FIXTURE)).thenReturn(Set.of(1L, 2L, 3L));
+        SavePredictionCommand command = new SavePredictionCommand(1, 0, 999L, null, null);
+
+        assertThatThrownBy(() -> service().savePrediction(FIXTURE, command))
+                .isInstanceOf(InvalidPredictionException.class);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void savePrediction_scorerWithoutExactScore_persistsOnlyTheScorer() {
+        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
+        when(fixturePort.squadPlayerApiIds(FIXTURE)).thenReturn(Set.of(4001L));
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of());
+
+        SavePredictionCommand command = new SavePredictionCommand(null, null, 4001L, null, null);
+        PredictionSummary summary = service().savePrediction(FIXTURE, command);
+
+        ArgumentCaptor<UserPrediction> saved = ArgumentCaptor.forClass(UserPrediction.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().getBetType()).isEqualTo(BetType.SCORER);
+        assertThat(saved.getValue().getPredictedPlayerApiId()).isEqualTo(4001L);
+        assertThat(summary.betsPlaced()).isEqualTo(1);
+        assertThat(summary.exactScoreLabel()).isNull();
+    }
+
+    @Test
+    void savePrediction_omittedScore_removesItAndKeepsTheOtherBets() {
+        UserPrediction exact = UserPrediction.exactScore(USER_ID, FIXTURE, 2, 1);
+        UserPrediction cards = UserPrediction.cards(USER_ID, FIXTURE, CardsBucket.NONE);
+        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of(exact, cards));
+
+        SavePredictionCommand command = new SavePredictionCommand(null, null, null, null, CardsBucket.OVER_3);
+        PredictionSummary summary = service().savePrediction(FIXTURE, command);
+
+        verify(repository).delete(exact);
+        verify(repository, never()).delete(cards);
+        assertThat(cards.getPredictedCardsBucket()).isEqualTo(CardsBucket.OVER_3);
+        assertThat(summary.betsPlaced()).isEqualTo(1);
+    }
+
+    @Test
+    void savePrediction_fullReplace_updatesExactScoreAndRemovesOmittedBonus() {
+        UserPrediction exact = UserPrediction.exactScore(USER_ID, FIXTURE, 0, 0);
+        UserPrediction scorer = UserPrediction.scorer(USER_ID, FIXTURE, 4001L);
+        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of(exact, scorer));
+
+        SavePredictionCommand command = new SavePredictionCommand(3, 1, null, null, CardsBucket.OVER_3);
+        PredictionSummary summary = service().savePrediction(FIXTURE, command);
+
+        assertThat(exact.getPredictedHomeGoals()).isEqualTo(3);
+        assertThat(exact.getPredictedAwayGoals()).isEqualTo(1);
+        verify(repository).delete(scorer);
+        ArgumentCaptor<UserPrediction> saved = ArgumentCaptor.forClass(UserPrediction.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().getPredictedCardsBucket()).isEqualTo(CardsBucket.OVER_3);
+        assertThat(summary.betsPlaced()).isEqualTo(2);
+    }
+}
