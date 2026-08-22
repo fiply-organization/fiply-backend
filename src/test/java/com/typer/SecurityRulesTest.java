@@ -80,6 +80,8 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/me/stats")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/stats/competitions")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/predictions")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/rank")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/rank/history")).andExpect(status().isUnauthorized());
         mockMvc.perform(delete("/api/me/account")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"confirm\":true}"))

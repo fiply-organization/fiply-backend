@@ -1013,7 +1013,16 @@ jako jedyny nie czeka na żadną decyzję produktową.
   czym jej naprawiać. Kursor **keysetowy** (`kickoffMillis:apiId`), nie offsetowy — offset przez
   `Pageable` liczy strony i cicho przeskakiwałby rekordy przy kursorze niebędącym wielokrotnością
   `limit`. Przy okazji wspólne `Pagination` zamiast trzeciej kopii helperów kursora.
-- [ ] **7.3. Ranga** (`P1`, `P2`) — po `O-1`. (M)
+- [x] **7.3. Ranga i historia rang — ZROBIONE 2026-08-22.** Nowy moduł **`ranks`**
+  (`allowedDependencies = {shared, predictions}`), `V7__ranks.sql`, `GET /api/me/rank`
+  i `GET /api/me/rank/history`.
+  Decyzje usera: **27 progów** (`UNRANKED`, 5×5 dywizji, `MASTER`), rangę liczy **okno ostatnich
+  50 rozliczonych typów**, progi z **wzoru w konfiguracji**.
+  **Dlaczego osobny moduł, a nie `users`:** okno typów jest danymi `predictions`, a `users` nie
+  może o nie zapytać — `predictions` już zależy od `users`, więc strzałka z powrotem to cykl.
+  `ranks` zależy od `predictions` (acyklicznie) i czyta wąskie `PlayerFormApi.recentSettledPoints`.
+  Przeliczenie wisi na istniejącym `UserPointsRecalculatedEvent`, a `UserDeletedEvent` czyści rangę
+  razem z kontem. Historia zapisuje **tylko zmiany progu**, w obie strony.
 - [ ] **7.4. Odznaki i osiągnięcia** (`P6`, `P7`) — po `O-3`, **nowy moduł**. (L)
 - [x] **7.5. Usunięcie konta (`A6`) — ZROBIONE 2026-08-22.** `DELETE /api/me/account` anonimizuje
   (`status=DELETED`, login/email/avatar wyczyszczone), kasuje `user_identities` i rewokuje refresh

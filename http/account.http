@@ -102,3 +102,11 @@ Content-Type: application/json
 {
   "confirm": true
 }
+
+### 16. My rank — tier, rating from the last 50 settled bets, progress inside the tier
+GET {{host}}/api/me/rank
+Authorization: Bearer {{token}}
+
+### 17. How the rank changed over time — one row per change, newest first
+GET {{host}}/api/me/rank/history
+Authorization: Bearer {{token}}
