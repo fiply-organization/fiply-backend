@@ -17,8 +17,9 @@ public record SeasonMarketView(
         SeasonMarketType type,
         @Schema(description = "TEAM markets open the team picker, PLAYER markets the player picker")
         SeasonMarketType.Candidate candidate,
-        @Schema(description = "Picks close when the season's first match kicks off. Null when we have not "
-                + "synced any fixture of the season yet, in which case the market counts as open")
+        @Schema(description = "Picks close at midnight of the season's start date, taken from the season "
+                + "itself rather than from the fixtures we happen to have synced. Null when the season "
+                + "carries no start date yet, in which case the market counts as open")
         OffsetDateTime deadline,
         @Schema(description = "OPEN while picks are accepted, CLOSED after the deadline, RESOLVED once settled")
         Status status,
@@ -48,7 +49,8 @@ public record SeasonMarketView(
             String seasonLabel,
             @Schema(description = "Markets the caller has picked") int betsPlaced,
             @Schema(description = "Markets offered for this competition") int betsTotal,
-            @Schema(description = "When picks close, null when no fixture of the season is synced yet")
+            @Schema(description = "When picks close: midnight of the season's start date, null when the "
+                    + "season carries no start date yet")
             OffsetDateTime deadline,
             List<SeasonMarketView> markets
     ) {

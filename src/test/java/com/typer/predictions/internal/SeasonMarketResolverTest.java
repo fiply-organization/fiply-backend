@@ -41,6 +41,7 @@ class SeasonMarketResolverTest {
     private static final UUID LOSER_USER = UUID.randomUUID();
     private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-08-01T12:00:00Z");
     private static final Clock CLOCK = Clock.fixed(NOW.toInstant(), ZoneOffset.UTC);
+    private static final OffsetDateTime FIRST_RESOLVED_AT = NOW.minusDays(3);
 
     @Mock
     UserPredictionRepository predictionRepository;
@@ -165,6 +166,53 @@ class SeasonMarketResolverTest {
         assertThat(noData.getResult())
                 .as("clean sheets need line-ups we may not have for an old season, so the market waits")
                 .isEqualTo(PredictionResult.PENDING);
+    }
+
+    @Test
+    void aSeasonThatStaysPartlySettledIsNotScoredAgainOnTheNextTick() {
+        when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
+                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, CHAMPION))));
+        UserPrediction alreadySettled = pick(WINNER_USER, CHAMPION);
+        alreadySettled.applyScoring(PredictionOutcome.HIT, PredictionResult.WON, 5);
+        UserPrediction stillWaiting = UserPrediction.seasonPlayerPick(
+                LOSER_USER, LEAGUE, YEAR, SeasonMarketType.MOST_CLEAN_SHEETS_GK, 7001L);
+        when(predictionRepository.findByLeagueApiIdAndSeasonYear(LEAGUE, YEAR))
+                .thenReturn(List.of(alreadySettled, stillWaiting));
+        SeasonMarketResult stored = SeasonMarketResult.team(
+                LEAGUE, YEAR, SeasonMarketType.COMPETITION_WINNER, CHAMPION, FIRST_RESOLVED_AT);
+        when(resultRepository.findByLeagueApiIdAndSeasonYearAndMarketType(
+                LEAGUE, YEAR, SeasonMarketType.COMPETITION_WINNER)).thenReturn(Optional.of(stored));
+
+        assertThat(resolver().resolveSeason(LEAGUE, YEAR))
+                .as("the missing market keeps the season in the queue, but there is nothing left to settle")
+                .isZero();
+
+        assertThat(stored.getResolvedAt())
+                .as("resolvedAt has to keep meaning when the market was first decided")
+                .isEqualTo(FIRST_RESOLVED_AT);
+        verify(eventPublisher, never()).publishEvent(any(UserPointsRecalculatedEvent.class));
+    }
+
+    @Test
+    void aCorrectedWinnerStillRescoresTheAlreadySettledPicks() {
+        when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
+                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, CHAMPION))));
+        fivePointsPerMarket();
+        UserPrediction settledAgainstTheOldWinner = pick(WINNER_USER, CHAMPION);
+        settledAgainstTheOldWinner.applyScoring(PredictionOutcome.MISS, PredictionResult.LOST, 0);
+        when(predictionRepository.findByLeagueApiIdAndSeasonYear(LEAGUE, YEAR))
+                .thenReturn(List.of(settledAgainstTheOldWinner));
+        SeasonMarketResult stored = SeasonMarketResult.team(
+                LEAGUE, YEAR, SeasonMarketType.COMPETITION_WINNER, CHAMPION + 1, FIRST_RESOLVED_AT);
+        when(resultRepository.findByLeagueApiIdAndSeasonYearAndMarketType(
+                LEAGUE, YEAR, SeasonMarketType.COMPETITION_WINNER)).thenReturn(Optional.of(stored));
+
+        assertThat(resolver().resolveSeason(LEAGUE, YEAR))
+                .as("a market whose winner changed has to reach the picks that were scored against the old one")
+                .isEqualTo(1);
+
+        assertThat(settledAgainstTheOldWinner.getResult()).isEqualTo(PredictionResult.WON);
+        assertThat(stored.getResolvedAt()).isNotEqualTo(FIRST_RESOLVED_AT);
     }
 
     @Test

@@ -13,8 +13,10 @@ public record SeasonMarketRow(
         @Schema(description = "Markets the caller has picked here") int betsPlaced,
         @Schema(description = "Markets offered: six for a league, four for a cup, which has no table")
         int betsTotal,
-        @Schema(description = "Picks close at the season's first kickoff. All markets of a competition "
-                + "share it, so there is one deadline per row. Null until a fixture of the season is synced")
+        @Schema(description = "Picks close at midnight of the season's start date, taken from the season "
+                + "itself rather than from the fixtures we happen to have synced. All markets of a "
+                + "competition share it, so there is one deadline per row. Null when the season carries no "
+                + "start date yet")
         OffsetDateTime deadline
 ) {
 }
