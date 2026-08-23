@@ -1,0 +1,114 @@
+package com.typer.football.internal;
+
+import com.typer.football.CompetitionInfo;
+import com.typer.football.internal.domain.FixtureEventRepository;
+import com.typer.football.internal.domain.FixtureLineupRepository;
+import com.typer.football.internal.domain.FixtureRepository;
+import com.typer.football.internal.domain.FixtureStatisticRepository;
+import com.typer.football.internal.domain.League;
+import com.typer.football.internal.domain.LeagueRepository;
+import com.typer.football.internal.domain.PlayerRepository;
+import com.typer.football.internal.domain.PlayerStatisticRepository;
+import com.typer.football.internal.domain.Season;
+import com.typer.football.internal.domain.SeasonRepository;
+import com.typer.football.internal.domain.StandingRepository;
+import com.typer.football.internal.domain.TeamRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class FootballApiImplCompetitionsTest {
+
+    @Mock
+    LeagueRepository leagueRepository;
+
+    @Mock
+    SeasonRepository seasonRepository;
+
+    @Mock
+    FixtureRepository fixtureRepository;
+
+    @Mock
+    FixtureEventRepository fixtureEventRepository;
+
+    @Mock
+    PlayerRepository playerRepository;
+
+    @Mock
+    StandingRepository standingRepository;
+
+    @Mock
+    PlayerStatisticRepository playerStatisticRepository;
+
+    @Mock
+    TeamRepository teamRepository;
+
+    @Mock
+    FixtureLineupRepository lineupRepository;
+
+    @Mock
+    FixtureStatisticRepository fixtureStatisticRepository;
+
+    @Mock
+    FixtureFormAssembler formAssembler;
+
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-08-01T12:00:00Z"), ZoneOffset.UTC);
+
+    private FootballApiImpl api() {
+        return new FootballApiImpl(leagueRepository, seasonRepository, fixtureRepository,
+                fixtureEventRepository, playerRepository, standingRepository, playerStatisticRepository,
+                teamRepository, lineupRepository, fixtureStatisticRepository, formAssembler, CLOCK, "Europe/Warsaw");
+    }
+
+    private static League league(long apiId, String name) {
+        return League.fromApi(apiId, name, "League", "logo", "Hiszpania", "ES", "flag");
+    }
+
+    @Test
+    void competitions_labelsCrossYearSeason() {
+        League league = league(1001L, "La liga");
+        when(leagueRepository.findAllByOrderByCountryNameAscNameAsc()).thenReturn(List.of(league));
+        when(seasonRepository.findCurrentWithLeague()).thenReturn(List.of(
+                Season.fromApi(league, 2026, LocalDate.parse("2026-08-15"), LocalDate.parse("2027-05-25"), true)));
+
+        CompetitionInfo competition = api().competitions().getFirst();
+
+        assertThat(competition.seasonYear()).isEqualTo(2026);
+        assertThat(competition.seasonLabel()).isEqualTo("26/27");
+    }
+
+    @Test
+    void competitions_labelsCalendarYearSeasonWithPlainYear() {
+        League league = league(1001L, "Mock League A");
+        when(leagueRepository.findAllByOrderByCountryNameAscNameAsc()).thenReturn(List.of(league));
+        when(seasonRepository.findCurrentWithLeague()).thenReturn(List.of(
+                Season.fromApi(league, 2026, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"), true)));
+
+        CompetitionInfo competition = api().competitions().getFirst();
+
+        assertThat(competition.seasonLabel()).isEqualTo("2026");
+    }
+
+    @Test
+    void competitions_leagueWithoutCurrentSeason_hasNullSeasonFields() {
+        when(leagueRepository.findAllByOrderByCountryNameAscNameAsc()).thenReturn(List.of(league(1002L, "Puchar")));
+        when(seasonRepository.findCurrentWithLeague()).thenReturn(List.of());
+
+        CompetitionInfo competition = api().competitions().getFirst();
+
+        assertThat(competition.seasonYear()).isNull();
+        assertThat(competition.seasonLabel()).isNull();
+        assertThat(competition.name()).isEqualTo("Puchar");
+    }
+}

@@ -1,0 +1,83 @@
+package com.typer.football;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+
+@Schema(description = "Form tab of a match: recent results of both teams, their head to head, "
+        + "and the provider's pre-match comparison. Recent results only cover matches we have "
+        + "synced, so early in a season the lists are short.")
+public record FixtureForm(
+        @Schema(description = "Fixture apiId") long fixtureApiId,
+        TeamForm home,
+        TeamForm away,
+        HeadToHead headToHead,
+        @Schema(description = "Provider comparison, null when it has not published one for this match")
+        MatchPotential potential,
+        @Schema(description = "Competitions the two teams have recent matches in, for the filter chips. "
+                + "Always the unfiltered set, so narrowing by competition does not shrink the chips")
+        List<CompetitionRef> availableCompetitions
+) {
+
+    @Schema(description = "A competition offered as a form filter chip.")
+    public record CompetitionRef(
+            @Schema(description = "Competition apiId, pass it back as the competition parameter") long apiId,
+            String name
+    ) {
+    }
+
+    @Schema(description = "One team's recent form.")
+    public record TeamForm(
+            TeamInfo team,
+            @Schema(description = "Recent results, newest last", example = "WWDLW") String form,
+            @Schema(description = "Goals scored across the listed matches") int goalsFor,
+            @Schema(description = "Goals conceded across the listed matches") int goalsAgainst,
+            @Schema(description = "Wins in a row, counting back from the latest match") int winStreak,
+            @Schema(description = "Matches without conceding, counting back from the latest match")
+            int cleanSheetStreak,
+            List<RecentMatch> recentMatches
+    ) {
+    }
+
+    @Schema(description = "A finished match as shown in the form list.")
+    public record RecentMatch(
+            @Schema(description = "Fixture apiId") long fixtureApiId,
+            OffsetDateTime kickoffAt,
+            @Schema(description = "Competition apiId") long competitionApiId,
+            String competitionName,
+            TeamInfo opponent,
+            @Schema(description = "True when the team of this list played at home") boolean playedAtHome,
+            Integer goalsFor,
+            Integer goalsAgainst,
+            @Schema(description = "W, D or L from the point of view of the team of this list", example = "W")
+            String outcome
+    ) {
+    }
+
+    @Schema(description = "Head to head record, from the home team's point of view.")
+    public record HeadToHead(int homeWins, int draws, int awayWins, List<RecentMatch> matches) {
+    }
+
+    @Schema(description = "Pre-match comparison from the provider. Values are percentages that "
+            + "add up to 100 across the pair.")
+    public record MatchPotential(
+            Integer percentHome,
+            Integer percentDraw,
+            Integer percentAway,
+            @Schema(description = "apiId of the team the provider favours, null when it expects a draw")
+            Long favouriteTeamApiId,
+            String advice,
+            @Schema(description = "The seven comparison rows, in display order") List<Comparison> comparisons
+    ) {
+    }
+
+    @Schema(description = "One comparison row.")
+    public record Comparison(
+            @Schema(description = "FORM/ATTACK/DEFENCE/RESULT_FORECAST/HEAD_TO_HEAD/GOALS/FAVOURITE")
+            String metric,
+            Integer home,
+            Integer away
+    ) {
+    }
+}
