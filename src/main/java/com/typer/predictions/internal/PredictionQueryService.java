@@ -1,0 +1,286 @@
+package com.typer.predictions.internal;
+
+import com.typer.predictions.internal.domain.PredictionResult;
+import com.typer.predictions.internal.domain.UserPrediction;
+import com.typer.predictions.internal.domain.UserPredictionRepository;
+import com.typer.predictions.internal.port.CurrentUserPort;
+import com.typer.predictions.internal.port.FixturePort;
+import com.typer.predictions.internal.port.GroupContextPort;
+import com.typer.shared.game.BetType;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.OffsetDateTime;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class PredictionQueryService {
+
+    private final UserPredictionRepository repository;
+    private final FixturePort fixturePort;
+    private final GroupContextPort groupContextPort;
+    private final CurrentUserPort currentUserPort;
+    private final PredictionLock predictionLock;
+    private final Clock clock;
+
+    @Transactional(readOnly = true)
+    public MyPrediction myPrediction(long fixtureApiId) {
+        FixturePort.FixtureView fixture = fixturePort.find(fixtureApiId)
+                .orElseThrow(() -> new FixtureNotFoundException(fixtureApiId));
+        UUID userId = currentUserPort.currentUserId();
+
+        Map<BetType, UserPrediction> byType = new EnumMap<>(BetType.class);
+        repository.findByUserIdAndFixtureApiId(userId, fixtureApiId)
+                .forEach(prediction -> byType.put(prediction.getBetType(), prediction));
+
+        List<GroupContextPort.GroupRef> groups = groupContextPort.groupsForFixture(userId, fixture.leagueApiId());
+        return MyPrediction.from(fixtureApiId, predictionLock.isLocked(fixture), byType, groups);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CompetitionFixture> competitionFixtures(long competitionApiId, LocalDate date, FixtureFilter filter, UUID groupId) {
+        UUID userId = currentUserPort.currentUserId();
+        if (groupId != null && !leagueTrackedByGroup(userId, competitionApiId, groupId)) {
+            return List.of();
+        }
+        List<FixturePort.FixtureListItem> fixtures = fixturePort.listFixtures(competitionApiId, date);
+        if (fixtures.isEmpty()) {
+            return List.of();
+        }
+        List<Long> fixtureIds = fixtures.stream().map(FixturePort.FixtureListItem::apiId).toList();
+        Map<Long, List<UserPrediction>> predictionsByFixture = repository.findByUserIdAndFixtureApiIdIn(userId, fixtureIds).stream()
+                .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
+
+        FixtureFilter effective = filter == null ? FixtureFilter.ALL : filter;
+        OffsetDateTime now = OffsetDateTime.now(clock);
+
+        record Scored(FixturePort.FixtureListItem item, CompetitionFixture.Summary summary) {
+        }
+        return fixtures.stream()
+                .map(item -> new Scored(item, summarize(predictionsByFixture.get(item.apiId()))))
+                .filter(scored -> matches(effective, scored.item(), scored.summary(), now))
+                .map(scored -> toCard(competitionApiId, scored.item(), scored.summary()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PredictionHistory history(Integer limit, String cursor) {
+        UUID userId = currentUserPort.currentUserId();
+        int pageSize = Pagination.pageSize(limit);
+        HistoryCursor position = HistoryCursor.parse(cursor);
+        List<Long> fixtureIds = repository.findDistinctFixtureApiIds(userId);
+        if (fixtureIds.isEmpty()) {
+            return new PredictionHistory(List.of(), null);
+        }
+        List<FixturePort.FixtureListItem> page = fixturePort.listFixturesNewestFirst(
+                fixtureIds, position.kickoffAt(), position.fixtureApiId(), pageSize + 1);
+
+        boolean more = page.size() > pageSize;
+        List<FixturePort.FixtureListItem> rows = more ? page.subList(0, pageSize) : page;
+        Map<Long, List<UserPrediction>> predictionsByFixture = repository
+                .findByUserIdAndFixtureApiIdIn(userId, rows.stream().map(FixturePort.FixtureListItem::apiId).toList())
+                .stream()
+                .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
+
+        List<CompetitionFixture> cards = rows.stream()
+                .map(item -> toCard(item.leagueApiId(), item, summarize(predictionsByFixture.get(item.apiId()))))
+                .toList();
+        return new PredictionHistory(cards, more ? HistoryCursor.of(rows.getLast()) : null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CompetitionDayCount> competitionCounts(LocalDate date, FixtureFilter filter, UUID groupId) {
+        UUID userId = currentUserPort.currentUserId();
+        List<FixturePort.FixtureListItem> fixtures = fixturePort.listFixtures(date);
+        if (groupId != null) {
+            Set<Long> tracked = groupContextPort.leaguesTrackedByGroup(userId, groupId);
+            fixtures = fixtures.stream()
+                    .filter(item -> tracked.contains(item.leagueApiId()))
+                    .toList();
+        }
+        if (fixtures.isEmpty()) {
+            return List.of();
+        }
+        List<Long> fixtureIds = fixtures.stream().map(FixturePort.FixtureListItem::apiId).toList();
+        Map<Long, List<UserPrediction>> predictionsByFixture = repository.findByUserIdAndFixtureApiIdIn(userId, fixtureIds).stream()
+                .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
+
+        FixtureFilter effective = filter == null ? FixtureFilter.ALL : filter;
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        Map<Long, Long> counts = fixtures.stream()
+                .filter(item -> matches(effective, item, summarize(predictionsByFixture.get(item.apiId())), now))
+                .collect(Collectors.groupingBy(FixturePort.FixtureListItem::leagueApiId, Collectors.counting()));
+        return counts.entrySet().stream()
+                .map(entry -> new CompetitionDayCount(entry.getKey(), entry.getValue().intValue()))
+                .sorted(Comparator.comparingLong(CompetitionDayCount::leagueApiId))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<LocalDate> fixtureDays(YearMonth month, FixtureFilter filter, UUID groupId) {
+        UUID userId = currentUserPort.currentUserId();
+        List<FixturePort.FixtureListItem> fixtures = fixturePort.listFixtures(month);
+        if (groupId != null) {
+            Set<Long> tracked = groupContextPort.leaguesTrackedByGroup(userId, groupId);
+            fixtures = fixtures.stream()
+                    .filter(item -> tracked.contains(item.leagueApiId()))
+                    .toList();
+        }
+        if (fixtures.isEmpty()) {
+            return List.of();
+        }
+        List<Long> fixtureIds = fixtures.stream().map(FixturePort.FixtureListItem::apiId).toList();
+        Map<Long, List<UserPrediction>> predictionsByFixture = repository.findByUserIdAndFixtureApiIdIn(userId, fixtureIds).stream()
+                .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
+
+        FixtureFilter effective = filter == null ? FixtureFilter.ALL : filter;
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        return fixtures.stream()
+                .filter(item -> matches(effective, item, summarize(predictionsByFixture.get(item.apiId())), now))
+                .map(FixturePort.FixtureListItem::matchDay)
+                .distinct()
+                .sorted()
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PredictionResultView predictionResult(long fixtureApiId) {
+        FixturePort.FixtureOutcome outcome = fixturePort.fixtureOutcome(fixtureApiId)
+                .orElseThrow(() -> new FixtureNotFoundException(fixtureApiId));
+        UUID userId = currentUserPort.currentUserId();
+        List<UserPrediction> predictions = repository.findByUserIdAndFixtureApiId(userId, fixtureApiId);
+        boolean resolved = predictions.stream().anyMatch(prediction -> prediction.getResult() != PredictionResult.PENDING);
+        if (predictions.isEmpty() || !resolved) {
+            throw new PredictionResultNotReadyException(fixtureApiId);
+        }
+        Map<Long, String> playerNames = fixturePort.playerNames(fixtureApiId, pickedPlayerIds(predictions));
+        List<PredictionResultView.BetResult> bets = predictions.stream()
+                .map(prediction -> toBetResult(prediction, playerNames))
+                .toList();
+        int totalGlobalPoints = predictions.stream().mapToInt(UserPrediction::getGlobalPoints).sum();
+        List<PredictionResultView.GroupPoints> pointsPerGroup = groupContextPort.scoringGroups(userId, outcome.leagueApiId()).stream()
+                .map(group -> new PredictionResultView.GroupPoints(group.id(), group.name(),
+                        predictions.stream()
+                                .filter(prediction -> prediction.getOutcome() != null)
+                                .mapToInt(prediction -> group.ruleset()
+                                        .pointsFor(prediction.getBetType(), prediction.getOutcome()))
+                                .sum()))
+                .toList();
+        return new PredictionResultView(
+                fixtureApiId,
+                new PredictionResultView.ActualScore(outcome.goalsHome(), outcome.goalsAway()),
+                bets,
+                totalGlobalPoints,
+                pointsPerGroup);
+    }
+
+    private Set<Long> pickedPlayerIds(List<UserPrediction> predictions) {
+        return predictions.stream()
+                .map(UserPrediction::getPredictedPlayerApiId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+    }
+
+    private PredictionResultView.BetResult toBetResult(UserPrediction prediction, Map<Long, String> playerNames) {
+        PredictionResultView.PlayerRef player = toPlayerRef(prediction, playerNames);
+        return new PredictionResultView.BetResult(
+                prediction.getBetType().name(),
+                predictedLabel(prediction, player),
+                player,
+                prediction.getOutcome(),
+                prediction.getResult(),
+                prediction.getGlobalPoints());
+    }
+
+    private PredictionResultView.PlayerRef toPlayerRef(UserPrediction prediction, Map<Long, String> playerNames) {
+        Long playerApiId = prediction.getPredictedPlayerApiId();
+        if (playerApiId == null) {
+            return null;
+        }
+        return new PredictionResultView.PlayerRef(playerApiId, playerNames.get(playerApiId));
+    }
+
+    private String predictedLabel(UserPrediction prediction, PredictionResultView.PlayerRef player) {
+        return switch (prediction.getBetType()) {
+            case EXACT_SCORE -> prediction.getPredictedHomeGoals() + ":" + prediction.getPredictedAwayGoals();
+            case SCORER, ASSIST -> player.name() == null ? String.valueOf(player.id()) : player.name();
+            case CARDS -> prediction.getPredictedCardsBucket().name();
+        };
+    }
+
+    private boolean leagueTrackedByGroup(UUID userId, long leagueApiId, UUID groupId) {
+        return groupContextPort.groupsForFixture(userId, leagueApiId).stream()
+                .anyMatch(group -> group.id().equals(groupId));
+    }
+
+    private CompetitionFixture.Summary summarize(List<UserPrediction> predictions) {
+        if (predictions == null || predictions.isEmpty()) {
+            return null;
+        }
+        UserPrediction exact = predictions.stream()
+                .filter(prediction -> prediction.getBetType() == BetType.EXACT_SCORE)
+                .findFirst()
+                .orElse(null);
+        String label = exact == null ? null : exact.getPredictedHomeGoals() + ":" + exact.getPredictedAwayGoals();
+        boolean resolved = predictions.stream().anyMatch(prediction -> prediction.getResult() != PredictionResult.PENDING);
+        Integer points = resolved ? predictions.stream().mapToInt(UserPrediction::getGlobalPoints).sum() : null;
+        return new CompetitionFixture.Summary(predictions.size(), MatchBets.TOTAL, label, resolved, points);
+    }
+
+    private boolean matches(FixtureFilter filter, FixturePort.FixtureListItem item, CompetitionFixture.Summary summary, OffsetDateTime now) {
+        int betsPlaced = summary == null ? 0 : summary.betsPlaced();
+        boolean over = item.state() == FixturePort.FixtureState.FINISHED || item.state() == FixturePort.FixtureState.CANCELLED;
+        return switch (filter) {
+            case ALL -> true;
+            case TO_PREDICT -> item.state() == FixturePort.FixtureState.UPCOMING && now.isBefore(item.kickoffAt()) && betsPlaced == 0;
+            case LIVE -> item.state() == FixturePort.FixtureState.LIVE;
+            case PLACED -> betsPlaced > 0 && !over;
+            case RESOLVED -> over;
+        };
+    }
+
+    private CompetitionFixture toCard(long competitionApiId, FixturePort.FixtureListItem item, CompetitionFixture.Summary summary) {
+        CompetitionFixture.Score score = item.goalsHome() == null && item.goalsAway() == null
+                ? null
+                : new CompetitionFixture.Score(item.goalsHome(), item.goalsAway());
+        return new CompetitionFixture(
+                item.apiId(),
+                competitionApiId,
+                toTeamCard(item.home()),
+                toTeamCard(item.away()),
+                item.kickoffAt(),
+                item.kickoffAt(),
+                statusLabel(item.state()),
+                item.liveMinute(),
+                score,
+                summary
+        );
+    }
+
+    private CompetitionFixture.TeamCard toTeamCard(FixturePort.TeamRef team) {
+        return new CompetitionFixture.TeamCard(team.apiId(), team.name(), team.code(), team.logo());
+    }
+
+    private String statusLabel(FixturePort.FixtureState state) {
+        return switch (state) {
+            case UPCOMING -> "scheduled";
+            case LIVE -> "live";
+            case FINISHED -> "finished";
+            case CANCELLED -> "cancelled";
+            case POSTPONED -> "postponed";
+        };
+    }
+
+}
