@@ -9,6 +9,7 @@ import com.typer.football.PlayerCandidate;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+@SecurityRequirements
 @Tag(name = "Fixtures", description = "Match detail, squads and per-competition match lists for the prediction screens.")
 @RestController
 @RequestMapping("/api/fixtures")

@@ -472,6 +472,12 @@ każdym meczu. Kasujemy **tylko** na `UNREGISTERED`/`INVALID_ARGUMENT`; awaria d
 springdoc-openapi 2.8.6 — oficjalnie pod Boot 3, ale **zweryfikowane testem kontekstu, że
 wstaje na Boot 4.1 / Spring 7**. UI: `/swagger-ui.html`, JSON: `/v3/api-docs`.
 `OpenApiConfig` ustawia schemat `bearer-jwt` → w Swaggerze jest przycisk **Authorize**.
+**Wymóg tokenu jest globalny i taki ma zostać** — to lustro `anyRequest().authenticated()`
+z `SecurityConfig`, więc nowy kontroler domyślnie dokumentuje się jako chroniony.
+Cztery publiczne katalogi (`SportController`, `CompetitionController`, `FixtureController`,
+`AuthController`) czyszczą go jawnie pustym `@SecurityRequirements`; **dodając publiczny endpoint,
+dopisz tę adnotację**, inaczej Swagger pokaże kłódkę na czymś, co jej nie potrzebuje.
+Pilnuje tego `OpenApiContractTest`, który czyta `/v3/api-docs` i porównuje obie strony.
 
 **Konwencja: dokumentacja API to adnotacje springdoc, NIE Javadoc** (§12 zakazuje komentarzy).
 Opisy po angielsku. Prod: wyłącz (`SPRINGDOC_API_DOCS_ENABLED=false`,
