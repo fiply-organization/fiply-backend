@@ -1,0 +1,112 @@
+### Account and notification settings — manual request collection
+### Sign in first with http/auth.http (step 1 + 2); paste the access token below.
+### Dev: app on :8080, Mailpit UI on http://localhost:8025 (confirmation codes land there).
+
+@host = http://localhost:8080
+@token = PASTE_ACCESS_TOKEN
+
+### 1. My account — what the "Twoje konto" screen shows
+GET {{host}}/api/me/account
+Authorization: Bearer {{token}}
+
+### 2. Change nickname (409 when taken, 400 on illegal characters)
+PUT {{host}}/api/me/account/login
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "login": "joki"
+}
+
+### 3. Change email — step 1: code goes to the NEW address (200 even when it is taken)
+POST {{host}}/api/me/account/email/start
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "email": "dev-new@example.com"
+}
+
+### 4. Change email — step 2: confirm with the code from Mailpit
+POST {{host}}/api/me/account/email/verify
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "email": "dev-new@example.com",
+  "code": "123456"
+}
+
+### 5. Notification settings — current state
+GET {{host}}/api/me/notification-settings
+Authorization: Bearer {{token}}
+
+### 6. Notification categories — goals off, results on
+PUT {{host}}/api/me/notification-settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "matchGoals": false,
+  "matchResults": true
+}
+
+### 7. Mute push for 15 minutes (omit "minutes" for an indefinite mute)
+PUT {{host}}/api/me/notification-settings/mute
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "minutes": 15
+}
+
+### 8. Mute push indefinitely
+PUT {{host}}/api/me/notification-settings/mute
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+}
+
+### 9. Turn push back on
+DELETE {{host}}/api/me/notification-settings/mute
+Authorization: Bearer {{token}}
+
+### 10. Profile stats — lifetime bets, accuracy and points
+GET {{host}}/api/me/stats
+Authorization: Bearer {{token}}
+
+### 11. Profile stats — accuracy per competition, best first
+GET {{host}}/api/me/stats/competitions
+Authorization: Bearer {{token}}
+
+### 12. Profile stats — unknown sport is a 400, not an empty list
+GET {{host}}/api/me/stats?sport=basketball
+Authorization: Bearer {{token}}
+
+### 13. Prediction history — matches I bet on, newest kickoff first
+# @name history
+GET {{host}}/api/me/predictions?limit=2
+Authorization: Bearer {{token}}
+
+### 14. Prediction history — next page (cursor from the previous response)
+GET {{host}}/api/me/predictions?limit=2&cursor={{history.response.body.nextCursor}}
+Authorization: Bearer {{token}}
+
+### 15. Delete my account — anonymises it, dissolves the groups you own
+### Hand ownership over first (PUT /api/groups/{id}/owner) if a group should live on.
+DELETE {{host}}/api/me/account
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "confirm": true
+}
+
+### 16. My rank — tier, rating from the last 50 settled bets, progress inside the tier
+GET {{host}}/api/me/rank
+Authorization: Bearer {{token}}
+
+### 17. How the rank changed over time — one row per change, newest first
+GET {{host}}/api/me/rank/history
+Authorization: Bearer {{token}}
