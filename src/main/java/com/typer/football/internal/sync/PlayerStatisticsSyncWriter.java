@@ -46,10 +46,18 @@ class PlayerStatisticsSyncWriter {
 
     @Transactional
     public void recalculateCleanSheets(Season season) {
-        Map<Long, Long> byPlayer = lineupRepository.countCleanSheets(season, FixtureStatus.FINISHED).stream()
-                .collect(Collectors.toMap(PlayerCleanSheetRow::playerApiId, PlayerCleanSheetRow::cleanSheets, Long::sum));
-        statisticRepository.findBySeason(season)
-                .forEach(row -> row.applyCleanSheets(byPlayer.getOrDefault(row.getPlayer().getApiId(), 0L).intValue()));
+        Map<PlayerAtTeam, Long> byPlayerAtTeam = lineupRepository.countCleanSheets(season, FixtureStatus.FINISHED)
+                .stream()
+                .collect(Collectors.toMap(
+                        row -> new PlayerAtTeam(row.playerApiId(), row.teamApiId()),
+                        PlayerCleanSheetRow::cleanSheets,
+                        Long::sum));
+        statisticRepository.findBySeason(season).forEach(row -> row.applyCleanSheets(byPlayerAtTeam
+                .getOrDefault(new PlayerAtTeam(row.getPlayer().getApiId(), row.getTeam().getApiId()), 0L)
+                .intValue()));
+    }
+
+    private record PlayerAtTeam(Long playerApiId, Long teamApiId) {
     }
 
     private void upsertRow(Season season, PlayerStatisticsDto.Player playerDto, PlayerStatisticsDto.Statistics statistics) {

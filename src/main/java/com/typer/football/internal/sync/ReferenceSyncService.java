@@ -88,6 +88,7 @@ public class ReferenceSyncService {
         return seasons.stream()
                 .filter(season -> Boolean.TRUE.equals(season.current()))
                 .map(SeasonDto::year)
+                .filter(Objects::nonNull)
                 .findFirst()
                 .or(() -> seasons.stream().map(SeasonDto::year).filter(Objects::nonNull).max(Comparator.naturalOrder()));
     }

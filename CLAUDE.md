@@ -413,6 +413,11 @@ to, czego unikamy przy `S4` (§2).
 stringów. Powód podwójny: §12 zakazuje polskiego tekstu w kodzie, a lokalizacja i tak należy
 do klienta. Data-only push odpadł, bo na iOS nie wyświetli się przy ubitej aplikacji.
 
+**Mecz już ogłoszony jako zakończony nie wraca ścieżką „upsert".** Korektę wyniku obsługuje
+**wyłącznie przemiatanie korekt**, bo `upsertFixture` publikuje `FixtureScoreChangedEvent`, czyli
+„padł gol na żywo" — a wysłanie tego dla meczu sprzed kilku godzin oznacza push „GOL!" i uruchomienie
+logiki live dla czegoś, co dawno się skończyło (poprawione 2026-08-23).
+
 **Gol wykrywamy jako zmianę wyniku**, nie z listy zdarzeń: w trakcie meczu sync pobiera sam
 wynik, a `fixture_events` (z nazwiskami) dociągamy dopiero przy `FINISHED`. Dociąganie zdarzeń
 na żywo kosztowałoby zapytania z limitu 100/dzień. Stąd `FixtureScoreChangedEvent` publikowany
@@ -640,6 +645,12 @@ dla zapytań z natury jednowynikowych (`?id=`, `?team=`, `?fixture=`, `/status`)
 
 **Limit planu darmowego to 100 requestów/dzień.** Dlatego statystyki zawodników chodzą
 **cronem dziennym**, nie fixed-delay (~25 requestów na ligę na przebieg).
+
+⚠️ **`ApiFootballRateLimitException` dziedziczy po `ApiFootballException`**, więc
+`catch (ApiFootballException | RestClientException)` **połyka 429** i pętla leci dalej, dokładając
+zapytań ponad limit — czyli robi dokładnie to, przed czym broni ten akapit. Każda pętla po meczach
+musi łapać limit **osobno i wcześniej** (albo go przepuścić do zewnętrznego handlera, który kończy
+przebieg). Poprawione 2026-08-23 w `FixtureWindowSyncService` i `LiveFixtureSyncService`.
 
 **Drugi limit, groźniejszy: na minutę.** Poza pulą dzienną (`x-ratelimit-requests-*`) API ma
 limit minutowy (`X-RateLimit-Limit`/`X-RateLimit-Remaining`), a jego przekroczenie — ciągłe albo

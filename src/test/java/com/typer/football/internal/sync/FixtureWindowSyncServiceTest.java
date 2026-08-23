@@ -33,6 +33,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -164,7 +165,7 @@ class FixtureWindowSyncServiceTest {
     }
 
     @Test
-    void aFixtureWhoseResultWasAlreadyAnnouncedIsNotAnnouncedAgain() {
+    void aFixtureWhoseResultWasAlreadyAnnouncedIsLeftToTheCorrectionSweep() {
         enabledFor(LEAGUE);
         windowReturns(LEAGUE, List.of(dto(9001L, "FT")));
         Fixture announced = fixture(9001L);
@@ -175,7 +176,40 @@ class FixtureWindowSyncServiceTest {
         service().syncWindow();
 
         verify(writer, never()).applyFinished(any(), anyList(), any());
-        verify(writer).upsertFixture(any());
+        verify(writer, never()).upsertFixture(any());
+    }
+
+    @Test
+    void aCorrectedResultDoesNotAlsoLookLikeAGoalScoredRightNow() {
+        enabledFor(LEAGUE);
+        windowReturns(LEAGUE, List.of(dto(9001L, "FT")));
+        Fixture announced = fixture(9001L);
+        announced.announceFinished("old-signature", OffsetDateTime.parse("2026-07-05T16:00:00+00:00"));
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(announced));
+        when(fixtureRepository.findByStatusAndFinishedAnnouncedAtAfter(eq(FixtureStatus.FINISHED), any()))
+                .thenReturn(List.of(announced));
+        when(fixtureApiClient.eventsByFixture(9001L)).thenReturn(List.of());
+
+        service().syncWindow();
+
+        verify(writer, never())
+                .upsertFixture(any());
+        verify(writer).applyFinished(any(), anyList(), any());
+    }
+
+    @Test
+    void aRateLimitWhileApplyingStopsTheRunInsteadOfBurningTheRestOfTheQuota() {
+        enabledFor(LEAGUE);
+        windowReturns(LEAGUE, List.of(dto(9001L, "FT"), dto(9002L, "FT")));
+        when(fixtureRepository.findByApiId(anyLong())).thenReturn(Optional.empty());
+        when(fixtureApiClient.eventsByFixture(anyLong()))
+                .thenThrow(new ApiFootballRateLimitException("429"));
+
+        service().syncWindow();
+
+        verify(fixtureApiClient, times(1)).eventsByFixture(anyLong());
+        verify(fixtureRepository, never())
+                .findByStatusAndFinishedAnnouncedAtAfter(any(), any());
     }
 
     @Test

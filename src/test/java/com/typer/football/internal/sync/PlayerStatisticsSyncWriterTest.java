@@ -140,6 +140,24 @@ class PlayerStatisticsSyncWriterTest {
     }
 
     @Test
+    void recalculateCleanSheets_keepsATransferredKeeperSeparatePerClub() {
+        Team newClub = Team.fromApi(2002L, "Mock City", "MCI", null);
+        PlayerStatistic atOldClub = PlayerStatistic.fromApi(season, team, player);
+        PlayerStatistic atNewClub = PlayerStatistic.fromApi(season, newClub, player);
+        when(lineupRepository.countCleanSheets(season, FixtureStatus.FINISHED)).thenReturn(List.of(
+                new PlayerCleanSheetRow(7001L, 2001L, 3L),
+                new PlayerCleanSheetRow(7001L, 2002L, 2L)));
+        when(statisticRepository.findBySeason(season)).thenReturn(List.of(atOldClub, atNewClub));
+
+        writer.recalculateCleanSheets(season);
+
+        assertThat(atOldClub.getCleanSheets())
+                .as("summing the two clubs would give both rows five and the season total ten")
+                .isEqualTo(3);
+        assertThat(atNewClub.getCleanSheets()).isEqualTo(2);
+    }
+
+    @Test
     void upsertPlayerStatistics_skipsRowsForUnsyncedTeams() {
         when(teamRepository.findByApiId(2001L)).thenReturn(Optional.empty());
 

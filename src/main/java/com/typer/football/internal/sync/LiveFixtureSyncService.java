@@ -58,7 +58,8 @@ public class LiveFixtureSyncService {
 
     private void applyBatch(List<FixtureDto> dtos, OffsetDateTime now) {
         for (FixtureDto dto : dtos) {
-            if (dto.fixture() == null || dto.fixture().id() == null) {
+            if (dto.fixture() == null || dto.fixture().id() == null
+                    || dto.fixture().status() == null || dto.fixture().status().shortStatus() == null) {
                 continue;
             }
             long apiId = dto.fixture().id();
@@ -71,6 +72,8 @@ public class LiveFixtureSyncService {
                 }
             } catch (OptimisticLockingFailureException e) {
                 log.warn("Live fixture apply hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
+            } catch (ApiFootballRateLimitException e) {
+                throw e;
             } catch (ApiFootballException | RestClientException e) {
                 log.error("Live fixture apply failed for fixture apiId={}", apiId, e);
             }
