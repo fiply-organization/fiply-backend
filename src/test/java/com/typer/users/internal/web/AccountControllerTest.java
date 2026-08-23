@@ -1,0 +1,164 @@
+package com.typer.users.internal.web;
+
+import com.typer.users.internal.AccountUpdateService;
+import com.typer.users.internal.AccountView;
+import com.typer.users.internal.identity.exception.IdentityConflictException;
+import com.typer.users.internal.identity.exception.InvalidCredentialsException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.UUID;
+
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@ExtendWith(MockitoExtension.class)
+class AccountControllerTest {
+
+    private static final UUID PLAYER = UUID.fromString("11111111-1111-1111-1111-111111111111");
+
+    @Mock
+    AccountUpdateService accountUpdateService;
+
+    MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
+        validator.afterPropertiesSet();
+        mockMvc = MockMvcBuilders.standaloneSetup(new AccountController(accountUpdateService))
+                .setControllerAdvice(new AuthExceptionHandler())
+                .setValidator(validator)
+                .setMessageConverters(new JacksonJsonHttpMessageConverter())
+                .build();
+    }
+
+    private static AccountView account(String login, String email) {
+        return new AccountView(PLAYER, login, email, null,
+                OffsetDateTime.of(2026, 1, 2, 3, 4, 5, 0, ZoneOffset.UTC));
+    }
+
+    @Test
+    void account_returnsTheAccountBehindTheToken() throws Exception {
+        when(accountUpdateService.currentAccount()).thenReturn(account("patryk", "patryk@example.com"));
+
+        mockMvc.perform(get("/api/me/account"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.login").value("patryk"))
+                .andExpect(jsonPath("$.email").value("patryk@example.com"))
+                .andExpect(jsonPath("$.avatarUrl").doesNotExist());
+    }
+
+    @Test
+    void changeLogin_returnsTheUpdatedAccount() throws Exception {
+        when(accountUpdateService.changeLogin("joki")).thenReturn(account("joki", "patryk@example.com"));
+
+        mockMvc.perform(put("/api/me/account/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"login\":\"joki\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.login").value("joki"));
+    }
+
+    @Test
+    void changeLogin_takenNickname_returns409() throws Exception {
+        when(accountUpdateService.changeLogin("joki"))
+                .thenThrow(new IdentityConflictException("Nickname is already taken"));
+
+        mockMvc.perform(put("/api/me/account/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"login\":\"joki\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.detail").value("Nickname is already taken"));
+    }
+
+    @Test
+    void changeLogin_illegalCharacters_returns400() throws Exception {
+        mockMvc.perform(put("/api/me/account/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"login\":\"a b\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void startEmailChange_returns200AndDelegates() throws Exception {
+        mockMvc.perform(post("/api/me/account/email/start")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"new@example.com\"}"))
+                .andExpect(status().isOk());
+
+        verify(accountUpdateService).startEmailChange("new@example.com");
+    }
+
+    @Test
+    void startEmailChange_invalidEmail_returns400() throws Exception {
+        mockMvc.perform(post("/api/me/account/email/start")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"not-an-email\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void verifyEmailChange_returnsTheNewAddress() throws Exception {
+        when(accountUpdateService.confirmEmailChange("new@example.com", "123456"))
+                .thenReturn(account("patryk", "new@example.com"));
+
+        mockMvc.perform(post("/api/me/account/email/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"new@example.com\",\"code\":\"123456\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("new@example.com"));
+    }
+
+    @Test
+    void deleteAccount_confirmed_returns204() throws Exception {
+        mockMvc.perform(delete("/api/me/account")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"confirm\":true}"))
+                .andExpect(status().isNoContent());
+
+        verify(accountUpdateService).deleteAccount();
+    }
+
+    @Test
+    void deleteAccount_withoutConfirmation_returns400AndDeletesNothing() throws Exception {
+        mockMvc.perform(delete("/api/me/account")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"confirm\":false}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(accountUpdateService);
+    }
+
+    @Test
+    void verifyEmailChange_badCode_returns401() throws Exception {
+        when(accountUpdateService.confirmEmailChange("new@example.com", "000000"))
+                .thenThrow(new InvalidCredentialsException("Invalid or expired code"));
+
+        mockMvc.perform(post("/api/me/account/email/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"new@example.com\",\"code\":\"000000\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("Invalid or expired code"));
+    }
+}

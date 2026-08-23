@@ -1,0 +1,206 @@
+package com.typer.users.internal.identity;
+
+import com.typer.users.internal.domain.EmailLoginCode;
+import com.typer.users.internal.domain.EmailLoginCodeRepository;
+import com.typer.users.internal.identity.exception.InvalidCredentialsException;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class EmailCodeServiceTest {
+
+    private static final Instant NOW = Instant.parse("2026-07-18T10:00:00Z");
+    private static final String EMAIL = "jan@example.com";
+    private static final UUID PLAYER = UUID.fromString("11111111-1111-1111-1111-111111111111");
+
+    @Mock
+    EmailLoginCodeRepository repository;
+    @Mock
+    JavaMailSender mailSender;
+    @Mock
+    EmailCodeAttempts attempts;
+
+    private final AuthProperties properties = new AuthProperties("iss", Duration.ofMinutes(15),
+            Duration.ofDays(30), Duration.ofMinutes(10), "no-reply@typer.test", null, new AuthProperties.Cookie(true, "Strict"));
+    private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+
+    private EmailCodeService service() {
+        return new EmailCodeService(repository, attempts, properties, mailSender, clock);
+    }
+
+    private static OffsetDateTime now() {
+        return OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC);
+    }
+
+    private static EmailLoginCode loginCode(String code) {
+        return EmailLoginCode.issueForLogin(EMAIL, Tokens.sha256Hex(code), now(), now().plusMinutes(5));
+    }
+
+    @Test
+    void start_persistsHashedCodeAndEmailsIt() {
+        when(repository.findByEmailAndPurposeAndConsumedAtIsNull(EMAIL, EmailCodePurpose.LOGIN))
+                .thenReturn(List.of());
+        when(repository.save(any(EmailLoginCode.class))).thenAnswer(i -> i.getArgument(0));
+
+        service().start(EMAIL);
+
+        ArgumentCaptor<EmailLoginCode> codeCaptor = ArgumentCaptor.forClass(EmailLoginCode.class);
+        verify(repository).save(codeCaptor.capture());
+        assertThat(codeCaptor.getValue().getEmail()).isEqualTo(EMAIL);
+        assertThat(codeCaptor.getValue().getPurpose()).isEqualTo(EmailCodePurpose.LOGIN);
+        assertThat(codeCaptor.getValue().getUserId()).isNull();
+        assertThat(codeCaptor.getValue().getExpiresAt()).isEqualTo(now().plusMinutes(10));
+
+        ArgumentCaptor<SimpleMailMessage> mailCaptor = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender).send(mailCaptor.capture());
+        assertThat(mailCaptor.getValue().getTo()).containsExactly(EMAIL);
+        assertThat(mailCaptor.getValue().getText()).matches("(?s).*\\b\\d{6}\\b.*");
+    }
+
+    @Test
+    void startEmailChange_bindsTheCodeToTheRequestingPlayer() {
+        when(repository.findByEmailAndPurposeAndConsumedAtIsNull(EMAIL, EmailCodePurpose.EMAIL_CHANGE))
+                .thenReturn(List.of());
+        when(repository.save(any(EmailLoginCode.class))).thenAnswer(i -> i.getArgument(0));
+
+        service().startEmailChange(EMAIL, PLAYER);
+
+        ArgumentCaptor<EmailLoginCode> codeCaptor = ArgumentCaptor.forClass(EmailLoginCode.class);
+        verify(repository).save(codeCaptor.capture());
+        assertThat(codeCaptor.getValue().getPurpose()).isEqualTo(EmailCodePurpose.EMAIL_CHANGE);
+        assertThat(codeCaptor.getValue().getUserId()).isEqualTo(PLAYER);
+        verify(mailSender).send(any(SimpleMailMessage.class));
+    }
+
+    @Test
+    void verify_acceptsCorrectCodeAndConsumesIt() {
+        EmailLoginCode code = loginCode("123456");
+        when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(EMAIL, EmailCodePurpose.LOGIN))
+                .thenReturn(Optional.of(code));
+
+        VerifiedIdentity identity = service().verify(EMAIL, "123456");
+
+        assertThat(identity.provider()).isEqualTo(Provider.EMAIL);
+        assertThat(identity.subject()).isEqualTo(EMAIL);
+        assertThat(identity.emailVerified()).isTrue();
+        assertThat(code.getConsumedAt()).isNotNull();
+    }
+
+    @Test
+    void verify_wrongCode_recordsAttemptAndThrows() {
+        EmailLoginCode code = loginCode("123456");
+        when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(EMAIL, EmailCodePurpose.LOGIN))
+                .thenReturn(Optional.of(code));
+
+        assertThatThrownBy(() -> service().verify(EMAIL, "000000"))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        verify(attempts).countFailure(code.getId());
+        verify(repository, never()).save(code);
+    }
+
+    @Test
+    void theFailedAttemptIsCountedOutsideTheCallersTransaction() {
+        EmailLoginCode code = EmailLoginCode.issueForEmailChange(EMAIL, PLAYER, Tokens.sha256Hex("123456"),
+                now(), now().plusMinutes(5));
+        when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(
+                EMAIL, EmailCodePurpose.EMAIL_CHANGE)).thenReturn(Optional.of(code));
+
+        assertThatThrownBy(() -> service().confirmEmailChange(EMAIL, "000000", PLAYER))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        verify(attempts).countFailure(code.getId());
+    }
+
+    @Test
+    void verify_tooManyAttempts_throws() {
+        EmailLoginCode code = loginCode("123456");
+        for (int i = 0; i < 5; i++) {
+            code.recordFailedAttempt();
+        }
+        when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(EMAIL, EmailCodePurpose.LOGIN))
+                .thenReturn(Optional.of(code));
+
+        assertThatThrownBy(() -> service().verify(EMAIL, "123456"))
+                .isInstanceOf(InvalidCredentialsException.class);
+    }
+
+    @Test
+    void verify_expiredCode_throws() {
+        EmailLoginCode expired = EmailLoginCode.issueForLogin(EMAIL, Tokens.sha256Hex("123456"),
+                now().minusMinutes(30), now().minusMinutes(20));
+        when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(EMAIL, EmailCodePurpose.LOGIN))
+                .thenReturn(Optional.of(expired));
+
+        assertThatThrownBy(() -> service().verify(EMAIL, "123456"))
+                .isInstanceOf(InvalidCredentialsException.class);
+    }
+
+    @Test
+    void verify_noCode_throws() {
+        when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(EMAIL, EmailCodePurpose.LOGIN))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service().verify(EMAIL, "123456"))
+                .isInstanceOf(InvalidCredentialsException.class);
+    }
+
+    @Test
+    void verify_neverSeesACodeIssuedForAnEmailChange() {
+        when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(EMAIL, EmailCodePurpose.LOGIN))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service().verify(EMAIL, "123456"))
+                .as("an email-change code must not double as a sign-in code")
+                .isInstanceOf(InvalidCredentialsException.class);
+    }
+
+    @Test
+    void confirmEmailChange_rejectsACodeBelongingToAnotherPlayer() {
+        EmailLoginCode code = EmailLoginCode.issueForEmailChange(EMAIL, PLAYER, Tokens.sha256Hex("123456"),
+                now(), now().plusMinutes(5));
+        when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(
+                EMAIL, EmailCodePurpose.EMAIL_CHANGE)).thenReturn(Optional.of(code));
+
+        assertThatThrownBy(() -> service().confirmEmailChange(EMAIL, "123456",
+                UUID.fromString("22222222-2222-2222-2222-222222222222")))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        assertThat(code.getConsumedAt()).as("somebody else's code stays untouched").isNull();
+        verifyNoInteractions(mailSender);
+    }
+
+    @Test
+    void confirmEmailChange_acceptsTheOwnersCode() {
+        EmailLoginCode code = EmailLoginCode.issueForEmailChange(EMAIL, PLAYER, Tokens.sha256Hex("123456"),
+                now(), now().plusMinutes(5));
+        when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(
+                EMAIL, EmailCodePurpose.EMAIL_CHANGE)).thenReturn(Optional.of(code));
+
+        service().confirmEmailChange(EMAIL, "123456", PLAYER);
+
+        assertThat(code.getConsumedAt()).isNotNull();
+    }
+}
