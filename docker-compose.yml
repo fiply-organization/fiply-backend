@@ -65,11 +65,32 @@ services:
       GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
       APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:-}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
-      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
-      FCM_CREDENTIALS_PATH: ${FCM_CREDENTIALS_PATH:-}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-true}
       AUTH_COOKIE_SAME_SITE: ${AUTH_COOKIE_SAME_SITE:-Strict}
-      MAIL_HOST: mailpit
-      MAIL_PORT: 1025
+      AUTH_ACCESS_TTL: ${AUTH_ACCESS_TTL:-15m}
+      AUTH_REFRESH_TTL: ${AUTH_REFRESH_TTL:-30d}
+      AUTH_EMAIL_CODE_TTL: ${AUTH_EMAIL_CODE_TTL:-10m}
+      AUTH_RATE_LIMIT_REQUESTS: ${AUTH_RATE_LIMIT_REQUESTS:-20}
+      AUTH_RATE_LIMIT_WINDOW: ${AUTH_RATE_LIMIT_WINDOW:-60s}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
+      MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-false}
+      FCM_CREDENTIALS_PATH: ${FCM_CREDENTIALS_PATH:-}
+      FCM_CREDENTIALS_B64: ${FCM_CREDENTIALS_B64:-}
+      APP_DISPLAY_ZONE: ${APP_DISPLAY_ZONE:-Europe/Warsaw}
+      API_FOOTBALL_MAX_PAGES: ${API_FOOTBALL_MAX_PAGES:-20}
+      LOG_LEVEL_APP: ${LOG_LEVEL_APP:-INFO}
+      SPRINGDOC_API_DOCS_ENABLED: ${SPRINGDOC_API_DOCS_ENABLED:-true}
+      SPRINGDOC_SWAGGER_UI_ENABLED: ${SPRINGDOC_SWAGGER_UI_ENABLED:-true}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+      start_period: 40s
     ports:
       - "${DOCKER_BIND_HOST:-127.0.0.1}:${APP_HOST_PORT:-8080}:8080"
     volumes:
@@ -79,8 +100,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      mailpit:
-        condition: service_started
 
   caddy:
     image: caddy:2-alpine
@@ -99,7 +118,7 @@ services:
       - caddy-config:/config
     depends_on:
       app:
-        condition: service_started
+        condition: service_healthy
 
 volumes:
   pg-data:

@@ -4,6 +4,10 @@ spring:
   threads:
     virtual:
       enabled: true
+  task:
+    scheduling:
+      simple:
+        concurrency-limit: ${SCHEDULING_CONCURRENCY:1}
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/typer}
     username: ${SPRING_DATASOURCE_USERNAME:typer}
@@ -98,7 +102,10 @@ app:
 
 server:
   shutdown: graceful
-  forward-headers-strategy: framework
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      trusted-proxies: ${TRUSTED_PROXIES:10\..*|192\.168\..*|172\.1[6-9]\..*|172\.2[0-9]\..*|172\.3[0-1]\..*|127\..*|::1}
   error:
     include-message: never
     include-stacktrace: never
@@ -109,7 +116,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health, info, metrics
+        include: health, info
   endpoint:
     health:
       show-details: when_authorized

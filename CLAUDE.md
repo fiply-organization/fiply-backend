@@ -317,6 +317,17 @@ mają **własny enum i własną kolumnę `market_type`**, `BetType` zostaje mecz
   federowane tożsamości w `user_identities`.
 - Hardening zrobiony: rate-limit `/api/auth/**` (`AuthRateLimitFilter`, Redis, fixed window
   per IP) + CORS (`SecurityConfig.corsConfigurationSource`, whitelist `CORS_ALLOWED_ORIGINS`).
+- ⚠️ **`forward-headers-strategy: native`, nie `framework`** (2026-08-23). Przy `framework`
+  `ForwardedHeaderFilter` bierze **pierwszy** wpis `X-Forwarded-For`, a Caddy do tego nagłówka
+  **dopisuje**, więc wartość podana przez klienta zostaje pierwsza — `getRemoteAddr()` stawał się
+  sterowalny z zewnątrz i **rate-limit kodu logowania obchodziło się kręceniem jednym nagłówkiem**
+  (nowy kubełek Redisa na żądanie). Wariant `native` to zawór Tomcata: czyta XFF od prawej i ufa
+  wyłącznie adresom z `server.tomcat.remoteip.trusted-proxies` (domyślnie sieci prywatne, czyli
+  nasz Caddy). Zmieniając topologię, zmień tę listę — inaczej albo wraca podszywanie, albo
+  wszyscy trafiają do jednego kubełka.
+- **401 i 403 też są `ProblemDetail`** — odrzucenie następuje w filtrach Springa, **przed**
+  `@RestControllerAdvice`, więc bez `exceptionHandling` klient dostawał puste ciało zamiast
+  kontraktu z §7d. Obsługuje to `config/ProblemDetailAuthenticationHandler`.
 
 ### 7a. Auth (passwordless)
 

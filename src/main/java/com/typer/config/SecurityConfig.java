@@ -24,7 +24,8 @@ public class SecurityConfig {
     @Bean
     @SuppressWarnings("java:S4502")
     SecurityFilterChain filterChain(HttpSecurity http,
-                                    Converter<Jwt, AbstractAuthenticationToken> jwtAuthenticationConverter) {
+                                    Converter<Jwt, AbstractAuthenticationToken> jwtAuthenticationConverter,
+                                    ProblemDetailAuthenticationHandler problemDetails) {
         http
             .csrf(AbstractHttpConfigurer::disable)
             .cors(Customizer.withDefaults())
@@ -33,7 +34,6 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/sports/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/competitions/*/standings").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/competitions/*/leaders").permitAll()
@@ -47,7 +47,12 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/fixtures/*/form").permitAll()
                 .anyRequest().authenticated()
             )
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)));
+            .exceptionHandling(handling -> handling
+                    .authenticationEntryPoint(problemDetails)
+                    .accessDeniedHandler(problemDetails))
+            .oauth2ResourceServer(oauth2 -> oauth2
+                    .authenticationEntryPoint(problemDetails)
+                    .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)));
         return http.build();
     }
 

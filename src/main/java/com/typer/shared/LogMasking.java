@@ -10,7 +10,8 @@ public final class LogMasking {
     private static final Pattern JWT =
             Pattern.compile("eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}");
     private static final Pattern BEARER = Pattern.compile("(?i)bearer\\s+[A-Za-z0-9._~+/=-]{8,}");
-    private static final Pattern OPAQUE_SECRET = Pattern.compile("[A-Za-z0-9_]{32,}");
+    private static final Pattern OPAQUE_SECRET =
+            Pattern.compile("(?=[A-Za-z0-9_]*[0-9])(?=[A-Za-z0-9_]*[A-Za-z])[A-Za-z0-9_]{32,}");
 
     private LogMasking() {
     }

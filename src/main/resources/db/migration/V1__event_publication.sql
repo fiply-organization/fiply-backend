@@ -11,4 +11,5 @@ CREATE TABLE event_publication (
     PRIMARY KEY (id)
 );
 
-CREATE INDEX idx_event_publication_incomplete ON event_publication (completion_date) WHERE completion_date IS NULL;
+CREATE INDEX idx_event_publication_event ON event_publication USING hash (serialized_event);
+CREATE INDEX idx_event_publication_incomplete ON event_publication (publication_date) WHERE completion_date IS NULL;

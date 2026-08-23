@@ -57,6 +57,16 @@ class LogMaskingTest {
     }
 
     @Test
+    void leavesTheStackFramesReadable() {
+        String frame = "	at org.springframework.beans.factory.support."
+                + "AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:657)";
+
+        assertThat(LogMasking.apply(frame))
+                .as("a masker that eats class names longer than thirty-two characters hides the whole trace")
+                .isEqualTo(frame);
+    }
+
+    @Test
     void survivesNothingToMask() {
         assertThat(LogMasking.apply(null)).isNull();
         assertThat(LogMasking.apply("")).isEmpty();

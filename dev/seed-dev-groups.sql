@@ -19,9 +19,19 @@ INSERT INTO group_leagues (group_id, league_api_id) VALUES
     ('00000000-0000-0000-0000-0000000000a2', 1002)
 ON CONFLICT (group_id, league_api_id) DO NOTHING;
 
+-- The oldest account owns both groups. A group without an OWNER is a state the app cannot
+-- produce and cannot repair: handing over, dissolving and removing a member all refuse.
+INSERT INTO group_members (group_id, user_id, role, joined_at)
+SELECT g.id, u.id, 'OWNER', now()
+FROM groups g
+CROSS JOIN LATERAL (SELECT id FROM users ORDER BY created_at, id LIMIT 1) u
+WHERE g.id IN ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2')
+ON CONFLICT (group_id, user_id) DO NOTHING;
+
 INSERT INTO group_members (group_id, user_id, role, joined_at)
 SELECT g.id, u.id, 'MEMBER', now()
 FROM groups g
 CROSS JOIN users u
 WHERE g.id IN ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2')
+  AND u.id <> (SELECT id FROM users ORDER BY created_at, id LIMIT 1)
 ON CONFLICT (group_id, user_id) DO NOTHING;
