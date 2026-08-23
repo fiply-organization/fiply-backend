@@ -8,7 +8,6 @@ import com.typer.users.internal.identity.VerifiedIdentity;
 import com.typer.users.internal.identity.exception.IdentityConflictException;
 import com.typer.users.internal.identity.exception.InvalidCredentialsException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,16 +37,10 @@ class AccountService {
         if (email == null || email.isBlank()) {
             throw new InvalidCredentialsException("Email is required to create an account");
         }
-        try {
-            ResolvedAccount resolved = resolveUser(identity, email);
-            identityRepository.save(
-                    UserIdentity.link(resolved.user().getId(), identity.provider(), identity.subject(), email));
-            return resolved;
-        } catch (DataIntegrityViolationException e) {
-            return identityRepository.findByProviderAndSubject(identity.provider(), identity.subject())
-                    .map(existing -> new ResolvedAccount(loadUser(existing), false))
-                    .orElseThrow(() -> e);
-        }
+        ResolvedAccount resolved = resolveUser(identity, email);
+        identityRepository.save(
+                UserIdentity.link(resolved.user().getId(), identity.provider(), identity.subject(), email));
+        return resolved;
     }
 
     private ResolvedAccount resolveUser(VerifiedIdentity identity, String email) {

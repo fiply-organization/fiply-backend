@@ -23,6 +23,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -38,13 +39,15 @@ class EmailCodeServiceTest {
     EmailLoginCodeRepository repository;
     @Mock
     JavaMailSender mailSender;
+    @Mock
+    EmailCodeAttempts attempts;
 
     private final AuthProperties properties = new AuthProperties("iss", Duration.ofMinutes(15),
             Duration.ofDays(30), Duration.ofMinutes(10), "no-reply@typer.test", null, new AuthProperties.Cookie(true, "Strict"));
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
     private EmailCodeService service() {
-        return new EmailCodeService(repository, properties, mailSender, clock);
+        return new EmailCodeService(repository, attempts, properties, mailSender, clock);
     }
 
     private static OffsetDateTime now() {
@@ -114,8 +117,21 @@ class EmailCodeServiceTest {
         assertThatThrownBy(() -> service().verify(EMAIL, "000000"))
                 .isInstanceOf(InvalidCredentialsException.class);
 
-        assertThat(code.getAttempts()).isEqualTo(1);
-        verify(repository).save(code);
+        verify(attempts).countFailure(code.getId());
+        verify(repository, never()).save(code);
+    }
+
+    @Test
+    void theFailedAttemptIsCountedOutsideTheCallersTransaction() {
+        EmailLoginCode code = EmailLoginCode.issueForEmailChange(EMAIL, PLAYER, Tokens.sha256Hex("123456"),
+                now(), now().plusMinutes(5));
+        when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(
+                EMAIL, EmailCodePurpose.EMAIL_CHANGE)).thenReturn(Optional.of(code));
+
+        assertThatThrownBy(() -> service().confirmEmailChange(EMAIL, "000000", PLAYER))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        verify(attempts).countFailure(code.getId());
     }
 
     @Test

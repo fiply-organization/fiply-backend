@@ -7,6 +7,7 @@ import com.typer.users.internal.identity.VerifiedIdentity;
 import com.typer.users.internal.identity.social.SocialVerifiers;
 import com.typer.users.internal.identity.token.TokenService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -39,7 +40,15 @@ public class AuthService {
     }
 
     private LoginResult issue(VerifiedIdentity identity) {
-        ResolvedAccount account = accountService.resolveOrCreate(identity);
+        ResolvedAccount account = resolveOnceMoreIfSomebodyBeatUsToIt(identity);
         return new LoginResult(tokenService.issueFor(account.user()), account.created());
+    }
+
+    private ResolvedAccount resolveOnceMoreIfSomebodyBeatUsToIt(VerifiedIdentity identity) {
+        try {
+            return accountService.resolveOrCreate(identity);
+        } catch (DataIntegrityViolationException e) {
+            return accountService.resolveOrCreate(identity);
+        }
     }
 }

@@ -20,6 +20,7 @@ public class EmailCodeService {
     private static final int MAX_ATTEMPTS = 5;
 
     private final EmailLoginCodeRepository repository;
+    private final EmailCodeAttempts attempts;
     private final AuthProperties properties;
     private final JavaMailSender mailSender;
     private final Clock clock;
@@ -66,8 +67,7 @@ public class EmailCodeService {
             throw rejected();
         }
         if (!entry.matches(Tokens.sha256Hex(code))) {
-            entry.recordFailedAttempt();
-            repository.save(entry);
+            attempts.countFailure(entry.getId());
             throw rejected();
         }
         entry.consume(now);

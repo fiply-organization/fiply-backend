@@ -29,7 +29,7 @@ class RefreshTokenService {
         return raw;
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = InvalidCredentialsException.class)
     Rotation rotate(String rawToken) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         RefreshToken current = repository.findByTokenHash(Tokens.sha256Hex(rawToken))

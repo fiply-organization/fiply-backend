@@ -332,6 +332,12 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
 
 1. **Refresh ma rotację i reuse-detection** — użycie zużytego tokenu rewokuje **całą rodzinę**
    (`RefreshTokenService`). To nie jest opcjonalny detal, tylko cała ochrona przed kradzieżą.
+   **Dwie rzeczy trzymają ją przy życiu i obie są nieoczywiste** (poprawione 2026-08-23 po przeglądzie):
+   `rotate` ma `@Transactional(noRollbackFor = InvalidCredentialsException.class)`, bo rewokacja
+   rodziny to brudne encje, a wyjątek zgłaszający kradzież **wycofywałby własną obronę**;
+   `findByTokenHash` bierze `PESSIMISTIC_WRITE`, bo bez blokady dwa równoległe odświeżenia tym
+   samym tokenem widzą go jako aktywny i **tworzą dwie żywe rodziny**, po czym detekcja nie
+   odpali się już nigdy. Nie zdejmuj żadnego z tych dwóch.
 2. **`AuthService` NIE jest `@Transactional` wokół całości** — w środku są wywołania zdalne
    (JWKS dostawcy, SMTP). DB tylko w wąskich transakcjach. Nie owijaj tego „dla porządku".
 3. **Provisioning dzieje się przy logowaniu**, nie „przy pierwszym requeście". User istnieje,
@@ -340,7 +346,10 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
 
 `AccountService` robi resolve-or-create: po `(provider, subject)`, inaczej **link po
 zweryfikowanym mailu** do istniejącego usera, inaczej nowy `User` + `UserIdentity`.
-Idempotentne na wyścig. `login` generowany automatycznie z maila.
+**Wyścig dwóch pierwszych logowań rozwiązuje ponowna próba w `AuthService`, nie try/catch w środku**
+(poprawione 2026-08-23): `UserIdentity` ma nadany UUID, więc INSERT leci dopiero na commicie —
+`DataIntegrityViolationException` wypada **poza** transakcję i żaden catch w `AccountService`
+by go nie zobaczył. Przy drugim podejściu zwycięzca jest już w bazie i trafiamy w szybką ścieżkę. `login` generowany automatycznie z maila.
 
 **`TokenResponse.newUser` (2026-08-22) mówi, czy to logowanie właśnie założyło konto** — aplikacja
 decyduje po nim, czy pokazać onboarding. Nie da się tego wyprowadzić z profilu: `login`
@@ -348,7 +357,9 @@ decyduje po nim, czy pokazać onboarding. Nie da się tego wyprowadzić z profil
 Przy `/refresh` flaga jest zawsze `false`.
 
 `/api/auth/email/start` **zawsze zwraca 200** — no-leak istnienia konta. Weryfikacja kodu
-ma limit prób (5). Trzymaj tę własność przy każdej zmianie; do domknięcia zostaje
+ma limit prób (5) — licznik zapisuje `EmailCodeAttempts` w **`REQUIRES_NEW`**, bo przy zmianie
+maila woła go metoda `@Transactional`, której rollback po odrzuceniu kodu **kasował licznik razem
+z odmową** i bezpiecznik nigdy nie przepalał (poprawione 2026-08-23 po przeglądzie). Trzymaj tę własność przy każdej zmianie; do domknięcia zostaje
 ujednolicenie komunikatu konfliktu (anty-enumeracja, `todo.md` §6 K1).
 
 **Zmiana adresu e-mail (2026-08-22) — trzy rzeczy trzymają się razem, nie ruszaj jednej z osobna:**
