@@ -158,7 +158,10 @@ public class FootballApiImpl implements FootballApi {
         if (apiIds.isEmpty() || limit <= 0) {
             return List.of();
         }
-        return fixtureRepository.findByApiIdsNewestFirst(apiIds, before, beforeApiId, Limit.of(limit)).stream()
+        List<Fixture> page = before == null
+                ? fixtureRepository.findByApiIdsNewestFirst(apiIds, Limit.of(limit))
+                : fixtureRepository.findByApiIdsNewestFirstBefore(apiIds, before, beforeApiId, Limit.of(limit));
+        return page.stream()
                 .map(this::toFixtureInfo)
                 .toList();
     }

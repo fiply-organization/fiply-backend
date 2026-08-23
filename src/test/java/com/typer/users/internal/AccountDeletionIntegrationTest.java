@@ -48,7 +48,9 @@ class AccountDeletionIntegrationTest {
     }
 
     @AfterEach
-    void signOut() {
+    void signOutOnceTheCleanupHasSettled() {
+        Awaitility.await().atMost(Duration.ofSeconds(10)).until(
+                () -> count("select count(*) from group_members where user_id = ?", LEAVING) == 0);
         SecurityContextHolder.clearContext();
     }
 

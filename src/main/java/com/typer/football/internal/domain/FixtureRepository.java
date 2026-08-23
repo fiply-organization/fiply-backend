@@ -141,13 +141,22 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
             join fetch f.season s
             join fetch s.league
             where f.apiId in :apiIds
-              and (:before is null
-                   or f.kickoffAt < :before
-                   or (f.kickoffAt = :before and f.apiId < :beforeApiId))
             order by f.kickoffAt desc, f.apiId desc
             """)
-    List<Fixture> findByApiIdsNewestFirst(@Param("apiIds") Collection<Long> apiIds,
-                                          @Param("before") OffsetDateTime before,
-                                          @Param("beforeApiId") Long beforeApiId,
-                                          Limit limit);
+    List<Fixture> findByApiIdsNewestFirst(@Param("apiIds") Collection<Long> apiIds, Limit limit);
+
+    @Query("""
+            select f from Fixture f
+            join fetch f.homeTeam
+            join fetch f.awayTeam
+            join fetch f.season s
+            join fetch s.league
+            where f.apiId in :apiIds
+              and (f.kickoffAt < :before or (f.kickoffAt = :before and f.apiId < :beforeApiId))
+            order by f.kickoffAt desc, f.apiId desc
+            """)
+    List<Fixture> findByApiIdsNewestFirstBefore(@Param("apiIds") Collection<Long> apiIds,
+                                                @Param("before") OffsetDateTime before,
+                                                @Param("beforeApiId") Long beforeApiId,
+                                                Limit limit);
 }
