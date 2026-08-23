@@ -166,6 +166,22 @@ class LeaderboardQueryServiceTest {
     }
 
     @Test
+    void aCursorNearTheIntegerLimitPagesPastTheEndInsteadOfCrashing() {
+        when(currentUserPort.currentUserId()).thenReturn(ME);
+        when(groupMembershipPort.peersOf(ME)).thenReturn(Set.of(ME, PEER));
+        when(store.scoresOf(Set.of(ME, PEER))).thenReturn(Map.of(PEER, 42, ME, 17));
+        profilesResolve();
+
+        Leaderboard leaderboard = service().standing(
+                LeaderboardScope.FRIENDS, null, null, String.valueOf(Integer.MAX_VALUE));
+
+        assertThat(leaderboard.rows())
+                .as("adding the page size to that offset overflows, and a negative bound throws")
+                .isEmpty();
+        assertThat(leaderboard.nextCursor()).isNull();
+    }
+
+    @Test
     void limitIsCappedSoOnePageCannotAskForEverything() {
         when(currentUserPort.currentUserId()).thenReturn(ME);
         when(store.topScores(0, 100)).thenReturn(List.of());

@@ -147,6 +147,36 @@ class RankServiceTest {
     }
 
     @Test
+    void steppingOffUnrankedReadsAsTheFirstRankNotAsAPromotion() {
+        when(currentUserPort.currentUserId()).thenReturn(PLAYER);
+        OffsetDateTime when = OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC);
+        when(changeRepository.findByUserIdOrderByChangedAtDescIdDesc(any(), any())).thenReturn(List.of(
+                RankChange.record(PLAYER, RankTier.UNRANKED, RankTier.BRONZE_1, 6, when)));
+
+        assertThat(service.myHistory())
+                .as("the tenth settled bet promotes from UNRANKED, which is entering the ladder")
+                .extracting(RankHistoryEntry::direction)
+                .containsExactly(RankDirection.FIRST);
+    }
+
+    @Test
+    void theTenthSettledBetIsRecordedAsEnteringTheLadder() {
+        windowOf(10, 0);
+        PlayerRank unranked = existing(RankTier.UNRANKED, 0, 9);
+        when(rankRepository.findById(PLAYER)).thenReturn(Optional.of(unranked));
+
+        service.recalculate(PLAYER);
+
+        ArgumentCaptor<RankChange> change = ArgumentCaptor.forClass(RankChange.class);
+        verify(changeRepository).save(change.capture());
+        assertThat(change.getValue().getPreviousTier())
+                .as("this is the path a real player walks, one settled bet at a time, "
+                        + "so the first row carries UNRANKED rather than nothing")
+                .isEqualTo(RankTier.UNRANKED);
+        assertThat(change.getValue().getTier()).isEqualTo(RankTier.BRONZE_1);
+    }
+
+    @Test
     void aDeletedAccountLeavesNoRankBehind() {
         service.forget(PLAYER);
 

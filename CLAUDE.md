@@ -483,7 +483,11 @@ posypałyby się cudze rankingi.
 **nie może** zapytać `groups`, czy usuwany jest gdzieś właścicielem: `groups` już zależy od `users`,
 więc odwrotna strzałka to cykl i czerwone `ModularityTests`. Dlatego `users` tylko ogłasza fakt,
 a nasłuchujący sprzątają u siebie: `groups` **rozwiązuje grupy, w których usunięty był właścicielem**
-(pozostałe członkostwa po prostu kasuje), `notifications` kasuje device-tokeny i ustawienia.
+(pozostałe członkostwa po prostu kasuje), `notifications` kasuje device-tokeny i ustawienia,
+`ranks` kasuje rangę z historią, `leaderboard` usuwa wpis z sorted setu i znacznik.
+**Dokładając moduł z danymi per user, dopisz go do tej listy** — `leaderboard` wypadł z niej przy
+pierwszym podejściu i usunięte konto zostawało w globalnym rankingu jako wiersz z samym UUID
+(przegląd 2026-08-23).
 
 **Właściwa ochrona jest po stronie klienta i jest świadoma:** `GET /api/me/groups` zwraca
 `owner`, więc aplikacja umie powiedzieć „jesteś właścicielem 2 grup, przekaż je albo rozwiąż,

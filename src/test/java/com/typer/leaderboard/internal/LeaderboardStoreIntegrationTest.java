@@ -98,4 +98,33 @@ class LeaderboardStoreIntegrationTest {
         assertThat(store.topScores(0, 2)).extracting(LeaderboardStore.Entry::userId).containsExactly(top, middle);
         assertThat(store.topScores(2, 2)).extracting(LeaderboardStore.Entry::userId).containsExactly(bottom);
     }
+
+    @Test
+    void aDeletedAccountLeavesTheStandingInsteadOfHauntingIt() {
+        UUID leaving = UUID.randomUUID();
+        UUID staying = UUID.randomUUID();
+        store.record(leaving, 42, NOON);
+        store.record(staying, 17, NOON);
+
+        store.forget(leaving);
+
+        assertThat(store.topScores(0, 10))
+                .extracting(LeaderboardStore.Entry::userId)
+                .as("a row nobody can look up would show a bare uuid with its old points")
+                .containsExactly(staying);
+        assertThat(store.totalRanked())
+                .as("the count drives pagination, so a ghost pushes clients into an empty tail")
+                .isEqualTo(1);
+    }
+
+    @Test
+    void forgettingSomebodyTwiceIsHarmless() {
+        UUID leaving = UUID.randomUUID();
+        store.record(leaving, 42, NOON);
+
+        store.forget(leaving);
+        store.forget(leaving);
+
+        assertThat(store.totalRanked()).isZero();
+    }
 }

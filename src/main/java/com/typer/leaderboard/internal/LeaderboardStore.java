@@ -60,6 +60,12 @@ class LeaderboardStore {
         return entries;
     }
 
+    void forget(UUID userId) {
+        String member = userId.toString();
+        redis.opsForZSet().remove(SCORES_KEY, member);
+        redis.opsForHash().delete(STAMPS_KEY, member);
+    }
+
     long totalRanked() {
         Long size = redis.opsForZSet().zCard(SCORES_KEY);
         return size == null ? 0L : size;

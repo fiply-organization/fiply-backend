@@ -78,7 +78,7 @@ public class RankService {
     }
 
     private static RankDirection direction(RankChange change) {
-        if (change.getPreviousTier() == null) {
+        if (change.getPreviousTier() == null || change.getPreviousTier() == RankTier.UNRANKED) {
             return RankDirection.FIRST;
         }
         return change.getTier().ordinal() > change.getPreviousTier().ordinal()

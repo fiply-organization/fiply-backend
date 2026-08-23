@@ -1,5 +1,6 @@
 package com.typer.leaderboard.internal;
 
+import com.typer.shared.events.UserDeletedEvent;
 import com.typer.shared.events.UserPointsRecalculatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -12,6 +13,11 @@ import org.springframework.stereotype.Component;
 class PointsListener {
 
     private final LeaderboardStore store;
+
+    @ApplicationModuleListener
+    void onUserDeleted(UserDeletedEvent event) {
+        store.forget(event.userId());
+    }
 
     @ApplicationModuleListener
     void onUserPointsRecalculated(UserPointsRecalculatedEvent event) {

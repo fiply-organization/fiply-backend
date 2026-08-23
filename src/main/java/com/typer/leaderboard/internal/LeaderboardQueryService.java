@@ -73,9 +73,9 @@ public class LeaderboardQueryService {
                         .thenComparing(LeaderboardStore.Entry::userId))
                 .toList();
 
-        List<LeaderboardStore.Entry> page = ordered.subList(
-                Math.min(offset, ordered.size()),
-                Math.min(offset + pageSize, ordered.size()));
+        int from = Math.min(offset, ordered.size());
+        int to = (int) Math.min((long) offset + pageSize, ordered.size());
+        List<LeaderboardStore.Entry> page = ordered.subList(from, Math.max(from, to));
         List<Leaderboard.Row> rows = toRows(page, profiles, userId, offset);
         long next = offset + (long) rows.size();
         return new Leaderboard(groupId, rows, next < ordered.size() ? String.valueOf(next) : null);
