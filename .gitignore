@@ -1,0 +1,55 @@
+HELP.md
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+.env
+*.env
+!.env.example
+.DS_Store
+*.log
+api.txt
+typowanie_opis_techniczny.md
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+### Firebase service account keys - live credentials, never commit ###
+*firebase-adminsdk*.json
+*service-account*.json
+secrets/
+
+### Leftover local Keycloak realm export (contains secrets; Keycloak removed) ###
+keycloak/
+
+# Figma exports live next to the repo, never in it
+*.pdf
