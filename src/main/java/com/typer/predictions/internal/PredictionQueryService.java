@@ -78,12 +78,12 @@ public class PredictionQueryService {
     @Transactional(readOnly = true)
     public PredictionHistory history(Integer limit, String cursor) {
         UUID userId = currentUserPort.currentUserId();
+        int pageSize = Pagination.pageSize(limit);
+        HistoryCursor position = HistoryCursor.parse(cursor);
         List<Long> fixtureIds = repository.findDistinctFixtureApiIds(userId);
         if (fixtureIds.isEmpty()) {
             return new PredictionHistory(List.of(), null);
         }
-        int pageSize = Pagination.pageSize(limit);
-        HistoryCursor position = HistoryCursor.parse(cursor);
         List<FixturePort.FixtureListItem> page = fixturePort.listFixturesNewestFirst(
                 fixtureIds, position.kickoffAt(), position.fixtureApiId(), pageSize + 1);
 
@@ -172,7 +172,11 @@ public class PredictionQueryService {
         int totalGlobalPoints = predictions.stream().mapToInt(UserPrediction::getGlobalPoints).sum();
         List<PredictionResultView.GroupPoints> pointsPerGroup = groupContextPort.scoringGroups(userId, outcome.leagueApiId()).stream()
                 .map(group -> new PredictionResultView.GroupPoints(group.id(), group.name(),
-                        predictions.stream().mapToInt(prediction -> group.ruleset().pointsFor(prediction.getBetType(), prediction.getOutcome())).sum()))
+                        predictions.stream()
+                                .filter(prediction -> prediction.getOutcome() != null)
+                                .mapToInt(prediction -> group.ruleset()
+                                        .pointsFor(prediction.getBetType(), prediction.getOutcome()))
+                                .sum()))
                 .toList();
         return new PredictionResultView(
                 fixtureApiId,

@@ -2,7 +2,7 @@ package com.typer.predictions.internal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(description = "One bar of the \"Skuteczność\" list: how the player does in a single competition.")
+@Schema(description = "One row of the accuracy list: how the player does in a single competition.")
 public record CompetitionAccuracy(
         @Schema(description = "Competition apiId") long competitionApiId,
         String name,

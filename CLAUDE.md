@@ -435,10 +435,21 @@ do klienta. Data-only push odpadł, bo na iOS nie wyświetli się przy ubitej ap
 „padł gol na żywo" — a wysłanie tego dla meczu sprzed kilku godzin oznacza push „GOL!" i uruchomienie
 logiki live dla czegoś, co dawno się skończyło (poprawione 2026-08-23).
 
-**Gol wykrywamy jako zmianę wyniku**, nie z listy zdarzeń: w trakcie meczu sync pobiera sam
+**Push idzie PO commicie, nie w środku transakcji rozliczenia** (2026-08-23). `applyOutcomes`
+publikuje wewnętrzne zdarzenie, a `PredictionNotifier` łapie je `@TransactionalEventListener`
+w fazie `AFTER_COMMIT`. Inaczej rollback zostawiał tysiące wysłanych „zdobyłeś N punktów" za punkty,
+których nie ma w bazie, a synchroniczne wołania FCM trzymały blokady wierszy przez cały przebieg.
+**Powiadamiamy tylko tych, u których coś się zmieniło** — bez tego korekta VAR i ponowna dostawa
+zdarzenia (at-least-once) wysyłały duplikaty wszystkim obstawiającym.
+**Mecz odwołany to nie przegrana** — `push.settled.void.*`, nie `push.settled.lost.*`.
+
+**Gol wykrywamy jako zmianę wyniku, ale tylko gdy suma goli WZROSŁA** (poprawione 2026-08-23): w trakcie meczu sync pobiera sam
 wynik, a `fixture_events` (z nazwiskami) dociągamy dopiero przy `FINISHED`. Dociąganie zdarzeń
 na żywo kosztowałoby zapytania z limitu 100/dzień. Stąd `FixtureScoreChangedEvent` publikowany
 przez `FixtureSyncWriter.upsertFixture` po porównaniu goli sprzed i po aktualizacji.
+Samo „coś się zmieniło" nie wystarczyło: mecz przed gwizdkiem ma gole `null`, więc pierwszy odczyt
+`0:0` wyglądał jak gol i wysyłał „GOL!" na stanie bezbramkowym, a korekta VAR w dół (2:1 → 1:1)
+robiła to samo dla gola, którego cofnięto.
 
 **Co user dostaje, wybiera user.** `notification_settings` trzyma dwa przełączniki
 (`match_goals`, `match_results`), a `NotificationsApi.send` odsiewa po `PushCategory` **zanim**

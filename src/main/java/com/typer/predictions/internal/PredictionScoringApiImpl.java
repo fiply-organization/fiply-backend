@@ -30,7 +30,6 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
 
     private final UserPredictionRepository repository;
     private final ApplicationEventPublisher eventPublisher;
-    private final PredictionNotifier notifier;
     private final Clock clock;
 
     @Override
@@ -53,31 +52,47 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
     public void applyOutcomes(long fixtureApiId, List<BetOutcome> outcomes) {
         Map<UUID, BetOutcome> byPredictionId = outcomes.stream()
                 .collect(Collectors.toMap(BetOutcome::predictionId, Function.identity()));
-        Set<UUID> affectedUsers = new LinkedHashSet<>();
+        Set<UUID> changedUsers = new LinkedHashSet<>();
+        Map<UUID, Integer> pointsPerUser = new LinkedHashMap<>();
+        Map<UUID, Boolean> allVoided = new LinkedHashMap<>();
+
         for (UserPrediction prediction : repository.findByFixtureApiId(fixtureApiId)) {
             BetOutcome outcome = byPredictionId.get(prediction.getId());
             if (outcome == null) {
                 continue;
             }
+            if (alreadyScored(prediction, outcome)) {
+                accumulate(pointsPerUser, allVoided, prediction.getUserId(), outcome);
+                continue;
+            }
             prediction.applyScoring(outcome.outcome(), toResult(outcome.outcome()), outcome.globalPoints());
-            affectedUsers.add(prediction.getUserId());
+            changedUsers.add(prediction.getUserId());
+            accumulate(pointsPerUser, allVoided, prediction.getUserId(), outcome);
+        }
+        if (changedUsers.isEmpty()) {
+            return;
         }
         Instant calculatedAt = Instant.now(clock);
-        for (UUID userId : affectedUsers) {
+        for (UUID userId : changedUsers) {
             eventPublisher.publishEvent(new UserPointsRecalculatedEvent(
                     userId, repository.sumGlobalPointsByUserId(userId), calculatedAt));
         }
-        notifier.settled(fixtureApiId, pointsPerUser(fixtureApiId, affectedUsers));
+        Map<UUID, FixtureSettled.Settlement> settlements = new LinkedHashMap<>();
+        changedUsers.forEach(userId -> settlements.put(userId, new FixtureSettled.Settlement(
+                pointsPerUser.getOrDefault(userId, 0), allVoided.getOrDefault(userId, false))));
+        eventPublisher.publishEvent(new FixtureSettled(fixtureApiId, settlements));
     }
 
-    private Map<UUID, Integer> pointsPerUser(long fixtureApiId, Set<UUID> affectedUsers) {
-        Map<UUID, Integer> points = new LinkedHashMap<>();
-        for (UserPrediction prediction : repository.findByFixtureApiId(fixtureApiId)) {
-            if (affectedUsers.contains(prediction.getUserId())) {
-                points.merge(prediction.getUserId(), prediction.getGlobalPoints(), Integer::sum);
-            }
-        }
-        return points;
+    private static boolean alreadyScored(UserPrediction prediction, BetOutcome outcome) {
+        return prediction.getOutcome() == outcome.outcome()
+                && prediction.getGlobalPoints() == outcome.globalPoints();
+    }
+
+    private static void accumulate(Map<UUID, Integer> pointsPerUser, Map<UUID, Boolean> allVoided,
+                                   UUID userId, BetOutcome outcome) {
+        pointsPerUser.merge(userId, outcome.globalPoints(), Integer::sum);
+        boolean voided = outcome.outcome() == PredictionOutcome.VOID;
+        allVoided.merge(userId, voided, Boolean::logicalAnd);
     }
 
     private static PredictionResult toResult(PredictionOutcome outcome) {

@@ -20,7 +20,9 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -159,9 +161,27 @@ class PredictionQueryServiceTest {
     @Test
     void history_madeUpCursor_isRejected() {
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
-        when(repository.findDistinctFixtureApiIds(USER_ID)).thenReturn(List.of(901L));
 
         assertThatThrownBy(() -> service().history(null, "not-a-cursor"))
+                .isInstanceOf(InvalidCursorException.class);
+
+        verify(repository, never()).findDistinctFixtureApiIds(USER_ID);
+    }
+
+    @Test
+    void history_aPlayerWithoutBetsIsToldTheCursorIsWrongJustTheSame() {
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+
+        assertThatThrownBy(() -> service().history(null, "not-a-cursor"))
+                .as("whether a request is valid cannot depend on how much the caller has bet")
+                .isInstanceOf(InvalidCursorException.class);
+    }
+
+    @Test
+    void history_aCursorNoCalendarCouldProduceIsRejectedBeforeItReachesPostgres() {
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+
+        assertThatThrownBy(() -> service().history(null, "99999999999999999:1"))
                 .isInstanceOf(InvalidCursorException.class);
     }
 

@@ -52,15 +52,19 @@ class FixtureSyncWriter {
             Integer goalsHomeBefore = fixture.getGoalsHome();
             Integer goalsAwayBefore = fixture.getGoalsAway();
             fixtureMapper.update(fixture, dto);
-            if (scoreChanged(goalsHomeBefore, fixture.getGoalsHome())
-                    || scoreChanged(goalsAwayBefore, fixture.getGoalsAway())) {
+            if (goalWasScored(goalsHomeBefore, goalsAwayBefore, fixture.getGoalsHome(), fixture.getGoalsAway())) {
                 eventPublisher.publishEvent(new FixtureScoreChangedEvent(fixture.getApiId(), Instant.now()));
             }
         });
     }
 
-    private static boolean scoreChanged(Integer before, Integer after) {
-        return after != null && !after.equals(before);
+    private static boolean goalWasScored(Integer homeBefore, Integer awayBefore,
+                                         Integer homeAfter, Integer awayAfter) {
+        return total(homeAfter, awayAfter) > total(homeBefore, awayBefore);
+    }
+
+    private static int total(Integer home, Integer away) {
+        return (home == null ? 0 : home) + (away == null ? 0 : away);
     }
 
     @Transactional

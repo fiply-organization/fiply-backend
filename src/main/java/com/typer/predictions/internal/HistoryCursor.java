@@ -9,6 +9,7 @@ import java.time.ZoneOffset;
 record HistoryCursor(OffsetDateTime kickoffAt, Long fixtureApiId) {
 
     private static final String SEPARATOR = ":";
+    private static final long LATEST_SENSIBLE_EPOCH_MILLI = 253_402_300_799_000L;
     private static final HistoryCursor FIRST_PAGE = new HistoryCursor(null, null);
 
     static HistoryCursor parse(String cursor) {
@@ -20,7 +21,11 @@ record HistoryCursor(OffsetDateTime kickoffAt, Long fixtureApiId) {
             throw new InvalidCursorException(cursor);
         }
         try {
-            OffsetDateTime kickoffAt = Instant.ofEpochMilli(Long.parseLong(parts[0])).atOffset(ZoneOffset.UTC);
+            long epochMilli = Long.parseLong(parts[0]);
+            if (epochMilli < 0 || epochMilli > LATEST_SENSIBLE_EPOCH_MILLI) {
+                throw new InvalidCursorException(cursor);
+            }
+            OffsetDateTime kickoffAt = Instant.ofEpochMilli(epochMilli).atOffset(ZoneOffset.UTC);
             return new HistoryCursor(kickoffAt, Long.parseLong(parts[1]));
         } catch (NumberFormatException ignored) {
             throw new InvalidCursorException(cursor);

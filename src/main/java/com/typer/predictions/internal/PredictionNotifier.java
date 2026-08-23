@@ -10,6 +10,8 @@ import com.typer.shared.events.FixtureScoreChangedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.List;
 import java.util.Map;
@@ -27,6 +29,8 @@ class PredictionNotifier {
     private static final String SETTLED_WON_BODY_KEY = "push.settled.won.body";
     private static final String SETTLED_LOST_TITLE_KEY = "push.settled.lost.title";
     private static final String SETTLED_LOST_BODY_KEY = "push.settled.lost.body";
+    private static final String SETTLED_VOID_TITLE_KEY = "push.settled.void.title";
+    private static final String SETTLED_VOID_BODY_KEY = "push.settled.void.body";
 
     private final UserPredictionRepository repository;
     private final FixturePort fixturePort;
@@ -55,27 +59,45 @@ class PredictionNotifier {
         notifications.send(messages);
     }
 
-    void settled(long fixtureApiId, Map<UUID, Integer> pointsByUser) {
-        if (pointsByUser.isEmpty()) {
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    void onFixtureSettled(FixtureSettled event) {
+        if (event.byUser().isEmpty()) {
             return;
         }
-        List<PushMessage> messages = pointsByUser.entrySet().stream()
-                .map(entry -> toSettledMessage(fixtureApiId, entry.getKey(), entry.getValue()))
+        List<PushMessage> messages = event.byUser().entrySet().stream()
+                .map(entry -> toSettledMessage(event.fixtureApiId(), entry.getKey(), entry.getValue()))
                 .toList();
         notifications.send(messages);
     }
 
-    private static PushMessage toSettledMessage(long fixtureApiId, UUID userId, int points) {
-        boolean won = points > 0;
+    private static PushMessage toSettledMessage(long fixtureApiId, UUID userId,
+                                                FixtureSettled.Settlement settlement) {
+        int points = settlement.points();
+        String titleKey = settledTitleKey(settlement);
+        String bodyKey = settledBodyKey(settlement);
         return PushMessage.to(
                 userId,
                 PushCategory.MATCH_RESULT,
-                won ? SETTLED_WON_TITLE_KEY : SETTLED_LOST_TITLE_KEY,
-                won ? SETTLED_WON_BODY_KEY : SETTLED_LOST_BODY_KEY,
-                won ? List.of(String.valueOf(points)) : List.of(),
+                titleKey,
+                bodyKey,
+                points > 0 ? List.of(String.valueOf(points)) : List.of(),
                 Map.of("type", "FIXTURE_SETTLED",
                         "fixtureId", String.valueOf(fixtureApiId),
                         "points", String.valueOf(points)));
+    }
+
+    private static String settledTitleKey(FixtureSettled.Settlement settlement) {
+        if (settlement.everythingVoided()) {
+            return SETTLED_VOID_TITLE_KEY;
+        }
+        return settlement.points() > 0 ? SETTLED_WON_TITLE_KEY : SETTLED_LOST_TITLE_KEY;
+    }
+
+    private static String settledBodyKey(FixtureSettled.Settlement settlement) {
+        if (settlement.everythingVoided()) {
+            return SETTLED_VOID_BODY_KEY;
+        }
+        return settlement.points() > 0 ? SETTLED_WON_BODY_KEY : SETTLED_LOST_BODY_KEY;
     }
 
     private Set<UUID> bettorsOf(long fixtureApiId) {

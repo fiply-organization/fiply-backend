@@ -2,7 +2,7 @@ package com.typer.predictions.internal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-@Schema(description = "Lifetime numbers behind the \"Statystyki\" card on the profile.")
+@Schema(description = "Lifetime numbers behind the statistics card on the profile.")
 public record ProfileStats(
         @Schema(description = "Bets placed, settled or not", example = "156") long predictions,
         @Schema(description = "Share of settled bets that came in, 0..1. Cancelled matches are left out of "

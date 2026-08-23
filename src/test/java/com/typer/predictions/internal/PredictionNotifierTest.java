@@ -117,7 +117,9 @@ class PredictionNotifierTest {
 
     @Test
     void settlingTellsWinnersAndLosersApart() {
-        notifier().settled(FIXTURE, Map.of(BETTOR, 4, OTHER_BETTOR, 0));
+        notifier().onFixtureSettled(new FixtureSettled(FIXTURE, Map.of(
+                BETTOR, new FixtureSettled.Settlement(4, false),
+                OTHER_BETTOR, new FixtureSettled.Settlement(0, false))));
 
         List<PushMessage> sent = captureSent();
         PushMessage won = sent.stream().filter(m -> m.userId().equals(BETTOR)).findFirst().orElseThrow();
@@ -131,8 +133,20 @@ class PredictionNotifierTest {
     }
 
     @Test
+    void aCancelledMatchIsNotALostBet() {
+        notifier().onFixtureSettled(new FixtureSettled(FIXTURE,
+                Map.of(BETTOR, new FixtureSettled.Settlement(0, true))));
+
+        assertThat(captureSent())
+                .singleElement()
+                .extracting(PushMessage::titleKey)
+                .as("telling somebody they lost a bet on a game nobody played is simply untrue")
+                .isEqualTo("push.settled.void.title");
+    }
+
+    @Test
     void settlingNobodySendsNothing() {
-        notifier().settled(FIXTURE, Map.of());
+        notifier().onFixtureSettled(new FixtureSettled(FIXTURE, Map.of()));
 
         verify(notifications, never()).send(any());
     }
