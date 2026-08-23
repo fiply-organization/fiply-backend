@@ -282,7 +282,13 @@ mają **własny enum i własną kolumnę `market_type`**, `BetType` zostaje mecz
     a `league_api_id`/`season_year`/`market_type` NULL; `'SEASON'` dokładnie odwrotnie.
 - Indeksy na wszystkich FK używanych w joinach/filtrach.
 - **Kolumny statystyk są NULLOWALNE.** Brak danej to `null`, nie `0` — front ma ukryć
-  wiersz, a nie pokazać fałszywe zero.
+  wiersz, a nie pokazać fałszywe zero. Dotyczy też `player_statistics` (naprawione 2026-08-23;
+  wcześniej kolumny były `NOT NULL`, a sync wstawiał zera za dostawcę, więc zawodnik z pola
+  raportował „0 obron" tak samo jak bramkarz, który faktycznie nie obronił nic).
+  **Wyjątek: `clean_sheets` zostaje `NOT NULL DEFAULT 0`** — tej liczby nie dostajemy od dostawcy,
+  tylko liczymy ją sami ze składów (§3.10 `todo.md`), więc zero jest tu zmierzonym faktem.
+  Ta sama zasada rozdziela dwa źródła `PlayerCandidate`: kandydaci z kadry meczu liczeni
+  z **naszych** `fixture_events` mają realne zera, kandydaci ligowi z danych dostawcy mają `null`.
 - `groups` to **poprawna** nazwa tabeli w Postgresie (`GROUP` jest zarezerwowane, `GROUPS` nie).
 
 ---

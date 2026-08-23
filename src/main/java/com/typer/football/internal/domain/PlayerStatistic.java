@@ -38,37 +38,31 @@ public class PlayerStatistic {
     @JoinColumn(name = "player_id", nullable = false, updatable = false)
     private Player player;
 
-    @Column(nullable = false)
-    private int appearances;
+    private Integer appearances;
 
-    @Column(nullable = false)
-    private int lineups;
+    private Integer lineups;
 
-    @Column(nullable = false)
-    private int minutes;
+    private Integer minutes;
 
     private String position;
 
-    @Column(nullable = false)
-    private int goals;
+    private Integer goals;
 
-    @Column(nullable = false)
-    private int assists;
+    private Integer assists;
 
-    @Column(name = "goals_conceded", nullable = false)
-    private int goalsConceded;
+    @Column(name = "goals_conceded")
+    private Integer goalsConceded;
 
-    @Column(nullable = false)
-    private int saves;
+    private Integer saves;
 
     @Column(name = "clean_sheets", nullable = false)
     private int cleanSheets;
 
-    @Column(name = "yellow_cards", nullable = false)
-    private int yellowCards;
+    @Column(name = "yellow_cards")
+    private Integer yellowCards;
 
-    @Column(name = "red_cards", nullable = false)
-    private int redCards;
+    @Column(name = "red_cards")
+    private Integer redCards;
 
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
@@ -88,9 +82,9 @@ public class PlayerStatistic {
         this.cleanSheets = cleanSheets;
     }
 
-    public void updateFromApi(int appearances, int lineups, int minutes, String position,
-                              int goals, int assists, int goalsConceded, int saves,
-                              int yellowCards, int redCards) {
+    public void updateFromApi(Integer appearances, Integer lineups, Integer minutes, String position,
+                              Integer goals, Integer assists, Integer goalsConceded, Integer saves,
+                              Integer yellowCards, Integer redCards) {
         this.appearances = appearances;
         this.lineups = lineups;
         this.minutes = minutes;

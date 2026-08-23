@@ -93,7 +93,7 @@ public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic
             where s.season.league.apiId = :leagueApiId
               and s.season.current = true
               and lower(p.name) like lower(concat('%', :search, '%'))
-            order by (s.goals + s.assists) desc, p.name asc
+            order by (coalesce(s.goals, 0) + coalesce(s.assists, 0)) desc, p.name asc
             """)
     List<PlayerStatistic> searchPlayers(@Param("leagueApiId") long leagueApiId,
                                         @Param("search") String search,

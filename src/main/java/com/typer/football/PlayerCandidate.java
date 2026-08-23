@@ -10,8 +10,10 @@ public record PlayerCandidate(
         Integer shirtNumber,
         String photo,
         @Schema(description = "apiId of the player's team") long teamApiId,
-        @Schema(description = "Goals scored this season (from our own events)") int seasonGoals,
-        @Schema(description = "Assists this season (from our own events)") int seasonAssists,
+        @Schema(description = "Goals scored this season; null when the provider reported nothing for "
+                + "this player, which is not the same as zero") Integer seasonGoals,
+        @Schema(description = "Assists this season; null when the provider reported nothing for this "
+                + "player") Integer seasonAssists,
         @Schema(description = "Clean sheets this season (counted from our own line-ups)") int seasonCleanSheets,
         @Schema(description = "Season the numbers above belong to, for the picker subtitle",
                 example = "26/27") String seasonLabel

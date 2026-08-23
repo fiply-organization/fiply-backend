@@ -93,22 +93,18 @@ class PlayerStatisticsSyncWriter {
                         Player.fromApi(playerDto.id(), playerDto.name(), position, number, playerDto.photo(), team)));
     }
 
-    private static int value(Integer raw) {
-        return raw == null ? 0 : raw;
+    private static Integer games(PlayerStatisticsDto.Statistics statistics,
+                                 Function<PlayerStatisticsDto.Statistics.Games, Integer> getter) {
+        return statistics.games() == null ? null : getter.apply(statistics.games());
     }
 
-    private static int games(PlayerStatisticsDto.Statistics statistics,
-                             Function<PlayerStatisticsDto.Statistics.Games, Integer> getter) {
-        return statistics.games() == null ? 0 : value(getter.apply(statistics.games()));
+    private static Integer goals(PlayerStatisticsDto.Statistics statistics,
+                                 Function<PlayerStatisticsDto.Statistics.Goals, Integer> getter) {
+        return statistics.goals() == null ? null : getter.apply(statistics.goals());
     }
 
-    private static int goals(PlayerStatisticsDto.Statistics statistics,
-                             Function<PlayerStatisticsDto.Statistics.Goals, Integer> getter) {
-        return statistics.goals() == null ? 0 : value(getter.apply(statistics.goals()));
-    }
-
-    private static int cards(PlayerStatisticsDto.Statistics statistics,
-                             Function<PlayerStatisticsDto.Statistics.Cards, Integer> getter) {
-        return statistics.cards() == null ? 0 : value(getter.apply(statistics.cards()));
+    private static Integer cards(PlayerStatisticsDto.Statistics statistics,
+                                 Function<PlayerStatisticsDto.Statistics.Cards, Integer> getter) {
+        return statistics.cards() == null ? null : getter.apply(statistics.cards());
     }
 }

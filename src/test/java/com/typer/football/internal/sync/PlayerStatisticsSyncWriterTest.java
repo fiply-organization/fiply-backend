@@ -110,7 +110,7 @@ class PlayerStatisticsSyncWriterTest {
     }
 
     @Test
-    void upsertPlayerStatistics_nullGoalsBlockFallsBackToZeros() {
+    void upsertPlayerStatistics_aMissingGoalsBlockStaysUnknownRatherThanZero() {
         when(teamRepository.findByApiId(2001L)).thenReturn(Optional.of(team));
         when(playerRepository.findByApiId(7001L)).thenReturn(Optional.of(player));
         PlayerStatistic created = PlayerStatistic.fromApi(season, team, player);
@@ -119,8 +119,10 @@ class PlayerStatisticsSyncWriterTest {
 
         writer.upsertPlayerStatistics(season, List.of(dto(statistics(null, null))));
 
-        assertThat(created.getGoals()).isZero();
-        assertThat(created.getAssists()).isZero();
+        assertThat(created.getGoals())
+                .as("a zero here would read on the profile as a measured zero, which is a different claim")
+                .isNull();
+        assertThat(created.getAssists()).isNull();
     }
 
     @Test
