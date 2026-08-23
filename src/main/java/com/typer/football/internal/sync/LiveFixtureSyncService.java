@@ -1,0 +1,82 @@
+package com.typer.football.internal.sync;
+
+import com.typer.football.FixtureStatus;
+import com.typer.football.internal.client.dto.fixture.FixtureDto;
+import com.typer.football.internal.client.exception.ApiFootballException;
+import com.typer.football.internal.client.exception.ApiFootballRateLimitException;
+import com.typer.football.internal.domain.Fixture;
+import com.typer.football.internal.domain.FixtureRepository;
+import com.typer.football.internal.gateway.FixtureApiClient;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClientException;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class LiveFixtureSyncService {
+
+    private static final int IDS_BATCH_SIZE = 20;
+
+    private final FootballSyncProperties properties;
+    private final FixtureApiClient fixtureApiClient;
+    private final FixtureRepository fixtureRepository;
+    private final FixtureSyncWriter writer;
+
+    @Scheduled(fixedDelayString = "PT60S", initialDelayString = "PT20S")
+    public void syncLiveFixtures() {
+        if (!properties.isEnabled()) {
+            return;
+        }
+        OffsetDateTime now = OffsetDateTime.now();
+        List<Long> candidateApiIds = fixtureRepository
+                .findLivePollCandidates(FixtureStatus.LIVE, FixtureStatus.UPCOMING, now)
+                .stream()
+                .map(Fixture::getApiId)
+                .toList();
+        if (candidateApiIds.isEmpty()) {
+            return;
+        }
+        for (int start = 0; start < candidateApiIds.size(); start += IDS_BATCH_SIZE) {
+            List<Long> batch = candidateApiIds.subList(start, Math.min(start + IDS_BATCH_SIZE, candidateApiIds.size()));
+            try {
+                applyBatch(fixtureApiClient.fixturesByIds(batch), now);
+            } catch (ApiFootballRateLimitException e) {
+                log.warn("Live fixture sync aborted due to rate limit");
+                return;
+            } catch (ApiFootballException | RestClientException e) {
+                log.error("Live fixture sync failed for batch starting at index {}", start, e);
+            }
+        }
+    }
+
+    private void applyBatch(List<FixtureDto> dtos, OffsetDateTime now) {
+        for (FixtureDto dto : dtos) {
+            if (dto.fixture() == null || dto.fixture().id() == null
+                    || dto.fixture().status() == null || dto.fixture().status().shortStatus() == null) {
+                continue;
+            }
+            long apiId = dto.fixture().id();
+            FixtureStatus status = FixtureStatus.fromShort(dto.fixture().status().shortStatus());
+            try {
+                switch (status) {
+                    case FINISHED -> writer.applyFinished(dto, fixtureApiClient.eventsByFixture(apiId), now);
+                    case CANCELLED -> writer.applyCancelled(dto);
+                    default -> writer.upsertFixture(dto);
+                }
+            } catch (OptimisticLockingFailureException e) {
+                log.warn("Live fixture apply hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
+            } catch (ApiFootballRateLimitException e) {
+                throw e;
+            } catch (ApiFootballException | RestClientException e) {
+                log.error("Live fixture apply failed for fixture apiId={}", apiId, e);
+            }
+        }
+    }
+}
