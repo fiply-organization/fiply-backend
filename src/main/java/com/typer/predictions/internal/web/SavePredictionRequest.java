@@ -34,7 +34,8 @@ record SavePredictionRequest(
     @Schema(hidden = true)
     @AssertTrue(message = "at least one bet is required")
     boolean isAnyBetPresent() {
-        return homeGoals != null || scorerPlayerId != null || assistPlayerId != null || cardsBucket != null;
+        return homeGoals != null || awayGoals != null
+                || scorerPlayerId != null || assistPlayerId != null || cardsBucket != null;
     }
 
     SavePredictionCommand toCommand() {
