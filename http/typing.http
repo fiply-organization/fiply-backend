@@ -167,6 +167,15 @@ Content-Type: application/json
   "homeGoals": 2
 }
 
+### 9b-bis. The other half of the score — one message, not also "no bet placed"
+PUT {{host}}/api/fixtures/{{fixtureId}}/prediction
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "awayGoals": 1
+}
+
 ### 9c. No bet at all — 400, an empty body never wipes an existing prediction
 PUT {{host}}/api/fixtures/{{fixtureId}}/prediction
 Authorization: Bearer {{token}}

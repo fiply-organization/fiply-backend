@@ -467,6 +467,16 @@ siedem `@RestControllerAdvice` plus catch-all. Handler zwraca **`ProblemDetail` 
 `ResponseEntity<...>`: `ProblemDetail.forStatusAndDetail(status, e.getMessage())`. Dodatkowe pola
 (np. lista błędów walidacji) idą przez `setProperty(...)`, bo to mechanizm rozszerzeń z RFC.
 
+**Błędy walidacji obsługuje wyłącznie `config/GlobalExceptionHandler`** (`handleMethodArgumentNotValid`,
+2026-08-23): jedna implementacja dla wszystkich modułów, `detail = "Validation failed"` + lista
+`errors`. Liczy `getAllErrors()`, **nie same `getFieldErrors()`** — inaczej znikają naruszenia
+klasowe (`@AssertTrue`), czyli akurat te, które pilnują kontraktu zapisu typu.
+
+⚠️ **Modułowy advice NIE MOŻE mieć własnego `@ExceptionHandler(Exception.class)`.** Taki catch-all
+łapie też wyjątki frameworka — `AuthExceptionHandler` przez to zamieniał każdy błąd walidacji
+w `users` na 500 i maskował to własnym handlerem walidacji. Catch-all jest **jeden**, globalny;
+moduły obsługują wyłącznie swoje wyjątki domenowe.
+
 Ujednolicone 2026-08-02; wcześniej połowa modułów zwracała własny rekord `ApiError`
 (`status`/`error`/`message`/`details`/`timestamp`), przez co **ten sam endpoint** oddawał raz
 jeden kształt, raz drugi — zależnie od tego, czy trafił w handler modułowy, czy przeleciał do

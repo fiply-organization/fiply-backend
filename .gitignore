@@ -50,3 +50,6 @@ secrets/
 
 ### Leftover local Keycloak realm export (contains secrets; Keycloak removed) ###
 keycloak/
+
+# Figma exports live next to the repo, never in it
+*.pdf

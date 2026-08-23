@@ -9,7 +9,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.util.Set;
+import java.util.List;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -26,15 +27,17 @@ class SavePredictionRequestTest {
 
     @AfterAll
     static void stopValidator() {
-        factory.close();
+        if (factory != null) {
+            factory.close();
+        }
     }
 
-    private static Set<String> complaintsAbout(Integer homeGoals, Integer awayGoals, Long scorer,
-                                               Long assist, CardsBucket cards) {
+    private static List<String> complaintsAbout(Integer homeGoals, Integer awayGoals, Long scorer,
+                                                Long assist, CardsBucket cards) {
         return validator.validate(new SavePredictionRequest(homeGoals, awayGoals, scorer, assist, cards))
                 .stream()
                 .map(ConstraintViolation::getMessage)
-                .collect(java.util.stream.Collectors.toSet());
+                .collect(Collectors.toList());
     }
 
     @Test
@@ -57,9 +60,31 @@ class SavePredictionRequestTest {
     }
 
     @Test
-    void aLoneBonusBetIsPerfectlyValid() {
+    void aScorerOnTheirOwnIsAValidBet() {
         assertThat(complaintsAbout(null, null, 4003L, null, null)).isEmpty();
+    }
+
+    @Test
+    void anAssistOnItsOwnIsAValidBetToo() {
+        assertThat(complaintsAbout(null, null, null, 4001L, null))
+                .as("the fifth branch of the predicate, and the one a copy-paste slip would drop next")
+                .isEmpty();
+    }
+
+    @Test
+    void aCardsBucketOnItsOwnIsAValidBet() {
         assertThat(complaintsAbout(null, null, null, null, CardsBucket.NONE)).isEmpty();
+    }
+
+    @Test
+    void aCompleteScoreIsAValidBet() {
         assertThat(complaintsAbout(2, 1, null, null, null)).isEmpty();
+    }
+
+    @Test
+    void anAbsurdScoreIsRefusedBeforeItReachesTheDatabase() {
+        assertThat(complaintsAbout(2_000_000_000, 0, null, null, null))
+                .as("an integer column takes it happily and the match card then shows it to everybody")
+                .containsExactlyInAnyOrder("goals must not exceed 99");
     }
 }

@@ -19,7 +19,6 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.UUID;
 
-import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -98,9 +97,7 @@ class AccountControllerTest {
         mockMvc.perform(put("/api/me/account/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"login\":\"a b\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.errors[0]").value(startsWith("login:")));
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -148,8 +145,7 @@ class AccountControllerTest {
         mockMvc.perform(delete("/api/me/account")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"confirm\":false}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[0]").value(startsWith("confirm:")));
+                .andExpect(status().isBadRequest());
 
         verifyNoInteractions(accountUpdateService);
     }

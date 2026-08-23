@@ -95,12 +95,15 @@ class PredictionController {
     }
 
     @Operation(summary = "Save (upsert) a match prediction",
-            description = "Full-replace of the user's bets for the fixture: exact score is required; scorer/assist/cards are optional and removed when omitted. Editable until kickoff.")
+            description = "Full-replace of the user's bets for the fixture. All four bets are independent, "
+                    + "so a scorer without a score is a valid save; a bet left out of the body is removed. "
+                    + "The two score fields travel together, at least one bet has to be present, and an empty "
+                    + "body is refused rather than treated as \"delete everything\". Editable until kickoff.")
     @ApiResponses({
             @ApiResponse(responseCode = "404", description = "Fixture not found"),
             @ApiResponse(responseCode = "409", description = "Fixture is locked (started/finished) or a concurrent update conflict"),
             @ApiResponse(responseCode = "422", description = "Scorer/assist player is not in either team's squad"),
-            @ApiResponse(responseCode = "400", description = "Validation failed (missing or negative score)")
+            @ApiResponse(responseCode = "400", description = "Half a score, no bet at all, or a value out of range")
     })
     @PutMapping("/prediction")
     PredictionSummary savePrediction(@Parameter(description = "Fixture apiId") @PathVariable long fixtureId,
