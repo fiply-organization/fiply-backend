@@ -1,0 +1,210 @@
+package com.typer.predictions.internal;
+
+import com.typer.predictions.internal.domain.UserPrediction;
+import com.typer.predictions.internal.domain.UserPredictionRepository;
+import com.typer.predictions.internal.port.CompetitionPort;
+import com.typer.predictions.internal.port.CurrentUserPort;
+import com.typer.shared.game.SeasonMarketType;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class SeasonPredictionCommandServiceTest {
+
+    private static final long LEAGUE = 1001L;
+    private static final UUID USER = UUID.randomUUID();
+    private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-08-01T12:00:00Z");
+    private static final Clock CLOCK = Clock.fixed(NOW.toInstant(), ZoneOffset.UTC);
+
+    @Mock
+    UserPredictionRepository repository;
+
+    @Mock
+    CompetitionPort competitionPort;
+
+    @Mock
+    CurrentUserPort currentUserPort;
+
+    private SeasonPredictionCommandService service() {
+        return new SeasonPredictionCommandService(repository, competitionPort, currentUserPort, CLOCK);
+    }
+
+    private void league(boolean started) {
+        when(competitionPort.currentSeason(LEAGUE)).thenReturn(Optional.of(new CompetitionPort.SeasonView(
+                2026, "26/27", started ? NOW.minusDays(1) : NOW.plusDays(7), true)));
+    }
+
+    private void cup() {
+        when(competitionPort.currentSeason(LEAGUE)).thenReturn(Optional.of(new CompetitionPort.SeasonView(
+                2026, "2026", NOW.plusDays(7), false)));
+    }
+
+    private void teamsExist() {
+        when(competitionPort.seasonTeamApiIds(LEAGUE)).thenReturn(Set.of(2001L));
+    }
+
+    private void playersExist() {
+        when(competitionPort.seasonPlayerApiIds(LEAGUE)).thenReturn(Set.of(7001L));
+    }
+
+    private void candidatesExist() {
+        teamsExist();
+        playersExist();
+    }
+
+    private static SaveSeasonPicksCommand.Pick team(SeasonMarketType type, long teamApiId) {
+        return new SaveSeasonPicksCommand.Pick(type, teamApiId, null);
+    }
+
+    private static SaveSeasonPicksCommand.Pick player(SeasonMarketType type, long playerApiId) {
+        return new SaveSeasonPicksCommand.Pick(type, null, playerApiId);
+    }
+
+    @Test
+    void storesEveryPickOfTheRequestInOneGo() {
+        league(false);
+        candidatesExist();
+        when(currentUserPort.currentUserId()).thenReturn(USER);
+        when(repository.findByUserIdAndLeagueApiIdAndSeasonYear(USER, LEAGUE, 2026)).thenReturn(List.of());
+
+        SeasonPicksSummary summary = service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, 2001L),
+                player(SeasonMarketType.TOP_SCORER, 7001L))));
+
+        verify(repository, org.mockito.Mockito.times(2)).save(any(UserPrediction.class));
+        assertThat(summary.betsPlaced()).isEqualTo(2);
+        assertThat(summary.betsTotal()).isEqualTo(6);
+        assertThat(summary.seasonLabel()).isEqualTo("26/27");
+    }
+
+    @Test
+    void aCupOffersFourMarketsBecauseItHasNoTable() {
+        cup();
+        when(competitionPort.seasonPlayerApiIds(LEAGUE)).thenReturn(Set.of(7001L));
+        when(currentUserPort.currentUserId()).thenReturn(USER);
+        when(repository.findByUserIdAndLeagueApiIdAndSeasonYear(USER, LEAGUE, 2026)).thenReturn(List.of());
+
+        SeasonPicksSummary summary = service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                player(SeasonMarketType.TOP_SCORER, 7001L))));
+
+        assertThat(summary.betsTotal()).isEqualTo(4);
+    }
+
+    @Test
+    void aTableMarketIsRejectedForACup() {
+        cup();
+
+        assertThatThrownBy(() -> service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, 2001L)))))
+                .isInstanceOf(InvalidPredictionException.class)
+                .hasMessageContaining("not offered");
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void onceTheSeasonHasStartedNothingCanBePicked() {
+        league(true);
+
+        assertThatThrownBy(() -> service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, 2001L)))))
+                .isInstanceOf(SeasonMarketClosedException.class);
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void oneClosedOrInvalidPickRejectsTheWholeRequest() {
+        league(false);
+        candidatesExist();
+
+        assertThatThrownBy(() -> service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, 2001L),
+                player(SeasonMarketType.TOP_SCORER, 9999L)))))
+                .isInstanceOf(InvalidPredictionException.class)
+                .hasMessageContaining("does not play this season");
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void anEmptyListNeverWipesEverything() {
+        league(false);
+
+        assertThatThrownBy(() -> service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of())))
+                .isInstanceOf(InvalidPredictionException.class);
+
+        verify(repository, never()).delete(any());
+    }
+
+    @Test
+    void repeatingAMarketInOneRequestIsRejected() {
+        league(false);
+
+        assertThatThrownBy(() -> service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, 2001L),
+                team(SeasonMarketType.COMPETITION_WINNER, 2002L)))))
+                .isInstanceOf(InvalidPredictionException.class)
+                .hasMessageContaining("twice");
+    }
+
+    @Test
+    void aMarketLeftOutOfTheRequestIsRemoved() {
+        league(false);
+        teamsExist();
+        when(currentUserPort.currentUserId()).thenReturn(USER);
+        UserPrediction dropped = UserPrediction.seasonPlayerPick(
+                USER, LEAGUE, 2026, SeasonMarketType.TOP_ASSISTS, 7001L);
+        when(repository.findByUserIdAndLeagueApiIdAndSeasonYear(USER, LEAGUE, 2026)).thenReturn(List.of(dropped));
+
+        service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, 2001L))));
+
+        ArgumentCaptor<UserPrediction> deleted = ArgumentCaptor.forClass(UserPrediction.class);
+        verify(repository).delete(deleted.capture());
+        assertThat(deleted.getValue().getMarketType()).isEqualTo(SeasonMarketType.TOP_ASSISTS);
+    }
+
+    @Test
+    void anExistingPickIsUpdatedRatherThanDuplicated() {
+        league(false);
+        teamsExist();
+        when(currentUserPort.currentUserId()).thenReturn(USER);
+        UserPrediction current = UserPrediction.seasonTeamPick(
+                USER, LEAGUE, 2026, SeasonMarketType.COMPETITION_WINNER, 2002L);
+        when(repository.findByUserIdAndLeagueApiIdAndSeasonYear(USER, LEAGUE, 2026)).thenReturn(List.of(current));
+
+        service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, 2001L))));
+
+        verify(repository, never()).save(any());
+        assertThat(current.getPredictedTeamApiId()).isEqualTo(2001L);
+    }
+
+    @Test
+    void unknownCompetitionIsReportedAsNotFound() {
+        when(competitionPort.currentSeason(LEAGUE)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, 2001L)))))
+                .isInstanceOf(CompetitionNotFoundException.class);
+    }
+}

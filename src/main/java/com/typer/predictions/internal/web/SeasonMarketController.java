@@ -1,0 +1,68 @@
+package com.typer.predictions.internal.web;
+
+import com.typer.predictions.internal.SeasonMarketRow;
+import com.typer.predictions.internal.SeasonMarketService;
+import com.typer.predictions.internal.SeasonMarketView;
+import com.typer.predictions.internal.SeasonPicksSummary;
+import com.typer.predictions.internal.SeasonPredictionCommandService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@Tag(name = "Season markets", description = "Season-long markets of a competition: winner, relegation, "
+        + "top scorer, top assists and clean sheets.")
+@RestController
+@RequiredArgsConstructor
+class SeasonMarketController {
+
+    private final SeasonMarketService marketService;
+    private final SeasonPredictionCommandService commandService;
+
+    @Operation(summary = "My season-long tab",
+            description = "One row per competition with a current season: how many of its markets the caller "
+                    + "has picked and when picks close. This is the season-long counterpart of the per-day "
+                    + "match counters, kept separate because season markets have nothing to do with a day.")
+    @GetMapping("/api/me/season-markets")
+    List<SeasonMarketRow> myCompetitions() {
+        return marketService.myCompetitions();
+    }
+
+    @Operation(summary = "Season markets of a competition",
+            description = "Every market offered for the current season, with the caller's pick and, once the "
+                    + "season is settled, the actual winner and the points it earned. Markets that cannot be "
+                    + "settled here are not listed: a cup has no table, so it has four markets rather than six. "
+                    + "Picks close when the season's first match kicks off.")
+    @ApiResponse(responseCode = "404", description = "Competition unknown or without a current season")
+    @GetMapping("/api/competitions/{competitionId}/season-markets")
+    SeasonMarketView.Summary markets(@Parameter(description = "Competition apiId") @PathVariable long competitionId) {
+        return marketService.markets(competitionId);
+    }
+
+    @Operation(summary = "Save season picks",
+            description = "One request per competition, matching the single save button on the screen. Sending "
+                    + "a market removes any previous pick for it and stores the new one; leaving a market out "
+                    + "removes it. The whole request is rejected if any single pick is invalid, so nobody ends "
+                    + "up with half their picks stored.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "404", description = "Competition unknown or without a current season"),
+            @ApiResponse(responseCode = "409", description = "The season has already started, so picks are closed"),
+            @ApiResponse(responseCode = "422", description = "A market is not offered here, repeats, or the candidate does not play this season"),
+            @ApiResponse(responseCode = "400", description = "Empty or malformed pick list")
+    })
+    @PutMapping("/api/competitions/{competitionId}/season-predictions")
+    SeasonPicksSummary savePicks(@Parameter(description = "Competition apiId") @PathVariable long competitionId,
+                                 @Valid @RequestBody SaveSeasonPicksRequest request) {
+        return commandService.savePicks(competitionId, request.toCommand());
+    }
+}
