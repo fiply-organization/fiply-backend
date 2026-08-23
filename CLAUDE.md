@@ -13,12 +13,11 @@ kłamać w tygodniu, w którym ktoś zmieni kod i zapomni o pliku.
 | Pytanie | Plik |
 |---|---|
 | Jak budujemy, co zdecydowaliśmy | ten plik |
-| Co zostało do zbudowania i w jakiej kolejności | `todo.md` (§8 = plan) |
+| Co zostało do zbudowania i w jakiej kolejności | `todo.md` |
 | Jak działa auth, jakie decyzje za nim stoją | `auth-plan.md` |
-| Czego oczekuje front | `typowanie_opis_techniczny.md` + `widoki.pdf` (makiety) |
+| Czego oczekuje front w zakładce „Typy" | `api-widoki.md` + `widoki.pdf` (makiety) |
 | Czego front oczekuje w zakładce „Profil" | `api-widoki-profil.md` + `api-widoki-profil.pdf` |
-| Dług techniczny i audyt | `review.md` (pozycje przeniesione do `todo.md` §6) |
-| Przegląd architektury: hub, duplikaty, kontrakt błędów | `architektura-przeglad.md` |
+| Przegląd architektury: hub, duplikaty, linie cięcia | `architektura-przeglad.md` (archiwalny) |
 | Co jest zaimplementowane | **kod**; requesty ręczne w `http/auth.http`, `http/typing.http` |
 
 Przy rozbieżności `typowanie_opis_techniczny.md` vs `widoki.pdf` wygrywa makieta — ale dopytaj.

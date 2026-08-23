@@ -1,5 +1,9 @@
 # architektura-przeglad.md — przegląd architektoniczny, 2026-08-02
 
+> **Dokument archiwalny.** Wszystko poza jedną pozycją zostało zrobione; otwarty został tylko
+> `CurrentUserPort` (§3), i ten wisi w `todo.md`. Trzymamy to jako zapis *dlaczego* struktura
+> wygląda, jak wygląda, i gdzie przebiegają linie cięcia, gdyby przyszło dzielić moduły.
+
 > **Po co to jest.** Przegląd całego projektu pod kątem **struktury**, nie poprawności
 > pojedynczych zmian. Diff-review tego nie złapie: każdy commit z osobna był sensowny,
 > a problemy poniżej powstały z **sumy** dobrych decyzji.
