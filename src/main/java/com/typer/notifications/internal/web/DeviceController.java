@@ -1,0 +1,43 @@
+package com.typer.notifications.internal.web;
+
+import com.typer.notifications.internal.DeviceRegistrationService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@Tag(name = "Devices", description = "Push registration for the signed-in player.")
+@RestController
+@RequestMapping("/api/me/devices")
+@RequiredArgsConstructor
+class DeviceController {
+
+    private final DeviceRegistrationService registrationService;
+
+    @Operation(summary = "Register this device for push",
+            description = "Idempotent: sending the same token again only refreshes when it was last seen, and "
+                    + "moves it to the caller if somebody else was signed in on that device before.")
+    @PutMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void register(@Valid @RequestBody RegisterDeviceRequest request) {
+        registrationService.register(request.token(), request.platform());
+    }
+
+    @Operation(summary = "Stop sending push to this device",
+            description = "Call it on logout. A token belonging to somebody else is ignored rather than "
+                    + "deleted, so one player cannot silence another player's phone.")
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void unregister(@Parameter(description = "The registration token to forget") @RequestParam String token) {
+        registrationService.unregister(token);
+    }
+}
