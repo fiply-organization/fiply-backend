@@ -1,6 +1,7 @@
 package com.typer.predictions.internal;
 
 import com.typer.predictions.internal.domain.PredictionResult;
+import com.typer.predictions.internal.domain.UserPointsTotal;
 import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.CurrentUserPort;
@@ -144,11 +145,82 @@ class MatchRankingServiceTest {
         assertThat(first.points()).isEqualTo(3);
         assertThat(first.betsTotal()).isEqualTo(4);
         assertThat(first.me()).isFalse();
-        assertThat(first.trend()).as("trend arrives with the leaderboard snapshots").isNull();
+        assertThat(first.trend())
+                .as("neither player has a settled bet outside this match, so both are new to the standing")
+                .isEqualTo(MatchRanking.Trend.NEW);
 
         MatchRanking.Row second = ranking.rows().get(1);
         assertThat(second.rank()).isEqualTo(2);
         assertThat(second.me()).isTrue();
+    }
+
+    @Test
+    void thisMatchMovingSomebodyAheadShowsAsUpAndDown() {
+        kickedOff();
+        when(currentUserPort.currentUserId()).thenReturn(ME);
+        iPlayed();
+        when(groupContextPort.groupPeers(ME)).thenReturn(Set.of(ME, PEER));
+        when(repository.findByFixtureApiIdAndUserIdIn(FIXTURE, Set.of(ME, PEER)))
+                .thenReturn(List.of(scored(ME, 0), scored(PEER, 6)));
+        when(userDirectoryPort.profiles(anyCollection())).thenReturn(Map.of(
+                ME, new UserDirectoryPort.PlayerProfile(ME, "karol", null),
+                PEER, new UserDirectoryPort.PlayerProfile(PEER, "patryk", null)));
+        when(repository.findUsersSettledOutsideFixture(anyCollection(), eq(FIXTURE)))
+                .thenReturn(Set.of(ME, PEER));
+        when(repository.sumGlobalPointsByUserIds(anyCollection())).thenReturn(List.of(
+                new UserPointsTotal(ME, 10L), new UserPointsTotal(PEER, 12L)));
+
+        Map<UUID, MatchRanking.Trend> trends = service().ranking(FIXTURE, null, null).rows().stream()
+                .collect(java.util.stream.Collectors.toMap(MatchRanking.Row::userId, MatchRanking.Row::trend));
+
+        assertThat(trends.get(PEER))
+                .as("without this match they had 6 against my 10, so the six points overtook me")
+                .isEqualTo(MatchRanking.Trend.UP);
+        assertThat(trends.get(ME)).isEqualTo(MatchRanking.Trend.DOWN);
+    }
+
+    @Test
+    void scoringNothingWhileNobodyPassesYouIsSame() {
+        kickedOff();
+        when(currentUserPort.currentUserId()).thenReturn(ME);
+        iPlayed();
+        when(groupContextPort.groupPeers(ME)).thenReturn(Set.of(ME, PEER));
+        when(repository.findByFixtureApiIdAndUserIdIn(FIXTURE, Set.of(ME, PEER)))
+                .thenReturn(List.of(scored(ME, 0), scored(PEER, 1)));
+        when(userDirectoryPort.profiles(anyCollection())).thenReturn(Map.of(
+                ME, new UserDirectoryPort.PlayerProfile(ME, "karol", null),
+                PEER, new UserDirectoryPort.PlayerProfile(PEER, "patryk", null)));
+        when(repository.findUsersSettledOutsideFixture(anyCollection(), eq(FIXTURE)))
+                .thenReturn(Set.of(ME, PEER));
+        when(repository.sumGlobalPointsByUserIds(anyCollection())).thenReturn(List.of(
+                new UserPointsTotal(ME, 30L), new UserPointsTotal(PEER, 6L)));
+
+        Map<UUID, MatchRanking.Trend> trends = service().ranking(FIXTURE, null, null).rows().stream()
+                .collect(java.util.stream.Collectors.toMap(MatchRanking.Row::userId, MatchRanking.Row::trend));
+
+        assertThat(trends).containsOnlyKeys(ME, PEER)
+                .containsValues(MatchRanking.Trend.SAME);
+    }
+
+    @Test
+    void anUnsettledMatchLeavesTheTrendUnknown() {
+        kickedOff();
+        when(currentUserPort.currentUserId()).thenReturn(ME);
+        iPlayed();
+        when(groupContextPort.groupPeers(ME)).thenReturn(Set.of(ME, PEER));
+        when(repository.findByFixtureApiIdAndUserIdIn(FIXTURE, Set.of(ME, PEER)))
+                .thenReturn(List.of(UserPrediction.exactScore(ME, FIXTURE, 3, 1),
+                        UserPrediction.exactScore(PEER, FIXTURE, 2, 2)));
+        when(userDirectoryPort.profiles(anyCollection())).thenReturn(Map.of(
+                ME, new UserDirectoryPort.PlayerProfile(ME, "karol", null),
+                PEER, new UserDirectoryPort.PlayerProfile(PEER, "patryk", null)));
+
+        MatchRanking ranking = service().ranking(FIXTURE, null, null);
+
+        assertThat(ranking.rows()).extracting(MatchRanking.Row::trend)
+                .as("nothing has moved until the match is settled, and null says so")
+                .containsOnlyNulls();
+        verify(repository, never()).sumGlobalPointsByUserIds(anyCollection());
     }
 
     @Test

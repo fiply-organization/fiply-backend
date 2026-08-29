@@ -23,9 +23,9 @@ public record MatchRanking(
             String login,
             @Schema(description = "Avatar URL, null when the player has none") String avatar,
             @Schema(description = "Position in this ranking, 1-based") int rank,
-            @Schema(description = "Movement against the previous standing. Always null for now: it needs "
-                    + "a snapshot of the standing taken before the match was settled, which arrives with "
-                    + "the leaderboard module. Clients must treat it as optional")
+            @Schema(description = "What this match did to the player's standing among these same peers, "
+                    + "comparing their total points now against their total without this match. Null "
+                    + "until the match is settled, and NEW for a player with no earlier settled bet")
             Trend trend,
             @Schema(description = "Bets this player placed on the match") int betsPlaced,
             @Schema(description = "Bets that could be placed") int betsTotal,

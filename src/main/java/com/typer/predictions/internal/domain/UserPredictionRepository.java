@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 public interface UserPredictionRepository extends JpaRepository<UserPrediction, UUID> {
@@ -49,6 +50,15 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
             group by p.userId
             """)
     List<UserPointsTotal> sumGlobalPointsByUserIds(@Param("userIds") Collection<UUID> userIds);
+
+    @Query("""
+            select distinct p.userId from UserPrediction p
+            where p.userId in :userIds
+              and p.settledAt is not null
+              and (p.fixtureApiId is null or p.fixtureApiId <> :fixtureApiId)
+            """)
+    Set<UUID> findUsersSettledOutsideFixture(@Param("userIds") Collection<UUID> userIds,
+                                             @Param("fixtureApiId") long fixtureApiId);
 
     @Query("""
             select p.globalPoints

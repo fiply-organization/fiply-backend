@@ -390,11 +390,16 @@ GET /api/fixtures/{id}/ranking?limit=20&cursor=
   szara kreska) obok **numeru pozycji** — liczba przy strzałce to rank, nie delta.
   *(`todo.md` §3.8 W3 opisuje to jako „^1 / v2 / –3", czyli deltę — makieta tego nie potwierdza;
   enum `UP/DOWN/SAME` wystarczy i jest tańszy.)*
-- **⚠️ `trend` jest dziś ZAWSZE `null`** (decyzja 2026-08-01). Wymaga snapshotu pozycji sprzed
-  rozliczenia meczu, którego nikt jeszcze nie zapisuje — sam sorted-set Redisa nie wystarczy.
-  Pole jest w kontrakcie od początku, więc **front musi umieć go nie rysować**; wartości dojdą
-  razem z modułem `leaderboard` (`todo.md` §4.3). Dzięki temu ranking wszedł, nie czekając
-  na leaderboardy.
+- **`trend` ma już wartości** (2026-08-29). Mówi, **co ten mecz zrobił z pozycją gracza wśród tych
+  samych znajomych**: porównujemy jego sumę punktów teraz z sumą bez tego meczu i patrzymy, czy
+  wyprzedził kogoś, czy został wyprzedzony. `NEW` dostaje ktoś, kto przed tym meczem nie miał
+  **żadnego** rozliczonego typu.
+  - **`null`, dopóki mecz nie jest rozliczony** — po locku widać już ranking, ale nic się jeszcze
+    nie przesunęło. **Front nadal musi umieć nie rysować strzałki.**
+  - Snapshot okazał się niepotrzebny: `predictions` liczy obie sumy ze **swojej** tabeli, więc nie
+    ma zależności od `leaderboard` ani nowej kolumny. Uwaga przy zmianach: `rank` w wierszu to
+    pozycja **w tym meczu**, a `trend` mówi o **standingu ogólnym** — to dwa różne porządki i tak
+    ma być (kto zdobył najwięcej w meczu, nie może spaść).
 - **Paginacja kursorem.** `nextCursor` jest **nieprzezroczysty** — oddawaj go bez interpretacji.
   Kursor, którego endpoint nie wydał, to **400**, nie ciche zignorowanie. `rank` liczy się
   ciągle przez strony (druga strona zaczyna się od 21, nie od 1).

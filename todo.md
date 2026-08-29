@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-29:** `506 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-08-29:** `509 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów i rangi — zrobione. Otwarte jest to, co niżej.
 
@@ -235,8 +235,6 @@ przenieś stąd do `CLAUDE.md` (reguła) albo wyżej w tym pliku (robota) i **sk
   wymaga urządzenia. Przy okazji: nowy klucz `push.settled.void.*` musi mieć napis w aplikacji.
 - [ ] **Front: sprawdzić `/v3/api-docs`** — schemat ma deklarować `application/json` zamiast `*/*`,
   a katalog ma być bez kłódki.
-- [ ] **Strzałki trendu w rankingu meczu** — pole jest w kontrakcie i zawsze `null`; wymaga
-  snapshotu pozycji sprzed rozliczenia. Nic nie blokuje.
 - [ ] **Materializacja punktów grupowych** — dziś liczone na odczyt (`CLAUDE.md` §5).
 
 Stos PR-ów przebudowuje się skryptem z katalogu roboczego sesji (`scratchpad/rebuild_prs.py`):

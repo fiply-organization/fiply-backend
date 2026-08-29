@@ -1,5 +1,6 @@
 package com.typer.predictions.internal;
 
+import com.typer.predictions.internal.domain.UserPointsTotal;
 import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.CurrentUserPort;
@@ -15,6 +16,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.ToLongFunction;
 import java.util.stream.Collectors;
 
 @Service
@@ -69,6 +72,9 @@ public class MatchRankingService {
                         .thenComparing(Scored::userId))
                 .toList();
 
+        Map<UUID, MatchRanking.Trend> trends = trendsOf(fixtureApiId, byUser,
+                ordered.stream().collect(Collectors.toMap(Scored::userId, Scored::points)));
+
         int offset = Pagination.offset(cursor);
         int pageSize = Pagination.pageSize(limit);
         List<MatchRanking.Row> rows = new java.util.ArrayList<>();
@@ -79,7 +85,7 @@ public class MatchRankingService {
                     scored.login(),
                     scored.avatar(),
                     index + 1,
-                    null,
+                    trends.get(scored.userId()),
                     scored.betsPlaced(),
                     MatchBets.TOTAL,
                     scored.points(),
@@ -88,5 +94,46 @@ public class MatchRankingService {
         int next = offset + rows.size();
         String nextCursor = next < ordered.size() ? String.valueOf(next) : null;
         return new MatchRanking(fixtureApiId, true, List.copyOf(rows), nextCursor);
+    }
+
+    private Map<UUID, MatchRanking.Trend> trendsOf(long fixtureApiId,
+                                                   Map<UUID, List<UserPrediction>> byUser,
+                                                   Map<UUID, Integer> pointsFromThisMatch) {
+        boolean settled = byUser.values().stream()
+                .flatMap(List::stream)
+                .anyMatch(prediction -> prediction.getSettledAt() != null);
+        if (!settled) {
+            return Map.of();
+        }
+        Set<UUID> players = byUser.keySet();
+        Map<UUID, Long> totalsNow = repository.sumGlobalPointsByUserIds(players).stream()
+                .collect(Collectors.toMap(UserPointsTotal::userId, UserPointsTotal::totalPoints));
+        Set<UUID> seenBefore = repository.findUsersSettledOutsideFixture(players, fixtureApiId);
+
+        Map<UUID, Integer> rankNow = ranksBy(players, player -> totalsNow.getOrDefault(player, 0L));
+        Map<UUID, Integer> rankBefore = ranksBy(players, player ->
+                totalsNow.getOrDefault(player, 0L) - pointsFromThisMatch.getOrDefault(player, 0));
+
+        return players.stream().collect(Collectors.toMap(Function.identity(), player -> {
+            if (!seenBefore.contains(player)) {
+                return MatchRanking.Trend.NEW;
+            }
+            int moved = Integer.compare(rankBefore.get(player), rankNow.get(player));
+            if (moved > 0) {
+                return MatchRanking.Trend.UP;
+            }
+            return moved < 0 ? MatchRanking.Trend.DOWN : MatchRanking.Trend.SAME;
+        }));
+    }
+
+    private static Map<UUID, Integer> ranksBy(Set<UUID> players, ToLongFunction<UUID> score) {
+        List<UUID> ordered = players.stream()
+                .sorted(Comparator.comparingLong(score).reversed().thenComparing(UUID::toString))
+                .toList();
+        Map<UUID, Integer> ranks = new java.util.HashMap<>();
+        for (int index = 0; index < ordered.size(); index++) {
+            ranks.put(ordered.get(index), index + 1);
+        }
+        return ranks;
     }
 }
