@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 
 public interface FixtureEventRepository extends JpaRepository<FixtureEvent, Long> {
@@ -19,21 +20,39 @@ public interface FixtureEventRepository extends JpaRepository<FixtureEvent, Long
             select new com.typer.football.internal.domain.PlayerEventCount(e.playerApiId, count(e))
             from FixtureEvent e
             where e.fixture.season = :season
-              and e.type = 'Goal'
-              and (e.detail is null or e.detail not in ('Own Goal', 'Missed Penalty'))
-              and e.playerApiId is not null
+              and e.type = :goalType
+              and (e.detail is null or e.detail not in :nonScoring)
+              and e.playerApiId in :playerApiIds
             group by e.playerApiId
             """)
-    List<PlayerEventCount> countSeasonGoalsByPlayer(@Param("season") Season season);
+    List<PlayerEventCount> countSeasonGoals(@Param("season") Season season,
+                                            @Param("playerApiIds") Collection<Long> playerApiIds,
+                                            @Param("goalType") String goalType,
+                                            @Param("nonScoring") Collection<String> nonScoring);
 
     @Query("""
             select new com.typer.football.internal.domain.PlayerEventCount(e.assistPlayerApiId, count(e))
             from FixtureEvent e
             where e.fixture.season = :season
-              and e.type = 'Goal'
-              and (e.detail is null or e.detail not in ('Own Goal', 'Missed Penalty'))
-              and e.assistPlayerApiId is not null
+              and e.type = :goalType
+              and (e.detail is null or e.detail not in :nonScoring)
+              and e.assistPlayerApiId in :playerApiIds
             group by e.assistPlayerApiId
             """)
-    List<PlayerEventCount> countSeasonAssistsByPlayer(@Param("season") Season season);
+    List<PlayerEventCount> countSeasonAssists(@Param("season") Season season,
+                                              @Param("playerApiIds") Collection<Long> playerApiIds,
+                                              @Param("goalType") String goalType,
+                                              @Param("nonScoring") Collection<String> nonScoring);
+
+    default List<PlayerEventCount> countSeasonGoalsByPlayer(Season season, Collection<Long> playerApiIds) {
+        return playerApiIds.isEmpty()
+                ? List.of()
+                : countSeasonGoals(season, playerApiIds, FixtureEvent.TYPE_GOAL, FixtureEvent.NON_SCORING_GOAL_DETAILS);
+    }
+
+    default List<PlayerEventCount> countSeasonAssistsByPlayer(Season season, Collection<Long> playerApiIds) {
+        return playerApiIds.isEmpty()
+                ? List.of()
+                : countSeasonAssists(season, playerApiIds, FixtureEvent.TYPE_GOAL, FixtureEvent.NON_SCORING_GOAL_DETAILS);
+    }
 }

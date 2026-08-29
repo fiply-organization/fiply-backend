@@ -179,10 +179,11 @@ public class FootballApiImpl implements FootballApi {
         }
         Fixture fixture = found.get();
         List<Player> players = playerRepository.findByTeamIn(List.of(fixture.getHomeTeam(), fixture.getAwayTeam()));
-        Map<Long, Long> goals = toCountMap(fixtureEventRepository.countSeasonGoalsByPlayer(fixture.getSeason()));
-        Map<Long, Long> assists = toCountMap(fixtureEventRepository.countSeasonAssistsByPlayer(fixture.getSeason()));
+        Set<Long> squad = players.stream().map(Player::getApiId).collect(Collectors.toSet());
+        Map<Long, Long> goals = toCountMap(fixtureEventRepository.countSeasonGoalsByPlayer(fixture.getSeason(), squad));
+        Map<Long, Long> assists = toCountMap(fixtureEventRepository.countSeasonAssistsByPlayer(fixture.getSeason(), squad));
         Map<Long, Integer> cleanSheets = toCleanSheetMap(
-                playerStatisticRepository.countSeasonCleanSheetsByPlayer(fixture.getSeason()));
+                playerStatisticRepository.countSeasonCleanSheetsByPlayer(fixture.getSeason(), squad));
         String seasonLabel = seasonLabel(fixture.getSeason());
         return players.stream()
                 .map(player -> new PlayerCandidate(

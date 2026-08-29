@@ -13,6 +13,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.util.Set;
+
 @Entity
 @Table(name = "fixture_events")
 @Getter
@@ -23,6 +25,7 @@ public class FixtureEvent {
     public static final String TYPE_CARD = "Card";
     public static final String DETAIL_OWN_GOAL = "Own Goal";
     public static final String DETAIL_MISSED_PENALTY = "Missed Penalty";
+    public static final Set<String> NON_SCORING_GOAL_DETAILS = Set.of(DETAIL_OWN_GOAL, DETAIL_MISSED_PENALTY);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -81,9 +84,7 @@ public class FixtureEvent {
     }
 
     public boolean isScoringGoal() {
-        return TYPE_GOAL.equals(type)
-                && !DETAIL_OWN_GOAL.equals(detail)
-                && !DETAIL_MISSED_PENALTY.equals(detail);
+        return TYPE_GOAL.equals(type) && (detail == null || !NON_SCORING_GOAL_DETAILS.contains(detail));
     }
 
     public boolean isCard() {

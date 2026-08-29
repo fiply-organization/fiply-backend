@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -82,8 +83,14 @@ public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic
             from PlayerStatistic s
             where s.season = :season
               and s.cleanSheets > 0
+              and s.player.apiId in :playerApiIds
             """)
-    List<PlayerCleanSheetCount> countSeasonCleanSheetsByPlayer(@Param("season") Season season);
+    List<PlayerCleanSheetCount> countSeasonCleanSheets(@Param("season") Season season,
+                                                       @Param("playerApiIds") Collection<Long> playerApiIds);
+
+    default List<PlayerCleanSheetCount> countSeasonCleanSheetsByPlayer(Season season, Collection<Long> playerApiIds) {
+        return playerApiIds.isEmpty() ? List.of() : countSeasonCleanSheets(season, playerApiIds);
+    }
 
     @Query("""
             select s from PlayerStatistic s

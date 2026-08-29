@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-29:** `499 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-08-29:** `504 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów i rangi — zrobione. Otwarte jest to, co niżej.
 
@@ -31,8 +31,8 @@ którego nie było — serwer nie wstawał na `EADDRINUSE`, a odpowiadała stara
 **Co robić dalej:** przegląd stosu jest **domknięty** (§1), poprawki mocka z §3a naniesione poza
 dwiema opisanymi tam pozycjami. Największa dźwignia leży teraz w **odpowiedziach użytkownika z §4** —
 blokują więcej pracy niż cały dług techniczny razem wzięty. Bez nich najsensowniejsze są pozycje
-z §3, zaczynając od definicji „gola liczonego do statystyk", która istnieje w dwóch miejscach,
-i od agregatów liczonych przy każdym żądaniu na publicznym katalogu.
+z §3, zaczynając od CHECK-ów w `V5`, które wypisują wartości enumów, i od `/api/auth/**`,
+gdzie `permitAll` obejmuje wszystkie metody, a rate-limit patrzy tylko na POST.
 
 ---
 
@@ -115,14 +115,12 @@ decyzji albo zmiany schematu, a nie dopisania linijki.
   Dziś nieszkodliwe, bo wszystkie endpointy to POST — pierwszy `GET` urodzi się bez limitu.
 - [ ] **`CurrentUserPort` skopiowany w sześciu modułach** (`O-9`) — zostaje kopiowany czy ląduje
   w `shared`.
-- [ ] **Definicja „gola liczonego do statystyk" istnieje w dwóch miejscach:** `FixtureEvent
-  .isScoringGoal()` i ten sam warunek wpisany jako string w `FixtureEventRepository`
-  (`detail not in ('Own Goal','Missed Penalty')`). Rozjadą się przy pierwszej zmianie reguły.
-- [ ] **`fixtureSquads` i `resultSnapshot` liczą agregaty przy każdym żądaniu** (trzy zapytania
-  plus sortowanie w pamięci) na publicznym, niecache'owanym katalogu. **`fixtureLineups` woła
-  `fixtureSquads` tylko po to, żeby odczytać trzy liczby na zawodnika** — czyli `/api/fixtures/*/lineups`,
-  publiczny i bez tokenu, uruchamia trzy agregaty `group by` po całym sezonie na godzinę przed
-  gwizdkiem, gdy ruch jest największy. W repo nie ma ani jednego `@Cacheable`.
+- [ ] **Publiczny katalog nie ma żadnego cache'u.** `fixtureSquads` schudł (agregaty sezonu są już
+  zawężone do kadry meczu, patrz `git log`), ale `/api/fixtures/*/players` i `/lineups` nadal liczą
+  wszystko od zera przy każdym żądaniu, bez tokenu i bez `@Cacheable` — a szczyt ruchu wypada godzinę
+  przed gwizdkiem. W repo nie ma **ani jednej** adnotacji cache'ującej, więc to nie jest dopisanie
+  linijki: trzeba wybrać nośnik (Redis jest, §3 go do tego przewiduje), TTL i to, czy cache ma być
+  wyłączony w testach integracyjnych (`@IntegrationTest` to teraz jedno miejsce).
 - [ ] **Króla strzelców i asyst liczymy z pojedynczego wiersza, nie z sumy sezonu** (przegląd PR #6).
   `PlayerStatisticsSyncWriter` zapisuje wiersz per `(sezon, klub, zawodnik)`, a `findSeasonTopScorer`
   /`findTopScorers`/`searchPlayers` sortują po `s.goals` **bez `group by s.player`**. Zawodnik, który
