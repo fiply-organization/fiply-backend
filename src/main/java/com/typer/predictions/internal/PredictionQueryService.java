@@ -232,7 +232,7 @@ public class PredictionQueryService {
             case TO_PREDICT -> item.state() == FixturePort.FixtureState.UPCOMING && now.isBefore(item.kickoffAt()) && betsPlaced == 0;
             case LIVE -> item.state() == FixturePort.FixtureState.LIVE;
             case PLACED -> betsPlaced > 0 && !over;
-            case RESOLVED -> over;
+            case RESOLVED -> over && betsPlaced > 0;
         };
     }
 

@@ -109,9 +109,25 @@ class CompetitionFixturesQueryTest {
     }
 
     @Test
-    void resolved_onlyFinishedOrCancelled() {
+    void resolved_onlyFinishedOnesIBetOn() {
         stubWorld();
         assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.RESOLVED, null)))
+                .containsExactly(400L);
+    }
+
+    @Test
+    void resolved_leavesOutAFinishedFixtureWithoutMyBet() {
+        when(currentUserPort.currentUserId()).thenReturn(USER);
+        when(fixturePort.listFixtures(LEAGUE, DATE)).thenReturn(List.of(
+                item(400, FixtureState.FINISHED, NOW.minusHours(3), 2, 2),
+                item(500, FixtureState.FINISHED, NOW.minusHours(4), 1, 0)
+        ));
+        when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection())).thenReturn(List.of(
+                UserPrediction.exactScore(USER, 400, 1, 1)
+        ));
+
+        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.RESOLVED, null)))
+                .as("symmetry with PLACED: the tab shows my bets, not everybody's finished matches")
                 .containsExactly(400L);
     }
 

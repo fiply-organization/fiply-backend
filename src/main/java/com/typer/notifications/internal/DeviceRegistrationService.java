@@ -7,6 +7,7 @@ import com.typer.notifications.internal.domain.NotificationSettings;
 import com.typer.notifications.internal.domain.NotificationSettingsRepository;
 import com.typer.notifications.internal.port.CurrentUserPort;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +18,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DeviceRegistrationService {
 
     private final DeviceTokenRepository repository;
@@ -29,7 +31,13 @@ public class DeviceRegistrationService {
         UUID userId = currentUserPort.currentUserId();
         OffsetDateTime now = OffsetDateTime.now(clock);
         repository.findByToken(token).ifPresentOrElse(
-                device -> device.seenBy(userId, platform, now),
+                device -> {
+                    if (!device.getUserId().equals(userId)) {
+                        log.info("Device moved from player {} to player {} on {}",
+                                device.getUserId(), userId, platform);
+                    }
+                    device.seenBy(userId, platform, now);
+                },
                 () -> repository.save(DeviceToken.register(userId, token, platform, now)));
     }
 

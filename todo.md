@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-29:** `509 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-08-29:** `511 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów i rangi — zrobione. Otwarte jest to, co niżej.
 
@@ -177,13 +177,6 @@ Wszystkie pytania odpowiedziane jednym przebiegiem; **uzasadnienia i reguły w `
 sekcja „Rozstrzygnięte 2026-08-29"**. Poniżej to, co z nich wynika do napisania. Kolejność moja,
 od rzeczy najbardziej samodzielnych.
 
-- [ ] **`INVALID_ARGUMENT` wypada z kasowania tokenów push** — `FcmPushSender.forgetToken` zostaje
-  przy samym `UNREGISTERED`. Najmniejsza pozycja na liście, a zamyka realne ryzyko masowego
-  wyrejestrowania. Test `FcmPushSenderTest` przypina dziś stare zachowanie.
-- [ ] **Log przy przejęciu urządzenia** — `DeviceRegistrationService.register`, gdy token zmienia
-  właściciela. Bez PII: id usera i platforma, nigdy token (§8).
-- [ ] **Filtr `RESOLVED` tylko na moich typach** — symetrycznie do `PLACED`. Test przypina dziś
-  zachowanie odwrotne, więc trzeba go przepisać razem ze zmianą.
 - [ ] **Węższy zestaw rynków dla rozgrywek grupowych** — jeśli `standings` mają etykiety grup,
   oferuj tylko 4 rynki zawodnicze (jak puchar bez tabeli). Dotyka `SeasonMarketService`
   i `finishedSeasonOutcome`.

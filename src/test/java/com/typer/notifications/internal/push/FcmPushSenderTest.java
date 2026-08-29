@@ -13,8 +13,9 @@ class FcmPushSenderTest {
                 .as("the app was uninstalled, so this token would cost us a request on every match forever")
                 .isTrue();
         assertThat(FcmPushSender.forgetToken(MessagingErrorCode.INVALID_ARGUMENT))
-                .as("a malformed token can never start working")
-                .isTrue();
+                .as("FCM returns this for a malformed payload too, so one bad send would unregister "
+                        + "every device in the batch")
+                .isFalse();
     }
 
     @Test

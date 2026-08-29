@@ -170,8 +170,12 @@ Test pilnuje właśnie tego przypadku.
 Makieta: sekcja **Status** (Wszystkie / Do wytypowania / Trwające / Obstawione / Rozstrzygnięte)
 + sekcja **Grupa** (nazwy moich grup: Studia, Praca, Ekipa z liceum) + „Zatwierdź".
 
-Mapuje się **1:1** na istniejące: `FixtureFilter` = `ALL | TO_PREDICT | LIVE | PLACED | RESOLVED`
+Mapuje się **1:1** na istniejące: `FixtureFilter` = `ALL | TO_PREDICT | LIVE | PLACED | RESOLVED`
 oraz `GET /api/me/groups`. Nic nowego. Front przekazuje wybór do `L1` **i** do `K3`.
+
+> **`PLACED` i `RESOLVED` patrzą wyłącznie na moje typy** (decyzja 2026-08-29): pierwszy pokazuje
+> obstawione i jeszcze nierozstrzygnięte, drugi obstawione i już rozstrzygnięte. `RESOLVED`
+> **przestał** pokazywać cudze zakończone mecze — to zakładka „Typy", a nie katalog wyników.
 
 ---
 

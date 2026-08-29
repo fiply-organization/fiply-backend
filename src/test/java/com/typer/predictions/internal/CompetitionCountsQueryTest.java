@@ -87,8 +87,23 @@ class CompetitionCountsQueryTest {
     }
 
     @Test
-    void resolvedFilter_countsOnlyFinishedFixtures() {
+    void resolvedFilter_ignoresAFinishedFixtureTheUserNeverBetOn() {
         stubWorld();
+
+        assertThat(service().competitionCounts(DATE, FixtureFilter.RESOLVED, null))
+                .as("the only finished fixture here carries no bet of mine, and this is the Typy tab")
+                .isEmpty();
+    }
+
+    @Test
+    void resolvedFilter_countsAFinishedFixtureTheUserBetOn() {
+        when(currentUserPort.currentUserId()).thenReturn(USER);
+        when(fixturePort.listFixtures(DATE)).thenReturn(List.of(
+                item(400, PREMIER_LEAGUE, FixtureState.FINISHED, NOW.minusHours(3))
+        ));
+        when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection())).thenReturn(List.of(
+                UserPrediction.exactScore(USER, 400, 2, 1)
+        ));
 
         assertThat(counts(service().competitionCounts(DATE, FixtureFilter.RESOLVED, null)))
                 .containsExactlyInAnyOrderEntriesOf(Map.of(PREMIER_LEAGUE, 1));

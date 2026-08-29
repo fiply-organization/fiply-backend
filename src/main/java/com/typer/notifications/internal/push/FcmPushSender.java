@@ -75,7 +75,7 @@ class FcmPushSender implements PushSender {
     }
 
     static boolean forgetToken(MessagingErrorCode code) {
-        return code == MessagingErrorCode.UNREGISTERED || code == MessagingErrorCode.INVALID_ARGUMENT;
+        return code == MessagingErrorCode.UNREGISTERED;
     }
 
     private static String describe(SendResponse result) {
