@@ -12,6 +12,28 @@ profilu, historia typów i rangi — zrobione. Otwarte jest to, co niżej.
 ⚠️ **Migracje `V2`, `V3`, `V6` i `V7` były edytowane w miejscu** → przed startem stacku
 deweloperskiego `docker compose down -v`, inaczej Flyway wywali się na checksumie.
 
+### Zanim zaczniesz — stan gałęzi
+
+**`master` jest o 3 commity przed `origin/master` i NIE jest wypchnięty.** To domknięcie przeglądów
+#6 i #8; historia commitów jest jedynym opisem, co dokładnie zmieniły, i jest w nich pełne
+uzasadnienie każdej poprawki:
+
+| commit | czego dotyczy |
+|---|---|
+| `72f79d0` | PR #6: sortowanie tabeli po grupie, mecz bez wyniku ≠ czyste konto, okno odpytywania na żywo |
+| `b1e42e3` | regresja z `72f79d0`: podłoga odcinała jedyną drogę odzysku, więc doszło przemiatanie zaległych |
+| `855e504` | PR #8: kasowanie rozgrywek pustym ciałem, wycofywanie tokenów bez commitu, 9 dalszych |
+
+**Dwie rzeczy, które trzeba wiedzieć, zanim odpalisz testy:** pełny zestaw wymaga **Dockera**
+(Testcontainers) — bez niego wywala się 76 testów integracyjnych i to nie jest błąd w kodzie (§13
+`CLAUDE.md`). Liczbę przejść czytaj z `build/test-results/test/*.xml`, bo Gradle drukuje podsumowanie
+tylko przy porażce.
+
+**Co robić dalej, w kolejności:** przegląd stosu jest **domknięty** (§1), więc następne w kolejce są
+poprawki mocka z §3a — są samodzielne, nie wymagają niczyjej decyzji i odblokowują testowanie
+ścieżek, których dziś w dev nie da się uruchomić. Równolegle warto dostać od użytkownika odpowiedzi
+z §4, bo blokują więcej pracy niż cały dług techniczny razem wzięty.
+
 ---
 
 ## 1. Przeglądy kodu
@@ -29,7 +51,16 @@ bazą jest poprzedni, więc diff pokazuje wyłącznie to, co dany kawałek wnosi
 | #9 | `rev/6-predictions-core` | ✅ ultra + lokalny `mid` — 15 znalezisk, część odłożona (§3) |
 | #10 | `rev/7-predictions-social` | ✅ ultra — 2 znaleziska, naniesione |
 | #11 | `rev/8-after-the-whistle` | ✅ ultra — 3 znaleziska, naniesione |
-| #12 | `rev/9-dev-tools` | ❌ do zrobienia, najniższy priorytet |
+| #12 | `rev/9-dev-tools` | ✅ lokalny `xhigh` — 15 znalezisk, 1 nieaktualne, 14 spisanych (§3a) |
+
+**Stos jest przejrzany w całości — nic tu już nie zostało.** Znaleziska z #12 nie zostały naniesione:
+sesja skończyła się na ich spisaniu, więc czekają w §3a jako gotowa lista roboczą.
+
+⚠️ **Stos gubi pliki, które na `master` są.** Jedyna różnica między `rev/9-dev-tools` a `master`
+w katalogach `mock-api-football/` i `http/` to **brakujące `mock-api-football/README.md`** (97 linii).
+`rebuild_prs.py` weryfikuje, że ostatnia gałąź różni się od `master` „wyłącznie plikami dokumentacji"
+— i README przeszło przez to sito dokładnie dlatego, że *jest* dokumentacją. Recenzent zgłosił przez
+to brak README jako błąd. Przebudowując stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
 
 **Jak odpalać, żeby recenzent czytał to, co trzeba.** Poziom wysiłku (`low`/`medium`/`high`/`xhigh`/
 `max`) to **cały argument** lokalnego `/code-review` — numer po nim nie jest żadnym parametrem.
@@ -64,7 +95,7 @@ Stos istnieje wyłącznie po to, żeby dało się przejrzeć kod porcjami.
   Do zamknięcia, zastąpiony stosem #4–#12.
 - [ ] **#3** (`master` → `review/before-profile-work`) — diff całej sesji profilowej, zbędny,
   bo mieści się w #4–#11. Do zamknięcia.
-- [ ] **#4–#12** — zamknąć po przejrzeniu #6, #8 i #12. **Nie mergować**: baza `main` jest pusta
+- [ ] **#4–#12** — wszystkie przejrzane, można zamykać. **Nie mergować**: baza `main` jest pusta
   z założenia, więc merge wsypałby do historii pusty katalog.
 
 ---
@@ -147,6 +178,92 @@ decyzji albo zmiany schematu, a nie dopisania linijki.
 
 ---
 
+## 3a. Mock API-Football i kolekcje `http/` (przegląd PR #12)
+
+Wszystko zweryfikowane w kodzie na `master` i **nienaniesione** — sesja skończyła się na spisaniu.
+To narzędzia deweloperskie, więc nic z tego nie boli użytkownika; boli nas, bo mock istnieje po to,
+żeby dało się w dev uruchomić najtrudniejsze ścieżki aplikacji, a części z nich uruchomić się nie da.
+Pozycje są niezależne, można brać w dowolnej kolejności.
+
+**Najwięcej warte — mock nie odtwarza tego, po co powstał:**
+
+- [ ] **Limit zapytań jest atrapą.** `server.js` `handle()` nigdy nie porównuje `requestsToday`
+  z `config.dailyLimit`, więc pula dzienna nigdy nie kończy się 429; jedyne 429 daje magiczny klucz
+  `force-429`. Nagłówki minutowe są zabetonowane (`X-RateLimit-Limit: 450`,
+  `X-RateLimit-Remaining: 449`), a `ApiFootballLoggingInterceptor` czyta dokładnie te dwa.
+  `dailyLimit` domyślnie **75000** zamiast realnych 100/dzień. Skutek: pułapka z §10 `CLAUDE.md`
+  (`ApiFootballRateLimitException` dziedziczy po `ApiFootballException`, więc wspólny `catch` połyka
+  429 i pętla dokłada zapytań) **nie da się przetestować** — a poprawialiśmy ją już dwa razy.
+- [ ] **`/status` zużywa pulę dzienną.** `countRequest(nowMs)` leci przed dyspozytorem tras;
+  `/healthz` jest wyjęty kilka linii wyżej, `/status` nie. §10 mówi wprost, że `/status` puli nie
+  zużywa i dlatego nadaje się na health-check.
+- [ ] **Świat nie umie odwołać meczu ani cofnąć gola** — `schedule.js` `statusAt` emituje wyłącznie
+  `NS/1H/HT/2H/FT`, a `scoreAt` liczy widoczne zdarzenia, więc rośnie monotonicznie i `score.fulltime`
+  zawsze jest wypełnione. Martwe w dev zostają: `FixtureCancelledEvent` → VOID,
+  `FixtureResultCorrectedEvent` z `result_signature`, FINISHED bez wyniku → VOID (to, po co
+  `MatchResult` trzyma `Integer` zamiast `int`) i strażnik z §7c „gol tylko gdy suma **wzrosła**",
+  dopisany po tym, jak cofnięcie VAR 2:1 → 1:1 wysyłało push „GOL!". **To rozbudowa mocka, nie
+  naprawa — czeka na decyzję, patrz §4.**
+- [ ] **`/fixtures/lineups` oddaje pełną jedenastkę dla meczu przed gwizdkiem.** `lineupsJson(m)`
+  jako jedyny sub-zasób nie dostaje `nowMs`, więc nie potrafi bramkować fazą; `statistics` i `events`
+  zwracają puste poprawnie. §13 wymaga „200 z pustą treścią + `available`/`availableFrom`",
+  a `http/typing.http` krok 7b opisuje stan, którego mock nigdy nie wyprodukuje.
+
+**Ciche błędy w samym mocku:**
+
+- [ ] **`last=0` i `last=abc` zwracają cały sezon** zamiast niczego (`handlers.js`): `int()` daje
+  `null`, `?? 0` robi zero, a `slice(-0)` to `slice(0)`. Bliźniacze `next` ma ten sam zapis, ale
+  `slice(0, 0)` daje pustkę — więc błąd jest asymetryczny i tym bardziej mylący. Prawdziwe
+  API-Football odrzuca nieliczbowe `last`.
+- [ ] **Nieliczbowa konfiguracja cicho wygasza świat.** `config.js`: `Math.max(10, Number('two'))`
+  to `NaN`, więc `windowMs` jest `NaN`, każde porównanie okna fałszywe i `/fixtures` zwraca zero
+  wyników **na zawsze** — a `/healthz` dalej mówi `ok`. `docker-compose.yml` podaje
+  `MOCK_API_FOOTBALL_CYCLE_MINUTES` prosto z `.env`, więc wystarczy literówka. To samo `PORT`
+  (`server.listen(NaN)` bierze losowy port) i `MOCK_DAILY_LIMIT`.
+- [ ] **`/teams/statistics` nie waliduje `season`** — `/standings` i `topPlayersRoute` walidują przez
+  `seasonYears(nowMs).includes(...)`, ta trasa jest wyjątkiem. `season=1999` albo `season=notanumber`
+  zwraca zmyśloną tabelę, a po drodze `Date.UTC(null, 0, 1)` daje 1900-01-01 i symuluje ~4380
+  nieistniejących meczów z ujemnymi id, dopychając `matchCache` do progu czyszczenia.
+- [ ] **`/players/squads` liczy wiek z `Date.now()` zamiast `nowMs`** — jedyny handler, który nie
+  bierze zegara żądania, więc łamie regułę „świat = funkcja `(seed, czas)`" z §9. Każdy sąsiedni
+  zasób (`/players/profiles`, `/coachs`, `/players`) używa `nowMs` do tego samego pola.
+- [ ] **`weightedPick` potrafi wybrać element o wadze 0.** `rng.js`: przy `roll` równym dokładnie 0
+  pierwsza iteracja liczy `roll -= 0` i `0 <= 0` jest prawdą, więc zwraca `items[0]` — a w
+  `goalEvents` elementem zerowym jest **bramkarz** z wagą `SCORER_WEIGHTS.Goalkeeper = 0`. Gol wpada
+  wtedy do `player_statistics`, rankingu strzelców i rozliczenia zakładu `SCORER`. Szansa ~2⁻³² na
+  gol, poprawka to `roll < 0` (przelot do `return items[items.length - 1]` na końcu).
+- [ ] **Kontuzje omijają połowę kadry.** `injuriesForMatch` losuje z `team.players.slice(14)`, a sloty
+  to 1–2 bramkarze, 3–9 obrońcy, 10–17 pomocnicy, 18–22 napastnicy — więc kontuzja bramkarza jest
+  nieosiągalna, a `/injuries?player=<slot ≤14>` zawsze zwraca zero. Do tego `pick` nie ma strażnika
+  różnorodności, więc ten sam zawodnik może wypaść dwa razy w jednym meczu (`substitutionEvents`
+  używa do tego `distinctPicks`).
+
+**Wydajność mocka — dziś nie boli, ale wiadomo gdzie leży:**
+
+- [ ] **`finishedSeasonMatches` buduje cały sezon przed sprawdzeniem cache'u** (`aggregates.js`),
+  tylko po to, żeby jego długość trafiła do klucza — więc kosztowny przebieg leci też przy trafieniu
+  w cache. `standings`, `playerAggregates` i `teamStatisticsJson` wołają go pierwszy. Ponieważ
+  `playerSeasonStatisticsJson` woła `playerAggregates` per zawodnik, jeden sync statystyk
+  (`PlayersByLeagueSeason`, 11 stron × 20) to ~220 pełnych przebudów sezonu. Klucz da się wyliczyć
+  w O(1) z `seasonWindowRange` i `lastFinishedWindow`.
+- [ ] **`matchCache` czyści się w całości po 20000 wpisów** (`simulation.js`) — dwie ligi × dwa sezony
+  to już ~14 500 meczów, a `/fixtures/headtohead` i niewalidowane `/teams/statistics` dokładają
+  resztę. Po przekroczeniu progu `clear()` wyrzuca też bieżący sezon i następne `/standings`
+  przelicza od zera ~2900 meczów. Wystarczy LRU albo mapa per sezon.
+
+**Kolekcje `http/`:**
+
+- [ ] **`@today = 2026-07-26` jest zabetonowane** w `http/typing.http`, w pliku, którego nagłówek
+  mówi „the mock world moves in real time, so never hardcode them". Data jest już przeterminowana,
+  więc kroki 4, 4-bis, 5 i 13 zwracają pustkę i czytają się jak zepsuty endpoint zamiast jak nieświeża
+  zmienna. To samo `month=2026-07` w kroku 4e. Reszta pliku używa konwencji `REPLACE_WITH_...`.
+- [ ] **Brak requestu na `PUT /api/groups/{groupId}`** (zmiana nazwy i śledzonych rozgrywek), mimo że
+  §12 `CLAUDE.md` wymaga wpisu w `http/` dla każdego endpointu, a `typing.http` pokrywa wszystkie
+  pozostałe trasy grup. Akurat ten endpoint kasował ostatnio rozgrywki przy zmianie nazwy, czyli
+  najbardziej potrzebował ręcznej reprodukcji.
+
+---
+
 ## 4. Czeka na decyzję produktową
 
 Nic z tego nie ruszamy bez odpowiedzi. Pełne uzasadnienia: `api-widoki-profil.md` §7.
@@ -162,6 +279,12 @@ Nic z tego nie ruszamy bez odpowiedzi. Pełne uzasadnienia: `api-widoki-profil.m
   najpierw: **co wyciszamy** i gdzie trafia zgłoszenie (nie ma panelu admina ani ról).
 - [ ] **Porównanie dwóch graczy na sumie punktów** — dziś `compare/{userId}` działa tylko w obrębie
   meczu; totale to inna reguła widoczności.
+- [ ] **Czy mock ma symulować odwołania, brak wyniku i korekty w dół** (przegląd PR #12; pytanie
+  zadane użytkownikowi, sesja skończyła się przed odpowiedzią). To **jedyna** droga, żeby ścieżki
+  VOID z §5 i strażnik „gol tylko gdy suma wzrosła" z §7c dały się w ogóle uruchomić w dev — dziś są
+  martwe. Koszt: mecze zaczną się w dev odwoływać i zmieniać wynik wstecz, co przy demonstrowaniu
+  aplikacji bywa mylące. Warianty: włączyć na stałe, schować za zmienną (`MOCK_CHAOS=true`), albo
+  zostawić i testować te ścieżki wyłącznie testami integracyjnymi.
 - [ ] **Model przejęcia urządzenia** (przegląd PR #8). `PUT /api/me/devices` przepina istniejący
   token na wołającego — bez dowodu, że ma to urządzenie. Kto zdobędzie cudzy token, przejmuje kanał
   push: ofiara cichnie, napastnik dostaje jej powiadomienia. Dokumentacja opisuje to jako celowe
@@ -206,7 +329,8 @@ Nic z tego nie ruszamy bez odpowiedzi. Pełne uzasadnienia: `api-widoki-profil.m
 
 Stos PR-ów przebudowuje się skryptem z katalogu roboczego sesji (`scratchpad/rebuild_prs.py`):
 buduje dziewięć gałęzi od `main`, wypycha `--force-with-lease` i weryfikuje, że ostatnia różni się
-od `master` **wyłącznie plikami dokumentacji**.
+od `master` **wyłącznie plikami dokumentacji**. ⚠️ Ten warunek już raz przepuścił zgubiony plik —
+szczegóły przy tabeli w §1.
 
 ---
 
