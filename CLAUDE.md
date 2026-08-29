@@ -739,7 +739,12 @@ na odczycie.
   i temat farmingu do osobnego rozwiązania.
 - **Rynek rozstrzygnięty** — pokazywać zdobyte punkty + faktycznego zwycięzcę jak w meczach?
 - **Liga z 0 zdarzeń w danym dniu** — wyszarzyć czy ukryć?
-- **Zakres „Grupy"** — czy CRUD grup wchodzi teraz, czy to osobny dokument.
+
+### Rozstrzygnięte 2026-08-22 — nie podważaj
+
+- **Zakres „Grupy"**: CRUD grup **wszedł i jest kompletny** — tworzenie, edycja, wejście po kodzie,
+  przekazanie własności, usunięcie członka, wyjście, rozwiązanie i rotacja kodu. Pytanie zamknięte
+  przez kod, nie przez decyzję.
 - ~~**Model rang**~~ — **ROZSTRZYGNIĘTE 2026-08-22 (decyzja usera).** Drabinka: `UNRANKED`,
   Brąz/Srebro/Złoto/Platyna/Diament po 5 dywizji, `MASTER` — **27 progów**. Rangę napędza
   **okno ostatnich 50 rozliczonych typów** (nie suma życiowa), więc **można spaść** i po to jest
@@ -749,7 +754,6 @@ na odczycie.
   typy do progu wejścia, nie punkty.
   **Historia zapisuje wyłącznie zmiany progu**, w obie strony: przebieg meczów, który nie ruszył
   rangi, nie zostawia wiersza — dzięki temu `GET /api/me/rank/history` czyta się jak sama wspinaczka.
-- ~~**Zakładka „Profil"** (`O-1`…`O-9`)~~ — **ROZSTRZYGNIĘTE 2026-08-29**, patrz niżej.
 
 ### Rozstrzygnięte 2026-08-29 (decyzja usera) — nie podważaj
 
@@ -852,7 +856,17 @@ Pełne uzasadnienia w `todo.md` §7.
 - Każda zmiana w modelu pieniędzy/kursów → sprawdź, czy to `BigDecimal`/`NUMERIC`.
 - **Nowy endpoint = adnotacje springdoc + reguła w `SecurityConfig` + wpis
   w `SecurityRulesTest` + request w `http/`.**
-- Po zmianach `./gradlew test` — pilnuje też granic modułów.
+- Po zmianach `./gradlew test` — pilnuje też granic modułów. Liczbę przejść czytaj
+  z `build/test-results/test/*.xml`: Gradle drukuje podsumowanie **tylko przy porażce**, więc
+  „BUILD SUCCESSFUL" nie mówi, ile testów faktycznie się wykonało.
+- ⚠️ **Pliki mają CRLF. Skryptowana podmiana bez asercji cicho nie trafia.** Wieloliniowy
+  wzorzec z `\n` nie dopasuje się do `\r\n`, a `str.replace` nie protestuje — zmiana
+  „przechodzi", build jest zielony i nic nie jest zrobione. Zdarzyło się to kilka razy, raz zostawiając
+  15 z 19 klas nieprzerobionych. Używaj `\r?\n` w wyrażeniach i **sprawdzaj liczbę podmian**,
+  a przy masowych zmianach policz wynik (`grep -c`), zamiast ufać komunikatowi skryptu.
+- **Seedy `@Sql` w testach są współdzielone i nie resetują się same** (`ON CONFLICT DO NOTHING`).
+  Test, który modyfikuje zaseedowany wiersz, sprząta po sobie w `@AfterEach` — inaczej wywraca
+  **inne** testy w tej samej klasie, i to takie, które z jego zmianą nie mają nic wspólnego.
 - Po domkniętej pozycji odhacz ją w `todo.md`. **Nie dopisuj tu kroniki „co zrobione"** —
   ten plik ma zostać krótki, żeby dało się go czytać w całości przed pracą.
 
