@@ -5,7 +5,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.core.script.RedisScript;
@@ -42,14 +41,11 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
     private final int limit;
     private final Duration window;
 
-    AuthRateLimitFilter(StringRedisTemplate redis,
-                        ObjectMapper objectMapper,
-                        @Value("${app.auth.rate-limit.requests:20}") int limit,
-                        @Value("${app.auth.rate-limit.window:60s}") Duration window) {
+    AuthRateLimitFilter(StringRedisTemplate redis, ObjectMapper objectMapper, AuthRateLimitProperties properties) {
         this.redis = redis;
         this.objectMapper = objectMapper;
-        this.limit = limit;
-        this.window = window;
+        this.limit = properties.requests();
+        this.window = properties.window();
     }
 
     @Override

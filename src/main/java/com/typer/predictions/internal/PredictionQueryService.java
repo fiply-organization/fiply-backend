@@ -52,7 +52,7 @@ public class PredictionQueryService {
     @Transactional(readOnly = true)
     public List<CompetitionFixture> competitionFixtures(long competitionApiId, LocalDate date, FixtureFilter filter, UUID groupId) {
         UUID userId = currentUserPort.currentUserId();
-        if (groupId != null && !leagueTrackedByGroup(userId, competitionApiId, groupId)) {
+        if (groupId != null && !trackedLeaguesOf(userId, groupId).contains(competitionApiId)) {
             return List.of();
         }
         List<FixturePort.FixtureListItem> fixtures = fixturePort.listFixtures(competitionApiId, date);
@@ -103,13 +103,8 @@ public class PredictionQueryService {
     @Transactional(readOnly = true)
     public List<CompetitionDayCount> competitionCounts(LocalDate date, FixtureFilter filter, UUID groupId) {
         UUID userId = currentUserPort.currentUserId();
-        List<FixturePort.FixtureListItem> fixtures = fixturePort.listFixtures(date);
-        if (groupId != null) {
-            Set<Long> tracked = trackedLeaguesOf(userId, groupId);
-            fixtures = fixtures.stream()
-                    .filter(item -> tracked.contains(item.leagueApiId()))
-                    .toList();
-        }
+        List<FixturePort.FixtureListItem> fixtures =
+                restrictedToGroup(fixturePort.listFixtures(date), userId, groupId);
         if (fixtures.isEmpty()) {
             return List.of();
         }
@@ -131,13 +126,8 @@ public class PredictionQueryService {
     @Transactional(readOnly = true)
     public List<LocalDate> fixtureDays(YearMonth month, FixtureFilter filter, UUID groupId) {
         UUID userId = currentUserPort.currentUserId();
-        List<FixturePort.FixtureListItem> fixtures = fixturePort.listFixtures(month);
-        if (groupId != null) {
-            Set<Long> tracked = trackedLeaguesOf(userId, groupId);
-            fixtures = fixtures.stream()
-                    .filter(item -> tracked.contains(item.leagueApiId()))
-                    .toList();
-        }
+        List<FixturePort.FixtureListItem> fixtures =
+                restrictedToGroup(fixturePort.listFixtures(month), userId, groupId);
         if (fixtures.isEmpty()) {
             return List.of();
         }
@@ -220,11 +210,6 @@ public class PredictionQueryService {
         };
     }
 
-    private boolean leagueTrackedByGroup(UUID userId, long leagueApiId, UUID groupId) {
-        return groupContextPort.groupsForFixture(userId, leagueApiId).stream()
-                .anyMatch(group -> group.id().equals(groupId));
-    }
-
     private CompetitionFixture.Summary summarize(List<UserPrediction> predictions) {
         if (predictions == null || predictions.isEmpty()) {
             return null;
@@ -283,6 +268,17 @@ public class PredictionQueryService {
         };
     }
 
+
+    private List<FixturePort.FixtureListItem> restrictedToGroup(List<FixturePort.FixtureListItem> fixtures,
+                                                                UUID userId, UUID groupId) {
+        if (groupId == null) {
+            return fixtures;
+        }
+        Set<Long> tracked = trackedLeaguesOf(userId, groupId);
+        return fixtures.stream()
+                .filter(item -> tracked.contains(item.leagueApiId()))
+                .toList();
+    }
 
     private Set<Long> trackedLeaguesOf(UUID userId, UUID groupId) {
         return groupContextPort.leaguesTrackedByGroup(userId, groupId)

@@ -31,7 +31,8 @@ class AuthRateLimitFilterTest {
     StringRedisTemplate redis;
 
     private AuthRateLimitFilter filter() {
-        return new AuthRateLimitFilter(redis, new ObjectMapper(), 2, Duration.ofSeconds(60));
+        return new AuthRateLimitFilter(redis, new ObjectMapper(),
+                new AuthRateLimitProperties(2, Duration.ofSeconds(60)));
     }
 
     @SuppressWarnings("unchecked")

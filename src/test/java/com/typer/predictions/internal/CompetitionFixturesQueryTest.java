@@ -18,9 +18,12 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -122,16 +125,25 @@ class CompetitionFixturesQueryTest {
     void groupId_notTrackingLeague_returnsEmpty() {
         UUID groupId = UUID.randomUUID();
         when(currentUserPort.currentUserId()).thenReturn(USER);
-        when(groupContextPort.groupsForFixture(USER, LEAGUE)).thenReturn(List.of());
+        when(groupContextPort.leaguesTrackedByGroup(USER, groupId)).thenReturn(Optional.of(Set.of(LEAGUE + 1)));
 
         assertThat(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.ALL, groupId)).isEmpty();
     }
 
     @Test
+    void groupId_ofAGroupIAmNotIn_isRefusedRatherThanReturningEmpty() {
+        UUID stranger = UUID.randomUUID();
+        when(currentUserPort.currentUserId()).thenReturn(USER);
+        when(groupContextPort.leaguesTrackedByGroup(USER, stranger)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service().competitionFixtures(LEAGUE, DATE, FixtureFilter.ALL, stranger))
+                .isInstanceOf(UnknownGroupException.class);
+    }
+
+    @Test
     void groupId_trackingLeague_returnsFixtures() {
         UUID groupId = UUID.randomUUID();
-        when(groupContextPort.groupsForFixture(USER, LEAGUE))
-                .thenReturn(List.of(new GroupContextPort.GroupRef(groupId, "Ekipa z pracy")));
+        when(groupContextPort.leaguesTrackedByGroup(USER, groupId)).thenReturn(Optional.of(Set.of(LEAGUE)));
         stubWorld();
 
         assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.ALL, groupId))).hasSize(4);
