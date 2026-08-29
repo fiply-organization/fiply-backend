@@ -5,6 +5,7 @@ import {
   fixtureIdOf,
   kickoffMs,
   lastFinishedWindow,
+  lineupsPublishedAt,
   liveWindows,
   matchFor,
   parseFixtureId,
@@ -83,6 +84,11 @@ function paginate(items, params, perPage) {
 function int(value) {
   const parsed = Number(value);
   return Number.isInteger(parsed) ? parsed : null;
+}
+
+function positiveCount(value) {
+  const parsed = int(value);
+  return parsed === null || parsed < 1 ? null : Math.min(99, parsed);
 }
 
 function containsIgnoreCase(haystack, needle) {
@@ -238,11 +244,15 @@ function applyFixtureFilters(matches, params, nowMs) {
   }
   filtered = [...filtered].sort((a, b) => kickoffMs(a.league, a.w) - kickoffMs(b.league, b.w));
   if (params.last) {
-    const count = Math.min(99, int(params.last) ?? 0);
-    filtered = filtered.filter(m => matchStatus(m, nowMs).phase === 'post').slice(-count).reverse();
+    const count = positiveCount(params.last);
+    filtered = count === null
+      ? []
+      : filtered.filter(m => matchStatus(m, nowMs).phase === 'post').slice(-count).reverse();
   } else if (params.next) {
-    const count = Math.min(99, int(params.next) ?? 0);
-    filtered = filtered.filter(m => matchStatus(m, nowMs).phase === 'pre').slice(0, count);
+    const count = positiveCount(params.next);
+    filtered = count === null
+      ? []
+      : filtered.filter(m => matchStatus(m, nowMs).phase === 'pre').slice(0, count);
   }
   return filtered;
 }
@@ -540,10 +550,11 @@ export const routes = {
     }
     const league = world.leagueById(int(params.league));
     const team = world.teamsById.get(int(params.team));
-    if (!league || !team || team.leagueId !== league.id) {
+    const season = int(params.season);
+    if (!league || !team || team.leagueId !== league.id || !seasonYears(nowMs).includes(season)) {
       return envelope('teams/statistics', params, null);
     }
-    return envelope('teams/statistics', params, teamStatisticsJson(league, int(params.season), team, nowMs));
+    return envelope('teams/statistics', params, teamStatisticsJson(league, season, team, nowMs));
   },
 
   '/teams/seasons': (params, nowMs) => {
@@ -651,6 +662,9 @@ export const routes = {
     if (error) {
       return error;
     }
+    if (!lineupsPublishedAt(m.league, m.w, nowMs)) {
+      return envelope('fixtures/lineups', params, []);
+    }
     let lineups = lineupsJson(m);
     if (params.team) {
       lineups = lineups.filter(entry => entry.team.id === int(params.team));
@@ -710,7 +724,7 @@ export const routes = {
 
   '/players/seasons': (params, nowMs) => envelope('players/seasons', params, seasonYears(nowMs)),
 
-  '/players/squads': params => {
+  '/players/squads': (params, nowMs) => {
     if (!params.team && !params.player) {
       return failure('players/squads', params, { required: 'At least one of team or player is required.' });
     }
@@ -730,7 +744,7 @@ export const routes = {
         players: team.players.map(player => ({
           id: player.id,
           name: player.name,
-          age: ageOf(player.birthDate, Date.now()),
+          age: ageOf(player.birthDate, nowMs),
           number: player.number,
           position: player.position,
           photo: player.photo

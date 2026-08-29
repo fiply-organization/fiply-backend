@@ -63,10 +63,25 @@ Backend uruchamiany z hosta (bootRun): `API_FOOTBALL_BASE_URL=http://localhost:8
 | `MOCK_SEED` | `42` | seed świata — zmiana przetasowuje wyniki/kursy |
 | `MOCK_CYCLE_MINUTES` | `120` | długość cyklu meczowego; mniejsza wartość = szybsze mecze (fazy 45/15/45 min skalują się), np. `30` → cały mecz w ~26 min |
 | `MOCK_REQUIRE_KEY` | `true` | wymagaj nagłówka `x-apisports-key` (jak realne API: brak klucza → 200 z `errors.token`) |
-| `MOCK_DAILY_LIMIT` | `75000` | limit zwracany w `/status` i nagłówkach rate-limit |
+| `MOCK_DAILY_LIMIT` | `75000` | pula dzienna: po jej przekroczeniu **realne 429** |
+| `MOCK_MINUTE_LIMIT` | `450` | pula minutowa: po jej przekroczeniu **realne 429** |
 
-Specjalny klucz **`x-apisports-key: force-429`** wymusza odpowiedź HTTP 429 —
-do testowania `ApiFootballRateLimitException`.
+Wartość nieliczbowa którejkolwiek z liczbowych zmiennych **nie wygasza świata** — mock loguje
+ostrzeżenie i bierze wartość domyślną. (Kiedyś `MOCK_CYCLE_MINUTES=two` dawało `NaN`, przez co
+`/fixtures` zwracało zero wyników na zawsze, a `/healthz` dalej mówił `ok`.)
+
+### Testowanie limitów
+
+Oba limity są **egzekwowane**, nie tylko raportowane w nagłówkach:
+
+- `MOCK_MINUTE_LIMIT=3` → czwarte zapytanie w tej samej minucie dostaje 429,
+- `MOCK_DAILY_LIMIT=100` → **odwzorowuje realny darmowy plan**; przydatne, żeby zobaczyć, jak
+  aplikacja zachowuje się po wyczerpaniu puli. Uwaga: przy tej wartości dev umiera po kilku
+  minutach, bo sam poll meczów na żywo to ~1440 zapytań dziennie. Dlatego domyślne 75000.
+
+Specjalny klucz **`x-apisports-key: force-429`** wymusza 429 bez czekania na wyczerpanie puli.
+
+**`/status` nie zużywa puli dziennej** — jak w realnym API, więc nadaje się na health-check.
 
 ## Zaimplementowane endpointy
 

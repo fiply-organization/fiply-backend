@@ -31,7 +31,7 @@ export function lambdas(home, away) {
   };
 }
 
-function distinctPicks(rng, items, count) {
+export function distinctPicks(rng, items, count) {
   const pool = [...items];
   const result = [];
   while (result.length < count && pool.length > 0) {

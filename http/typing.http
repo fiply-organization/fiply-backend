@@ -8,7 +8,8 @@
 @fixtureId = REPLACE_WITH_ID_FROM_STEP_5
 @groupId = REPLACE_WITH_ID_FROM_STEP_3
 @otherUserId = REPLACE_WITH_USERID_FROM_STEP_11c
-@today = 2026-07-26
+@today = REPLACE_WITH_TODAY_YYYY_MM_DD
+@thisMonth = REPLACE_WITH_THIS_MONTH_YYYY_MM
 
 ### 0a. Sign in — request a 6-digit code (see http/auth.http for the full auth flow)
 POST {{host}}/api/auth/email/start
@@ -50,6 +51,26 @@ Content-Type: application/json
 ### 2b. Group details — members and tracked competitions; 404 for anyone who is not in it
 GET {{host}}/api/groups/{{groupId}}
 Authorization: Bearer {{token}}
+
+### 2b-bis. Edit the group — owner only. The competition list is replaced wholesale when present;
+### leave leagueApiIds out entirely and the tracked competitions stay exactly as they were.
+PUT {{host}}/api/groups/{{groupId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Ekipa z pracy 2.0",
+  "leagueApiIds": [1001]
+}
+
+### 2b-ter. Rename only — no leagueApiIds field, so 2b must still report both competitions
+PUT {{host}}/api/groups/{{groupId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Ekipa z pracy"
+}
 
 ### 2c. Join a group — knowing the id is the invitation; joining twice is harmless
 POST {{host}}/api/groups/{{groupId}}/members
@@ -103,7 +124,7 @@ GET {{host}}/api/competitions/{{competitionId}}/teams
 
 ### 4e. Calendar sheet — which days of the month have anything, so the rest can be greyed out
 ### Honours the same status/group filter as the list; days are in the app display zone, not UTC
-GET {{host}}/api/me/fixtures/days?month=2026-07&status=ALL
+GET {{host}}/api/me/fixtures/days?month={{thisMonth}}&status=ALL
 Authorization: Bearer {{token}}
 
 ### 5. Match list of a competition, with my prediction summary

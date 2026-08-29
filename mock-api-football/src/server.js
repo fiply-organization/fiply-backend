@@ -4,14 +4,23 @@ import { routes } from './handlers.js';
 
 let requestsToday = 0;
 let requestsDay = '';
+let requestsThisMinute = 0;
+let requestsMinute = '';
 
 function countRequest(nowMs) {
-  const day = new Date(nowMs).toISOString().slice(0, 10);
+  const stamp = new Date(nowMs).toISOString();
+  const day = stamp.slice(0, 10);
   if (day !== requestsDay) {
     requestsDay = day;
     requestsToday = 0;
   }
+  const minute = stamp.slice(0, 16);
+  if (minute !== requestsMinute) {
+    requestsMinute = minute;
+    requestsThisMinute = 0;
+  }
   requestsToday++;
+  requestsThisMinute++;
   return requestsToday;
 }
 
@@ -28,8 +37,8 @@ function rateLimitHeaders() {
   return {
     'x-ratelimit-requests-limit': String(config.dailyLimit),
     'x-ratelimit-requests-remaining': String(Math.max(0, config.dailyLimit - requestsToday)),
-    'X-RateLimit-Limit': '450',
-    'X-RateLimit-Remaining': '449'
+    'X-RateLimit-Limit': String(config.minuteLimit),
+    'X-RateLimit-Remaining': String(Math.max(0, config.minuteLimit - requestsThisMinute))
   };
 }
 
@@ -57,11 +66,26 @@ function handle(req, res) {
     sendJson(res, 405, failureBody(path.slice(1), {}, { method: 'Only GET is supported.' }));
     return;
   }
-  countRequest(nowMs);
+  const billed = path !== '/status';
+  if (billed) {
+    countRequest(nowMs);
+  }
   const headers = rateLimitHeaders();
   const apiKey = req.headers['x-apisports-key'];
   if (apiKey === 'force-429') {
     sendJson(res, 429, failureBody(path.slice(1), {}, { rateLimit: 'Too many requests.' }), headers);
+    return;
+  }
+  if (billed && requestsThisMinute > config.minuteLimit) {
+    sendJson(res, 429, failureBody(path.slice(1), {}, {
+      rateLimit: 'Too many requests in one minute.'
+    }), headers);
+    return;
+  }
+  if (billed && requestsToday > config.dailyLimit) {
+    sendJson(res, 429, failureBody(path.slice(1), {}, {
+      rateLimit: 'You have exceeded the daily requests limit of your subscription.'
+    }), headers);
     return;
   }
   if (config.requireApiKey && (!apiKey || apiKey.length === 0)) {

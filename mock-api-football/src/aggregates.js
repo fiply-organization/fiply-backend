@@ -1,6 +1,6 @@
 import { pickInt, rngFor, chance, pick } from './rng.js';
 import { world } from './world.js';
-import { isoUtc, match, leagueRef } from './simulation.js';
+import { isoUtc, match, leagueRef, distinctPicks } from './simulation.js';
 import { kickoffMs, lastFinishedWindow, seasonWindowRange } from './schedule.js';
 
 const cache = new Map();
@@ -25,6 +25,12 @@ export function finishedSeasonMatches(league, year, nowMs) {
   return result;
 }
 
+function finishedSeasonCount(league, year, nowMs) {
+  const { first, last } = seasonWindowRange(league, year);
+  const end = Math.min(last, lastFinishedWindow(league, nowMs));
+  return Math.max(0, end - first + 1);
+}
+
 function emptyRow(team) {
   return {
     team,
@@ -41,9 +47,9 @@ function emptyRow(team) {
 }
 
 export function standings(league, year, nowMs) {
-  const matches = finishedSeasonMatches(league, year, nowMs);
-  const key = `standings:${league.id}:${year}:${matches.length}`;
+  const key = `standings:${league.id}:${year}:${finishedSeasonCount(league, year, nowMs)}`;
   return cached(key, () => {
+    const matches = finishedSeasonMatches(league, year, nowMs);
     const rows = new Map(league.teams.map(team => [team.id, emptyRow(team)]));
     for (const m of matches) {
       const homeRow = rows.get(m.home.id);
@@ -137,9 +143,9 @@ export function standingsJson(league, year, nowMs, teamId) {
 }
 
 export function playerAggregates(league, year, nowMs) {
-  const matches = finishedSeasonMatches(league, year, nowMs);
-  const key = `players:${league.id}:${year}:${matches.length}`;
+  const key = `players:${league.id}:${year}:${finishedSeasonCount(league, year, nowMs)}`;
   return cached(key, () => {
+    const matches = finishedSeasonMatches(league, year, nowMs);
     const records = new Map();
     const recordOf = player => {
       if (!records.has(player.id)) {
@@ -310,11 +316,11 @@ function bucketsJson(buckets) {
 }
 
 export function teamStatisticsJson(league, year, team, nowMs) {
-  const matches = finishedSeasonMatches(league, year, nowMs).filter(
-    m => m.home.id === team.id || m.away.id === team.id
-  );
-  const key = `teamstats:${league.id}:${year}:${team.id}:${matches.length}`;
+  const key = `teamstats:${league.id}:${year}:${team.id}:${finishedSeasonCount(league, year, nowMs)}`;
   return cached(key, () => {
+    const matches = finishedSeasonMatches(league, year, nowMs).filter(
+      m => m.home.id === team.id || m.away.id === team.id
+    );
     const played = { home: 0, away: 0 };
     const wins = { home: 0, away: 0 };
     const draws = { home: 0, away: 0 };
@@ -471,9 +477,7 @@ export function injuriesForMatch(m, nowMs) {
   const entries = [];
   for (const team of [m.home, m.away]) {
     const count = pickInt(rng, 0, 2);
-    const candidates = team.players.slice(14);
-    for (let i = 0; i < count; i++) {
-      const player = pick(rng, candidates);
+    for (const player of distinctPicks(rng, team.players, count)) {
       entries.push({
         player: {
           id: player.id,

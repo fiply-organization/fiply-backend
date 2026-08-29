@@ -36,7 +36,7 @@ export function weightedPick(rng, items, weightOf) {
   let roll = rng() * total;
   for (const item of items) {
     roll -= weightOf(item);
-    if (roll <= 0) {
+    if (roll < 0) {
       return item;
     }
   }

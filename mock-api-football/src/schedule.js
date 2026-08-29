@@ -121,6 +121,10 @@ export function statusAt(league, w, nowMs) {
   return { short: 'FT', long: 'Match Finished', elapsed: 90, phase: 'post' };
 }
 
+export function lineupsPublishedAt(league, w, nowMs) {
+  return nowMs >= kickoffMs(league, w) - Math.floor(60 * scale * 60000);
+}
+
 export function secondHalfStartMs(league, w) {
   return kickoffMs(league, w) + Math.floor(60 * scale * 60000);
 }
