@@ -1,3 +1,4 @@
+import { CANCELLED, CORRECTION_DELAY_MINUTES, GOAL_TAKEN_BACK, NO_SCORE, chaosOf } from './chaos.js';
 import { config } from './config.js';
 import { world } from './world.js';
 
@@ -104,6 +105,9 @@ export function statusAt(league, w, nowMs) {
   if (minutes < 0) {
     return { short: 'NS', long: 'Not Started', elapsed: null, phase: 'pre' };
   }
+  if (chaosOf(fixtureIdOf(league, w)) === CANCELLED) {
+    return { short: 'CANC', long: 'Match Cancelled', elapsed: null, phase: 'post' };
+  }
   if (minutes < 45 * scale) {
     return { short: '1H', long: 'First Half', elapsed: Math.min(45, Math.floor(minutes / scale) + 1), phase: 'live' };
   }
@@ -118,7 +122,13 @@ export function statusAt(league, w, nowMs) {
       phase: 'live'
     };
   }
-  return { short: 'FT', long: 'Match Finished', elapsed: 90, phase: 'post' };
+  const twist = chaosOf(fixtureIdOf(league, w));
+  if (twist === NO_SCORE) {
+    return { short: 'AWD', long: 'Technical Loss', elapsed: 90, phase: 'post' };
+  }
+  const takenBack = twist === GOAL_TAKEN_BACK
+    && minutes >= 105 * scale + CORRECTION_DELAY_MINUTES * scale;
+  return { short: 'FT', long: 'Match Finished', elapsed: 90, phase: 'post', goalTakenBack: takenBack };
 }
 
 export function lineupsPublishedAt(league, w, nowMs) {

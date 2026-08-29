@@ -11,6 +11,9 @@
 @today = REPLACE_WITH_TODAY_YYYY_MM_DD
 @thisMonth = REPLACE_WITH_THIS_MONTH_YYYY_MM
 
+### 0. Scoring rules — public, no token; what a hit is worth, read from the default ruleset
+GET {{host}}/api/scoring-rules
+
 ### 0a. Sign in — request a 6-digit code (see http/auth.http for the full auth flow)
 POST {{host}}/api/auth/email/start
 Content-Type: application/json

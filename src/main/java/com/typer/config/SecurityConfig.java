@@ -36,6 +36,7 @@ public class SecurityConfig {
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/sports/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/scoring-rules").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/competitions/*/standings").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/competitions/*/leaders").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/competitions/*/players").permitAll()

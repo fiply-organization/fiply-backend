@@ -65,10 +65,24 @@ Backend uruchamiany z hosta (bootRun): `API_FOOTBALL_BASE_URL=http://localhost:8
 | `MOCK_REQUIRE_KEY` | `true` | wymagaj nagłówka `x-apisports-key` (jak realne API: brak klucza → 200 z `errors.token`) |
 | `MOCK_DAILY_LIMIT` | `75000` | pula dzienna: po jej przekroczeniu **realne 429** |
 | `MOCK_MINUTE_LIMIT` | `450` | pula minutowa: po jej przekroczeniu **realne 429** |
+| `MOCK_CHAOS` | `false` | wpuszcza do świata rzeczy, które psują dzień: odwołania, mecze bez wyniku i cofnięte gole |
 
 Wartość nieliczbowa którejkolwiek z liczbowych zmiennych **nie wygasza świata** — mock loguje
 ostrzeżenie i bierze wartość domyślną. (Kiedyś `MOCK_CYCLE_MINUTES=two` dawało `NaN`, przez co
 `/fixtures` zwracało zero wyników na zawsze, a `/healthz` dalej mówił `ok`.)
+
+### Chaos — ścieżki, których inaczej nie uruchomisz
+
+`MOCK_CHAOS=true` sprawia, że część meczów (deterministycznie, z seeda — ten sam mecz zawsze
+dostaje ten sam los) zachowuje się nieprzyjemnie:
+
+- **~4% odwołanych** (`CANC` od gwizdka) → `FixtureCancelledEvent`, typy na `VOID`,
+- **~3% kończy się bez wyniku** (`AWD`, gole `null`) → ścieżka „FINISHED bez wyniku" z §5,
+  ta, dla której `MatchResult` trzyma `Integer` zamiast `int`,
+- **~5% traci gola 20 minut po gwizdku** (gol znika też z timeline'u) → korekta wyniku w dół,
+  czyli strażnik z §7c „gol tylko gdy suma **wzrosła**".
+
+Domyślnie wyłączone, żeby demo było spokojne. Przy `false` świat wygląda dokładnie jak wcześniej.
 
 ### Testowanie limitów
 
@@ -104,7 +118,8 @@ Wszystkie odpowiedzi w kopercie `{get, parameters, errors, results, paging, resp
 - parametr `timezone` jest ignorowany — wszystko w UTC (`+00:00`),
 - gęstość terminarza jest nierealistyczna (mecz ligi co 2 h, ~12 meczów/dzień/ligę) —
   to celowe: zawsze jest co typować, co oglądać live i co rozliczać,
-- statusy meczów tylko `NS / 1H / HT / 2H / FT` (bez PST/CANC/AET/PEN),
+- statusy meczów tylko `NS / 1H / HT / 2H / FT`, a przy `MOCK_CHAOS` dochodzą `CANC` i `AWD`
+  (nadal bez `PST`/`AET`/`PEN`),
 - kursy: 3 bukmacherów (Bet365=8, Unibet=16, 1xBet=11) × 3 rynki (Match Winner=1,
   Goals Over/Under=2.5=5, Both Teams Score=8),
 - składy wyjściowe są stałe per drużyna (zmienne są zmiany w trakcie meczu),

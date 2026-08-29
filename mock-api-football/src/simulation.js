@@ -155,17 +155,21 @@ export function matchStatus(m, nowMs) {
 }
 
 export function visibleEvents(m, status) {
-  if (status.phase === 'pre') {
+  if (status.phase === 'pre' || status.short === 'CANC' || status.short === 'AWD') {
     return [];
   }
   if (status.phase === 'live') {
     return m.events.filter(event => event.minute <= status.elapsed);
   }
-  return m.events;
+  if (!status.goalTakenBack) {
+    return m.events;
+  }
+  const lastGoal = m.events.map(event => event.type).lastIndexOf('Goal');
+  return lastGoal < 0 ? m.events : m.events.filter((event, index) => index !== lastGoal);
 }
 
 export function scoreAt(m, status) {
-  if (status.phase === 'pre') {
+  if (status.phase === 'pre' || status.short === 'CANC' || status.short === 'AWD') {
     return { home: null, away: null };
   }
   const visible = visibleEvents(m, status);
@@ -233,7 +237,7 @@ export function fixtureJson(m, nowMs) {
     goals: { home: score.home, away: score.away },
     score: {
       halftime: halftimeKnown ? { home: m.htHome, away: m.htAway } : { home: null, away: null },
-      fulltime: status.phase === 'post' ? { home: m.goalsHome, away: m.goalsAway } : { home: null, away: null },
+      fulltime: status.phase === 'post' ? { home: score.home, away: score.away } : { home: null, away: null },
       extratime: { home: null, away: null },
       penalty: { home: null, away: null }
     }

@@ -177,11 +177,6 @@ Wszystkie pytania odpowiedziane jednym przebiegiem; **uzasadnienia i reguły w `
 sekcja „Rozstrzygnięte 2026-08-29"**. Poniżej to, co z nich wynika do napisania. Kolejność moja,
 od rzeczy najbardziej samodzielnych.
 
-- [ ] **`GET /api/scoring-rules`** — punkty czytane z domyślnego rulesetu. Publiczny czy chroniony:
-  bezosobowy, więc **publiczny** (§7), plus `@SecurityRequirements` i wpis w `SecurityRulesTest`.
-- [ ] **Flaga `MOCK_CHAOS`** w mocku, domyślnie wyłączona: odwołania meczów, FINISHED bez wyniku
-  i korekty wyniku w dół. Odblokowuje w dev ścieżki VOID (§5) i strażnika „gol tylko gdy suma
-  wzrosła" (§7c), które dziś są martwe.
 - [ ] **Zestaw gotowych awatarów** — lista do wyboru + walidacja przy zapisie profilu.
   `users.avatar_url` już istnieje, więc bez migracji.
 - [ ] **Kolumna języka w `users`** — używana **wyłącznie** przy wysyłce kodu logowania. Migracja

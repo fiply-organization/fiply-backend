@@ -25,6 +25,7 @@ export const config = {
   cycleMinutes,
   matchScale: cycleMinutes / 120,
   requireApiKey: env('MOCK_REQUIRE_KEY', 'true') === 'true',
+  chaos: env('MOCK_CHAOS', 'false') === 'true',
   dailyLimit: numberEnv('MOCK_DAILY_LIMIT', '75000', 1),
   minuteLimit: numberEnv('MOCK_MINUTE_LIMIT', '450', 1)
 };
