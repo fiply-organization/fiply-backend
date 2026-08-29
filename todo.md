@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-29:** `504 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-08-29:** `506 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów i rangi — zrobione. Otwarte jest to, co niżej.
 
@@ -31,8 +31,8 @@ którego nie było — serwer nie wstawał na `EADDRINUSE`, a odpowiadała stara
 **Co robić dalej:** przegląd stosu jest **domknięty** (§1), poprawki mocka z §3a naniesione poza
 dwiema opisanymi tam pozycjami. Największa dźwignia leży teraz w **odpowiedziach użytkownika z §4** —
 blokują więcej pracy niż cały dług techniczny razem wzięty. Bez nich najsensowniejsze są pozycje
-z §3, zaczynając od CHECK-ów w `V5`, które wypisują wartości enumów, i od `/api/auth/**`,
-gdzie `permitAll` obejmuje wszystkie metody, a rate-limit patrzy tylko na POST.
+z §3, zaczynając od `CurrentUserPort` skopiowanego w sześciu modułach (`O-9` — zostaje kopiowany
+czy ląduje w `shared`) i od cache'u na publicznym katalogu (§3a wymienia, co trzeba wybrać).
 
 ---
 
@@ -109,10 +109,6 @@ decyzji albo zmiany schematu, a nie dopisania linijki.
   `fixture_api_id` do jednego `IN`, na każdej stronie. Przy tysiącach meczów to pełny skan
   i twardy limit 65 535 parametrów Postgresa. Poprawka to `EXISTS`/join, ale ten join przecina
   granicę modułów (`predictions` nie sięga do `fixtures`) — **wymaga decyzji**.
-- [ ] **CHECK-i w `V5` wypisują wartości enumów** `BetType` i `SeasonMarketType` — podwójne
-  utrzymanie przy każdym nowym rynku, przy czym reszta tabel trzyma enumy w gołym `VARCHAR`.
-- [ ] **`/api/auth/**` jest `permitAll` dla wszystkich metod**, a rate-limit patrzy tylko na POST.
-  Dziś nieszkodliwe, bo wszystkie endpointy to POST — pierwszy `GET` urodzi się bez limitu.
 - [ ] **`CurrentUserPort` skopiowany w sześciu modułach** (`O-9`) — zostaje kopiowany czy ląduje
   w `shared`.
 - [ ] **Publiczny katalog nie ma żadnego cache'u.** `fixtureSquads` schudł (agregaty sezonu są już

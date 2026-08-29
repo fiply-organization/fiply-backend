@@ -34,11 +34,9 @@ CREATE TABLE user_predictions (
         (bet_type IN ('SCORER', 'ASSIST') AND predicted_player_api_id IS NOT NULL) OR
         (bet_type = 'CARDS' AND predicted_cards_bucket IS NOT NULL)
     ),
-    CONSTRAINT ck_user_predictions_market_type CHECK (
+    CONSTRAINT ck_user_predictions_market_pick CHECK (
         market_type IS NULL OR
-        (market_type IN ('COMPETITION_WINNER', 'WORST_RELEGATED') AND predicted_team_api_id IS NOT NULL) OR
-        (market_type IN ('TOP_SCORER', 'TOP_ASSISTS', 'MOST_CLEAN_SHEETS_GK', 'MOST_CLEAN_SHEETS_DEF')
-            AND predicted_player_api_id IS NOT NULL)
+        ((predicted_team_api_id IS NOT NULL) <> (predicted_player_api_id IS NOT NULL))
     )
 );
 

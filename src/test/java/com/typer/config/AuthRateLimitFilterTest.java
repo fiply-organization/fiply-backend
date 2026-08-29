@@ -82,6 +82,39 @@ class AuthRateLimitFilterTest {
     }
 
     @Test
+    void aGetOnAnAuthPathIsLimitedToo() throws Exception {
+        countReturns(3L);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/auth/social");
+        request.setRemoteAddr("1.2.3.4");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = mock(FilterChain.class);
+
+        filter().doFilter(request, response, chain);
+
+        verify(chain, never()).doFilter(any(), any());
+        assertThat(response.getStatus())
+                .as("the first GET under /api/auth must not be born without a limit")
+                .isEqualTo(429);
+    }
+
+    @Test
+    void aCorsPreflightDoesNotSpendTheBudget() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("OPTIONS", "/api/auth/social");
+        request.setRemoteAddr("1.2.3.4");
+        request.addHeader("Origin", "http://localhost:3000");
+        request.addHeader("Access-Control-Request-Method", "POST");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = mock(FilterChain.class);
+
+        filter().doFilter(request, response, chain);
+
+        verify(chain).doFilter(any(), any());
+        assertThat(response.getStatus())
+                .as("a browser sends one before every POST; counting it would halve the real budget")
+                .isEqualTo(200);
+    }
+
+    @Test
     void nonAuthPost_isNotLimited() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/sports");
         MockHttpServletResponse response = new MockHttpServletResponse();
