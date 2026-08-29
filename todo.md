@@ -185,6 +185,10 @@ sezonu, oraz oba braki w `http/`.
 
 Nic z tego nie ruszamy bez odpowiedzi. Pełne uzasadnienia: `api-widoki-profil.md` §7.
 
+📋 **Do zadania użytkownikowi jest gotowy brief: `decyzje.md`** — każde pytanie z wariantami,
+konsekwencjami i rekomendacją, w kolejności od tych, które blokują najwięcej. Odpowiedzi
+przenieś stąd do `CLAUDE.md` (reguła) albo wyżej w tym pliku (robota) i **skasuj `decyzje.md`**.
+
 - [ ] **`O-3` Odznaki i osiągnięcia** — co, za co, jakie progi. Największy kawałek: **nowy moduł**
   karmiony zdarzeniami (`predictions` ma już pięć zależności).
 - [ ] **`O-4` Awatar** — upload własny (potrzebny storage) czy zestaw gotowych.
