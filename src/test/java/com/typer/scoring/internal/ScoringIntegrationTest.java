@@ -1,17 +1,14 @@
 package com.typer.scoring.internal;
 
-import com.typer.TestcontainersConfiguration;
+import com.typer.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = "football.sync.enabled=false")
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 @Sql("/db/scoring-e2e-seed.sql")
 class ScoringIntegrationTest {
 

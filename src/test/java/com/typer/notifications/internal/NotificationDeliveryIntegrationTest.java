@@ -1,6 +1,6 @@
 package com.typer.notifications.internal;
 
-import com.typer.TestcontainersConfiguration;
+import com.typer.IntegrationTest;
 import com.typer.notifications.DevicePlatform;
 import com.typer.notifications.NotificationsApi;
 import com.typer.notifications.PushCategory;
@@ -9,7 +9,6 @@ import com.typer.notifications.internal.push.PushSender;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -28,8 +27,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = "football.sync.enabled=false")
-@Import({TestcontainersConfiguration.class, NotificationDeliveryIntegrationTest.RecordingSenderConfig.class})
+@IntegrationTest
+@Import(NotificationDeliveryIntegrationTest.RecordingSenderConfig.class)
 class NotificationDeliveryIntegrationTest {
 
     private static final UUID PLAYER = UUID.fromString("94e00000-0000-0000-0000-000000000001");

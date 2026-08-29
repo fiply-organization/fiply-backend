@@ -1,12 +1,10 @@
 package com.typer.predictions.internal;
 
-import com.typer.TestcontainersConfiguration;
+import com.typer.IntegrationTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -19,8 +17,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
-@SpringBootTest(properties = "football.sync.enabled=false")
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 @Sql("/db/profile-stats-seed.sql")
 class ProfileStatsIntegrationTest {
 

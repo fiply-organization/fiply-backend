@@ -1,11 +1,9 @@
 package com.typer.predictions.internal;
 
-import com.typer.TestcontainersConfiguration;
+import com.typer.IntegrationTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -18,8 +16,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest(properties = "football.sync.enabled=false")
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 @Sql("/db/ranking-seed.sql")
 class PredictionComparisonSecurityIntegrationTest {
 

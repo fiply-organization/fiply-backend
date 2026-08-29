@@ -10,8 +10,9 @@ Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, ko
 profilu, historia typów i rangi — zrobione. Otwarte jest to, co niżej.
 
 ⚠️ **Migracje `V2`, `V3`, `V5`, `V6` i `V7` były edytowane w miejscu** → przed startem stacku
-deweloperskiego `docker compose down -v`, inaczej Flyway wywali się na checksumie. Ostatnia taka
-zmiana to kolumna `user_predictions.settled_at` — bez resetu bazy aplikacja nie wstanie.
+deweloperskiego `docker compose down -v`, inaczej Flyway wywali się na checksumie. Ostatnie takie
+zmiany to `user_predictions.settled_at` i indeks `idx_fixtures_kickoff` — bez resetu bazy aplikacja
+nie wstanie.
 
 ### Zanim zaczniesz
 
@@ -30,7 +31,8 @@ którego nie było — serwer nie wstawał na `EADDRINUSE`, a odpowiadała stara
 **Co robić dalej:** przegląd stosu jest **domknięty** (§1), poprawki mocka z §3a naniesione poza
 dwiema opisanymi tam pozycjami. Największa dźwignia leży teraz w **odpowiedziach użytkownika z §4** —
 blokują więcej pracy niż cały dług techniczny razem wzięty. Bez nich najsensowniejsze są pozycje
-z §3, zaczynając od meta-adnotacji dla 18 klas testowych i brakującego indeksu na `kickoff_at`.
+z §3, zaczynając od definicji „gola liczonego do statystyk", która istnieje w dwóch miejscach,
+i od agregatów liczonych przy każdym żądaniu na publicznym katalogu.
 
 ---
 
@@ -107,17 +109,12 @@ decyzji albo zmiany schematu, a nie dopisania linijki.
   `fixture_api_id` do jednego `IN`, na każdej stronie. Przy tysiącach meczów to pełny skan
   i twardy limit 65 535 parametrów Postgresa. Poprawka to `EXISTS`/join, ale ten join przecina
   granicę modułów (`predictions` nie sięga do `fixtures`) — **wymaga decyzji**.
-- [ ] **18 klas testowych powtarza `@SpringBootTest` + `@Import(TestcontainersConfiguration)`** —
-  jedna meta-adnotacja.
 - [ ] **CHECK-i w `V5` wypisują wartości enumów** `BetType` i `SeasonMarketType` — podwójne
   utrzymanie przy każdym nowym rynku, przy czym reszta tabel trzyma enumy w gołym `VARCHAR`.
 - [ ] **`/api/auth/**` jest `permitAll` dla wszystkich metod**, a rate-limit patrzy tylko na POST.
   Dziś nieszkodliwe, bo wszystkie endpointy to POST — pierwszy `GET` urodzi się bez limitu.
 - [ ] **`CurrentUserPort` skopiowany w sześciu modułach** (`O-9`) — zostaje kopiowany czy ląduje
   w `shared`.
-- [ ] **Brak indeksu na samym `kickoff_at`.** `findByKickoffRange` (kalendarz, listy dzienne)
-  filtruje czystym zakresem, a jedyny indeks to `(season_id, kickoff_at)` — wiodąca kolumna
-  nie pasuje, więc przy wzroście danych to seq scan.
 - [ ] **Definicja „gola liczonego do statystyk" istnieje w dwóch miejscach:** `FixtureEvent
   .isScoringGoal()` i ten sam warunek wpisany jako string w `FixtureEventRepository`
   (`detail not in ('Own Goal','Missed Penalty')`). Rozjadą się przy pierwszej zmianie reguły.

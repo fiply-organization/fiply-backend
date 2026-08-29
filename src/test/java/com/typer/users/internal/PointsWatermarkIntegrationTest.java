@@ -1,12 +1,10 @@
 package com.typer.users.internal;
 
-import com.typer.TestcontainersConfiguration;
+import com.typer.IntegrationTest;
 import com.typer.users.internal.domain.User;
 import com.typer.users.internal.domain.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.OffsetDateTime;
@@ -19,8 +17,7 @@ import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = "football.sync.enabled=false")
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class PointsWatermarkIntegrationTest {
 
     private static final OffsetDateTime NOON = OffsetDateTime.parse("2026-08-01T12:00:00Z");

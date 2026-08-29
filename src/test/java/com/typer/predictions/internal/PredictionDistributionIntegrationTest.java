@@ -1,18 +1,15 @@
 package com.typer.predictions.internal;
 
-import com.typer.TestcontainersConfiguration;
+import com.typer.IntegrationTest;
 import com.typer.shared.game.BetType;
 import com.typer.shared.game.CardsBucket;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.test.context.jdbc.Sql;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = "football.sync.enabled=false")
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 @Sql("/db/distribution-seed.sql")
 class PredictionDistributionIntegrationTest {
 

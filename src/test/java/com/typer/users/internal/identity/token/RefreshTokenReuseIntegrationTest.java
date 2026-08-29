@@ -1,13 +1,11 @@
 package com.typer.users.internal.identity.token;
 
-import com.typer.TestcontainersConfiguration;
+import com.typer.IntegrationTest;
 import com.typer.users.internal.identity.exception.InvalidCredentialsException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.UUID;
@@ -15,8 +13,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest(properties = "football.sync.enabled=false")
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class RefreshTokenReuseIntegrationTest {
 
     private static final UUID PLAYER = UUID.fromString("93e00000-0000-0000-0000-000000000001");

@@ -78,6 +78,7 @@ CREATE TABLE fixtures (
 );
 
 CREATE INDEX idx_fixtures_season_kickoff ON fixtures (season_id, kickoff_at);
+CREATE INDEX idx_fixtures_kickoff ON fixtures (kickoff_at);
 CREATE INDEX idx_fixtures_status ON fixtures (status);
 CREATE INDEX idx_fixtures_home_team ON fixtures (home_team_id);
 CREATE INDEX idx_fixtures_away_team ON fixtures (away_team_id);
