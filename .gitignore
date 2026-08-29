@@ -53,3 +53,8 @@ keycloak/
 
 # Figma exports live next to the repo, never in it
 *.pdf
+
+### Accidents: a crashed shell's dump and decompiled library classes ###
+*.stackdump
+*.class
+/org/
