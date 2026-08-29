@@ -53,6 +53,14 @@ class GroupLifecycleIntegrationTest {
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
     }
 
+    private String inviteCodeOf(UUID groupId) {
+        return jdbcTemplate.queryForObject("select invite_code from groups where id = ?", String.class, groupId);
+    }
+
+    private void joinWithTheCode(UUID groupId) {
+        commandService.joinByCode(inviteCodeOf(groupId));
+    }
+
     private UUID groupOwnedByOwner() {
         signedInAs(OWNER);
         return commandService.createGroup("IT Ekipa", List.of(1001L, 1002L));
@@ -81,18 +89,62 @@ class GroupLifecycleIntegrationTest {
 
         assertThatThrownBy(() -> queryService.detail(groupId)).isInstanceOf(GroupNotFoundException.class);
 
-        commandService.join(groupId);
+        joinWithTheCode(groupId);
         assertThat(queryService.detail(groupId).members()).hasSize(2);
         assertThat(queryService.detail(groupId).iAmOwner()).isFalse();
+    }
+
+    @Test
+    void removingSomebodyRotatesTheCodeSoTheyCannotWalkBackIn() {
+        UUID groupId = groupOwnedByOwner();
+        String oldCode = inviteCodeOf(groupId);
+        signedInAs(FRIEND);
+        joinWithTheCode(groupId);
+        signedInAs(OWNER);
+
+        commandService.removeMember(groupId, FRIEND);
+
+        assertThat(inviteCodeOf(groupId))
+                .as("a group id cannot be taken back, which is the whole reason the code exists")
+                .isNotEqualTo(oldCode);
+        signedInAs(FRIEND);
+        assertThatThrownBy(() -> commandService.joinByCode(oldCode))
+                .isInstanceOf(InvalidInviteCodeException.class);
+    }
+
+    @Test
+    void theOwnerCanRotateTheCodeWithoutRemovingAnybody() {
+        UUID groupId = groupOwnedByOwner();
+        String oldCode = inviteCodeOf(groupId);
+
+        String rotated = commandService.rotateInviteCode(groupId);
+
+        assertThat(rotated).isNotEqualTo(oldCode);
+        signedInAs(OUTSIDER);
+        assertThatThrownBy(() -> commandService.joinByCode(oldCode))
+                .isInstanceOf(InvalidInviteCodeException.class);
+        commandService.joinByCode(rotated);
+        assertThat(queryService.detail(groupId).members()).hasSize(2);
+    }
+
+    @Test
+    void theCodeIsCaseAndSpaceForgiving() {
+        UUID groupId = groupOwnedByOwner();
+        String code = inviteCodeOf(groupId);
+        signedInAs(FRIEND);
+
+        commandService.joinByCode("  " + code.toLowerCase(java.util.Locale.ROOT) + " ");
+
+        assertThat(queryService.detail(groupId).members()).hasSize(2);
     }
 
     @Test
     void joiningTwiceChangesNothing() {
         UUID groupId = groupOwnedByOwner();
         signedInAs(FRIEND);
-        commandService.join(groupId);
+        joinWithTheCode(groupId);
 
-        commandService.join(groupId);
+        joinWithTheCode(groupId);
 
         assertThat(queryService.detail(groupId).members()).hasSize(2);
     }
@@ -101,7 +153,7 @@ class GroupLifecycleIntegrationTest {
     void onlyTheOwnerMayChangeTheGroup() {
         UUID groupId = groupOwnedByOwner();
         signedInAs(FRIEND);
-        commandService.join(groupId);
+        joinWithTheCode(groupId);
 
         assertThatThrownBy(() -> commandService.rename(groupId, "IT Przejete"))
                 .isInstanceOf(NotGroupOwnerException.class);
@@ -123,7 +175,7 @@ class GroupLifecycleIntegrationTest {
     void handingOverSwapsTheRolesAndSurvivesTheSingleOwnerIndex() {
         UUID groupId = groupOwnedByOwner();
         signedInAs(FRIEND);
-        commandService.join(groupId);
+        joinWithTheCode(groupId);
         signedInAs(OWNER);
 
         commandService.handOver(groupId, FRIEND);
@@ -139,7 +191,7 @@ class GroupLifecycleIntegrationTest {
     void theFormerOwnerMayLeaveOnceSomebodyElseTookOver() {
         UUID groupId = groupOwnedByOwner();
         signedInAs(FRIEND);
-        commandService.join(groupId);
+        joinWithTheCode(groupId);
         signedInAs(OWNER);
         commandService.handOver(groupId, FRIEND);
 
@@ -164,7 +216,7 @@ class GroupLifecycleIntegrationTest {
     void dissolvingRemovesTheGroupWithItsMembersAndCompetitions() {
         UUID groupId = groupOwnedByOwner();
         signedInAs(FRIEND);
-        commandService.join(groupId);
+        joinWithTheCode(groupId);
         signedInAs(OWNER);
 
         commandService.dissolve(groupId);
@@ -217,7 +269,7 @@ class GroupLifecycleIntegrationTest {
     void theOwnerCanRemoveSomebodyFromTheGroup() {
         UUID groupId = groupOwnedByOwner();
         signedInAs(FRIEND);
-        commandService.join(groupId);
+        joinWithTheCode(groupId);
 
         signedInAs(OWNER);
         commandService.removeMember(groupId, FRIEND);
@@ -232,7 +284,7 @@ class GroupLifecycleIntegrationTest {
     void onlyTheOwnerMayRemoveAnybody() {
         UUID groupId = groupOwnedByOwner();
         signedInAs(FRIEND);
-        commandService.join(groupId);
+        joinWithTheCode(groupId);
 
         assertThatThrownBy(() -> commandService.removeMember(groupId, OWNER))
                 .isInstanceOf(NotGroupOwnerException.class);

@@ -42,6 +42,7 @@ public class GroupQueryService {
                 group.getName(),
                 leagues,
                 me.isOwner(),
+                group.getInviteCode(),
                 members.stream()
                         .map(member -> toMember(member, profiles.get(member.getUserId())))
                         .sorted(Comparator.comparing(GroupDetail.Member::role)

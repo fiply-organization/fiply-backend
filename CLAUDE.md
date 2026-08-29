@@ -805,6 +805,12 @@ Reguły, które z pozostałych odpowiedzi zostają:
   — ten sam chwyt co przy `user_predictions`. Kolumna duplikowałaby fakt, który już jest
   w `group_members.role`, zamykała drogę do `ADMIN`/`MODERATOR` bez migracji i pozwalała
   zapisać właściciela spoza grupy. Właściciel z definicji jest członkiem.
+- **Zaproszeniem jest kod, nie id grupy** (decyzja 2026-08-29). `groups.invite_code` jest unikalny,
+  wchodzi się przez `POST /api/groups/join` z kodem, a **`POST /api/groups/{id}/members` nie istnieje** —
+  gdyby istniał, id nadal byłoby zaproszeniem i rotacja niczego by nie unieważniała. Kod rotuje
+  właściciel (`POST /api/groups/{id}/invite-code`) **i rotuje się sam przy usunięciu członka**: to
+  jedyna droga, żeby wyrzucony nie wrócił tym samym linkiem. Listy wykluczonych nie budujemy.
+  Alfabet kodu jest bez znaków mylących (`0/O/1/I/L`), a wejście normalizuje wielkość liter i spacje.
 - **Właściciel nie może wyjść z grupy.** Najpierw przekazuje własność albo rozwiązuje grupę
   (`PUT /api/groups/{id}/owner` lub `DELETE /api/groups/{id}`). Partial unique broni przed
   dwoma właścicielami, ale nie przed zerem — dlatego bronimy tego regułą, nie automatyczną

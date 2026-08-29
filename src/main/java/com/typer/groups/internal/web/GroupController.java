@@ -67,14 +67,25 @@ class GroupController {
         commandService.update(groupId, request.name(), request.leagueApiIds());
     }
 
-    @Operation(summary = "Join a group",
-            description = "The group id doubles as the invitation: it cannot be guessed, and knowing it is "
-                    + "what lets somebody in. Joining a group twice is harmless.")
-    @ApiResponse(responseCode = "404", description = "No such group")
-    @PostMapping("/{groupId}/members")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void join(@Parameter(description = "Group id") @PathVariable UUID groupId) {
-        ConflictRetry.run(() -> commandService.join(groupId));
+    @Operation(summary = "Join a group with an invite code",
+            description = "The code is the invitation, not the group id: a code can be rotated and a group "
+                    + "id cannot, which is what makes removing somebody stick. Joining twice is harmless.")
+    @ApiResponse(responseCode = "404", description = "No group answers to that code")
+    @PostMapping("/join")
+    Map<String, UUID> join(@Valid @RequestBody JoinGroupRequest request) {
+        return Map.of("id", ConflictRetry.call(() -> commandService.joinByCode(request.code())));
+    }
+
+    @Operation(summary = "Issue a new invite code",
+            description = "Owner only. The previous code stops working immediately, which is how an "
+                    + "invitation is taken back. Removing a member rotates it too.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "403", description = "Only the owner may rotate the code"),
+            @ApiResponse(responseCode = "404", description = "No such group you belong to")
+    })
+    @PostMapping("/{groupId}/invite-code")
+    Map<String, String> rotateInviteCode(@Parameter(description = "Group id") @PathVariable UUID groupId) {
+        return Map.of("inviteCode", commandService.rotateInviteCode(groupId));
     }
 
     @Operation(summary = "Leave a group",

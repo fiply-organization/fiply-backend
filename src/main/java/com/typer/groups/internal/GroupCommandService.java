@@ -6,6 +6,7 @@ import com.typer.groups.internal.domain.GroupLeagueRepository;
 import com.typer.groups.internal.domain.GroupMember;
 import com.typer.groups.internal.domain.GroupMemberRepository;
 import com.typer.groups.internal.domain.GroupRepository;
+import com.typer.groups.internal.domain.InviteCode;
 import com.typer.groups.internal.domain.MemberRole;
 import com.typer.groups.internal.port.CurrentUserPort;
 import lombok.RequiredArgsConstructor;
@@ -59,13 +60,19 @@ public class GroupCommandService {
     }
 
     @Transactional
-    public void join(UUID groupId) {
-        Group group = groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+    public UUID joinByCode(String code) {
+        Group group = groupRepository.findByInviteCode(InviteCode.normalize(code))
+                .orElseThrow(() -> new InvalidInviteCodeException(code));
         UUID userId = currentUserPort.currentUserId();
-        if (memberRepository.findByGroupAndUserId(group, userId).isPresent()) {
-            return;
+        if (memberRepository.findByGroupAndUserId(group, userId).isEmpty()) {
+            memberRepository.save(GroupMember.join(group, userId, MemberRole.MEMBER, OffsetDateTime.now(clock)));
         }
-        memberRepository.save(GroupMember.join(group, userId, MemberRole.MEMBER, OffsetDateTime.now(clock)));
+        return group.getId();
+    }
+
+    @Transactional
+    public String rotateInviteCode(UUID groupId) {
+        return ownedGroup(groupId).rotateInviteCode();
     }
 
     @Transactional
@@ -89,6 +96,7 @@ public class GroupCommandService {
         GroupMember member = memberRepository.findByGroupAndUserId(group, memberId)
                 .orElseThrow(() -> new InvalidGroupException("Player " + memberId + " is not in this group"));
         memberRepository.delete(member);
+        group.rotateInviteCode();
     }
 
     @Transactional

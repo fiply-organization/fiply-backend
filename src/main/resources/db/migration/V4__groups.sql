@@ -19,9 +19,11 @@ CREATE UNIQUE INDEX uq_point_rulesets_default ON point_rulesets (is_default) WHE
 CREATE TABLE groups (
     id          UUID         NOT NULL,
     name        VARCHAR(120) NOT NULL,
+    invite_code VARCHAR(16)  NOT NULL,
     ruleset_id  UUID,
     created_at  TIMESTAMPTZ  NOT NULL,
     CONSTRAINT pk_groups PRIMARY KEY (id),
+    CONSTRAINT uq_groups_invite_code UNIQUE (invite_code),
     CONSTRAINT fk_groups_ruleset FOREIGN KEY (ruleset_id) REFERENCES point_rulesets (id)
 );
 

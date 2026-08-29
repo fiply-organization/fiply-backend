@@ -2,16 +2,25 @@ package com.typer.groups.internal;
 
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.util.function.Supplier;
+
 public final class ConflictRetry {
 
     private ConflictRetry() {
     }
 
     public static void run(Runnable action) {
+        call(() -> {
+            action.run();
+            return null;
+        });
+    }
+
+    public static <T> T call(Supplier<T> action) {
         try {
-            action.run();
+            return action.get();
         } catch (DataIntegrityViolationException e) {
-            action.run();
+            return action.get();
         }
     }
 }

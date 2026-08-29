@@ -26,6 +26,9 @@ public class Group {
     @Column(nullable = false)
     private String name;
 
+    @Column(name = "invite_code", nullable = false)
+    private String inviteCode;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ruleset_id")
     private PointRuleset ruleset;
@@ -37,11 +40,17 @@ public class Group {
         Group group = new Group();
         group.id = UUID.randomUUID();
         group.name = name;
+        group.inviteCode = InviteCode.generate();
         group.createdAt = createdAt;
         return group;
     }
 
     public void rename(String name) {
         this.name = name;
+    }
+
+    public String rotateInviteCode() {
+        this.inviteCode = InviteCode.generate();
+        return this.inviteCode;
     }
 }

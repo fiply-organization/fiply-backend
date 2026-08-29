@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-29:** `521 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-08-30:** `524 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów i rangi — zrobione. Otwarte jest to, co niżej.
 
@@ -171,16 +171,10 @@ w całości po przekroczeniu progu wyrzucają teraz najdawniej używany wpis.
 
 ---
 
-## 4. Do zbudowania — zakres ustalony 2026-08-29
+## 4. Zakres ustalony 2026-08-29 — **zbudowany w całości**
 
-Wszystkie pytania odpowiedziane jednym przebiegiem; **uzasadnienia i reguły w `CLAUDE.md` §11,
-sekcja „Rozstrzygnięte 2026-08-29"**. Poniżej to, co z nich wynika do napisania. Kolejność moja,
-od rzeczy najbardziej samodzielnych.
-
-- [ ] **Krótki kod zaproszenia z rotacją** — największy kawałek na tej liście. Nowa kolumna
-  z unikalnością, wejście do grupy po kodzie zamiast po UUID, rotacja na żądanie właściciela
-  i przy usunięciu członka (to jedyna droga, żeby wyrzucony nie wracał tym samym linkiem).
-  Dotyka `groups`, `SecurityConfig`, kolekcji `http/` i migracji `V4`.
+Wszystkie pytania odpowiedziane jednym przebiegiem, wszystko, co z nich wynikało, napisane.
+Uzasadnienia i reguły: **`CLAUDE.md` §11, sekcja „Rozstrzygnięte 2026-08-29"**.
 
 **Wypadło z MVP — nie zaczynaj bez nowej decyzji:** odznaki i osiągnięcia (z nimi
 `Achievement.rewardPoints`), CRUD rulesetów per grupa, upload awatara, zgłaszanie i wyciszanie

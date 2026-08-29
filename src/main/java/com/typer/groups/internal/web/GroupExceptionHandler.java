@@ -2,6 +2,7 @@ package com.typer.groups.internal.web;
 
 import com.typer.groups.internal.GroupNotFoundException;
 import com.typer.groups.internal.InvalidGroupException;
+import com.typer.groups.internal.InvalidInviteCodeException;
 import com.typer.groups.internal.NotGroupOwnerException;
 import com.typer.groups.internal.OwnerCannotLeaveException;
 import org.springframework.core.Ordered;
@@ -15,8 +16,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice(assignableTypes = GroupController.class)
 class GroupExceptionHandler {
 
-    @ExceptionHandler(GroupNotFoundException.class)
-    ProblemDetail handleNotFound(GroupNotFoundException e) {
+    @ExceptionHandler({GroupNotFoundException.class, InvalidInviteCodeException.class})
+    ProblemDetail handleNotFound(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
 

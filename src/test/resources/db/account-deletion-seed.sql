@@ -27,9 +27,9 @@ INSERT INTO refresh_tokens (id, user_id, token_hash, issued_at, expires_at)
 VALUES ('99c00000-0000-0000-0000-000000000001', '99e00000-0000-0000-0000-000000000001',
         'hash-of-a-live-session', now(), now() + interval '30 days');
 
-INSERT INTO groups (id, name, created_at)
-VALUES ('99a00000-0000-0000-0000-000000000001', 'Group I run', now()),
-       ('99a00000-0000-0000-0000-000000000002', 'Group I only joined', now());
+INSERT INTO groups (id, name, invite_code, created_at)
+VALUES ('99a00000-0000-0000-0000-000000000001', 'Group I run', 'SEED-DEL1', now()),
+       ('99a00000-0000-0000-0000-000000000002', 'Group I only joined', 'SEED-DEL2', now());
 
 INSERT INTO group_members (group_id, user_id, role, joined_at)
 VALUES ('99a00000-0000-0000-0000-000000000001', '99e00000-0000-0000-0000-000000000001', 'OWNER', now()),

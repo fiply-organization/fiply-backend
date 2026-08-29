@@ -8,6 +8,7 @@
 @fixtureId = REPLACE_WITH_ID_FROM_STEP_5
 @groupId = REPLACE_WITH_ID_FROM_STEP_3
 @otherUserId = REPLACE_WITH_USERID_FROM_STEP_11c
+@inviteCode = REPLACE_WITH_INVITECODE_FROM_STEP_2B
 @today = REPLACE_WITH_TODAY_YYYY_MM_DD
 @thisMonth = REPLACE_WITH_THIS_MONTH_YYYY_MM
 
@@ -51,7 +52,8 @@ Content-Type: application/json
   "leagueApiIds": [1001, 1002]
 }
 
-### 2b. Group details — members and tracked competitions; 404 for anyone who is not in it
+### 2b. Group details — members, tracked competitions and the invite code to pass on;
+### 404 for anyone who is not in it
 GET {{host}}/api/groups/{{groupId}}
 Authorization: Bearer {{token}}
 
@@ -75,8 +77,17 @@ Content-Type: application/json
   "name": "Ekipa z pracy"
 }
 
-### 2c. Join a group — knowing the id is the invitation; joining twice is harmless
-POST {{host}}/api/groups/{{groupId}}/members
+### 2c. Join a group — with the code from 2b, not with the group id
+POST {{host}}/api/groups/join
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "code": "{{inviteCode}}"
+}
+
+### 2c-bis. Issue a new code — owner only; the old one stops working straight away
+POST {{host}}/api/groups/{{groupId}}/invite-code
 Authorization: Bearer {{token}}
 
 ### 2d. Hand the group over to another member — owner only, and only to somebody already in

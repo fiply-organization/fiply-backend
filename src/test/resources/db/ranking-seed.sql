@@ -20,9 +20,9 @@ VALUES ('93e00000-0000-0000-0000-000000000001', 'karol',  'karol@example.com',  
        ('93e00000-0000-0000-0000-000000000003', 'obcy',   'obcy@example.com',   NULL,          'USER', 'ACTIVE', 0, now(), now())
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO groups (id, name, created_at)
-VALUES ('93600000-0000-0000-0000-000000000001', 'Ekipa z pracy', now()),
-       ('93600000-0000-0000-0000-000000000002', 'Obcy klub', now())
+INSERT INTO groups (id, name, invite_code, created_at)
+VALUES ('93600000-0000-0000-0000-000000000001', 'Ekipa z pracy', 'SEED-RNK1', now()),
+       ('93600000-0000-0000-0000-000000000002', 'Obcy klub', 'SEED-RNK2', now())
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO group_members (group_id, user_id, role, joined_at)

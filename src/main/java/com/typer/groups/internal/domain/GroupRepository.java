@@ -6,10 +6,13 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 public interface GroupRepository extends JpaRepository<Group, UUID> {
+
+    Optional<Group> findByInviteCode(String inviteCode);
 
     @Query("""
             select new com.typer.groups.internal.domain.GroupLeagueRow(gl.group.id, gl.leagueApiId)

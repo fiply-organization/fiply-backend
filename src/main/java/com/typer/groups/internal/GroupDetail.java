@@ -14,6 +14,9 @@ public record GroupDetail(
         String name,
         @Schema(description = "apiIds of the competitions this group tracks") List<Long> leagueApiIds,
         @Schema(description = "True when the caller owns the group and may change it") boolean iAmOwner,
+        @Schema(description = "The code that lets somebody in. Any member can pass it on; the owner can "
+                + "rotate it, and removing a member rotates it automatically", example = "7X3K-9QMF")
+        String inviteCode,
         List<Member> members
 ) {
 
