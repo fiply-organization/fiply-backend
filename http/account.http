@@ -122,3 +122,12 @@ Content-Type: application/json
 {
   "avatar": "fox"
 }
+
+### Language of the emails this server sends — EN or PL; nothing else changes
+PUT {{host}}/api/me/account/language
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "language": "PL"
+}

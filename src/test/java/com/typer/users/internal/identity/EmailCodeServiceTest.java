@@ -1,5 +1,10 @@
 package com.typer.users.internal.identity;
 
+import com.typer.users.internal.domain.User;
+import com.typer.users.internal.domain.Language;
+import org.springframework.context.support.ResourceBundleMessageSource;
+import org.springframework.context.MessageSource;
+import com.typer.users.internal.domain.UserRepository;
 import com.typer.users.internal.domain.EmailLoginCode;
 import com.typer.users.internal.domain.EmailLoginCodeRepository;
 import com.typer.users.internal.identity.exception.InvalidCredentialsException;
@@ -41,13 +46,25 @@ class EmailCodeServiceTest {
     JavaMailSender mailSender;
     @Mock
     EmailCodeAttempts attempts;
+    @Mock
+    UserRepository userRepository;
+
 
     private final AuthProperties properties = new AuthProperties("iss", Duration.ofMinutes(15),
             Duration.ofDays(30), Duration.ofMinutes(10), "no-reply@typer.test", null, new AuthProperties.Cookie(true, "Strict"));
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
+    private static MessageSource messages() {
+        ResourceBundleMessageSource source = new ResourceBundleMessageSource();
+        source.setBasename("messages");
+        source.setDefaultEncoding("UTF-8");
+        source.setFallbackToSystemLocale(false);
+        return source;
+    }
+
     private EmailCodeService service() {
-        return new EmailCodeService(repository, attempts, properties, mailSender, clock);
+        return new EmailCodeService(repository, attempts, properties, mailSender, userRepository,
+                messages(), clock);
     }
 
     private static OffsetDateTime now() {
@@ -56,6 +73,42 @@ class EmailCodeServiceTest {
 
     private static EmailLoginCode loginCode(String code) {
         return EmailLoginCode.issueForLogin(EMAIL, Tokens.sha256Hex(code), now(), now().plusMinutes(5));
+    }
+
+    private SimpleMailMessage sentFor(String email) {
+        when(repository.findByEmailAndPurposeAndConsumedAtIsNull(email, EmailCodePurpose.LOGIN))
+                .thenReturn(List.of());
+        when(repository.save(any(EmailLoginCode.class))).thenAnswer(i -> i.getArgument(0));
+
+        service().start(email);
+
+        ArgumentCaptor<SimpleMailMessage> captor = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender).send(captor.capture());
+        return captor.getValue();
+    }
+
+    @Test
+    void start_writesTheCodeInThePlayersOwnLanguage() {
+        User player = User.provision("patryk", EMAIL);
+        player.changeLanguage(Language.PL);
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(player));
+
+        SimpleMailMessage sent = sentFor(EMAIL);
+
+        assertThat(sent.getSubject()).isEqualTo("Twój kod logowania");
+        assertThat(sent.getText()).contains("Kod wygasa za 10 min.");
+    }
+
+    @Test
+    void start_fallsBackToEnglishForAnAddressWithNoAccount() {
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
+
+        SimpleMailMessage sent = sentFor(EMAIL);
+
+        assertThat(sent.getSubject())
+                .as("sign-in codes go to addresses that may not have an account, and must not say so")
+                .isEqualTo("Your sign-in code");
+        assertThat(sent.getText()).contains("It expires in 10 minutes.");
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.typer.users.internal;
 
 import com.typer.shared.events.UserDeletedEvent;
 import com.typer.users.internal.domain.RefreshTokenRepository;
+import com.typer.users.internal.domain.Language;
 import com.typer.users.internal.domain.User;
 import com.typer.users.internal.domain.UserIdentity;
 import com.typer.users.internal.domain.UserIdentityRepository;
@@ -53,6 +54,15 @@ public class AccountUpdateService {
         } catch (DataIntegrityViolationException e) {
             throw new IdentityConflictException("Nickname is already taken");
         }
+        return view(user);
+    }
+
+    @Transactional
+    public AccountView changeLanguage(String tag) {
+        Language language = Language.parse(tag)
+                .orElseThrow(() -> new InvalidAccountUpdateException("Unsupported language: " + tag));
+        User user = currentUser();
+        user.changeLanguage(language);
         return view(user);
     }
 
@@ -125,6 +135,7 @@ public class AccountUpdateService {
 
     private static AccountView view(User user) {
         return new AccountView(user.getId(), user.getLogin(), user.getEmail(), user.getAvatarUrl(),
+                user.getLanguage().name(),
                 user.getCreatedAt());
     }
 }

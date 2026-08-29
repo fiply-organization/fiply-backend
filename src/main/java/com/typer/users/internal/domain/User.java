@@ -36,6 +36,10 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    private Language language;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private UserGlobalRole role;
 
     @Enumerated(EnumType.STRING)
@@ -63,6 +67,7 @@ public class User {
         this.role = UserGlobalRole.USER;
         this.status = UserStatus.ACTIVE;
         this.points = 0;
+        this.language = Language.EN;
     }
 
     public static User provision(String login, String email) {
@@ -75,6 +80,10 @@ public class User {
 
     public void changeAvatar(String avatarUrl) {
         this.avatarUrl = avatarUrl;
+    }
+
+    public void changeLanguage(Language language) {
+        this.language = language;
     }
 
     public void changeEmail(String email) {

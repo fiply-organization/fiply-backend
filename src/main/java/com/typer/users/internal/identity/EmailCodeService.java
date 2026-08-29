@@ -1,9 +1,13 @@
 package com.typer.users.internal.identity;
 
 import com.typer.users.internal.domain.EmailLoginCode;
+import com.typer.users.internal.domain.Language;
 import com.typer.users.internal.domain.EmailLoginCodeRepository;
+import com.typer.users.internal.domain.User;
+import com.typer.users.internal.domain.UserRepository;
 import com.typer.users.internal.identity.exception.InvalidCredentialsException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.MessageSource;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -11,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -23,6 +28,8 @@ public class EmailCodeService {
     private final EmailCodeAttempts attempts;
     private final AuthProperties properties;
     private final JavaMailSender mailSender;
+    private final UserRepository userRepository;
+    private final MessageSource messages;
     private final Clock clock;
 
     @Transactional
@@ -30,7 +37,7 @@ public class EmailCodeService {
         OffsetDateTime now = OffsetDateTime.now(clock);
         String code = replacePendingCode(email, EmailCodePurpose.LOGIN, now,
                 (hash, expiresAt) -> EmailLoginCode.issueForLogin(email, hash, now, expiresAt));
-        send(email, "Your sign-in code", "Your sign-in code is " + code);
+        send(email, "mail.login", code, languageOfAddress(email));
     }
 
     @Transactional
@@ -38,7 +45,7 @@ public class EmailCodeService {
         OffsetDateTime now = OffsetDateTime.now(clock);
         String code = replacePendingCode(email, EmailCodePurpose.EMAIL_CHANGE, now,
                 (hash, expiresAt) -> EmailLoginCode.issueForEmailChange(email, userId, hash, now, expiresAt));
-        send(email, "Confirm your new email address", "Your confirmation code is " + code);
+        send(email, "mail.emailChange", code, languageOfPlayer(userId));
     }
 
     public VerifiedIdentity verify(String email, String code) {
@@ -78,12 +85,23 @@ public class EmailCodeService {
         return new InvalidCredentialsException("Invalid or expired code");
     }
 
-    private void send(String to, String subject, String body) {
+    private Language languageOfAddress(String email) {
+        return userRepository.findByEmail(email).map(User::getLanguage).orElse(Language.EN);
+    }
+
+    private Language languageOfPlayer(UUID userId) {
+        return userRepository.findById(userId).map(User::getLanguage).orElse(Language.EN);
+    }
+
+    private void send(String to, String key, String code, Language language) {
+        Locale locale = language.locale();
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(properties.mailFrom());
         message.setTo(to);
-        message.setSubject(subject);
-        message.setText(body + "\nIt expires in " + properties.emailCodeTtl().toMinutes() + " minutes.");
+        message.setSubject(messages.getMessage(key + ".subject", null, locale));
+        message.setText(messages.getMessage(key + ".body", new Object[]{code}, locale)
+                + System.lineSeparator()
+                + messages.getMessage("mail.expiry", new Object[]{properties.emailCodeTtl().toMinutes()}, locale));
         mailSender.send(message);
     }
 

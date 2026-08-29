@@ -11,6 +11,7 @@ public record AccountView(
         @Schema(description = "Public nickname, shown in rankings", example = "patryk") String login,
         @Schema(description = "Email the account signs in with", example = "patryk@example.com") String email,
         @Schema(description = "Avatar, null until the player picks one") String avatarUrl,
+        @Schema(description = "Language the sign-in emails are written in", example = "EN") String language,
         @Schema(description = "When the account was created") OffsetDateTime createdAt
 ) {
 }

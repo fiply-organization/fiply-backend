@@ -50,6 +50,18 @@ class AccountController {
         return accountUpdateService.changeLogin(body.login());
     }
 
+    @Operation(summary = "Choose the language of emails from this server",
+            description = "Only affects mail the server sends, which today is the sign-in code and the "
+                    + "email-change confirmation. Everything the app itself shows is the app's business.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "422", description = "Unsupported language"),
+            @ApiResponse(responseCode = "400", description = "Validation failed")
+    })
+    @PutMapping("/language")
+    AccountView changeLanguage(@Valid @RequestBody ChangeLanguageRequest body) {
+        return accountUpdateService.changeLanguage(body.language());
+    }
+
     @Operation(summary = "Pick an avatar",
             description = "Takes an id from GET /api/avatars. A fixed set, so there is nothing to upload "
                     + "and nothing to moderate.")
