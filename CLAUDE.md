@@ -83,7 +83,7 @@ Kto czym włada w URL-ach:
 `/api/fixtures/{id}/**` (katalog: detal, `players`, `lineups`, `stats`, `form`, `events`);
 `predictions` → `/api/fixtures/{id}/{prediction*,predictions/**,ranking}`,
 `/api/competitions/{id}/{fixtures,season-markets,season-predictions}`, `/api/competitions/counts`,
-`/api/me/{fixtures/days,season-markets}`;
+`/api/me/{fixtures/days,season-markets,compare/{userId}}`;
 `groups` → `/api/groups/**`, `/api/me/groups`;
 `notifications` → `/api/me/devices` (`DeviceController`)
 i `/api/me/notification-settings` (`NotificationSettingsController`) — **osobne kontrolery celowo**,

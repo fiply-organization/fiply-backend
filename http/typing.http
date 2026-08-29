@@ -314,3 +314,7 @@ Authorization: Bearer {{token}}
 
 ### 14. Protected endpoint without a token — must be 401
 GET {{host}}/api/fixtures/{{fixtureId}}/my-prediction
+
+### Head to head on lifetime numbers — only somebody from one of my groups; 404 otherwise
+GET {{host}}/api/me/compare/{{otherUserId}}
+Authorization: Bearer {{token}}
