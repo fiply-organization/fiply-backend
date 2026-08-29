@@ -3,6 +3,7 @@ package com.typer.predictions.internal.port;
 import com.typer.groups.RulesetPoints;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -12,7 +13,7 @@ public interface GroupContextPort {
 
     List<ScoringGroup> scoringGroups(UUID userId, long leagueApiId);
 
-    Set<Long> leaguesTrackedByGroup(UUID userId, UUID groupId);
+    Optional<Set<Long>> leaguesTrackedByGroup(UUID userId, UUID groupId);
 
     Set<UUID> groupPeers(UUID userId);
 

@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -58,6 +59,16 @@ class GroupsApiImpl implements GroupsApi {
     @Override
     public Set<UUID> groupPeers(UUID userId) {
         return groupRepository.findPeerUserIds(userId);
+    }
+
+    @Override
+    public Optional<Set<Long>> leaguesTrackedBy(UUID userId, UUID groupId) {
+        if (!groupRepository.isMember(groupId, userId)) {
+            return Optional.empty();
+        }
+        return Optional.of(groupRepository.findLeaguesByGroupIds(List.of(groupId)).stream()
+                .map(GroupLeagueRow::leagueApiId)
+                .collect(Collectors.toUnmodifiableSet()));
     }
 
     @Override

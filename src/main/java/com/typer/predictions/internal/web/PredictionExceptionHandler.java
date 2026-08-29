@@ -9,6 +9,7 @@ import com.typer.predictions.internal.PredictionResultNotReadyException;
 import com.typer.predictions.internal.PredictionsNotVisibleException;
 import com.typer.predictions.internal.SeasonMarketClosedException;
 import com.typer.predictions.internal.UnknownSportException;
+import com.typer.predictions.internal.UnknownGroupException;
 import com.typer.predictions.internal.UserNotVisibleException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -23,7 +24,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 class PredictionExceptionHandler {
 
     @ExceptionHandler({FixtureNotFoundException.class, PredictionResultNotReadyException.class,
-            UserNotVisibleException.class, CompetitionNotFoundException.class})
+            UserNotVisibleException.class, CompetitionNotFoundException.class,
+            UnknownGroupException.class})
     ProblemDetail handleNotFound(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }

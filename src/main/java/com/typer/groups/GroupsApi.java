@@ -1,6 +1,7 @@
 package com.typer.groups;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -13,6 +14,8 @@ public interface GroupsApi {
     Set<UUID> groupPeers(UUID userId);
 
     Set<UUID> groupMembers(UUID groupId);
+
+    Optional<Set<Long>> leaguesTrackedBy(UUID userId, UUID groupId);
 
     RulesetPoints defaultRuleset();
 }

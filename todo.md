@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-29:** `492 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-08-29:** `498 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów i rangi — zrobione. Otwarte jest to, co niżej.
 
@@ -30,8 +30,8 @@ którego nie było — serwer nie wstawał na `EADDRINUSE`, a odpowiadała stara
 **Co robić dalej:** przegląd stosu jest **domknięty** (§1), poprawki mocka z §3a naniesione poza
 dwiema opisanymi tam pozycjami. Największa dźwignia leży teraz w **odpowiedziach użytkownika z §4** —
 blokują więcej pracy niż cały dług techniczny razem wzięty. Bez nich najsensowniejsze są pozycje
-z §3, zaczynając od maskowania logów (pokrywa dziś 2 z 74 wywołań) i `GroupsContextAdapter`,
-który na obcą `groupId` oddaje pustkę zamiast 403.
+z §3, zaczynając od trzech kopii bloku filtrowania „czy grupa śledzi tę ligę" i `@ConfigurationProperties`
+dla `app.cors` oraz `app.auth.rate-limit`.
 
 ---
 
@@ -108,14 +108,9 @@ decyzji albo zmiany schematu, a nie dopisania linijki.
   `fixture_api_id` do jednego `IN`, na każdej stronie. Przy tysiącach meczów to pełny skan
   i twardy limit 65 535 parametrów Postgresa. Poprawka to `EXISTS`/join, ale ten join przecina
   granicę modułów (`predictions` nie sięga do `fixtures`) — **wymaga decyzji**.
-- [ ] **`GroupsContextAdapter.leaguesTrackedByGroup`** ładuje wszystkie grupy usera z ligami, żeby
-  odpowiedzieć o jednej. Obca `groupId` daje **pustą odpowiedź zamiast 403/404** — nie do
-  odróżnienia od grupy, która nie śledzi żadnej ligi.
 - [ ] **Reguła „czy grupa śledzi tę ligę" liczona dwiema drogami** (`groupsForFixture` vs
   `leaguesTrackedByGroup`) plus trzy kopie tego samego bloku filtrowania w `competitionFixtures`,
   `competitionCounts` i `fixtureDays`.
-- [ ] **Maskowanie logów pokrywa 2 z 74 wywołań loggera** — działa tam, gdzie ktoś pamiętał
-  o `LogMasking`. Pełne pokrycie dałby konwerter Logbacka albo `%replace` we wzorcu.
 - [ ] **Domyślne wartości zdublowane** między `@Value` a `application.yaml` (`SecurityConfig`,
   `AuthRateLimitFilter`, `FootballApiImpl`, `FcmConfig`) — w repo jest już wzorzec
   `@ConfigurationProperties` w pięciu miejscach; brakuje go dla `app.cors` i `app.auth.rate-limit`.

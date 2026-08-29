@@ -19,6 +19,7 @@ import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -105,7 +106,7 @@ class FixtureDaysQueryTest {
     void groupScopeNarrowsTheCalendarToItsCompetitions() {
         UUID groupId = UUID.randomUUID();
         when(currentUserPort.currentUserId()).thenReturn(USER);
-        when(groupContextPort.leaguesTrackedByGroup(USER, groupId)).thenReturn(Set.of(PREMIER_LEAGUE));
+        when(groupContextPort.leaguesTrackedByGroup(USER, groupId)).thenReturn(Optional.of(Set.of(PREMIER_LEAGUE)));
         when(fixturePort.listFixtures(MONTH)).thenReturn(List.of(
                 item(100, LA_LIGA, "2026-08-02T18:00:00Z", "2026-08-02", FixtureState.UPCOMING),
                 item(200, PREMIER_LEAGUE, "2026-08-09T18:00:00Z", "2026-08-09", FixtureState.UPCOMING)));

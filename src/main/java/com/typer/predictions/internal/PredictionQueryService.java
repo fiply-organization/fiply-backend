@@ -105,7 +105,7 @@ public class PredictionQueryService {
         UUID userId = currentUserPort.currentUserId();
         List<FixturePort.FixtureListItem> fixtures = fixturePort.listFixtures(date);
         if (groupId != null) {
-            Set<Long> tracked = groupContextPort.leaguesTrackedByGroup(userId, groupId);
+            Set<Long> tracked = trackedLeaguesOf(userId, groupId);
             fixtures = fixtures.stream()
                     .filter(item -> tracked.contains(item.leagueApiId()))
                     .toList();
@@ -133,7 +133,7 @@ public class PredictionQueryService {
         UUID userId = currentUserPort.currentUserId();
         List<FixturePort.FixtureListItem> fixtures = fixturePort.listFixtures(month);
         if (groupId != null) {
-            Set<Long> tracked = groupContextPort.leaguesTrackedByGroup(userId, groupId);
+            Set<Long> tracked = trackedLeaguesOf(userId, groupId);
             fixtures = fixtures.stream()
                     .filter(item -> tracked.contains(item.leagueApiId()))
                     .toList();
@@ -281,6 +281,12 @@ public class PredictionQueryService {
             case CANCELLED -> "cancelled";
             case POSTPONED -> "postponed";
         };
+    }
+
+
+    private Set<Long> trackedLeaguesOf(UUID userId, UUID groupId) {
+        return groupContextPort.leaguesTrackedByGroup(userId, groupId)
+                .orElseThrow(() -> new UnknownGroupException(groupId));
     }
 
 }

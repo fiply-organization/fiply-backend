@@ -19,12 +19,14 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -96,7 +98,7 @@ class CompetitionCountsQueryTest {
     void groupId_restrictsCountsToLeaguesTrackedByThatGroup() {
         UUID groupId = UUID.randomUUID();
         when(currentUserPort.currentUserId()).thenReturn(USER);
-        when(groupContextPort.leaguesTrackedByGroup(USER, groupId)).thenReturn(Set.of(PREMIER_LEAGUE));
+        when(groupContextPort.leaguesTrackedByGroup(USER, groupId)).thenReturn(Optional.of(Set.of(PREMIER_LEAGUE)));
         when(fixturePort.listFixtures(DATE)).thenReturn(List.of(
                 item(100, LA_LIGA, FixtureState.UPCOMING, NOW.plusHours(2)),
                 item(400, PREMIER_LEAGUE, FixtureState.FINISHED, NOW.minusHours(3))
@@ -108,10 +110,24 @@ class CompetitionCountsQueryTest {
     }
 
     @Test
+    void groupId_ofAGroupIAmNotIn_isRefusedInsteadOfLookingEmpty() {
+        UUID stranger = UUID.randomUUID();
+        when(currentUserPort.currentUserId()).thenReturn(USER);
+        when(groupContextPort.leaguesTrackedByGroup(USER, stranger)).thenReturn(Optional.empty());
+        when(fixturePort.listFixtures(DATE)).thenReturn(List.of(
+                item(100, LA_LIGA, FixtureState.UPCOMING, NOW.plusHours(2))
+        ));
+
+        assertThatThrownBy(() -> service().competitionCounts(DATE, FixtureFilter.ALL, stranger))
+                .as("an empty answer would be indistinguishable from a group tracking nothing")
+                .isInstanceOf(UnknownGroupException.class);
+    }
+
+    @Test
     void groupId_trackingNothing_returnsEmptyList() {
         UUID groupId = UUID.randomUUID();
         when(currentUserPort.currentUserId()).thenReturn(USER);
-        when(groupContextPort.leaguesTrackedByGroup(USER, groupId)).thenReturn(Set.of());
+        when(groupContextPort.leaguesTrackedByGroup(USER, groupId)).thenReturn(Optional.of(Set.of()));
         when(fixturePort.listFixtures(DATE)).thenReturn(List.of(
                 item(100, LA_LIGA, FixtureState.UPCOMING, NOW.plusHours(2))
         ));
