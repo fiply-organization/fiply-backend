@@ -1,6 +1,7 @@
 package com.typer.users.internal.web;
 
 import com.typer.shared.LogMasking;
+import com.typer.users.internal.InvalidAccountUpdateException;
 import com.typer.users.internal.identity.exception.IdentityConflictException;
 import com.typer.users.internal.identity.exception.IdentityProviderException;
 import com.typer.users.internal.identity.exception.InvalidCredentialsException;
@@ -20,6 +21,11 @@ class AuthExceptionHandler {
     @ExceptionHandler(InvalidCredentialsException.class)
     ProblemDetail handleInvalidCredentials(InvalidCredentialsException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
+
+    @ExceptionHandler(InvalidAccountUpdateException.class)
+    ProblemDetail handleInvalidUpdate(InvalidAccountUpdateException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
     }
 
     @ExceptionHandler(IdentityConflictException.class)

@@ -89,7 +89,8 @@ Kto czym włada w URL-ach:
 i `/api/me/notification-settings` (`NotificationSettingsController`) — **osobne kontrolery celowo**,
 żeby żaden nie mapował gołego `/api/me` i nie zagarniał cudzych podścieżek;
 `ranks` → `/api/me/rank/**`;
-`leaderboard` → `/api/leaderboard`; `users` → `/api/auth/**` i `/api/me/account/**`
+`leaderboard` → `/api/leaderboard`; `groups` dodatkowo `/api/scoring-rules` (publiczne, z rulesetu);
+`users` → `/api/auth/**`, `/api/avatars` (publiczna lista do wyboru) i `/api/me/account/**`
 (`AccountController` — konto zalogowanego gracza; **nie** goły `/api/me`, z tego samego powodu
 co przy `notifications`).
 

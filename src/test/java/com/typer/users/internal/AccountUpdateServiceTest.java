@@ -37,6 +37,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -70,7 +71,7 @@ class AccountUpdateServiceTest {
         service = new AccountUpdateService(userRepository, identityRepository, refreshTokenRepository,
                 emailCodeService, currentUserPort, eventPublisher, clock);
         player = User.provision("patryk", CURRENT_EMAIL);
-        when(currentUserPort.currentUserId()).thenReturn(PLAYER);
+        lenient().when(currentUserPort.currentUserId()).thenReturn(PLAYER);
     }
 
     private void accountExists() {
@@ -86,6 +87,27 @@ class AccountUpdateServiceTest {
         assertThat(view.login()).isEqualTo("patryk");
         assertThat(view.email()).isEqualTo(CURRENT_EMAIL);
         assertThat(view.avatarUrl()).isNull();
+    }
+
+    @Test
+    void changeAvatar_storesTheUrlBehindTheChosenId() {
+        accountExists();
+        String id = AvatarCatalog.all().getFirst().id();
+
+        AccountView view = service.changeAvatar(id);
+
+        assertThat(view.avatarUrl())
+                .as("the front sends an id and everything downstream keeps reading a url")
+                .isEqualTo(AvatarCatalog.all().getFirst().url())
+                .contains(id);
+    }
+
+    @Test
+    void changeAvatar_anIdOutsideTheSetIsRefused() {
+        assertThatThrownBy(() -> service.changeAvatar("../../etc/passwd"))
+                .as("the set is the whole validation: nothing a client sends reaches a path")
+                .isInstanceOf(InvalidAccountUpdateException.class);
+        verifyNoInteractions(userRepository);
     }
 
     @Test

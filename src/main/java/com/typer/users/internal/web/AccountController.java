@@ -50,6 +50,18 @@ class AccountController {
         return accountUpdateService.changeLogin(body.login());
     }
 
+    @Operation(summary = "Pick an avatar",
+            description = "Takes an id from GET /api/avatars. A fixed set, so there is nothing to upload "
+                    + "and nothing to moderate.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "422", description = "No such avatar"),
+            @ApiResponse(responseCode = "400", description = "Validation failed")
+    })
+    @PutMapping("/avatar")
+    AccountView changeAvatar(@Valid @RequestBody ChangeAvatarRequest body) {
+        return accountUpdateService.changeAvatar(body.avatar());
+    }
+
     @Operation(summary = "Request a code confirming a new email address",
             description = "The code goes to the new address, since that is the one being proven. Responds 200 "
                     + "whether or not the address is free, so the endpoint cannot be used to discover who has "

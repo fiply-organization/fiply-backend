@@ -110,3 +110,15 @@ Authorization: Bearer {{token}}
 ### 17. How the rank changed over time — one row per change, newest first
 GET {{host}}/api/me/rank/history
 Authorization: Bearer {{token}}
+
+### Avatars — public list to render the picker
+GET {{host}}/api/avatars
+
+### Pick one — the id comes from the list above; anything else is 422
+PUT {{host}}/api/me/account/avatar
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "avatar": "fox"
+}

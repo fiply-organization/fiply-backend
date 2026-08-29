@@ -56,6 +56,15 @@ public class AccountUpdateService {
         return view(user);
     }
 
+    @Transactional
+    public AccountView changeAvatar(String avatarId) {
+        String url = AvatarCatalog.urlOf(avatarId)
+                .orElseThrow(() -> new InvalidAccountUpdateException("Unknown avatar: " + avatarId));
+        User user = currentUser();
+        user.changeAvatar(url);
+        return view(user);
+    }
+
     public void startEmailChange(String email) {
         UUID userId = currentUserPort.currentUserId();
         User user = load(userId);

@@ -73,6 +73,10 @@ public class User {
         this.login = login;
     }
 
+    public void changeAvatar(String avatarUrl) {
+        this.avatarUrl = avatarUrl;
+    }
+
     public void changeEmail(String email) {
         this.email = email;
     }
