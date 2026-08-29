@@ -5,34 +5,32 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-29:** `491 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-08-29:** `492 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów i rangi — zrobione. Otwarte jest to, co niżej.
 
-⚠️ **Migracje `V2`, `V3`, `V6` i `V7` były edytowane w miejscu** → przed startem stacku
-deweloperskiego `docker compose down -v`, inaczej Flyway wywali się na checksumie.
+⚠️ **Migracje `V2`, `V3`, `V5`, `V6` i `V7` były edytowane w miejscu** → przed startem stacku
+deweloperskiego `docker compose down -v`, inaczej Flyway wywali się na checksumie. Ostatnia taka
+zmiana to kolumna `user_predictions.settled_at` — bez resetu bazy aplikacja nie wstanie.
 
-### Zanim zaczniesz — stan gałęzi
+### Zanim zaczniesz
 
-**`master` jest o 3 commity przed `origin/master` i NIE jest wypchnięty.** To domknięcie przeglądów
-#6 i #8; historia commitów jest jedynym opisem, co dokładnie zmieniły, i jest w nich pełne
-uzasadnienie każdej poprawki:
+**Uzasadnienie każdej poprawki siedzi w wiadomościach commitów, nie tutaj.** Są długie i opisują
+*dlaczego*, a nie *co* — `git log` jest szybszy niż odtwarzanie tego z kodu. Sprawdź `git status`:
+jeśli `master` wyprzedza `origin/master`, robota z ostatniej sesji nie jest jeszcze nigdzie indziej.
 
-| commit | czego dotyczy |
-|---|---|
-| `72f79d0` | PR #6: sortowanie tabeli po grupie, mecz bez wyniku ≠ czyste konto, okno odpytywania na żywo |
-| `b1e42e3` | regresja z `72f79d0`: podłoga odcinała jedyną drogę odzysku, więc doszło przemiatanie zaległych |
-| `855e504` | PR #8: kasowanie rozgrywek pustym ciałem, wycofywanie tokenów bez commitu, 9 dalszych |
+**Zanim odpalisz testy:** pełny zestaw wymaga **Dockera** (Testcontainers) — bez niego wywala się
+76 testów integracyjnych i to nie jest błąd w kodzie (§13 `CLAUDE.md`). Liczbę przejść czytaj
+z `build/test-results/test/*.xml`, bo Gradle drukuje podsumowanie tylko przy porażce.
 
-**Dwie rzeczy, które trzeba wiedzieć, zanim odpalisz testy:** pełny zestaw wymaga **Dockera**
-(Testcontainers) — bez niego wywala się 76 testów integracyjnych i to nie jest błąd w kodzie (§13
-`CLAUDE.md`). Liczbę przejść czytaj z `build/test-results/test/*.xml`, bo Gradle drukuje podsumowanie
-tylko przy porażce.
+**Jeśli mock zachowuje się „jak przed poprawką":** sprawdź, czy na jego porcie nie wisi osierocony
+proces `node` z poprzedniej sesji. Zdarzyło się to raz i kosztowało pół godziny szukania błędu,
+którego nie było — serwer nie wstawał na `EADDRINUSE`, a odpowiadała stara instancja.
 
-**Co robić dalej:** przegląd stosu jest **domknięty** (§1), a poprawki mocka z §3a naniesione poza
+**Co robić dalej:** przegląd stosu jest **domknięty** (§1), poprawki mocka z §3a naniesione poza
 dwiema opisanymi tam pozycjami. Największa dźwignia leży teraz w **odpowiedziach użytkownika z §4** —
 blokują więcej pracy niż cały dług techniczny razem wzięty. Bez nich najsensowniejsze są pozycje
-z §3, zaczynając od nieograniczonego `IN` w historii typów i `settled_at` dla okna rangi.
+z §3, zaczynając od N+1 w `applyOutcomes` i skryptu Lua w `AuthRateLimitFilter`.
 
 ---
 
@@ -109,9 +107,6 @@ decyzji albo zmiany schematu, a nie dopisania linijki.
   `fixture_api_id` do jednego `IN`, na każdej stronie. Przy tysiącach meczów to pełny skan
   i twardy limit 65 535 parametrów Postgresa. Poprawka to `EXISTS`/join, ale ten join przecina
   granicę modułów (`predictions` nie sięga do `fixtures`) — **wymaga decyzji**.
-- [ ] **Forma rangi sortowana po `updated_at`.** Korekta VAR podbija znacznik staremu meczowi
-  i wciąga go do „ostatnich 50 typów", a remisy rozstrzyga losowy UUID. Poprawka: kolumna
-  `settled_at` ustawiana przy rozliczeniu (zmiana `V5`).
 - [ ] **N+1 w `applyOutcomes`** — jedno zapytanie agregujące na każdego obstawiającego, w jednej
   transakcji.
 - [ ] **`GroupsContextAdapter.leaguesTrackedByGroup`** ładuje wszystkie grupy usera z ligami, żeby

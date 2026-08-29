@@ -91,6 +91,9 @@ public class UserPrediction {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
+    @Column(name = "settled_at")
+    private OffsetDateTime settledAt;
+
     private static UserPrediction matchBet(UUID userId, long fixtureApiId, BetType type) {
         UserPrediction prediction = new UserPrediction();
         prediction.id = UUID.randomUUID();
@@ -172,9 +175,13 @@ public class UserPrediction {
         this.predictedCardsBucket = cardsBucket;
     }
 
-    public void applyScoring(PredictionOutcome outcome, PredictionResult result, int globalPoints) {
+    public void applyScoring(PredictionOutcome outcome, PredictionResult result, int globalPoints,
+                             OffsetDateTime settledAt) {
         this.outcome = outcome;
         this.result = result;
         this.globalPoints = globalPoints;
+        if (this.settledAt == null && result != PredictionResult.PENDING) {
+            this.settledAt = settledAt;
+        }
     }
 }

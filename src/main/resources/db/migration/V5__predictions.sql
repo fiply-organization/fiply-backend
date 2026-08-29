@@ -18,6 +18,7 @@ CREATE TABLE user_predictions (
     global_points            INTEGER      NOT NULL DEFAULT 0,
     created_at               TIMESTAMPTZ  NOT NULL,
     updated_at               TIMESTAMPTZ  NOT NULL,
+    settled_at               TIMESTAMPTZ,
     CONSTRAINT pk_user_predictions PRIMARY KEY (id),
     CONSTRAINT ck_user_predictions_scope CHECK (
         (scope = 'MATCH'  AND fixture_api_id IS NOT NULL
@@ -44,6 +45,7 @@ CREATE TABLE user_predictions (
 CREATE UNIQUE INDEX uq_user_predictions_fixture ON user_predictions (user_id, fixture_api_id, bet_type) WHERE fixture_api_id IS NOT NULL;
 CREATE UNIQUE INDEX uq_user_predictions_season ON user_predictions (user_id, league_api_id, season_year, market_type) WHERE market_type IS NOT NULL;
 CREATE INDEX idx_user_predictions_user ON user_predictions (user_id);
+CREATE INDEX idx_user_predictions_settled ON user_predictions (user_id, settled_at DESC) WHERE settled_at IS NOT NULL;
 CREATE INDEX idx_user_predictions_fixture ON user_predictions (fixture_api_id);
 CREATE INDEX idx_user_predictions_season ON user_predictions (league_api_id, season_year);
 

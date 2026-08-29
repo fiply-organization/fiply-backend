@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -55,6 +56,7 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
         Set<UUID> changedUsers = new LinkedHashSet<>();
         Map<UUID, Integer> pointsPerUser = new LinkedHashMap<>();
         Map<UUID, Boolean> allVoided = new LinkedHashMap<>();
+        OffsetDateTime settledAt = OffsetDateTime.now(clock);
 
         for (UserPrediction prediction : repository.findByFixtureApiId(fixtureApiId)) {
             BetOutcome outcome = byPredictionId.get(prediction.getId());
@@ -65,7 +67,7 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
                 accumulate(pointsPerUser, allVoided, prediction.getUserId(), outcome);
                 continue;
             }
-            prediction.applyScoring(outcome.outcome(), toResult(outcome.outcome()), outcome.globalPoints());
+            prediction.applyScoring(outcome.outcome(), toResult(outcome.outcome()), outcome.globalPoints(), settledAt);
             changedUsers.add(prediction.getUserId());
             accumulate(pointsPerUser, allVoided, prediction.getUserId(), outcome);
         }

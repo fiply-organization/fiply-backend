@@ -16,7 +16,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
@@ -83,6 +85,25 @@ class PredictionScoringApiImplTest {
 
         assertThat(exact.getGlobalPoints()).isEqualTo(3);
         assertThat(exact.getResult()).isEqualTo(PredictionResult.WON);
+    }
+
+    @Test
+    void applyOutcomes_aCorrectionKeepsTheOriginalSettlementStamp() {
+        UserPrediction exact = UserPrediction.exactScore(USER_A, FIXTURE, 2, 1);
+        when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of(exact));
+        when(repository.sumGlobalPointsByUserId(USER_A)).thenReturn(3);
+        service().applyOutcomes(FIXTURE, List.of(new BetOutcome(exact.getId(), PredictionOutcome.EXACT_HIT, 3)));
+        OffsetDateTime firstSettlement = exact.getSettledAt();
+
+        Clock threeDaysLater = Clock.fixed(NOW.plus(Duration.ofDays(3)), ZoneOffset.UTC);
+        new PredictionScoringApiImpl(repository, eventPublisher, threeDaysLater)
+                .applyOutcomes(FIXTURE, List.of(new BetOutcome(exact.getId(), PredictionOutcome.MISS, 0)));
+
+        assertThat(firstSettlement).isEqualTo(OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC));
+        assertThat(exact.getResult()).isEqualTo(PredictionResult.LOST);
+        assertThat(exact.getSettledAt())
+                .as("a correction must not drag an old bet back into the recent-settled window")
+                .isEqualTo(firstSettlement);
     }
 
     @Test

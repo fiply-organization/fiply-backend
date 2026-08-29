@@ -83,7 +83,8 @@ public class SeasonMarketResolver {
             prediction.applyScoring(
                     hit ? PredictionOutcome.HIT : PredictionOutcome.MISS,
                     hit ? PredictionResult.WON : PredictionResult.LOST,
-                    hit ? seasonMarketPoints : 0);
+                    hit ? seasonMarketPoints : 0,
+                    resolvedAt);
             affectedUsers.add(prediction.getUserId());
             settled++;
         }

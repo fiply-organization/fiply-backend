@@ -14,6 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +28,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class PredictionResultQueryTest {
+
+    private static final OffsetDateTime SETTLED_AT = OffsetDateTime.parse("2026-08-01T12:00:00Z");
 
     private static final long FIXTURE = 8001L;
     private static final long LEAGUE = 1001L;
@@ -51,19 +54,19 @@ class PredictionResultQueryTest {
 
     private UserPrediction scoredExact() {
         UserPrediction prediction = UserPrediction.exactScore(USER, FIXTURE, 2, 1);
-        prediction.applyScoring(PredictionOutcome.EXACT_HIT, PredictionResult.WON, 3);
+        prediction.applyScoring(PredictionOutcome.EXACT_HIT, PredictionResult.WON, 3, SETTLED_AT);
         return prediction;
     }
 
     private UserPrediction scoredScorer() {
         UserPrediction prediction = UserPrediction.scorer(USER, FIXTURE, 7001);
-        prediction.applyScoring(PredictionOutcome.HIT, PredictionResult.WON, 1);
+        prediction.applyScoring(PredictionOutcome.HIT, PredictionResult.WON, 1, SETTLED_AT);
         return prediction;
     }
 
     private UserPrediction voidedScorer() {
         UserPrediction prediction = UserPrediction.scorer(USER, FIXTURE, 7001);
-        prediction.applyScoring(PredictionOutcome.VOID, PredictionResult.VOID, 0);
+        prediction.applyScoring(PredictionOutcome.VOID, PredictionResult.VOID, 0, SETTLED_AT);
         return prediction;
     }
 

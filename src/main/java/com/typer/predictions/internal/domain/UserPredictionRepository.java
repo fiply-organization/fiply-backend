@@ -47,7 +47,7 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
             where p.userId = :userId
               and p.result in (com.typer.predictions.internal.domain.PredictionResult.WON,
                                com.typer.predictions.internal.domain.PredictionResult.LOST)
-            order by p.updatedAt desc, p.id desc
+            order by p.settledAt desc, p.id desc
             """)
     List<Integer> findRecentSettledPoints(@Param("userId") UUID userId, Limit limit);
 

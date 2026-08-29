@@ -36,6 +36,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class PredictionComparisonServiceTest {
 
+    private static final OffsetDateTime SETTLED_AT = OffsetDateTime.parse("2026-08-01T12:00:00Z");
+
     private static final long FIXTURE = 555L;
     private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-07-06T18:30:00Z");
     private static final Clock CLOCK = Clock.fixed(NOW.toInstant(), ZoneOffset.UTC);
@@ -82,7 +84,7 @@ class PredictionComparisonServiceTest {
 
     private static UserPrediction settledScore(UUID userId, int home, int away, PredictionOutcome outcome, int points) {
         UserPrediction prediction = UserPrediction.exactScore(userId, FIXTURE, home, away);
-        prediction.applyScoring(outcome, points > 0 ? PredictionResult.WON : PredictionResult.LOST, points);
+        prediction.applyScoring(outcome, points > 0 ? PredictionResult.WON : PredictionResult.LOST, points, SETTLED_AT);
         return prediction;
     }
 

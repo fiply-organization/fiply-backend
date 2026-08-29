@@ -34,6 +34,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class SeasonMarketResolverTest {
 
+    private static final OffsetDateTime SETTLED_AT = OffsetDateTime.parse("2026-08-01T12:00:00Z");
+
     private static final long LEAGUE = 1001L;
     private static final int YEAR = 2026;
     private static final long CHAMPION = 2001L;
@@ -173,7 +175,7 @@ class SeasonMarketResolverTest {
         when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
                 new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, CHAMPION))));
         UserPrediction alreadySettled = pick(WINNER_USER, CHAMPION);
-        alreadySettled.applyScoring(PredictionOutcome.HIT, PredictionResult.WON, 5);
+        alreadySettled.applyScoring(PredictionOutcome.HIT, PredictionResult.WON, 5, SETTLED_AT);
         UserPrediction stillWaiting = UserPrediction.seasonPlayerPick(
                 LOSER_USER, LEAGUE, YEAR, SeasonMarketType.MOST_CLEAN_SHEETS_GK, 7001L);
         when(predictionRepository.findByLeagueApiIdAndSeasonYear(LEAGUE, YEAR))
@@ -199,7 +201,7 @@ class SeasonMarketResolverTest {
                 new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, CHAMPION))));
         fivePointsPerMarket();
         UserPrediction settledAgainstTheOldWinner = pick(WINNER_USER, CHAMPION);
-        settledAgainstTheOldWinner.applyScoring(PredictionOutcome.MISS, PredictionResult.LOST, 0);
+        settledAgainstTheOldWinner.applyScoring(PredictionOutcome.MISS, PredictionResult.LOST, 0, SETTLED_AT);
         when(predictionRepository.findByLeagueApiIdAndSeasonYear(LEAGUE, YEAR))
                 .thenReturn(List.of(settledAgainstTheOldWinner));
         SeasonMarketResult stored = SeasonMarketResult.team(
