@@ -39,6 +39,8 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
 
     List<UserPrediction> findByFixtureApiIdAndUserIdIn(long fixtureApiId, Collection<UUID> userIds);
 
+    List<UserPrediction> findByUserId(UUID userId);
+
     @Query("select coalesce(sum(p.globalPoints), 0) from UserPrediction p where p.userId = :userId")
     int sumGlobalPointsByUserId(@Param("userId") UUID userId);
 

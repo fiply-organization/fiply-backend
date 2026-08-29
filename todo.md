@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-29:** `519 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-08-29:** `521 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów i rangi — zrobione. Otwarte jest to, co niżej.
 
@@ -177,8 +177,6 @@ Wszystkie pytania odpowiedziane jednym przebiegiem; **uzasadnienia i reguły w `
 sekcja „Rozstrzygnięte 2026-08-29"**. Poniżej to, co z nich wynika do napisania. Kolejność moja,
 od rzeczy najbardziej samodzielnych.
 
-- [ ] **Eksport RODO** — `GET /api/me/account/export`, synchroniczny JSON: konto, typy, punkty,
-  członkostwa. Bez pliku na dysku i bez linku z terminem.
 - [ ] **Krótki kod zaproszenia z rotacją** — największy kawałek na tej liście. Nowa kolumna
   z unikalnością, wejście do grupy po kodzie zamiast po UUID, rotacja na żądanie właściciela
   i przy usunięciu członka (to jedyna droga, żeby wyrzucony nie wracał tym samym linkiem).

@@ -1,5 +1,6 @@
 package com.typer.users.internal.web;
 
+import com.typer.users.internal.AccountExportService;
 import com.typer.users.internal.AccountUpdateService;
 import com.typer.users.internal.AccountView;
 import com.typer.users.internal.identity.exception.IdentityConflictException;
@@ -38,13 +39,16 @@ class AccountControllerTest {
     @Mock
     AccountUpdateService accountUpdateService;
 
+    @Mock
+    AccountExportService accountExportService;
+
     MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        mockMvc = MockMvcBuilders.standaloneSetup(new AccountController(accountUpdateService))
+        mockMvc = MockMvcBuilders.standaloneSetup(new AccountController(accountUpdateService, accountExportService))
                 .setControllerAdvice(new AuthExceptionHandler())
                 .setValidator(validator)
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())

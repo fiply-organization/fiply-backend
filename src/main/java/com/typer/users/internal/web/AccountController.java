@@ -1,5 +1,7 @@
 package com.typer.users.internal.web;
 
+import com.typer.users.internal.AccountExportService;
+import com.typer.users.internal.AccountExport;
 import com.typer.users.internal.AccountUpdateService;
 import com.typer.users.internal.AccountView;
 import com.typer.users.internal.web.dto.ChangeEmailStartRequest;
@@ -31,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 class AccountController {
 
     private final AccountUpdateService accountUpdateService;
+    private final AccountExportService accountExportService;
 
     @Operation(summary = "My account")
     @GetMapping
@@ -48,6 +51,16 @@ class AccountController {
     @PutMapping("/login")
     AccountView changeLogin(@Valid @RequestBody ChangeLoginRequest body) {
         return accountUpdateService.changeLogin(body.login());
+    }
+
+    @Operation(summary = "Export everything held about me",
+            description = "One request, one JSON document, nothing written to disk and no link to expire: "
+                    + "a player's data here is small enough to hand over on the spot. Each part of the "
+                    + "product contributes its own section, so nothing is copied or guessed at from outside "
+                    + "the module that owns it.")
+    @GetMapping("/export")
+    AccountExport export() {
+        return accountExportService.export();
     }
 
     @Operation(summary = "Choose the language of emails from this server",

@@ -131,3 +131,7 @@ Content-Type: application/json
 {
   "language": "PL"
 }
+
+### Export everything held about me (RODO) — one synchronous JSON, no file and no link
+GET {{host}}/api/me/account/export
+Authorization: Bearer {{token}}

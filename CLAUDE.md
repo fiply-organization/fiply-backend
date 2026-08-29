@@ -525,6 +525,23 @@ Ujednolicone 2026-08-02; wcześniej połowa modułów zwracała własny rekord `
 jeden kształt, raz drugi — zależnie od tego, czy trafił w handler modułowy, czy przeleciał do
 catch-alla. **Nie wprowadzaj własnego typu błędu w nowym module.**
 
+### 7f. Eksport danych (RODO, decyzja 2026-08-29)
+
+`GET /api/me/account/export` oddaje **wszystko w jednej odpowiedzi**, synchronicznie: bez pliku
+na dysku, bez podpisanego linku i bez terminu ważności. Dane jednego gracza to konto, typy i
+członkostwa — kilkadziesiąt kilobajtów, więc zadanie w tle byłoby architekturą pod problem,
+którego nie ma.
+
+**Kierunek zależności jest tu odwrócony, tak samo jak przy `notifications` (§7c).** `users` nie może
+sięgnąć do `predictions` ani `groups` — zależą one od `users`, więc strzałka w drugą stronę to cykl
+i czerwone `ModularityTests`. Dlatego `users` publikuje interfejs **`PersonalDataContributor`**,
+a każdy moduł trzymający dane osobowe implementuje go u siebie i oddaje własną sekcję. Wstrzykiwana
+`List<PersonalDataContributor>` sama składa odpowiedź.
+
+**Dokładając moduł z danymi per user, dopisz mu kontrybutor** — inaczej eksport po cichu przemilczy
+jego dane, a `ModularityTests` tego nie złapie, bo brak implementacji nie jest naruszeniem granicy.
+To ta sama pułapka co lista sprzątająca przy `UserDeletedEvent` (§7e).
+
 ### 7e. Usunięcie konta (decyzja 2026-08-22)
 
 `DELETE /api/me/account` **anonimizuje** (§8), nie kasuje: `login`/`email` na wartości
