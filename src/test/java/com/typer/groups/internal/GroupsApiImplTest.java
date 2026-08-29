@@ -21,6 +21,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -77,16 +79,15 @@ class GroupsApiImplTest {
     @Test
     void groupsForUserAndLeague_usesGroupOwnRuleset_whenPresent() {
         PointRuleset ownRuleset = ruleset(6, 2, 2, 2, 2, 10);
-        PointRuleset defaultRuleset = ruleset(3, 1, 1, 1, 1, 5);
         Group group = groupWithRuleset("Studia", ownRuleset);
         when(groupRepository.findGroupsByMemberAndLeague(USER_ID, 1001L)).thenReturn(List.of(group));
-        when(pointRulesetRepository.findDefault()).thenReturn(Optional.of(defaultRuleset));
 
         List<GroupWithRuleset> result = groupsApi.groupsForUserAndLeague(USER_ID, 1001L);
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).ruleset().exactScore()).isEqualTo(6);
         assertThat(result.get(0).ruleset().seasonMarket()).isEqualTo(10);
+        verify(pointRulesetRepository, never()).findDefault();
     }
 
     @Test

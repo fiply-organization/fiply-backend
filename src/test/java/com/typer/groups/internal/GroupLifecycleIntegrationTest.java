@@ -188,6 +188,29 @@ class GroupLifecycleIntegrationTest {
         assertThat(queryService.detail(groupId).leagueApiIds()).containsExactly(1002L);
     }
 
+    @Test
+    void renamingWithoutMentioningCompetitionsLeavesThemAlone() {
+        UUID groupId = groupOwnedByOwner();
+        commandService.replaceLeagues(groupId, List.of(1001L, 1002L));
+
+        commandService.update(groupId, "Ekipa z pracy", null);
+
+        assertThat(queryService.detail(groupId).name()).isEqualTo("Ekipa z pracy");
+        assertThat(queryService.detail(groupId).leagueApiIds())
+                .as("a body that never mentions competitions must not wipe them")
+                .containsExactlyInAnyOrder(1001L, 1002L);
+    }
+
+    @Test
+    void updatingWithAnEmptyListDeliberatelyClearsTheCompetitions() {
+        UUID groupId = groupOwnedByOwner();
+        commandService.replaceLeagues(groupId, List.of(1001L));
+
+        commandService.update(groupId, "Ekipa", List.of());
+
+        assertThat(queryService.detail(groupId).leagueApiIds()).isEmpty();
+    }
+
     private Integer ownerCount(UUID groupId) {
         return jdbcTemplate.queryForObject(
                 "select count(*) from group_members where group_id = ? and role = 'OWNER'", Integer.class, groupId);

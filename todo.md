@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-29:** `489 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-08-29:** `491 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów i rangi — zrobione. Otwarte jest to, co niżej.
 
@@ -25,18 +25,30 @@ bazą jest poprzedni, więc diff pokazuje wyłącznie to, co dany kawałek wnosi
 | #5 | `rev/2-football-provider` | ✅ ultra — 5 znalezisk, naniesione |
 | #6 | `rev/3-football-model` | ✅ lokalny `high` — 6 znalezisk, 3 naniesione, 3 odłożone (§3) |
 | #7 | `rev/4-users` | ✅ ultra — 3 znaleziska, naniesione |
-| #8 | `rev/5-groups-notifications` | ❌ **do zrobienia** |
+| #8 | `rev/5-groups-notifications` | ✅ lokalny `xhigh` — 15 znalezisk, 12 naniesionych, 3 do decyzji (§4) |
 | #9 | `rev/6-predictions-core` | ✅ ultra + lokalny `mid` — 15 znalezisk, część odłożona (§3) |
 | #10 | `rev/7-predictions-social` | ✅ ultra — 2 znaleziska, naniesione |
 | #11 | `rev/8-after-the-whistle` | ✅ ultra — 3 znaleziska, naniesione |
 | #12 | `rev/9-dev-tools` | ❌ do zrobienia, najniższy priorytet |
 
-**Uwaga przy odpalaniu — sprawdź w pierwszej odpowiedzi, co recenzent faktycznie czyta.**
-`/code-review ultra <numer PR>` bierze **numer PR-a**, ale lokalny wariant potrafi zinterpretować
-argument zupełnie inaczej i zdarzyło się to już dwa razy: „mid 6" przejrzało gałąź `rev/6`, czyli
-PR #9; „high 8" **zignorowało numer i przejrzało lokalny working diff** (ostatni commit na `master`),
-więc PR #8 pozostał nieprzejrzany, mimo że przebieg się opłacił. Wynik bywa wartościowy nawet wtedy
-— ale nie odhaczaj po nim pozycji z tabeli.
+**Jak odpalać, żeby recenzent czytał to, co trzeba.** Poziom wysiłku (`low`/`medium`/`high`/`xhigh`/
+`max`) to **cały argument** lokalnego `/code-review` — numer po nim nie jest żadnym parametrem.
+Lokalny przegląd czyta **working diff**: niezacommitowane zmiany plus `@{upstream}...HEAD`. Numer PR-a
+bierze wyłącznie `ultra`. Stąd dwa nieporozumienia: „mid 6" trafiło w gałąź `rev/6` (czyli PR #9),
+a „high 8" zignorowało numer i przejrzało dwa świeże commity na `master`. Zadziałało tylko „high 6",
+bo drzewo było wtedy czyste i zsynchronizowane z originem, więc nie było lokalnej roboty do czytania.
+
+**Sposób bez kredytów na `ultra`** — zrób z diffu PR-a swój working diff:
+
+```
+git checkout -b review-N <gałąź PR-a>
+git branch --set-upstream-to=origin/<gałąź bazowa PR-a> review-N
+/code-review xhigh          # bez numeru
+```
+
+Tak przejrzano PR #8. Zweryfikuj przed odpaleniem, że `git diff --stat @{upstream}...HEAD` zgadza się
+z `gh pr diff <N>` co do liczby plików. Po wszystkim `git checkout master` i `git branch -D review-N`;
+na gałęzi roboczej niczego nie buduj ani nie commituj, bo to stary wycinek stosu.
 
 PR-y #5, #6, #9 i #10 mają w opisie akapit o cięciu stosu — bez niego recenzent zgłasza
 „brakujące klasy", które siedzą w sąsiednim kawałku tego samego modułu.
@@ -113,6 +125,11 @@ decyzji albo zmiany schematu, a nie dopisania linijki.
   pokazują go dwa razy z częściowym dorobkiem. Poprawka jest w samym zapytaniu (`group by` + `sum`),
   ale **wymaga decyzji o kontrakcie widoku**: przy sumie sezonu trzeba wybrać, który klub pokazać
   przy nazwisku.
+- [ ] **Wysyłka do FCM leci wewnątrz transakcji nasłuchiwacza gola.** `@ApplicationModuleListener`
+  otwiera `REQUIRES_NEW`, a `NotificationsApi.send` robi w środku synchroniczne `sendEach` — połączenie
+  z bazą jest trzymane przez cały round-trip do Firebase. Wycofywanie tokenów już z tej transakcji
+  wyszło (`REQUIRES_NEW`), więc zapisy są bezpieczne, ale samo wołanie dostawcy powinno być poza
+  transakcją albo asynchroniczne. Ścieżka rozliczenia (`AFTER_COMMIT`) tego problemu nie ma.
 - [ ] **`form` i serie w formie drużyny nie zgadzają się co do meczu bez wyniku.** `formString`
   pomija taki mecz, a `streak` traktuje go jako przerwanie — więc drużyna po dwóch wygranych do zera
   i jednym `AWD` pokazuje `form = "WW"` obok `winStreak = 0`. Obie liczby są uczciwe osobno
@@ -145,6 +162,21 @@ Nic z tego nie ruszamy bez odpowiedzi. Pełne uzasadnienia: `api-widoki-profil.m
   najpierw: **co wyciszamy** i gdzie trafia zgłoszenie (nie ma panelu admina ani ról).
 - [ ] **Porównanie dwóch graczy na sumie punktów** — dziś `compare/{userId}` działa tylko w obrębie
   meczu; totale to inna reguła widoczności.
+- [ ] **Model przejęcia urządzenia** (przegląd PR #8). `PUT /api/me/devices` przepina istniejący
+  token na wołającego — bez dowodu, że ma to urządzenie. Kto zdobędzie cudzy token, przejmuje kanał
+  push: ofiara cichnie, napastnik dostaje jej powiadomienia. Dokumentacja opisuje to jako celowe
+  („moves it to the caller"), i **jest** potrzebne, gdy dwie osoby logują się na jednym telefonie.
+  Do rozstrzygnięcia: czy przepięcie wymaga potwierdzenia, czy token wiążemy z sesją, która go
+  zarejestrowała, czy zostaje jak jest, skoro token i tak nie wychodzi już query stringiem.
+- [ ] **Odwoływalność zaproszenia do grupy.** `removeMember` kasuje członkostwo, ale `join` nie ma
+  listy wykluczonych, a id grupy **jest** zaproszeniem i nigdy się nie zmienia — wyrzucony gracz
+  wraca tym samym linkiem. Wyjścia: krótki kod zaproszenia z rotacją (siedzi już wyżej w tej
+  sekcji), lista wykluczeń, albo zatwierdzanie wejścia przez właściciela.
+- [ ] **Polityka `INVALID_ARGUMENT` przy kasowaniu tokenów.** `CLAUDE.md` §7c mówi „kasujemy tylko na
+  `UNREGISTERED`/`INVALID_ARGUMENT`", ale ten drugi **nie jest** błędem per token — FCM zwraca go też
+  za wadliwy payload, więc jedna zła wysyłka mogłaby wyrejestrować całą paczkę 500 urządzeń naraz.
+  Pusty blok `Notification` (główny podejrzany) już zniknął, co ryzyko zmniejsza, ale reguła stoi
+  niezmieniona. Decyzja: zostawić, zawęzić do `UNREGISTERED`, czy kasować dopiero po N odrzuceniach.
 - [ ] **Co znaczy „zwycięzca" i „spadkowicz" w rozgrywkach grupowych.** Dostępność rynków wynika
   z obecności `standings`, a rozgrywka grupowa tabelę ma — dostaje więc komplet 6 rynków, w tym
   „spadkowicz", który w fazie grupowej nic nie znaczy. Sortowanie tabeli poprawione (przegląd PR #6),

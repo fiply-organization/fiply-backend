@@ -37,7 +37,7 @@ public class GroupCommandService {
 
         Group group = groupRepository.save(Group.create(trimmed, now));
         memberRepository.save(GroupMember.join(group, userId, MemberRole.OWNER, now));
-        replaceLeagues(group, leagueApiIds);
+        trackLeagues(group, leagueApiIds);
         return group.getId();
     }
 
@@ -47,11 +47,15 @@ public class GroupCommandService {
     }
 
     @Transactional
-    public void replaceLeagues(UUID groupId, List<Long> leagueApiIds) {
+    public void update(UUID groupId, String name, List<Long> leagueApiIds) {
         Group group = ownedGroup(groupId);
-        leagueRepository.deleteByGroup(group);
-        leagueRepository.flush();
-        replaceLeagues(group, leagueApiIds);
+        group.rename(requireName(name));
+        retrackLeagues(group, leagueApiIds);
+    }
+
+    @Transactional
+    public void replaceLeagues(UUID groupId, List<Long> leagueApiIds) {
+        retrackLeagues(ownedGroup(groupId), leagueApiIds);
     }
 
     @Transactional
@@ -136,7 +140,16 @@ public class GroupCommandService {
         return group;
     }
 
-    private void replaceLeagues(Group group, List<Long> leagueApiIds) {
+    private void retrackLeagues(Group group, List<Long> leagueApiIds) {
+        if (leagueApiIds == null) {
+            return;
+        }
+        leagueRepository.deleteByGroup(group);
+        leagueRepository.flush();
+        trackLeagues(group, leagueApiIds);
+    }
+
+    private void trackLeagues(Group group, List<Long> leagueApiIds) {
         if (leagueApiIds == null) {
             return;
         }

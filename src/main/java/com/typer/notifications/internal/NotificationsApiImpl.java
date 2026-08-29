@@ -10,7 +10,6 @@ import com.typer.notifications.internal.push.PushSender;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -31,26 +30,31 @@ class NotificationsApiImpl implements NotificationsApi {
     private final DeviceTokenRepository repository;
     private final NotificationSettingsRepository settingsRepository;
     private final PushSender pushSender;
+    private final DeviceTokenRetirement retirement;
     private final Clock clock;
 
     @Override
-    @Transactional
     public void send(Collection<PushMessage> messages) {
         if (messages.isEmpty()) {
             return;
         }
         OffsetDateTime now = OffsetDateTime.now(clock);
         Set<UUID> recipients = messages.stream().map(PushMessage::userId).collect(Collectors.toSet());
-        Map<UUID, List<DeviceToken>> devicesByUser = repository.findByUserIdIn(recipients).stream()
-                .collect(Collectors.groupingBy(DeviceToken::getUserId));
         Map<UUID, NotificationSettings> settingsByUser = settingsRepository.findByUserIdIn(recipients).stream()
                 .collect(Collectors.toMap(NotificationSettings::getUserId, Function.identity()));
 
+        List<PushMessage> wanted = messages.stream()
+                .filter(message -> allows(settingsByUser.get(message.userId()), message, now))
+                .toList();
+        if (wanted.isEmpty()) {
+            return;
+        }
+        Set<UUID> stillListening = wanted.stream().map(PushMessage::userId).collect(Collectors.toSet());
+        Map<UUID, List<DeviceToken>> devicesByUser = repository.findByUserIdIn(stillListening).stream()
+                .collect(Collectors.groupingBy(DeviceToken::getUserId));
+
         List<PushSender.Delivery> deliveries = new ArrayList<>();
-        for (PushMessage message : messages) {
-            if (!allows(settingsByUser.get(message.userId()), message, now)) {
-                continue;
-            }
+        for (PushMessage message : wanted) {
             for (DeviceToken device : devicesByUser.getOrDefault(message.userId(), List.of())) {
                 deliveries.add(new PushSender.Delivery(device.getToken(), device.getPlatform(),
                         message.titleKey(), message.bodyKey(), message.bodyArgs(), message.data()));
@@ -60,9 +64,9 @@ class NotificationsApiImpl implements NotificationsApi {
             return;
         }
         List<String> rejected = pushSender.send(deliveries);
-        rejected.forEach(repository::deleteByToken);
-        if (!rejected.isEmpty()) {
-            log.info("Dropped {} device tokens the provider rejected as unknown", rejected.size());
+        int retired = retirement.retire(rejected);
+        if (retired > 0) {
+            log.info("Dropped {} device tokens the provider rejected as unknown", retired);
         }
     }
 

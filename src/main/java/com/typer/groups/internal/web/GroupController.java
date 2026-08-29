@@ -1,5 +1,6 @@
 package com.typer.groups.internal.web;
 
+import com.typer.groups.internal.ConflictRetry;
 import com.typer.groups.internal.GroupCommandService;
 import com.typer.groups.internal.GroupDetail;
 import com.typer.groups.internal.GroupQueryService;
@@ -35,7 +36,7 @@ class GroupController {
 
     @Operation(summary = "Create a group",
             description = "The caller becomes its owner. Competitions are optional and can be changed later.")
-    @ApiResponse(responseCode = "422", description = "Missing name")
+    @ApiResponse(responseCode = "400", description = "Missing name")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     Map<String, UUID> create(@Valid @RequestBody SaveGroupRequest request) {
@@ -52,8 +53,10 @@ class GroupController {
     }
 
     @Operation(summary = "Rename a group and set the competitions it tracks",
-            description = "Owner only. The competition list is replaced wholesale, so send the full set.")
+            description = "Owner only. A competition list that is present replaces the tracked set wholesale, "
+                    + "so send the full set; omitting the field leaves the competitions untouched.")
     @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "Missing name"),
             @ApiResponse(responseCode = "403", description = "Only the owner may change a group"),
             @ApiResponse(responseCode = "404", description = "No such group you belong to")
     })
@@ -61,8 +64,7 @@ class GroupController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void update(@Parameter(description = "Group id") @PathVariable UUID groupId,
                 @Valid @RequestBody SaveGroupRequest request) {
-        commandService.rename(groupId, request.name());
-        commandService.replaceLeagues(groupId, request.leagueApiIds());
+        commandService.update(groupId, request.name(), request.leagueApiIds());
     }
 
     @Operation(summary = "Join a group",
@@ -72,7 +74,7 @@ class GroupController {
     @PostMapping("/{groupId}/members")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void join(@Parameter(description = "Group id") @PathVariable UUID groupId) {
-        commandService.join(groupId);
+        ConflictRetry.run(() -> commandService.join(groupId));
     }
 
     @Operation(summary = "Leave a group",

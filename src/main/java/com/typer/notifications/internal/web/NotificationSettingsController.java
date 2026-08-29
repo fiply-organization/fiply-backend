@@ -1,8 +1,10 @@
 package com.typer.notifications.internal.web;
 
+import com.typer.notifications.internal.ConflictRetry;
 import com.typer.notifications.internal.DeviceRegistrationService;
 import com.typer.notifications.internal.NotificationSettingsView;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,9 +37,11 @@ class NotificationSettingsController {
             description = "Goals fire on every goal of a match the player bet on, which is the chatty one; "
                     + "results fire once per match, when it is settled. Turning both off silences push "
                     + "without unregistering the device.")
+    @ApiResponse(responseCode = "400", description = "Either flag is missing")
     @PutMapping
-    NotificationSettingsView changeSettings(@RequestBody NotificationSettingsRequest request) {
-        return registrationService.changeSettings(request.matchGoals(), request.matchResults());
+    NotificationSettingsView changeSettings(@Valid @RequestBody NotificationSettingsRequest request) {
+        return ConflictRetry.call(() ->
+                registrationService.changeSettings(request.matchGoals(), request.matchResults()));
     }
 
     @Operation(summary = "Silence push for a while",
@@ -46,13 +50,14 @@ class NotificationSettingsController {
     @PutMapping("/mute")
     NotificationSettingsView mute(@Valid @RequestBody(required = false) MuteRequest request) {
         Integer minutes = request == null ? null : request.minutes();
-        return registrationService.mute(minutes == null ? null : Duration.ofMinutes(minutes));
+        return ConflictRetry.call(() ->
+                registrationService.mute(minutes == null ? null : Duration.ofMinutes(minutes)));
     }
 
     @Operation(summary = "Turn push back on",
             description = "Lifts the silence and leaves the category switches exactly as they were.")
     @DeleteMapping("/mute")
     NotificationSettingsView unmute() {
-        return registrationService.unmute();
+        return ConflictRetry.call(registrationService::unmute);
     }
 }

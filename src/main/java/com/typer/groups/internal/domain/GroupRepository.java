@@ -38,11 +38,13 @@ public interface GroupRepository extends JpaRepository<Group, UUID> {
     Set<UUID> findPeerUserIds(@Param("userId") UUID userId);
 
     @Query("""
-            select distinct gm.group from GroupMember gm, GroupLeague gl
-            where gm.group = gl.group
-              and gm.userId = :userId
+            select distinct g from Group g
+            left join fetch g.ruleset
+            join GroupMember gm on gm.group = g
+            join GroupLeague gl on gl.group = g
+            where gm.userId = :userId
               and gl.leagueApiId = :leagueApiId
-            order by gm.group.name
+            order by g.name
             """)
     List<Group> findGroupsByMemberAndLeague(@Param("userId") UUID userId, @Param("leagueApiId") long leagueApiId);
 }

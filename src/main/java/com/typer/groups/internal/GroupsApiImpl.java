@@ -46,9 +46,12 @@ class GroupsApiImpl implements GroupsApi {
 
     @Override
     public List<GroupWithRuleset> groupsForUserAndLeague(UUID userId, long leagueApiId) {
-        RulesetPoints defaultRuleset = defaultRuleset();
-        return groupRepository.findGroupsByMemberAndLeague(userId, leagueApiId).stream()
-                .map(group -> new GroupWithRuleset(group.getId(), group.getName(), effectiveRuleset(group, defaultRuleset)))
+        List<Group> groups = groupRepository.findGroupsByMemberAndLeague(userId, leagueApiId);
+        RulesetPoints fallback = groups.stream().anyMatch(group -> group.getRuleset() == null)
+                ? defaultRuleset()
+                : null;
+        return groups.stream()
+                .map(group -> new GroupWithRuleset(group.getId(), group.getName(), effectiveRuleset(group, fallback)))
                 .toList();
     }
 

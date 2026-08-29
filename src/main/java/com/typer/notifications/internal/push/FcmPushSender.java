@@ -1,12 +1,17 @@
 package com.typer.notifications.internal.push;
 
+import com.google.firebase.messaging.AndroidConfig;
+import com.google.firebase.messaging.AndroidNotification;
+import com.google.firebase.messaging.ApnsConfig;
+import com.google.firebase.messaging.Aps;
+import com.google.firebase.messaging.ApsAlert;
 import com.google.firebase.messaging.BatchResponse;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.FirebaseMessagingException;
 import com.google.firebase.messaging.Message;
 import com.google.firebase.messaging.MessagingErrorCode;
-import com.google.firebase.messaging.Notification;
 import com.google.firebase.messaging.SendResponse;
+import com.google.firebase.messaging.WebpushConfig;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
@@ -22,6 +27,10 @@ import java.util.List;
 class FcmPushSender implements PushSender {
 
     private static final int BATCH_LIMIT = 500;
+    private static final String TITLE_KEY_DATA = "titleKey";
+    private static final String BODY_KEY_DATA = "bodyKey";
+    private static final String BODY_ARGS_DATA = "bodyArgs";
+    private static final String ARG_SEPARATOR = String.valueOf((char) 0x1F);
 
     private final FirebaseMessaging messaging;
 
@@ -74,27 +83,43 @@ class FcmPushSender implements PushSender {
     }
 
     private static Message toMessage(Delivery delivery) {
-        Notification.Builder notification = Notification.builder();
-        return Message.builder()
+        Message.Builder message = Message.builder()
                 .setToken(delivery.token())
-                .setNotification(notification.build())
-                .putAllData(delivery.data())
-                .setAndroidConfig(com.google.firebase.messaging.AndroidConfig.builder()
-                        .setNotification(com.google.firebase.messaging.AndroidNotification.builder()
+                .putAllData(delivery.data());
+        return switch (delivery.platform()) {
+            case ANDROID -> message.setAndroidConfig(androidConfig(delivery)).build();
+            case IOS -> message.setApnsConfig(apnsConfig(delivery)).build();
+            case WEB -> message.setWebpushConfig(webpushConfig(delivery)).build();
+        };
+    }
+
+    private static AndroidConfig androidConfig(Delivery delivery) {
+        return AndroidConfig.builder()
+                .setNotification(AndroidNotification.builder()
+                        .setTitleLocalizationKey(delivery.titleKey())
+                        .setBodyLocalizationKey(delivery.bodyKey())
+                        .addAllBodyLocalizationArgs(delivery.bodyArgs())
+                        .build())
+                .build();
+    }
+
+    private static ApnsConfig apnsConfig(Delivery delivery) {
+        return ApnsConfig.builder()
+                .setAps(Aps.builder()
+                        .setAlert(ApsAlert.builder()
                                 .setTitleLocalizationKey(delivery.titleKey())
-                                .setBodyLocalizationKey(delivery.bodyKey())
-                                .addAllBodyLocalizationArgs(delivery.bodyArgs())
+                                .setLocalizationKey(delivery.bodyKey())
+                                .addAllLocalizationArgs(delivery.bodyArgs())
                                 .build())
                         .build())
-                .setApnsConfig(com.google.firebase.messaging.ApnsConfig.builder()
-                        .setAps(com.google.firebase.messaging.Aps.builder()
-                                .setAlert(com.google.firebase.messaging.ApsAlert.builder()
-                                        .setTitleLocalizationKey(delivery.titleKey())
-                                        .setLocalizationKey(delivery.bodyKey())
-                                        .addAllLocalizationArgs(delivery.bodyArgs())
-                                        .build())
-                                .build())
-                        .build())
+                .build();
+    }
+
+    private static WebpushConfig webpushConfig(Delivery delivery) {
+        return WebpushConfig.builder()
+                .putData(TITLE_KEY_DATA, delivery.titleKey())
+                .putData(BODY_KEY_DATA, delivery.bodyKey())
+                .putData(BODY_ARGS_DATA, String.join(ARG_SEPARATOR, delivery.bodyArgs()))
                 .build();
     }
 }

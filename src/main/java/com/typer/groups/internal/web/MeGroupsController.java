@@ -22,7 +22,7 @@ class MeGroupsController {
     private final GroupsApi groupsApi;
 
     @Operation(summary = "My groups",
-            description = "Groups the authenticated user belongs to. The local user is provisioned on first authenticated call (JIT).")
+            description = "Groups the authenticated user belongs to, each flagged with whether they own it.")
     @GetMapping
     List<GroupInfo> myGroups() {
         return groupsApi.userGroups(currentUserPort.currentUserId());

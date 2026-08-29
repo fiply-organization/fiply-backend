@@ -87,7 +87,11 @@ class NotificationDeliveryIntegrationTest {
     }
 
     private static PushMessage message(PushCategory category) {
-        return PushMessage.to(PLAYER, category, "push.key.title", "push.key.body", List.of(), Map.of());
+        return PushMessage.to(PLAYER, category, titleKeyOf(category), "push.key.body", List.of(), Map.of());
+    }
+
+    private static String titleKeyOf(PushCategory category) {
+        return "push." + category.name() + ".title";
     }
 
     @Test
@@ -111,7 +115,9 @@ class NotificationDeliveryIntegrationTest {
         notifications.send(List.of(message(PushCategory.MATCH_GOAL), message(PushCategory.MATCH_RESULT)));
 
         assertThat(pushSender.sent).hasSize(1);
-        assertThat(pushSender.sent.getFirst().titleKey()).isEqualTo("push.key.title");
+        assertThat(pushSender.sent.getFirst().titleKey())
+                .as("the surviving delivery must be the result one, not merely any one of the two")
+                .isEqualTo(titleKeyOf(PushCategory.MATCH_RESULT));
     }
 
     @Test
