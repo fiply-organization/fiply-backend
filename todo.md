@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-29:** `511 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-08-29:** `512 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów i rangi — zrobione. Otwarte jest to, co niżej.
 
@@ -177,9 +177,6 @@ Wszystkie pytania odpowiedziane jednym przebiegiem; **uzasadnienia i reguły w `
 sekcja „Rozstrzygnięte 2026-08-29"**. Poniżej to, co z nich wynika do napisania. Kolejność moja,
 od rzeczy najbardziej samodzielnych.
 
-- [ ] **Węższy zestaw rynków dla rozgrywek grupowych** — jeśli `standings` mają etykiety grup,
-  oferuj tylko 4 rynki zawodnicze (jak puchar bez tabeli). Dotyka `SeasonMarketService`
-  i `finishedSeasonOutcome`.
 - [ ] **`GET /api/scoring-rules`** — punkty czytane z domyślnego rulesetu. Publiczny czy chroniony:
   bezosobowy, więc **publiczny** (§7), plus `@SecurityRequirements` i wpis w `SecurityRulesTest`.
 - [ ] **Flaga `MOCK_CHAOS`** w mocku, domyślnie wyłączona: odwołania meczów, FINISHED bez wyniku

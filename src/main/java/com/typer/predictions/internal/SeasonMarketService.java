@@ -82,7 +82,7 @@ public class SeasonMarketService {
 
     List<SeasonMarketType> offeredTypes(CompetitionPort.SeasonView season) {
         return java.util.Arrays.stream(SeasonMarketType.values())
-                .filter(type -> season.hasStandings() || !type.resolvedFromStandings())
+                .filter(type -> season.singleTable() || !type.resolvedFromStandings())
                 .toList();
     }
 

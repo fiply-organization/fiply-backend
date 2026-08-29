@@ -40,6 +40,7 @@ class SeasonMarketIntegrationTest {
     void cleanUp() {
         SecurityContextHolder.clearContext();
         jdbcTemplate.update("delete from user_predictions where league_api_id = ?", LEAGUE);
+        jdbcTemplate.update("update standings set group_label = null where season_id = 910001");
     }
 
     private void signedIn() {
@@ -73,6 +74,21 @@ class SeasonMarketIntegrationTest {
         assertThat(summary.markets())
                 .extracting(SeasonMarketView::status)
                 .containsOnly(SeasonMarketView.Status.OPEN);
+    }
+
+    @Test
+    void aGroupStageOffersOnlyThePlayerMarkets() {
+        signedIn();
+        jdbcTemplate.update("update standings set group_label = 'Group A' where season_id = 910001 and team_id = 910001");
+        jdbcTemplate.update("update standings set group_label = 'Group B' where season_id = 910001 and team_id = 910002");
+
+        SeasonMarketView.Summary summary = marketService.markets(LEAGUE);
+
+        assertThat(summary.betsTotal())
+                .as("rank restarts in every group, so a winner and a bottom side mean nothing here")
+                .isEqualTo(4);
+        assertThat(summary.markets()).extracting(SeasonMarketView::type)
+                .doesNotContain(SeasonMarketType.COMPETITION_WINNER, SeasonMarketType.WORST_RELEGATED);
     }
 
     @Test

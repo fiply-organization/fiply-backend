@@ -256,7 +256,7 @@ public class FootballApiImpl implements FootballApi {
                         season.getYear(),
                         seasonLabel(season),
                         seasonStart(season),
-                        standingRepository.existsBySeason(season)));
+                        hasSingleTable(season)));
     }
 
     @Override
@@ -265,14 +265,14 @@ public class FootballApiImpl implements FootballApi {
         if (seasons.isEmpty()) {
             return List.of();
         }
-        Set<Long> withTable = standingRepository.findSeasonIdsWithTable(seasons);
+        Set<Long> singleTable = standingRepository.findSeasonIdsWithSingleTable(seasons);
         return seasons.stream()
                 .map(season -> new SeasonInfo(
                         season.getLeague().getApiId(),
                         season.getYear(),
                         seasonLabel(season),
                         seasonStart(season),
-                        withTable.contains(season.getId())))
+                        singleTable.contains(season.getId())))
                 .toList();
     }
 
@@ -306,6 +306,10 @@ public class FootballApiImpl implements FootballApi {
                             first(playerStatisticRepository.findSeasonTopCleanSheets(season, GOALKEEPER_POSITION, Limit.of(1))),
                             first(playerStatisticRepository.findSeasonTopCleanSheets(season, DEFENDER_POSITION, Limit.of(1))));
                 });
+    }
+
+    private boolean hasSingleTable(Season season) {
+        return standingRepository.existsBySeason(season) && standingRepository.countGroupLabels(season) == 0;
     }
 
     private OffsetDateTime seasonStart(Season season) {

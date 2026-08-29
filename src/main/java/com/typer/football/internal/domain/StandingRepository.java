@@ -15,8 +15,16 @@ public interface StandingRepository extends JpaRepository<Standing, Long> {
 
     boolean existsBySeason(Season season);
 
-    @Query("select distinct s.season.id from Standing s where s.season in :seasons")
-    Set<Long> findSeasonIdsWithTable(@Param("seasons") Collection<Season> seasons);
+    @Query("select count(s.groupLabel) from Standing s where s.season = :season")
+    long countGroupLabels(@Param("season") Season season);
+
+    @Query("""
+            select s.season.id from Standing s
+            where s.season in :seasons
+            group by s.season.id
+            having count(s.groupLabel) = 0
+            """)
+    Set<Long> findSeasonIdsWithSingleTable(@Param("seasons") Collection<Season> seasons);
 
     @Query("""
             select s from Standing s

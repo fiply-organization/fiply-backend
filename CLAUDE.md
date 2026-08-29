@@ -157,7 +157,8 @@ dostaje nowy plik na końcu (tak powstało `V7` razem z modułem `ranks`).
 
 **`season_markets` NIE ISTNIEJE i nie powinno** (decyzja 2026-08-01). Rynek sezonowy nie ma
 własnego stanu do przechowania: *które* rynki istnieją mówi enum `SeasonMarketType`,
-*czy* są dostępne wynika z obecności `standings` (puchar nie ma tabeli → 4 rynki zamiast 6),
+*czy* są dostępne wynika z obecności **jednej** tabeli (`SeasonInfo.singleTable`): puchar tabeli
+nie ma, a faza grupowa ma ich kilka i rank restartuje się w każdej — oba dostają 4 rynki zamiast 6,
 *deadline* to pierwszy gwizdek sezonu, a *status* liczy się z deadline'u. Persystujemy
 wyłącznie **rozstrzygnięcie** — `season_market_results`. Tabela rynków byłaby stanem, który
 trzeba seedować i pilnować, żeby nie rozjechał się z enumem.
