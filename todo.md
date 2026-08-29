@@ -32,10 +32,9 @@ proces `node` z poprzedniej sesji. Zdarzyło się to raz i kosztowało pół god
 którego nie było — serwer nie wstawał na `EADDRINUSE`, a odpowiadała stara instancja.
 
 **Co robić dalej:** przegląd stosu jest **domknięty** (§1), poprawki mocka z §3a naniesione poza
-dwiema opisanymi tam pozycjami. Największa dźwignia leży teraz w **odpowiedziach użytkownika z §4** —
-blokują więcej pracy niż cały dług techniczny razem wzięty. Bez nich najsensowniejsze są pozycje
-z §3, zaczynając od `CurrentUserPort` skopiowanego w sześciu modułach (`O-9` — zostaje kopiowany
-czy ląduje w `shared`) i od cache'u na publicznym katalogu (§3a wymienia, co trzeba wybrać).
+dwiema opisanymi tam pozycjami. Zakres jest **ustalony** (§4) — bierz stamtąd od góry, pozycje są
+posortowane od najbardziej samodzielnych. Dług z §3 jest już przemielony do rzeczy, które albo
+wymagają nowej decyzji, albo czekają na urządzenie.
 
 ---
 
@@ -172,59 +171,43 @@ w całości po przekroczeniu progu wyrzucają teraz najdawniej używany wpis.
 
 ---
 
-## 4. Czeka na decyzję produktową
+## 4. Do zbudowania — zakres ustalony 2026-08-29
 
-Nic z tego nie ruszamy bez odpowiedzi. Pełne uzasadnienia: `api-widoki-profil.md` §7.
+Wszystkie pytania odpowiedziane jednym przebiegiem; **uzasadnienia i reguły w `CLAUDE.md` §11,
+sekcja „Rozstrzygnięte 2026-08-29"**. Poniżej to, co z nich wynika do napisania. Kolejność moja,
+od rzeczy najbardziej samodzielnych.
 
-📋 **Do zadania użytkownikowi jest gotowy brief: `decyzje.md`** — każde pytanie z wariantami,
-konsekwencjami i rekomendacją, w kolejności od tych, które blokują najwięcej. Odpowiedzi
-przenieś stąd do `CLAUDE.md` (reguła) albo wyżej w tym pliku (robota) i **skasuj `decyzje.md`**.
+- [ ] **`INVALID_ARGUMENT` wypada z kasowania tokenów push** — `FcmPushSender.forgetToken` zostaje
+  przy samym `UNREGISTERED`. Najmniejsza pozycja na liście, a zamyka realne ryzyko masowego
+  wyrejestrowania. Test `FcmPushSenderTest` przypina dziś stare zachowanie.
+- [ ] **Log przy przejęciu urządzenia** — `DeviceRegistrationService.register`, gdy token zmienia
+  właściciela. Bez PII: id usera i platforma, nigdy token (§8).
+- [ ] **Filtr `RESOLVED` tylko na moich typach** — symetrycznie do `PLACED`. Test przypina dziś
+  zachowanie odwrotne, więc trzeba go przepisać razem ze zmianą.
+- [ ] **Węższy zestaw rynków dla rozgrywek grupowych** — jeśli `standings` mają etykiety grup,
+  oferuj tylko 4 rynki zawodnicze (jak puchar bez tabeli). Dotyka `SeasonMarketService`
+  i `finishedSeasonOutcome`.
+- [ ] **`GET /api/scoring-rules`** — punkty czytane z domyślnego rulesetu. Publiczny czy chroniony:
+  bezosobowy, więc **publiczny** (§7), plus `@SecurityRequirements` i wpis w `SecurityRulesTest`.
+- [ ] **Flaga `MOCK_CHAOS`** w mocku, domyślnie wyłączona: odwołania meczów, FINISHED bez wyniku
+  i korekty wyniku w dół. Odblokowuje w dev ścieżki VOID (§5) i strażnika „gol tylko gdy suma
+  wzrosła" (§7c), które dziś są martwe.
+- [ ] **Zestaw gotowych awatarów** — lista do wyboru + walidacja przy zapisie profilu.
+  `users.avatar_url` już istnieje, więc bez migracji.
+- [ ] **Kolumna języka w `users`** — używana **wyłącznie** przy wysyłce kodu logowania. Migracja
+  `V2`, na razie edytowana w miejscu.
+- [ ] **Porównanie dwóch graczy na sumie punktów** — rozszerzenie `compare/{userId}` poza jeden
+  mecz, widoczność ograniczona do współczłonków moich grup.
+- [ ] **Eksport RODO** — `GET /api/me/account/export`, synchroniczny JSON: konto, typy, punkty,
+  członkostwa. Bez pliku na dysku i bez linku z terminem.
+- [ ] **Krótki kod zaproszenia z rotacją** — największy kawałek na tej liście. Nowa kolumna
+  z unikalnością, wejście do grupy po kodzie zamiast po UUID, rotacja na żądanie właściciela
+  i przy usunięciu członka (to jedyna droga, żeby wyrzucony nie wracał tym samym linkiem).
+  Dotyka `groups`, `SecurityConfig`, kolekcji `http/` i migracji `V4`.
 
-- [ ] **`O-3` Odznaki i osiągnięcia** — co, za co, jakie progi. Największy kawałek: **nowy moduł**
-  karmiony zdarzeniami (`predictions` ma już pięć zależności).
-- [ ] **`O-4` Awatar** — upload własny (potrzebny storage) czy zestaw gotowych.
-- [ ] **`O-5` Eksport danych (RODO)** — gdzie ląduje plik, jak długo żyje link, co obejmuje.
-  Makieta obiecuje „Grupy i wiadomości", a **wiadomości w produkcie nie istnieją**.
-- [ ] **Krótki kod zaproszenia** (`FIPLY-7X3K`) zamiast UUID grupy — nowa kolumna, unikalność,
-  wygasanie. Albo rezygnacja i zostaje sam link.
-- [ ] **Zgłoszenie i wyciszenie użytkownika** — nie ma czatu ani treści od innych graczy, więc
-  najpierw: **co wyciszamy** i gdzie trafia zgłoszenie (nie ma panelu admina ani ról).
-- [ ] **Porównanie dwóch graczy na sumie punktów** — dziś `compare/{userId}` działa tylko w obrębie
-  meczu; totale to inna reguła widoczności.
-- [ ] **Czy mock ma symulować odwołania, brak wyniku i korekty w dół** (przegląd PR #12; pytanie
-  zadane użytkownikowi, sesja skończyła się przed odpowiedzią). To **jedyna** droga, żeby ścieżki
-  VOID z §5 i strażnik „gol tylko gdy suma wzrosła" z §7c dały się w ogóle uruchomić w dev — dziś są
-  martwe. Koszt: mecze zaczną się w dev odwoływać i zmieniać wynik wstecz, co przy demonstrowaniu
-  aplikacji bywa mylące. Warianty: włączyć na stałe, schować za zmienną (`MOCK_CHAOS=true`), albo
-  zostawić i testować te ścieżki wyłącznie testami integracyjnymi.
-- [ ] **Model przejęcia urządzenia** (przegląd PR #8). `PUT /api/me/devices` przepina istniejący
-  token na wołającego — bez dowodu, że ma to urządzenie. Kto zdobędzie cudzy token, przejmuje kanał
-  push: ofiara cichnie, napastnik dostaje jej powiadomienia. Dokumentacja opisuje to jako celowe
-  („moves it to the caller"), i **jest** potrzebne, gdy dwie osoby logują się na jednym telefonie.
-  Do rozstrzygnięcia: czy przepięcie wymaga potwierdzenia, czy token wiążemy z sesją, która go
-  zarejestrowała, czy zostaje jak jest, skoro token i tak nie wychodzi już query stringiem.
-- [ ] **Odwoływalność zaproszenia do grupy.** `removeMember` kasuje członkostwo, ale `join` nie ma
-  listy wykluczonych, a id grupy **jest** zaproszeniem i nigdy się nie zmienia — wyrzucony gracz
-  wraca tym samym linkiem. Wyjścia: krótki kod zaproszenia z rotacją (siedzi już wyżej w tej
-  sekcji), lista wykluczeń, albo zatwierdzanie wejścia przez właściciela.
-- [ ] **Polityka `INVALID_ARGUMENT` przy kasowaniu tokenów.** `CLAUDE.md` §7c mówi „kasujemy tylko na
-  `UNREGISTERED`/`INVALID_ARGUMENT`", ale ten drugi **nie jest** błędem per token — FCM zwraca go też
-  za wadliwy payload, więc jedna zła wysyłka mogłaby wyrejestrować całą paczkę 500 urządzeń naraz.
-  Pusty blok `Notification` (główny podejrzany) już zniknął, co ryzyko zmniejsza, ale reguła stoi
-  niezmieniona. Decyzja: zostawić, zawęzić do `UNREGISTERED`, czy kasować dopiero po N odrzuceniach.
-- [ ] **Co znaczy „zwycięzca" i „spadkowicz" w rozgrywkach grupowych.** Dostępność rynków wynika
-  z obecności `standings`, a rozgrywka grupowa tabelę ma — dostaje więc komplet 6 rynków, w tym
-  „spadkowicz", który w fazie grupowej nic nie znaczy. Sortowanie tabeli poprawione (przegląd PR #6),
-  więc `getFirst()`/`getLast()` są już deterministyczne, ale **sens pozostaje otwarty**: albo
-  rozgrywki grupowe dostają węższy zestaw rynków, albo definiujemy te dwa inaczej.
-- [ ] **Filtr `RESOLVED` pokazuje mecze, których gracz nie obstawiał** — asymetria wobec `PLACED`
-  (test przypina obecne zachowanie). Wszystkie rozstrzygnięte czy tylko moje?
-- [ ] **Różne rulesety per grupa** — `pointsPerGroup` to zakłada, ale w bazie jest jeden wiersz
-  `Default` i nie ma CRUD-u. Z tego wisi też wybór rulesetu przy tworzeniu grupy.
-- [ ] **`O-7` Język** — kolumna w `users` (maile z kodem w języku usera) czy ustawienie frontowe.
-- [ ] **`O-8` „Zgłoś błąd"** — link czy endpoint.
-- [ ] **`U3` Zasady punktacji** — tekst w aplikacji czy `GET /api/scoring-rules` z rulesetu.
-- [ ] **`Achievement.rewardPoints`** → punkty rankingowe czy waluta (wróci przy `O-3`).
+**Wypadło z MVP — nie zaczynaj bez nowej decyzji:** odznaki i osiągnięcia (z nimi
+`Achievement.rewardPoints`), CRUD rulesetów per grupa, upload awatara, zgłaszanie i wyciszanie
+graczy. Powody w `CLAUDE.md` §11.
 
 ---
 

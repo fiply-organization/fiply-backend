@@ -474,8 +474,11 @@ albo podaj JSON-a base64 w `FCM_CREDENTIALS_B64`.
 
 **Token retirement:** `PushSender.send` zwraca tokeny, których dostawca nie zna, a
 `NotificationsApiImpl` je kasuje — inaczej odinstalowana aplikacja kosztowałaby request przy
-każdym meczu. Kasujemy **tylko** na `UNREGISTERED`/`INVALID_ARGUMENT`; awaria dostawcy
-(`UNAVAILABLE`, `INTERNAL`, `QUOTA_EXCEEDED`) nie może wyczyścić wszystkim urządzeń.
+każdym meczu. Kasujemy **wyłącznie na `UNREGISTERED`** (decyzja 2026-08-29). `INVALID_ARGUMENT` **wypadł
+z tej listy**: FCM zwraca go równie chętnie za wadliwy payload, co za martwy token, więc jedna zła
+wysyłka wyrejestrowałaby całą paczkę 500 urządzeń — a niedokasowany token kosztuje jedno zapytanie
+na mecz. Koszty są niesymetryczne i dlatego reguła jest wąska. Awaria dostawcy (`UNAVAILABLE`,
+`INTERNAL`, `QUOTA_EXCEEDED`) tym bardziej nie może wyczyścić nikomu urządzeń.
 
 ### 7b. OpenAPI / Swagger
 
@@ -715,7 +718,6 @@ na odczycie.
 - **Shared-prediction**: przyjęto, że typ jest jeden i wspólny dla wszystkich grup.
   Jeśli user chce typy niezależne per grupa — wraca `groupId` na `UserPrediction`
   i temat farmingu do osobnego rozwiązania.
-- **`Achievement.rewardPoints`** wpada do `points` (ranking) czy `currency`?
 - **Rynek rozstrzygnięty** — pokazywać zdobyte punkty + faktycznego zwycięzcę jak w meczach?
 - **Liga z 0 zdarzeń w danym dniu** — wyszarzyć czy ukryć?
 - **Zakres „Grupy"** — czy CRUD grup wchodzi teraz, czy to osobny dokument.
@@ -728,10 +730,53 @@ na odczycie.
   typy do progu wejścia, nie punkty.
   **Historia zapisuje wyłącznie zmiany progu**, w obie strony: przebieg meczów, który nie ruszył
   rangi, nie zostawia wiersza — dzięki temu `GET /api/me/rank/history` czyta się jak sama wspinaczka.
-- **Zakładka „Profil"** — komplet pytań (rangi, definicja skuteczności, odznaki i osiągnięcia,
-  awatar, eksport danych, usunięcie konta a własność grupy) siedzi w **`api-widoki-profil.md` §7**
-  jako `O-1`…`O-9`. Nie zgaduj żadnego z nich; kod konta (`A1`–`A3`) i wyciszenia (`U1`) jest
-  zrobiony właśnie dlatego, że jako jedyny niczego nie zakładał.
+- ~~**Zakładka „Profil"** (`O-1`…`O-9`)~~ — **ROZSTRZYGNIĘTE 2026-08-29**, patrz niżej.
+
+### Rozstrzygnięte 2026-08-29 (decyzja usera) — nie podważaj
+
+Siedemnaście pytań odpowiedzianych jednym przebiegiem. **Cztery rzeczy wypadły z MVP** i to nie jest
+odłożenie „na potem bez terminu", tylko świadome cięcie zakresu:
+
+- **Odznaki i osiągnięcia (`O-3`) wypadają.** Były wielkości osobnego etapu (`D-7`: **własny moduł**
+  karmiony zdarzeniami), a nic od nich nie zależy. Razem z nimi odpada `Achievement.rewardPoints`
+  — bez listy osiągnięć nie ma czego nagradzać, a waluty w projekcie nie ma.
+- **Różne rulesety per grupa nie wchodzą.** Mechanika liczenia per ruleset **już działa** (§5,
+  punkty grupowe na odczyt, fallback na `isDefault`); brakuje tylko CRUD-u, czyli funkcji, o którą
+  nikt nie prosił. `pointsPerGroup` zostaje w kontrakcie i zwraca punkty domyślnego rulesetu.
+- **Awatar to zestaw gotowych**, nie upload. `users.avatar_url` już istnieje, więc upload będzie
+  kiedyś **dodatkiem, nie migracją** — a wciągałby moderację obrazków, której nie ma nigdzie indziej.
+- **Zgłaszanie i wyciszanie graczy wypada.** Nie ma czatu ani żadnej treści od innych graczy poza
+  nickiem i awatarem, więc nie ma czego moderować ani kto by to robił.
+
+Reguły, które z pozostałych odpowiedzi zostają:
+
+- **Eksport RODO to synchroniczny JSON** z chronionego endpointu — bez pliku na dysku, bez linku
+  z terminem ważności. Dane jednego gracza to kilkadziesiąt kilobajtów. Z makiety **znika obietnica
+  „wiadomości"**, bo wiadomości w produkcie nie istnieją.
+- **Zaproszenie do grupy to krótki kod z rotacją**, nie UUID grupy. To jednocześnie jedyna
+  odpowiedź na „wyrzucony wraca tym samym linkiem": usunięcie członka może unieważnić kod. Listy
+  wykluczonych **nie budujemy**.
+- **Przejęcie urządzenia zostaje** — `PUT /api/me/devices` dalej przepina token na wołającego, bo
+  po tym, jak token przestał wychodzić query stringiem, atak wymaga wycieku, którego nie ma gdzie
+  podejrzeć, a wspólny telefon jest realny. Przepięcie **zostawia log**.
+- **Rozgrywka grupowa dostaje węższy zestaw rynków.** Jeśli tabela ma etykiety grup, oferujemy
+  tylko 4 rynki zawodnicze — tak samo jak puchar bez tabeli. „Spadkowicz" w fazie grupowej nic
+  nie znaczy.
+- **Filtr `RESOLVED` pokazuje wyłącznie moje typy**, symetrycznie do `PLACED`. To zakładka „Typy";
+  filtr z cudzymi meczami czyta się jak błąd.
+- **Porównanie graczy na sumie punktów tylko wśród współczłonków moich grup** — ta sama reguła
+  widoczności, która obowiązuje na poziomie meczu.
+- **Zasady punktacji oddaje `GET /api/scoring-rules`** czytane z rulesetu, nie tekst w aplikacji —
+  zostaje prawdziwe, gdy punktacja się zmieni.
+- **Język to kolumna w `users`**, używana **wyłącznie do maili z kodem logowania**. To jedyny tekst,
+  jaki serwer wysyła do człowieka; bez niej zawsze poszedłby po angielsku.
+- **„Zgłoś błąd" to link**, nie endpoint — endpoint znaczy tabelę, spam i kogoś, kto to czyta.
+- **Chaos w mocku za flagą `MOCK_CHAOS`, domyślnie wyłączony.** Demo zostaje spokojne, a ścieżki
+  VOID (§5) i strażnik „gol tylko gdy suma wzrosła" (§7c) dają się włączyć jednym przełącznikiem.
+- **`CurrentUserPort` zostaje kopiowany w każdym module** (`O-9`). To nie zaniedbanie: §2a.3 mówi,
+  że port definiuje **moduł wołający**, właśnie po to, żeby dało się go wydzielić bez ruszania
+  cudzego kodu. Sześć kopii sześciolinijkowego interfejsu to cena tej własności, a `shared` ma być
+  bez logiki (§2). **Nie konsoliduj go.**
 
 ### Rozstrzygnięte 2026-08-02 — nie podważaj
 

@@ -404,6 +404,10 @@ Wersja aplikacji, w całości front.
 
 ### Otwarte — dopytaj przed implementacją
 
+> **Wszystkie rozstrzygnięte 2026-08-29.** Odpowiedzi i uzasadnienia: `CLAUDE.md` §11, sekcja
+> „Rozstrzygnięte 2026-08-29"; co z nich wynika do napisania: `todo.md` §4. Lista niżej zostaje
+> jako zapis tego, **o co pytaliśmy** — nie zaczynaj od niej pracy.
+
 - ~~**`O-1` Model rang**~~ — **ROZSTRZYGNIĘTE 2026-08-22**, patrz `D-11`.
 - ~~**`O-2` Definicja „skuteczności"**~~ — **ROZSTRZYGNIĘTE 2026-08-22**, patrz `D-8`.
 - **`O-3` Lista osiągnięć i odznak.** Co dokładnie, jakie progi, czy odznaka = ukończone
