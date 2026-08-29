@@ -10,6 +10,7 @@ import com.typer.football.internal.gateway.FixtureApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
@@ -35,10 +36,27 @@ public class LiveFixtureSyncService {
             return;
         }
         OffsetDateTime now = OffsetDateTime.now();
-        List<Long> candidateApiIds = fixtureRepository
-                .findLivePollCandidates(FixtureStatus.LIVE, FixtureStatus.UPCOMING, now,
-                        now.minus(properties.livePollWindow()))
-                .stream()
+        poll(fixtureRepository.findLivePollCandidates(FixtureStatus.LIVE, FixtureStatus.UPCOMING, now,
+                now.minus(properties.livePollWindow())), now);
+    }
+
+    @Scheduled(fixedDelayString = "${football.sync.stale-sweep-interval:PT6H}", initialDelayString = "PT5M")
+    public void sweepStaleFixtures() {
+        if (!properties.isEnabled()) {
+            return;
+        }
+        OffsetDateTime now = OffsetDateTime.now();
+        List<Fixture> stale = fixtureRepository.findStaleUnsettled(FixtureStatus.LIVE, FixtureStatus.UPCOMING,
+                now.minus(properties.livePollWindow()), Limit.of(IDS_BATCH_SIZE));
+        if (stale.isEmpty()) {
+            return;
+        }
+        log.info("Sweeping {} fixtures still unsettled past the live poll window", stale.size());
+        poll(stale, now);
+    }
+
+    private void poll(List<Fixture> candidates, OffsetDateTime now) {
+        List<Long> candidateApiIds = candidates.stream()
                 .map(Fixture::getApiId)
                 .toList();
         if (candidateApiIds.isEmpty()) {

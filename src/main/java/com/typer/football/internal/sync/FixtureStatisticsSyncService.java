@@ -34,8 +34,10 @@ public class FixtureStatisticsSyncService {
         if (!properties.isEnabled()) {
             return;
         }
+        OffsetDateTime now = OffsetDateTime.now();
         List<Long> candidates = fixtureRepository.findStatisticsCandidates(
-                FixtureStatus.LIVE, FixtureStatus.FINISHED, OffsetDateTime.now().minus(FINAL_SWEEP_WINDOW));
+                FixtureStatus.LIVE, FixtureStatus.FINISHED, now.minus(FINAL_SWEEP_WINDOW),
+                now.minus(properties.livePollWindow()));
         for (Long fixtureApiId : candidates) {
             try {
                 syncFixture(fixtureApiId);

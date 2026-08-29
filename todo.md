@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-29:** `487 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-08-29:** `489 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów i rangi — zrobione. Otwarte jest to, co niżej.
 
@@ -31,9 +31,12 @@ bazą jest poprzedni, więc diff pokazuje wyłącznie to, co dany kawałek wnosi
 | #11 | `rev/8-after-the-whistle` | ✅ ultra — 3 znaleziska, naniesione |
 | #12 | `rev/9-dev-tools` | ❌ do zrobienia, najniższy priorytet |
 
-**Uwaga przy odpalaniu:** `/code-review ultra <numer PR>` bierze **numer PR-a**, a lokalne
-`/code-review mid <n>` potrafi zinterpretować `n` jako **numer gałęzi `rev/n`** — dlatego „mid 6"
-przejrzało `rev/6`, czyli PR #9, a nie PR #6. Sprawdź, co faktycznie czyta, zanim zapłacisz.
+**Uwaga przy odpalaniu — sprawdź w pierwszej odpowiedzi, co recenzent faktycznie czyta.**
+`/code-review ultra <numer PR>` bierze **numer PR-a**, ale lokalny wariant potrafi zinterpretować
+argument zupełnie inaczej i zdarzyło się to już dwa razy: „mid 6" przejrzało gałąź `rev/6`, czyli
+PR #9; „high 8" **zignorowało numer i przejrzało lokalny working diff** (ostatni commit na `master`),
+więc PR #8 pozostał nieprzejrzany, mimo że przebieg się opłacił. Wynik bywa wartościowy nawet wtedy
+— ale nie odhaczaj po nim pozycji z tabeli.
 
 PR-y #5, #6, #9 i #10 mają w opisie akapit o cięciu stosu — bez niego recenzent zgłasza
 „brakujące klasy", które siedzą w sąsiednim kawałku tego samego modułu.
@@ -110,6 +113,15 @@ decyzji albo zmiany schematu, a nie dopisania linijki.
   pokazują go dwa razy z częściowym dorobkiem. Poprawka jest w samym zapytaniu (`group by` + `sum`),
   ale **wymaga decyzji o kontrakcie widoku**: przy sumie sezonu trzeba wybrać, który klub pokazać
   przy nazwisku.
+- [ ] **`form` i serie w formie drużyny nie zgadzają się co do meczu bez wyniku.** `formString`
+  pomija taki mecz, a `streak` traktuje go jako przerwanie — więc drużyna po dwóch wygranych do zera
+  i jednym `AWD` pokazuje `form = "WW"` obok `winStreak = 0`. Obie liczby są uczciwe osobno
+  (nie wiemy, czy wygrali), ale razem czytają się jak sprzeczność. Do rozstrzygnięcia z frontem:
+  albo mecz o nieznanym wyniku dostaje własny znak w `form`, albo `@Schema` opisuje rozbieżność.
+- [ ] **Żadne `FOOTBALL_SYNC_*` nie jest przekazywane do kontenera `app`.** `application.yaml` mapuje
+  komplet pokręteł syncu na zmienne środowiskowe, ale jawna lista `environment:` w `docker-compose.yml`
+  nie zawiera **ani jednego** z nich — łącznie z `FOOTBALL_SYNC_LEAGUES`, które przy uruchomieniu
+  produkcyjnym trzeba ustawić. Dziś jedyną drogą jest edycja yamla w obrazie.
 - [ ] **`CANDIDATE_ORDER` rozpakowuje nullowalne `Integer`** (`FixtureController`,
   `comparingInt(seasonGoals + seasonAssists)`). Dziś nie wybucha, bo sortuje wyłącznie listę
   z `fixtureSquads`, gdzie jest `getOrDefault(..., 0)` — ale bliźniaczy producent
