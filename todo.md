@@ -85,17 +85,11 @@ PR-y #5, #6, #9 i #10 mają w opisie akapit o cięciu stosu — bez niego recenz
 
 ---
 
-## 2. PR-y do zamknięcia
+## 2. Stos przeglądowy
 
-**Nic nie czeka na merge — `master` jest gałęzią integracyjną i wszystko już w nim jest.**
-Stos istnieje wyłącznie po to, żeby dało się przejrzeć kod porcjami.
-
-- [ ] **#2** (`review/full-codebase` → `main`) — 535 plików, **narzędzie odrzuca go jako za duży**.
-  Do zamknięcia, zastąpiony stosem #4–#12.
-- [ ] **#3** (`master` → `review/before-profile-work`) — diff całej sesji profilowej, zbędny,
-  bo mieści się w #4–#11. Do zamknięcia.
-- [ ] **#4–#12** — wszystkie przejrzane, można zamykać. **Nie mergować**: baza `main` jest pusta
-  z założenia, więc merge wsypałby do historii pusty katalog.
+Wszystkie PR-y (#2–#12) **zamknięte bez merge'a** — `master` zawiera całość, a pusta baza `main`
+jest celowa. **Dziewięć gałęzi `rev/*` zostaje na originie**: to jedyny sposób, żeby wrócić do
+przeglądu danej warstwy (przepis w §1), a nic nie kosztują.
 
 ---
 
