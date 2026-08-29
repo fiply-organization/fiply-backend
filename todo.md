@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-23:** `486 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-08-29:** `487 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów i rangi — zrobione. Otwarte jest to, co niżej.
 
@@ -23,7 +23,7 @@ bazą jest poprzedni, więc diff pokazuje wyłącznie to, co dany kawałek wnosi
 |---|---|---|
 | #4 | `rev/1-foundation` | ✅ lokalny `max` — 15 znalezisk, naniesione |
 | #5 | `rev/2-football-provider` | ✅ ultra — 5 znalezisk, naniesione |
-| #6 | `rev/3-football-model` | ❌ **do zrobienia** |
+| #6 | `rev/3-football-model` | ✅ lokalny `high` — 6 znalezisk, 3 naniesione, 3 odłożone (§3) |
 | #7 | `rev/4-users` | ✅ ultra — 3 znaleziska, naniesione |
 | #8 | `rev/5-groups-notifications` | ❌ **do zrobienia** |
 | #9 | `rev/6-predictions-core` | ✅ ultra + lokalny `mid` — 15 znalezisk, część odłożona (§3) |
@@ -98,7 +98,23 @@ decyzji albo zmiany schematu, a nie dopisania linijki.
   .isScoringGoal()` i ten sam warunek wpisany jako string w `FixtureEventRepository`
   (`detail not in ('Own Goal','Missed Penalty')`). Rozjadą się przy pierwszej zmianie reguły.
 - [ ] **`fixtureSquads` i `resultSnapshot` liczą agregaty przy każdym żądaniu** (trzy zapytania
-  plus sortowanie w pamięci) na publicznym, niecache'owanym katalogu.
+  plus sortowanie w pamięci) na publicznym, niecache'owanym katalogu. **`fixtureLineups` woła
+  `fixtureSquads` tylko po to, żeby odczytać trzy liczby na zawodnika** — czyli `/api/fixtures/*/lineups`,
+  publiczny i bez tokenu, uruchamia trzy agregaty `group by` po całym sezonie na godzinę przed
+  gwizdkiem, gdy ruch jest największy. W repo nie ma ani jednego `@Cacheable`.
+- [ ] **Króla strzelców i asyst liczymy z pojedynczego wiersza, nie z sumy sezonu** (przegląd PR #6).
+  `PlayerStatisticsSyncWriter` zapisuje wiersz per `(sezon, klub, zawodnik)`, a `findSeasonTopScorer`
+  /`findTopScorers`/`searchPlayers` sortują po `s.goals` **bez `group by s.player`**. Zawodnik, który
+  zmienił klub w obrębie tej samej ligi, ma dorobek rozbity na dwa wiersze — 12 + 10 przegrywa z 15,
+  więc rynek `TOP_SCORER` (5 pkt) rozstrzyga się **na złego zawodnika**, a `/leaders` i `/players`
+  pokazują go dwa razy z częściowym dorobkiem. Poprawka jest w samym zapytaniu (`group by` + `sum`),
+  ale **wymaga decyzji o kontrakcie widoku**: przy sumie sezonu trzeba wybrać, który klub pokazać
+  przy nazwisku.
+- [ ] **`CANDIDATE_ORDER` rozpakowuje nullowalne `Integer`** (`FixtureController`,
+  `comparingInt(seasonGoals + seasonAssists)`). Dziś nie wybucha, bo sortuje wyłącznie listę
+  z `fixtureSquads`, gdzie jest `getOrDefault(..., 0)` — ale bliźniaczy producent
+  `FootballApiImpl.toCandidate` przepuszcza `row.getGoals()` wprost, a te kolumny są nullowalne
+  od 2026-08-23. Mina czeka na pierwszego, kto posortuje tym komparatorem `competitionPlayers`.
 
 ---
 
@@ -117,6 +133,11 @@ Nic z tego nie ruszamy bez odpowiedzi. Pełne uzasadnienia: `api-widoki-profil.m
   najpierw: **co wyciszamy** i gdzie trafia zgłoszenie (nie ma panelu admina ani ról).
 - [ ] **Porównanie dwóch graczy na sumie punktów** — dziś `compare/{userId}` działa tylko w obrębie
   meczu; totale to inna reguła widoczności.
+- [ ] **Co znaczy „zwycięzca" i „spadkowicz" w rozgrywkach grupowych.** Dostępność rynków wynika
+  z obecności `standings`, a rozgrywka grupowa tabelę ma — dostaje więc komplet 6 rynków, w tym
+  „spadkowicz", który w fazie grupowej nic nie znaczy. Sortowanie tabeli poprawione (przegląd PR #6),
+  więc `getFirst()`/`getLast()` są już deterministyczne, ale **sens pozostaje otwarty**: albo
+  rozgrywki grupowe dostają węższy zestaw rynków, albo definiujemy te dwa inaczej.
 - [ ] **Filtr `RESOLVED` pokazuje mecze, których gracz nie obstawiał** — asymetria wobec `PLACED`
   (test przypina obecne zachowanie). Wszystkie rozstrzygnięte czy tylko moje?
 - [ ] **Różne rulesety per grupa** — `pointsPerGroup` to zakłada, ale w bazie jest jeden wiersz

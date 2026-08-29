@@ -54,11 +54,13 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
 
     @Query("""
             select f from Fixture f
-            where f.status = :live or (f.status = :upcoming and f.kickoffAt <= :now)
+            where f.kickoffAt >= :notBefore
+              and (f.status = :live or (f.status = :upcoming and f.kickoffAt <= :now))
             """)
     List<Fixture> findLivePollCandidates(@Param("live") FixtureStatus live,
                                          @Param("upcoming") FixtureStatus upcoming,
-                                         @Param("now") OffsetDateTime now);
+                                         @Param("now") OffsetDateTime now,
+                                         @Param("notBefore") OffsetDateTime notBefore);
 
     List<Fixture> findByStatusAndFinishedAnnouncedAtAfter(FixtureStatus status, OffsetDateTime after);
 

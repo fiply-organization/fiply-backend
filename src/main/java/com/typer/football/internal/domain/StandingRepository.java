@@ -18,7 +18,12 @@ public interface StandingRepository extends JpaRepository<Standing, Long> {
     @Query("select distinct s.season.id from Standing s where s.season in :seasons")
     Set<Long> findSeasonIdsWithTable(@Param("seasons") Collection<Season> seasons);
 
-    @Query("select s from Standing s join fetch s.team where s.season = :season order by s.rank")
+    @Query("""
+            select s from Standing s
+            join fetch s.team
+            where s.season = :season
+            order by s.groupLabel nulls first, s.rank
+            """)
     List<Standing> findBySeasonOrderByRank(@Param("season") Season season);
 
     @Query("""

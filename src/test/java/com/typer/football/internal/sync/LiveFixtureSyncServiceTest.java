@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -74,7 +75,8 @@ class LiveFixtureSyncServiceTest {
     @Test
     void syncLiveFixtures_concurrentUpdate_skipsThatFixtureAndKeepsGoing() {
         when(properties.isEnabled()).thenReturn(true);
-        when(fixtureRepository.findLivePollCandidates(any(FixtureStatus.class), any(FixtureStatus.class), any()))
+        when(properties.livePollWindow()).thenReturn(Duration.ofHours(6));
+        when(fixtureRepository.findLivePollCandidates(any(FixtureStatus.class), any(FixtureStatus.class), any(), any()))
                 .thenReturn(List.of(fixture(9001L), fixture(9002L)));
         when(fixtureApiClient.fixturesByIds(anyCollection()))
                 .thenReturn(List.of(liveDto(9001L), liveDto(9002L)));
@@ -90,7 +92,8 @@ class LiveFixtureSyncServiceTest {
     @Test
     void syncLiveFixtures_rateLimited_stopsWithoutTouchingTheWriter() {
         when(properties.isEnabled()).thenReturn(true);
-        when(fixtureRepository.findLivePollCandidates(any(FixtureStatus.class), any(FixtureStatus.class), any()))
+        when(properties.livePollWindow()).thenReturn(Duration.ofHours(6));
+        when(fixtureRepository.findLivePollCandidates(any(FixtureStatus.class), any(FixtureStatus.class), any(), any()))
                 .thenReturn(List.of(fixture(9001L)));
         when(fixtureApiClient.fixturesByIds(anyCollection()))
                 .thenThrow(new ApiFootballRateLimitException("rate limit"));
@@ -106,6 +109,6 @@ class LiveFixtureSyncServiceTest {
 
         service().syncLiveFixtures();
 
-        verify(fixtureRepository, never()).findLivePollCandidates(any(), any(), any());
+        verify(fixtureRepository, never()).findLivePollCandidates(any(), any(), any(), any());
     }
 }

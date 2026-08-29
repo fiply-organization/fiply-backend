@@ -18,6 +18,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -67,8 +68,8 @@ class FixtureFormAssembler {
                 .map(match -> toRecentMatch(match, team))
                 .toList();
 
-        int goalsFor = matches.stream().mapToInt(match -> orZero(match.goalsFor())).sum();
-        int goalsAgainst = matches.stream().mapToInt(match -> orZero(match.goalsAgainst())).sum();
+        int goalsFor = sumKnown(matches, FixtureForm.RecentMatch::goalsFor);
+        int goalsAgainst = sumKnown(matches, FixtureForm.RecentMatch::goalsAgainst);
 
         return new FixtureForm.TeamForm(
                 toTeamInfo(team),
@@ -76,7 +77,7 @@ class FixtureFormAssembler {
                 goalsFor,
                 goalsAgainst,
                 streak(matches, match -> WIN.equals(match.outcome())),
-                streak(matches, match -> orZero(match.goalsAgainst()) == 0),
+                streak(matches, match -> match.goalsAgainst() != null && match.goalsAgainst() == 0),
                 matches);
     }
 
@@ -165,8 +166,13 @@ class FixtureFormAssembler {
         return count;
     }
 
-    private static int orZero(Integer value) {
-        return value == null ? 0 : value;
+    private static int sumKnown(List<FixtureForm.RecentMatch> matches,
+                                Function<FixtureForm.RecentMatch, Integer> goals) {
+        return matches.stream()
+                .map(goals)
+                .filter(Objects::nonNull)
+                .mapToInt(Integer::intValue)
+                .sum();
     }
 
     private static TeamInfo toTeamInfo(Team team) {

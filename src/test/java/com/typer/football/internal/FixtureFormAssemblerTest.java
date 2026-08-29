@@ -85,6 +85,36 @@ class FixtureFormAssemblerTest {
         assertThat(form.potential()).isNull();
     }
 
+    private Fixture finishedWithoutScore(long apiId, Team homeTeam, Team awayTeam, String day) {
+        Fixture fixture = Fixture.fromApi(apiId, season, homeTeam, awayTeam,
+                OffsetDateTime.parse(day + "T18:00:00Z"), "Regular Season");
+        fixture.updateFromApi(fixture.getKickoffAt(), "Regular Season", "AWD", FixtureStatus.FINISHED,
+                90, null, null, null, null);
+        return fixture;
+    }
+
+    @Test
+    void assemble_matchWithoutAKnownScoreNeitherExtendsTheCleanSheetStreakNorTheGoalTallies() {
+        when(fixtureRepository.findRecentByTeam(eq(home), eq(FixtureStatus.FINISHED), any(Limit.class)))
+                .thenReturn(List.of(
+                        finishedWithoutScore(1L, home, away, "2026-07-01"),
+                        played(2L, home, away, 2, 0, "2026-06-24"),
+                        played(3L, away, home, 0, 1, "2026-06-17")));
+        when(fixtureRepository.findRecentByTeam(eq(away), eq(FixtureStatus.FINISHED), any(Limit.class)))
+                .thenReturn(List.of());
+        when(fixtureRepository.findHeadToHead(eq(home), eq(away), eq(FixtureStatus.FINISHED), any(Limit.class)))
+                .thenReturn(List.of());
+        when(predictionRepository.findByFixtureApiId(9001L)).thenReturn(Optional.empty());
+
+        FixtureForm.TeamForm form = assembler.assemble(upcoming, null).home();
+
+        assertThat(form.form()).isEqualTo("WW");
+        assertThat(form.cleanSheetStreak()).isZero();
+        assertThat(form.winStreak()).isZero();
+        assertThat(form.goalsFor()).isEqualTo(3);
+        assertThat(form.goalsAgainst()).isZero();
+    }
+
     @Test
     void assemble_reportsResultsFromTheListedTeamPointOfView() {
         when(fixtureRepository.findRecentByTeam(eq(home), eq(FixtureStatus.FINISHED), any(Limit.class)))

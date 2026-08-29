@@ -9,7 +9,8 @@ import java.util.List;
 public record FootballSyncProperties(
         Boolean enabled,
         List<Long> leagueApiIds,
-        Duration correctionWindow
+        Duration correctionWindow,
+        Duration livePollWindow
 ) {
 
     public FootballSyncProperties {
@@ -19,6 +20,9 @@ public record FootballSyncProperties(
         leagueApiIds = leagueApiIds == null ? List.of() : List.copyOf(leagueApiIds);
         if (correctionWindow == null) {
             correctionWindow = Duration.ofHours(2);
+        }
+        if (livePollWindow == null) {
+            livePollWindow = Duration.ofHours(6);
         }
     }
 

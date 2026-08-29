@@ -36,7 +36,8 @@ public class LiveFixtureSyncService {
         }
         OffsetDateTime now = OffsetDateTime.now();
         List<Long> candidateApiIds = fixtureRepository
-                .findLivePollCandidates(FixtureStatus.LIVE, FixtureStatus.UPCOMING, now)
+                .findLivePollCandidates(FixtureStatus.LIVE, FixtureStatus.UPCOMING, now,
+                        now.minus(properties.livePollWindow()))
                 .stream()
                 .map(Fixture::getApiId)
                 .toList();
