@@ -42,6 +42,15 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
     int sumGlobalPointsByUserId(@Param("userId") UUID userId);
 
     @Query("""
+            select new com.typer.predictions.internal.domain.UserPointsTotal(
+                       p.userId, coalesce(sum(p.globalPoints), 0))
+            from UserPrediction p
+            where p.userId in :userIds
+            group by p.userId
+            """)
+    List<UserPointsTotal> sumGlobalPointsByUserIds(@Param("userIds") Collection<UUID> userIds);
+
+    @Query("""
             select p.globalPoints
             from UserPrediction p
             where p.userId = :userId

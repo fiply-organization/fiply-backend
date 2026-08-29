@@ -4,6 +4,7 @@ import com.typer.predictions.BetOutcome;
 import com.typer.predictions.PredictionScoringApi;
 import com.typer.predictions.PredictionToScore;
 import com.typer.predictions.internal.domain.PredictionResult;
+import com.typer.predictions.internal.domain.UserPointsTotal;
 import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.shared.events.UserPointsRecalculatedEvent;
@@ -75,9 +76,11 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
             return;
         }
         Instant calculatedAt = Instant.now(clock);
+        Map<UUID, Long> totals = repository.sumGlobalPointsByUserIds(changedUsers).stream()
+                .collect(Collectors.toMap(UserPointsTotal::userId, UserPointsTotal::totalPoints));
         for (UUID userId : changedUsers) {
             eventPublisher.publishEvent(new UserPointsRecalculatedEvent(
-                    userId, repository.sumGlobalPointsByUserId(userId), calculatedAt));
+                    userId, totals.getOrDefault(userId, 0L).intValue(), calculatedAt));
         }
         Map<UUID, FixtureSettled.Settlement> settlements = new LinkedHashMap<>();
         changedUsers.forEach(userId -> settlements.put(userId, new FixtureSettled.Settlement(

@@ -30,7 +30,8 @@ którego nie było — serwer nie wstawał na `EADDRINUSE`, a odpowiadała stara
 **Co robić dalej:** przegląd stosu jest **domknięty** (§1), poprawki mocka z §3a naniesione poza
 dwiema opisanymi tam pozycjami. Największa dźwignia leży teraz w **odpowiedziach użytkownika z §4** —
 blokują więcej pracy niż cały dług techniczny razem wzięty. Bez nich najsensowniejsze są pozycje
-z §3, zaczynając od N+1 w `applyOutcomes` i skryptu Lua w `AuthRateLimitFilter`.
+z §3, zaczynając od maskowania logów (pokrywa dziś 2 z 74 wywołań) i `GroupsContextAdapter`,
+który na obcą `groupId` oddaje pustkę zamiast 403.
 
 ---
 
@@ -107,17 +108,12 @@ decyzji albo zmiany schematu, a nie dopisania linijki.
   `fixture_api_id` do jednego `IN`, na każdej stronie. Przy tysiącach meczów to pełny skan
   i twardy limit 65 535 parametrów Postgresa. Poprawka to `EXISTS`/join, ale ten join przecina
   granicę modułów (`predictions` nie sięga do `fixtures`) — **wymaga decyzji**.
-- [ ] **N+1 w `applyOutcomes`** — jedno zapytanie agregujące na każdego obstawiającego, w jednej
-  transakcji.
 - [ ] **`GroupsContextAdapter.leaguesTrackedByGroup`** ładuje wszystkie grupy usera z ligami, żeby
   odpowiedzieć o jednej. Obca `groupId` daje **pustą odpowiedź zamiast 403/404** — nie do
   odróżnienia od grupy, która nie śledzi żadnej ligi.
 - [ ] **Reguła „czy grupa śledzi tę ligę" liczona dwiema drogami** (`groupsForFixture` vs
   `leaguesTrackedByGroup`) plus trzy kopie tego samego bloku filtrowania w `competitionFixtures`,
   `competitionCounts` i `fixtureDays`.
-- [ ] **`AuthRateLimitFilter`** — `INCR` i `EXPIRE` jako dwa polecenia zamiast skryptu Lua (wzorzec
-  jest w `LeaderboardStore`); przerwanie między nimi zostawia klucz bez TTL. Ciało 429 sklejone
-  ręcznie zamiast `ProblemDetail`.
 - [ ] **Maskowanie logów pokrywa 2 z 74 wywołań loggera** — działa tam, gdzie ktoś pamiętał
   o `LogMasking`. Pełne pokrycie dałby konwerter Logbacka albo `%replace` we wzorcu.
 - [ ] **Domyślne wartości zdublowane** między `@Value` a `application.yaml` (`SecurityConfig`,

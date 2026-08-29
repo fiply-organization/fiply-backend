@@ -3,6 +3,7 @@ package com.typer.predictions.internal;
 import com.typer.predictions.BetOutcome;
 import com.typer.predictions.PredictionToScore;
 import com.typer.predictions.internal.domain.PredictionResult;
+import com.typer.predictions.internal.domain.UserPointsTotal;
 import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.shared.events.UserPointsRecalculatedEvent;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -52,8 +54,8 @@ class PredictionScoringApiImplTest {
         UserPrediction exact = UserPrediction.exactScore(USER_A, FIXTURE, 2, 1);
         UserPrediction scorer = UserPrediction.scorer(USER_B, FIXTURE, 4003);
         when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of(exact, scorer));
-        when(repository.sumGlobalPointsByUserId(USER_A)).thenReturn(3);
-        when(repository.sumGlobalPointsByUserId(USER_B)).thenReturn(0);
+        when(repository.sumGlobalPointsByUserIds(any())).thenReturn(List.of(
+                new UserPointsTotal(USER_A, 3L), new UserPointsTotal(USER_B, 0L)));
 
         service().applyOutcomes(FIXTURE, List.of(
                 new BetOutcome(exact.getId(), PredictionOutcome.EXACT_HIT, 3),
@@ -77,7 +79,7 @@ class PredictionScoringApiImplTest {
     void applyOutcomes_isRerunnable_producingSameState() {
         UserPrediction exact = UserPrediction.exactScore(USER_A, FIXTURE, 2, 1);
         when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of(exact));
-        when(repository.sumGlobalPointsByUserId(USER_A)).thenReturn(3);
+        when(repository.sumGlobalPointsByUserIds(any())).thenReturn(List.of(new UserPointsTotal(USER_A, 3L)));
         List<BetOutcome> outcomes = List.of(new BetOutcome(exact.getId(), PredictionOutcome.EXACT_HIT, 3));
 
         service().applyOutcomes(FIXTURE, outcomes);
@@ -91,7 +93,7 @@ class PredictionScoringApiImplTest {
     void applyOutcomes_aCorrectionKeepsTheOriginalSettlementStamp() {
         UserPrediction exact = UserPrediction.exactScore(USER_A, FIXTURE, 2, 1);
         when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of(exact));
-        when(repository.sumGlobalPointsByUserId(USER_A)).thenReturn(3);
+        when(repository.sumGlobalPointsByUserIds(any())).thenReturn(List.of(new UserPointsTotal(USER_A, 3L)));
         service().applyOutcomes(FIXTURE, List.of(new BetOutcome(exact.getId(), PredictionOutcome.EXACT_HIT, 3)));
         OffsetDateTime firstSettlement = exact.getSettledAt();
 

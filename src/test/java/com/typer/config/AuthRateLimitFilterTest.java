@@ -6,11 +6,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.data.redis.core.script.RedisScript;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -25,11 +29,20 @@ class AuthRateLimitFilterTest {
 
     @Mock
     StringRedisTemplate redis;
-    @Mock
-    ValueOperations<String, String> valueOps;
 
     private AuthRateLimitFilter filter() {
-        return new AuthRateLimitFilter(redis, 2, Duration.ofSeconds(60));
+        return new AuthRateLimitFilter(redis, new ObjectMapper(), 2, Duration.ofSeconds(60));
+    }
+
+    @SuppressWarnings("unchecked")
+    private void countReturns(Long count) {
+        when(redis.execute(any(RedisScript.class), any(List.class), anyString())).thenReturn(count);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void countThrows() {
+        when(redis.execute(any(RedisScript.class), any(List.class), anyString()))
+                .thenThrow(new RuntimeException("redis down"));
     }
 
     private static MockHttpServletRequest authPost() {
@@ -40,8 +53,7 @@ class AuthRateLimitFilterTest {
 
     @Test
     void underLimit_passesThrough() throws Exception {
-        when(redis.opsForValue()).thenReturn(valueOps);
-        when(valueOps.increment(anyString())).thenReturn(1L);
+        countReturns(1L);
         MockHttpServletResponse response = new MockHttpServletResponse();
         FilterChain chain = mock(FilterChain.class);
 
@@ -52,9 +64,8 @@ class AuthRateLimitFilterTest {
     }
 
     @Test
-    void overLimit_returns429AndBlocks() throws Exception {
-        when(redis.opsForValue()).thenReturn(valueOps);
-        when(valueOps.increment(anyString())).thenReturn(3L);
+    void overLimit_answersWithAProblemDetail() throws Exception {
+        countReturns(3L);
         MockHttpServletResponse response = new MockHttpServletResponse();
         FilterChain chain = mock(FilterChain.class);
 
@@ -62,6 +73,11 @@ class AuthRateLimitFilterTest {
 
         verify(chain, never()).doFilter(any(), any());
         assertThat(response.getStatus()).isEqualTo(429);
+        assertThat(response.getContentType()).startsWith(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        JsonNode body = new ObjectMapper().readTree(response.getContentAsString());
+        assertThat(body.get("status").asInt()).isEqualTo(429);
+        assertThat(body.get("title").asString()).isEqualTo("Too Many Requests");
+        assertThat(body.get("detail").asString()).isEqualTo("Too many requests");
     }
 
     @Test
@@ -78,8 +94,7 @@ class AuthRateLimitFilterTest {
 
     @Test
     void redisFailure_failsOpen() throws Exception {
-        when(redis.opsForValue()).thenReturn(valueOps);
-        when(valueOps.increment(anyString())).thenThrow(new RuntimeException("redis down"));
+        countThrows();
         MockHttpServletResponse response = new MockHttpServletResponse();
         FilterChain chain = mock(FilterChain.class);
 
