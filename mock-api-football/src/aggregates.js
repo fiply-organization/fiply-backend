@@ -1,18 +1,15 @@
 import { pickInt, rngFor, chance, pick } from './rng.js';
+import { lruGet, lruSet } from './lru.js';
 import { world } from './world.js';
 import { isoUtc, match, leagueRef, distinctPicks } from './simulation.js';
 import { kickoffMs, lastFinishedWindow, seasonWindowRange } from './schedule.js';
 
 const cache = new Map();
+const CACHE_LIMIT = 200;
 
 function cached(key, factory) {
-  if (!cache.has(key)) {
-    if (cache.size > 200) {
-      cache.clear();
-    }
-    cache.set(key, factory());
-  }
-  return cache.get(key);
+  const hit = lruGet(cache, key);
+  return hit === undefined ? lruSet(cache, key, factory(), CACHE_LIMIT) : hit;
 }
 
 export function finishedSeasonMatches(league, year, nowMs) {

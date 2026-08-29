@@ -20,6 +20,9 @@ nie wstanie.
 *dlaczego*, a nie *co* — `git log` jest szybszy niż odtwarzanie tego z kodu. Sprawdź `git status`:
 jeśli `master` wyprzedza `origin/master`, robota z ostatniej sesji nie jest jeszcze nigdzie indziej.
 
+**Mock ma teraz własne testy**, niezależne od Gradle'a i bez żadnych zależności — `npm test`
+w `mock-api-football/` (wbudowany runner Node'a).
+
 **Zanim odpalisz testy:** pełny zestaw wymaga **Dockera** (Testcontainers) — bez niego wywala się
 76 testów integracyjnych i to nie jest błąd w kodzie (§13 `CLAUDE.md`). Liczbę przejść czytaj
 z `build/test-results/test/*.xml`, bo Gradle drukuje podsumowanie tylko przy porażce.
@@ -157,21 +160,15 @@ najtrudniejsze ścieżki aplikacji.
   `MatchResult` trzyma `Integer` zamiast `int`) i strażnik z §7c „gol tylko gdy suma **wzrosła**",
   dopisany po tym, jak cofnięcie VAR 2:1 → 1:1 wysyłało push „GOL!". **To rozbudowa mocka, nie
   naprawa — czeka na decyzję, patrz §4.**
-**Zostało też jedno wydajnościowe, nietknięte:**
-
-- [ ] **`matchCache` czyści się w całości po 20000 wpisów** (`simulation.js`) — dwie ligi × dwa sezony
-  to już ~14 500 meczów, a `/fixtures/headtohead` dokłada resztę. Po przekroczeniu progu `clear()`
-  wyrzuca też bieżący sezon i następne `/standings` przelicza od zera ~2900 meczów, po czym cache
-  napełnia się znowu i próg potrafi paść ponownie. Wystarczy LRU albo mapa per sezon porzucana przy
-  zmianie sezonu. Nie ruszone, bo dziś nie boli, a wybór strategii nie jest oczywisty.
-
-Reszta znalezisk z tego przeglądu została naniesiona i **sprawdzona na uruchomionym mocku**:
+Wszystkie pozostałe znaleziska z tego przeglądu zostały naniesione i **sprawdzone na uruchomionym
+mocku**:
 egzekwowane limity dzienny i minutowy z prawdziwym 429 i niezamrożonymi nagłówkami, `/status`
 poza pulą, składy dopiero w oknie godziny przed gwizdkiem, `last`/`next` odrzucające śmieci zamiast
 zwracać cały sezon, nieliczbowa konfiguracja z ostrzeżeniem zamiast `NaN`, walidacja sezonu
 w `/teams/statistics`, zegar żądania w `/players/squads`, `weightedPick` nietrafiający już w wagę
 zero, kontuzje z całej kadry i bez powtórek, klucz cache'u liczony w O(1) zamiast przez zbudowanie
-sezonu, oraz oba braki w `http/`.
+sezonu, oba braki w `http/`, a także oba cache'e (dopasowań i agregatów), które zamiast czyścić się
+w całości po przekroczeniu progu wyrzucają teraz najdawniej używany wpis.
 
 ---
 

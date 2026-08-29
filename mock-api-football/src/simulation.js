@@ -1,3 +1,4 @@
+import { lruGet, lruSet } from './lru.js';
 import { chance, pick, pickInt, poisson, rngFor, weightedPick } from './rng.js';
 import { world } from './world.js';
 import {
@@ -15,6 +16,7 @@ import {
 const SCORER_WEIGHTS = { Attacker: 8, Midfielder: 3, Defender: 1, Goalkeeper: 0 };
 
 const matchCache = new Map();
+const MATCH_CACHE_LIMIT = 20000;
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -111,7 +113,7 @@ function substitutionEvents(rng, team) {
 
 export function match(league, w) {
   const id = fixtureIdOf(league, w);
-  const cached = matchCache.get(id);
+  const cached = lruGet(matchCache, id);
   if (cached) {
     return cached;
   }
@@ -145,11 +147,7 @@ export function match(league, w) {
     events,
     referee
   };
-  if (matchCache.size > 20000) {
-    matchCache.clear();
-  }
-  matchCache.set(id, result);
-  return result;
+  return lruSet(matchCache, id, result, MATCH_CACHE_LIMIT);
 }
 
 export function matchStatus(m, nowMs) {
