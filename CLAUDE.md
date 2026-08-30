@@ -56,6 +56,7 @@ Moduły (`com.typer.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 | `leaderboard` | `shared`, `users`, `groups` | rankingi na Redis (sorted set punktów **całkowitych**), zasilane `UserPointsRecalculatedEvent`. |
 | `notifications` | `shared` | **wyłącznie dostarczanie**: rejestr device-tokenów + wysyłka push. Nie wie nic o meczach ani typach. |
 | `ranks` | `shared`, `predictions` | drabinka rang (27 progów) i **historia awansów/spadków**. Ranga liczona z **okna ostatnich 50 rozliczonych typów**, więc spada tak samo jak rośnie. |
+| `achievements` | `shared`, `predictions`, `users` | odznaki (12 progów na czterech licznikach). Nadawane po rozliczeniu, **bez punktów** — nie zmieniają gry. Zależność od `users` wyłącznie po `PersonalDataContributor` (§7f). |
 | `shared` | — | wspólne typy bazowe i typy zdarzeń. BEZ logiki domenowej. |
 
 `config` to nie moduł Modulitha, tylko konfiguracja aplikacji (`SecurityConfig`,
@@ -133,7 +134,7 @@ Moduł jest gotowy, gdy spełnia wszystkie poniższe:
 ## 4. Model domeny
 
 Pełny docelowy model w `db-uml.txt`. **Poniżej to, co realnie istnieje w bazie** —
-migracje `V1`–`V6`, 25 tabel (24 aplikacyjne + `event_publication` Modulitha):
+migracje `V1`–`V8`, 28 tabel (27 aplikacyjnych + `event_publication` Modulitha):
 
 **Jeden plik migracji na moduł, w kolejności zależności** (uporządkowane 2026-08-02):
 
@@ -148,6 +149,9 @@ migracje `V1`–`V6`, 25 tabel (24 aplikacyjne + `event_publication` Modulitha):
 - **`V5` (predictions)** — `user_predictions`, `season_market_results`.
 - **`V6` (notifications)** — `device_tokens`, `notification_settings`.
 - **`V7` (ranks)** — `player_ranks` (bieżący próg gracza), `rank_changes` (historia, tylko rośnie).
+- **`V8` (achievements)** — `user_achievements` (`UNIQUE (user_id, code)`). **Tabeli odznak NIE MA**
+  i nie powinno być: katalog to enum `Achievement`, dokładnie z tego samego powodu co przy
+  `season_markets` (§4 wyżej) — tabela byłaby stanem do seedowania, który rozjeżdża się z kodem.
 
 Dopisując tabelę, **dopisz ją do pliku swojego modułu** — nie twórz nowej wersji. Nowy moduł
 dostaje nowy plik na końcu (tak powstało `V7` razem z modułem `ranks`).
@@ -621,7 +625,8 @@ posypałyby się cudze rankingi.
 więc odwrotna strzałka to cykl i czerwone `ModularityTests`. Dlatego `users` tylko ogłasza fakt,
 a nasłuchujący sprzątają u siebie: `groups` **rozwiązuje grupy, w których usunięty był właścicielem**
 (pozostałe członkostwa po prostu kasuje), `notifications` kasuje device-tokeny i ustawienia,
-`ranks` kasuje rangę z historią, `leaderboard` usuwa wpis z sorted setu i znacznik.
+`ranks` kasuje rangę z historią, `achievements` kasuje odznaki, `leaderboard` usuwa wpis
+z sorted setu i znacznik.
 **Dokładając moduł z danymi per user, dopisz go do tej listy** — `leaderboard` wypadł z niej przy
 pierwszym podejściu i usunięte konto zostawało w globalnym rankingu jako wiersz z samym UUID
 (przegląd 2026-08-23).
@@ -896,6 +901,31 @@ Trzy rzeczy, które trzymają to przy zdrowiu:
 
 `/api/scoring-rules` **zostaje publiczne i domyślne** — mówi, jak gra się liczy globalnie, i nie ma
 prawa zależeć od tego, kto pyta. Punktacja grupy jest za tokenem i za członkostwem.
+
+**Odznaki nic nie dają i to jest ich definicja.** `Achievement.rewardPoints` z pierwotnego modelu
+nie wraca — waluty w projekcie nie ma, a odznaka przyznająca punkty przestałaby być wyróżnieniem
+i stałaby się drugą, równoległą punktacją do zbalansowania. Odznaka jest **progiem na jednym
+liczniku** (`AchievementMetric`: rozliczone typy, dokładne wyniki, trafione rynki sezonowe, punkty),
+dzięki czemu postęp zawsze da się policzyć i pokazać paskiem, a lista nie potrzebuje żadnej logiki
+poza porównaniem.
+
+Cztery rzeczy, które o nim trzeba wiedzieć:
+
+- **Karmi go jedno zdarzenie.** `UserPointsRecalculatedEvent` leci po każdym rozliczeniu, więc moduł
+  budzi się dokładnie wtedy, gdy liczniki mogły się zmienić — i **dociąga bieżący stan portem**,
+  zamiast wierzyć treści zdarzenia. Stąd bierze się odporność na duplikat i zmienioną kolejność.
+- **Odznak związanych z grupami i rangą świadomie nie ma.** Nie istnieje zdarzenie „dołączyłem do
+  grupy" ani „awansowałem", więc taka odznaka odpalałaby się dopiero przy najbliższym rozliczeniu —
+  wyglądałaby na zepsutą. Wejdą wtedy, gdy wejdą zdarzenia; nie wcześniej.
+- **Zapis to `INSERT … ON CONFLICT DO NOTHING`**, nie „sprawdź i wstaw". Listener jest `@Async`,
+  więc dwie dostawy tego samego zdarzenia potrafią się minąć między odczytem a zapisem; jedna
+  instrukcja zamyka to bez łapania wyjątku (ta sama zasada co w §13 o wartowniku kolejności).
+  Wiersze **czytamy projekcją** (`UnlockedBadge`), więc encja jest tylko deklaracją tabeli.
+- **Zdobytej odznaki nie odbieramy.** `unlocked_at` zostaje, nawet gdy licznik później spadnie —
+  inaczej korekta VAR potrafiłaby zabrać komuś odznakę sprzed roku.
+
+Push przy zdobyciu odznaki **nie wchodzi w tym kroku**: wymaga zależności od `notifications`,
+własnej `PushCategory` i przełącznika w ustawieniach. Do decyzji osobno.
 
 ### Rozstrzygnięte 2026-08-02 — nie podważaj
 

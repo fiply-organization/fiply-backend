@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-30:** `545 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-08-30:** `553 testy, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów, rangi, eksport RODO i kody zaproszeń — zrobione. **Przegląd całego kodu
 domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co niżej.
@@ -108,14 +108,25 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
 ## 3. Świadomie poza MVP — nie zaczynaj bez nowej decyzji
 
 Wycięte 2026-08-29, powody i konsekwencje w **`CLAUDE.md` §11, „Rozstrzygnięte 2026-08-29"**.
-**Dwie z czterech wróciły do zakresu 2026-08-30** (decyzja usera): własna punktacja grupy —
-zrobiona, oraz odznaki. Poza MVP zostają:
+**Dwie z czterech wróciły do zakresu 2026-08-30** (decyzja usera) i **obie są zrobione**: własna
+punktacja grupy i odznaki. Poza MVP zostają:
 
 - **Upload awatara** — jest zestaw gotowych; upload wciąga moderację obrazków.
 - **Zgłaszanie i wyciszanie graczy** — nie ma czatu ani treści od graczy poza nickiem i awatarem.
 
-Nadal otwarte w `CLAUDE.md` §11, poza zakresem tej listy: shared-prediction per grupa, wygląd
-rozstrzygniętego rynku, liga z zerem zdarzeń w danym dniu.
+Nadal otwarte w `CLAUDE.md` §11, poza zakresem tej listy: shared-prediction per grupa, liga
+z zerem zdarzeń w danym dniu.
+
+**Wyszło przy odznakach, obie pozycje czekają na decyzję:**
+
+- [ ] **Push przy zdobyciu odznaki.** Wymaga zależności `achievements → notifications`, własnej
+  `PushCategory` i przełącznika w `notification_settings` — czyli zmiany kontraktu ustawień.
+  Dziś odznaka pojawia się cicho, przy najbliższym wejściu na profil.
+- [ ] **`ranks` i `notifications` nie mają `PersonalDataContributor`**, choć trzymają dane per user
+  (ranga z historią, tokeny urządzeń i ustawienia). `CLAUDE.md` §7f wymaga kontrybutora od każdego
+  takiego modułu, ale §2 zabrania `notifications` zależeć od `users` — te dwie reguły się tną.
+  Dla `ranks` kolizji nie ma i kontrybutor to kilkanaście linii; dla `notifications` trzeba wybrać,
+  która reguła wygrywa.
 
 ---
 

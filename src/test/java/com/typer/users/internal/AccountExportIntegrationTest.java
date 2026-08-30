@@ -50,8 +50,8 @@ class AccountExportIntegrationTest {
         assertThat(export.account().language()).isEqualTo("EN");
         assertThat(export.exportedAt()).isNotNull();
         assertThat(export.data())
-                .as("users cannot reach into predictions or groups, so each of them hands its own slice in")
-                .containsKeys("predictions", "groups");
+                .as("users cannot reach into predictions, groups or achievements, so each hands its own slice in")
+                .containsKeys("predictions", "groups", "achievements");
     }
 
     @Test

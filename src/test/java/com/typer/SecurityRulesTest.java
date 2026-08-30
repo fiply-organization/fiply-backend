@@ -114,6 +114,7 @@ class SecurityRulesTest {
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(delete("/api/groups/00000000-0000-0000-0000-000000000001/scoring-rules"))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/achievements")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/leaderboard").param("scope", "FRIENDS")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/groups")
                         .contentType(MediaType.APPLICATION_JSON)

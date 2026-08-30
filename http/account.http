@@ -111,6 +111,11 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/me/rank/history
 Authorization: Bearer {{token}}
 
+### 18. My badges — every badge there is, each with unlocked, unlockedAt and progress/target.
+### Worked out after a settlement, so a badge earned by the latest match shows up once it is scored.
+GET {{host}}/api/me/achievements
+Authorization: Bearer {{token}}
+
 ### Avatars — public list to render the picker
 GET {{host}}/api/avatars
 

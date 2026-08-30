@@ -1,5 +1,6 @@
 package com.typer.predictions.internal.domain;
 
+import com.typer.predictions.PlayerRecordApi;
 import com.typer.shared.game.BetType;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -100,6 +101,22 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
     @Modifying
     @Query("update UserPrediction p set p.kickoffAt = :kickoffAt where p.fixtureApiId = :fixtureApiId")
     int moveKickoff(@Param("fixtureApiId") long fixtureApiId, @Param("kickoffAt") OffsetDateTime kickoffAt);
+
+    @Query("""
+            select new com.typer.predictions.PlayerRecordApi$PlayerRecord(
+                coalesce(sum(case when p.result in (com.typer.predictions.internal.domain.PredictionResult.WON,
+                                                    com.typer.predictions.internal.domain.PredictionResult.LOST)
+                                  then 1L else 0L end), 0L),
+                coalesce(sum(case when p.outcome = com.typer.shared.game.PredictionOutcome.EXACT_HIT
+                                  then 1L else 0L end), 0L),
+                coalesce(sum(case when p.marketType is not null
+                                   and p.result = com.typer.predictions.internal.domain.PredictionResult.WON
+                                  then 1L else 0L end), 0L),
+                coalesce(sum(p.globalPoints), 0L))
+            from UserPrediction p
+            where p.userId = :userId
+            """)
+    PlayerRecordApi.PlayerRecord recordOf(@Param("userId") UUID userId);
 
     @Query("""
             select new com.typer.predictions.internal.domain.PredictionTally(
