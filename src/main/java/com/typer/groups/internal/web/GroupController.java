@@ -67,6 +67,44 @@ class GroupController {
         commandService.update(groupId, request.name(), request.leagueApiIds());
     }
 
+    @Operation(summary = "How this group scores",
+            description = "Members only. Returns the group's own numbers when it has them and the default "
+                    + "ruleset when it does not, so the screen always has something to show.")
+    @ApiResponse(responseCode = "404", description = "No such group you belong to")
+    @GetMapping("/{groupId}/scoring-rules")
+    GroupScoringRulesView scoringRules(@Parameter(description = "Group id") @PathVariable UUID groupId) {
+        return GroupScoringRulesView.from(queryService.scoringRules(groupId));
+    }
+
+    @Operation(summary = "Set what a hit is worth in this group",
+            description = "Owner only, and the whole set is replaced at once. Group standings are counted at "
+                    + "read time, so new numbers apply to matches already settled as well: the table the "
+                    + "group has been watching will shift. Global points and every other group are untouched.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "A missing or out of range value"),
+            @ApiResponse(responseCode = "403", description = "Only the owner may change the scoring"),
+            @ApiResponse(responseCode = "404", description = "No such group you belong to")
+    })
+    @PutMapping("/{groupId}/scoring-rules")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void saveScoringRules(@Parameter(description = "Group id") @PathVariable UUID groupId,
+                          @Valid @RequestBody SaveScoringRulesRequest request) {
+        commandService.saveScoringRules(groupId, request.toValues());
+    }
+
+    @Operation(summary = "Score by the default rules again",
+            description = "Owner only. Drops the group's own numbers; a group already on the default ruleset "
+                    + "is left as it is rather than told off.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "403", description = "Only the owner may change the scoring"),
+            @ApiResponse(responseCode = "404", description = "No such group you belong to")
+    })
+    @DeleteMapping("/{groupId}/scoring-rules")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void resetScoringRules(@Parameter(description = "Group id") @PathVariable UUID groupId) {
+        commandService.resetScoringRules(groupId);
+    }
+
     @Operation(summary = "Join a group with an invite code",
             description = "The code is the invitation, not the group id: a code can be rotated and a group "
                     + "id cannot, which is what makes removing somebody stick. Joining twice is harmless.")

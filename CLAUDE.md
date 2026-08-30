@@ -211,7 +211,11 @@ Kluczowe decyzje modelowe:
     (`EXACT_HIT`/`WINNER_HIT`/`HIT`/`MISS`/`VOID`) + `globalPoints` na predykcji; suma
     zasila `User.points` przez event `UserPointsRecalculatedEvent` (**total absolutny**).
   - punkty grupowe — wyliczane **na odczyt**: `ruleset_grupy.pointsFor(betType, outcome)`.
-    NIE zapisywane w MVP (materializacja później).
+    NIE zapisywane (materializacja później). **Konsekwencja, o której trzeba wiedzieć:** zmiana
+    reguł grupy **przelicza też mecze już rozliczone**, bo nic nie jest utrwalone — tabela grupy
+    przeskoczy. `globalPoints` i inne grupy zostają nietknięte, więc efekt jest zamknięty w grupie,
+    której właściciel sam o tym zdecydował. Materializacja odbierze tę własność i wtedy trzeba
+    będzie zdecydować, co robić ze starymi meczami.
 - `Group.rulesetId` null → leci na ruleset `isDefault`. Fallback liczony **w serwisie**
   (unit-testowalny bez DB), nie w SQL.
 - **„Skuteczność" na profilu (decyzja 2026-08-22): per ZAKŁAD, a `VOID` wypada z mianownika.**
@@ -829,9 +833,8 @@ odłożenie „na potem bez terminu", tylko świadome cięcie zakresu:
 - **Odznaki i osiągnięcia (`O-3`) wypadają.** Były wielkości osobnego etapu (`D-7`: **własny moduł**
   karmiony zdarzeniami), a nic od nich nie zależy. Razem z nimi odpada `Achievement.rewardPoints`
   — bez listy osiągnięć nie ma czego nagradzać, a waluty w projekcie nie ma.
-- **Różne rulesety per grupa nie wchodzą.** Mechanika liczenia per ruleset **już działa** (§5,
-  punkty grupowe na odczyt, fallback na `isDefault`); brakuje tylko CRUD-u, czyli funkcji, o którą
-  nikt nie prosił. `pointsPerGroup` zostaje w kontrakcie i zwraca punkty domyślnego rulesetu.
+- ~~**Różne rulesety per grupa nie wchodzą.**~~ **Cofnięte 2026-08-30 (decyzja usera)** — patrz
+  „Rozstrzygnięte 2026-08-30" niżej. Mechanika liczenia per ruleset i tak już działała; wszedł CRUD.
 - **Awatar to zestaw gotowych**, nie upload. `users.avatar_url` już istnieje, więc upload będzie
   kiedyś **dodatkiem, nie migracją** — a wciągałby moderację obrazków, której nie ma nigdzie indziej.
 - **Zgłaszanie i wyciszanie graczy wypada.** Nie ma czatu ani żadnej treści od innych graczy poza
@@ -866,6 +869,33 @@ Reguły, które z pozostałych odpowiedzi zostają:
   że port definiuje **moduł wołający**, właśnie po to, żeby dało się go wydzielić bez ruszania
   cudzego kodu. Sześć kopii sześciolinijkowego interfejsu to cena tej własności, a `shared` ma być
   bez logiki (§2). **Nie konsoliduj go.**
+
+### Rozstrzygnięte 2026-08-30 (decyzja usera) — nie podważaj
+
+Dwie pozycje wycięte 2026-08-29 **wracają do zakresu**: własna punktacja grupy i odznaki.
+Pozostałe dwie (upload awatara, zgłaszanie graczy) zostają poza MVP.
+
+**Punktacja grupy nie jest osobnym bytem do zarządzania — jest własnością grupy.** Nie ma katalogu
+rulesetów, nie ma nazywania ich ani współdzielenia między grupami; są trzy operacje pod
+`/api/groups/{id}/scoring-rules`: odczyt (członek), zapis całego zestawu (właściciel), powrót do
+domyślnych (właściciel). Wiersz w `point_rulesets` powstaje leniwie przy pierwszym zapisie,
+potem jest **edytowany w miejscu**, a `groups.ruleset_id` nigdy nie jest przepinany — dzięki temu
+nie ma sierot i nie trzeba kolumny właściciela w `point_rulesets`. Ruleset ginie razem z grupą
+(rozwiązanie, `UserDeletedEvent`) i przy powrocie do domyślnych.
+
+Trzy rzeczy, które trzymają to przy zdrowiu:
+
+- **Wiersz `isDefault` jest nietykalny.** Gdyby grupa kiedyś wskazywała na niego, edycja zmieniłaby
+  punktację **wszystkim**. Dlatego zapis i kasowanie sprawdzają `isDefault` i traktują taki ruleset
+  jak brak własnego, zamiast go ruszać.
+- **Kolejność przy powrocie do domyślnych.** Najpierw `groups.ruleset_id = NULL` i `flush()`,
+  dopiero potem `DELETE` wiersza — inaczej FK wywala się, bo Hibernate porządkuje instrukcje
+  po swojemu (§13).
+- **Zapis jest całościowy.** Pola są `Integer` + `@NotNull`, więc zgubiona połowa ciała to 400,
+  a nie cicha zmiana czterech wartości na zero. Zakres `0..100`, bo punkty nigdy nie są ujemne (§5).
+
+`/api/scoring-rules` **zostaje publiczne i domyślne** — mówi, jak gra się liczy globalnie, i nie ma
+prawa zależeć od tego, kto pyta. Punktacja grupy jest za tokenem i za członkostwem.
 
 ### Rozstrzygnięte 2026-08-02 — nie podważaj
 

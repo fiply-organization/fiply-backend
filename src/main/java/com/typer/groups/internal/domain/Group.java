@@ -53,4 +53,12 @@ public class Group {
         this.inviteCode = InviteCode.generate();
         return this.inviteCode;
     }
+
+    public void scoreBy(PointRuleset ruleset) {
+        this.ruleset = ruleset;
+    }
+
+    public void scoreByDefaultRules() {
+        this.ruleset = null;
+    }
 }

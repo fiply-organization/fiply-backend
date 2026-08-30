@@ -105,6 +105,15 @@ class SecurityRulesTest {
         mockMvc.perform(delete("/api/groups/00000000-0000-0000-0000-000000000001/members/"
                         + "00000000-0000-0000-0000-000000000002"))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/groups/00000000-0000-0000-0000-000000000001/scoring-rules"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/groups/00000000-0000-0000-0000-000000000001/scoring-rules")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"exactScore\":3,\"winner\":1,\"scorer\":1,\"assist\":1,"
+                                + "\"cards\":1,\"seasonMarket\":5}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/groups/00000000-0000-0000-0000-000000000001/scoring-rules"))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/leaderboard").param("scope", "FRIENDS")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/groups")
                         .contentType(MediaType.APPLICATION_JSON)

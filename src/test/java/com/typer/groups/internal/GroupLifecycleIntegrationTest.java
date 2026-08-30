@@ -1,7 +1,12 @@
 package com.typer.groups.internal;
 
 import com.typer.IntegrationTest;
+import com.typer.groups.GroupsApi;
+import com.typer.groups.RulesetPoints;
 import com.typer.groups.internal.domain.MemberRole;
+import com.typer.groups.internal.domain.RulesetValues;
+import com.typer.shared.game.BetType;
+import com.typer.shared.game.PredictionOutcome;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +38,9 @@ class GroupLifecycleIntegrationTest {
     GroupQueryService queryService;
 
     @Autowired
+    GroupsApi groupsApi;
+
+    @Autowired
     JdbcTemplate jdbcTemplate;
 
     @AfterEach
@@ -41,6 +49,12 @@ class GroupLifecycleIntegrationTest {
         jdbcTemplate.update("delete from group_leagues where group_id in (select id from groups where name like 'IT %')");
         jdbcTemplate.update("delete from group_members where group_id in (select id from groups where name like 'IT %')");
         jdbcTemplate.update("delete from groups where name like 'IT %'");
+        jdbcTemplate.update("delete from point_rulesets where is_default = false");
+    }
+
+    private int customRulesetCount() {
+        return jdbcTemplate.queryForObject(
+                "select count(*) from point_rulesets where is_default = false", Integer.class);
     }
 
     private void signedInAs(UUID userId) {
@@ -80,6 +94,88 @@ class GroupLifecycleIntegrationTest {
                     assertThat(member.role()).isEqualTo(MemberRole.OWNER);
                     assertThat(member.login()).isEqualTo("owner");
                 });
+    }
+
+    @Test
+    void aGroupScoresByTheDefaultRulesUntilItsOwnerSaysOtherwise() {
+        UUID groupId = groupOwnedByOwner();
+
+        GroupScoringRules rules = queryService.scoringRules(groupId);
+
+        assertThat(rules.custom()).isFalse();
+        assertThat(rules.points().exactScore()).isEqualTo(3);
+        assertThat(rules.points().seasonMarket()).isEqualTo(5);
+    }
+
+    @Test
+    void theOwnerCanGiveTheGroupItsOwnScoringAndTakeItBack() {
+        UUID groupId = groupOwnedByOwner();
+
+        commandService.saveScoringRules(groupId, new RulesetValues(10, 4, 2, 2, 1, 20));
+
+        assertThat(queryService.scoringRules(groupId).custom()).isTrue();
+        assertThat(queryService.scoringRules(groupId).points().exactScore()).isEqualTo(10);
+
+        commandService.resetScoringRules(groupId);
+
+        assertThat(queryService.scoringRules(groupId).custom()).isFalse();
+        assertThat(queryService.scoringRules(groupId).points().exactScore()).isEqualTo(3);
+        assertThat(customRulesetCount()).as("the abandoned ruleset goes with it").isZero();
+    }
+
+    @Test
+    void savingTwiceEditsTheOneRulesetInsteadOfLeavingAnotherBehind() {
+        UUID groupId = groupOwnedByOwner();
+
+        commandService.saveScoringRules(groupId, new RulesetValues(10, 4, 2, 2, 1, 20));
+        commandService.saveScoringRules(groupId, new RulesetValues(5, 2, 1, 1, 1, 8));
+
+        assertThat(customRulesetCount()).isEqualTo(1);
+        assertThat(queryService.scoringRules(groupId).points().exactScore()).isEqualTo(5);
+    }
+
+    @Test
+    void scoringReadsTheGroupsOwnNumbersRatherThanTheDefaultOnes() {
+        UUID groupId = groupOwnedByOwner();
+        commandService.saveScoringRules(groupId, new RulesetValues(10, 4, 2, 2, 1, 20));
+
+        RulesetPoints points = groupsApi.groupsForUserAndLeague(OWNER, 1001L).stream()
+                .filter(group -> group.id().equals(groupId))
+                .findFirst().orElseThrow()
+                .ruleset();
+
+        assertThat(points.pointsFor(BetType.EXACT_SCORE, PredictionOutcome.EXACT_HIT)).isEqualTo(10);
+        assertThat(points.pointsFor(BetType.EXACT_SCORE, PredictionOutcome.WINNER_HIT)).isEqualTo(4);
+    }
+
+    @Test
+    void aMemberReadsTheScoringButOnlyTheOwnerRewritesIt() {
+        UUID groupId = groupOwnedByOwner();
+        signedInAs(FRIEND);
+        joinWithTheCode(groupId);
+
+        assertThat(queryService.scoringRules(groupId).custom()).isFalse();
+        assertThatThrownBy(() -> commandService.saveScoringRules(groupId, new RulesetValues(9, 9, 9, 9, 9, 9)))
+                .isInstanceOf(NotGroupOwnerException.class);
+    }
+
+    @Test
+    void anOutsiderAskingAboutTheScoringIsToldThereIsNoSuchGroup() {
+        UUID groupId = groupOwnedByOwner();
+        signedInAs(OUTSIDER);
+
+        assertThatThrownBy(() -> queryService.scoringRules(groupId))
+                .isInstanceOf(GroupNotFoundException.class);
+    }
+
+    @Test
+    void dissolvingAGroupTakesItsScoringWithIt() {
+        UUID groupId = groupOwnedByOwner();
+        commandService.saveScoringRules(groupId, new RulesetValues(10, 4, 2, 2, 1, 20));
+
+        commandService.dissolve(groupId);
+
+        assertThat(customRulesetCount()).isZero();
     }
 
     @Test

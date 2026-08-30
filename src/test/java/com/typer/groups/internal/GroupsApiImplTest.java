@@ -7,12 +7,14 @@ import com.typer.groups.internal.domain.GroupLeagueRow;
 import com.typer.groups.internal.domain.GroupRepository;
 import com.typer.groups.internal.domain.PointRuleset;
 import com.typer.groups.internal.domain.PointRulesetRepository;
+import com.typer.groups.internal.domain.RulesetValues;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.Optional;
@@ -120,14 +122,8 @@ class GroupsApiImplTest {
     }
 
     private static PointRuleset ruleset(int exact, int winner, int scorer, int assist, int cards, int season) {
-        PointRuleset ruleset = mock(PointRuleset.class);
-        when(ruleset.getExactScorePoints()).thenReturn(exact);
-        when(ruleset.getWinnerPoints()).thenReturn(winner);
-        when(ruleset.getScorerPoints()).thenReturn(scorer);
-        when(ruleset.getAssistPoints()).thenReturn(assist);
-        when(ruleset.getCardsPoints()).thenReturn(cards);
-        when(ruleset.getSeasonMarketPoints()).thenReturn(season);
-        when(ruleset.getOddMultiplier()).thenReturn(null);
-        return ruleset;
+        return PointRuleset.custom("Test",
+                new RulesetValues(exact, winner, scorer, assist, cards, season),
+                OffsetDateTime.parse("2026-08-30T12:00:00Z"));
     }
 }

@@ -57,6 +57,29 @@ Content-Type: application/json
 GET {{host}}/api/groups/{{groupId}}
 Authorization: Bearer {{token}}
 
+### 2b-ter. How this group scores — members only. custom=false means it runs on the default ruleset.
+GET {{host}}/api/groups/{{groupId}}/scoring-rules
+Authorization: Bearer {{token}}
+
+### 2b-quater. Give the group its own scoring — owner only, whole set at once, nothing negative.
+### Group standings are counted on read, so this also re-scores matches already settled.
+PUT {{host}}/api/groups/{{groupId}}/scoring-rules
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "exactScore": 10,
+  "winner": 4,
+  "scorer": 2,
+  "assist": 2,
+  "cards": 1,
+  "seasonMarket": 20
+}
+
+### 2b-quinquies. Back to the default scoring — owner only, harmless when it is already default.
+DELETE {{host}}/api/groups/{{groupId}}/scoring-rules
+Authorization: Bearer {{token}}
+
 ### 2b-bis. Edit the group — owner only. The competition list is replaced wholesale when present;
 ### leave leagueApiIds out entirely and the tracked competitions stay exactly as they were.
 PUT {{host}}/api/groups/{{groupId}}

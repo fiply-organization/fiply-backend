@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-30:** `538 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-08-30:** `545 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów, rangi, eksport RODO i kody zaproszeń — zrobione. **Przegląd całego kodu
 domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co niżej.
@@ -98,17 +98,19 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
   (`OpenApiContractTest`): katalog bez kłódki, `me/*` i `groups` z kłódką, ciała jako
   `application/json`, nie `*/*`. Zostaje to, czego my nie sprawdzimy — czy wygenerowany klient
   faktycznie odwzorowuje kontrakty ekranów z `api-widoki*.md`.
-- [ ] **Materializacja punktów grupowych** — dziś liczone na odczyt (`CLAUDE.md` §5). Bez sensu,
-  dopóki nie ma różnych rulesetów per grupa (§3).
+- [ ] **Materializacja punktów grupowych** — dziś liczone na odczyt (`CLAUDE.md` §5). Odblokowane
+  2026-08-30 razem z własną punktacją grupy: dopóki wszyscy grali domyślnym rulesetem, nie było
+  czego materializować. Uwaga: materializacja **odbiera** dzisiejszą własność, że zmiana reguł
+  przelicza też mecze już rozliczone — trzeba będzie zdecydować, co się dzieje ze starymi.
 
 ---
 
 ## 3. Świadomie poza MVP — nie zaczynaj bez nowej decyzji
 
-Wycięte 2026-08-29, powody i konsekwencje w **`CLAUDE.md` §11, „Rozstrzygnięte 2026-08-29"**:
+Wycięte 2026-08-29, powody i konsekwencje w **`CLAUDE.md` §11, „Rozstrzygnięte 2026-08-29"**.
+**Dwie z czterech wróciły do zakresu 2026-08-30** (decyzja usera): własna punktacja grupy —
+zrobiona, oraz odznaki. Poza MVP zostają:
 
-- **Odznaki i osiągnięcia** (z nimi `Achievement.rewardPoints`) — osobny moduł karmiony zdarzeniami.
-- **CRUD rulesetów per grupa** — mechanika liczenia już działa, brakuje tylko tworzenia własnych.
 - **Upload awatara** — jest zestaw gotowych; upload wciąga moderację obrazków.
 - **Zgłaszanie i wyciszanie graczy** — nie ma czatu ani treści od graczy poza nickiem i awatarem.
 

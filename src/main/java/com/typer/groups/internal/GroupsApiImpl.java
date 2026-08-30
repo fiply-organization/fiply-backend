@@ -79,24 +79,12 @@ class GroupsApiImpl implements GroupsApi {
     @Override
     public RulesetPoints defaultRuleset() {
         return pointRulesetRepository.findDefault()
-                .map(GroupsApiImpl::toRulesetPoints)
+                .map(PointRuleset::points)
                 .orElseThrow(() -> new IllegalStateException("No default point ruleset configured"));
     }
 
     private RulesetPoints effectiveRuleset(Group group, RulesetPoints defaultRuleset) {
         PointRuleset ruleset = group.getRuleset();
-        return ruleset == null ? defaultRuleset : toRulesetPoints(ruleset);
-    }
-
-    private static RulesetPoints toRulesetPoints(PointRuleset ruleset) {
-        return new RulesetPoints(
-                ruleset.getExactScorePoints(),
-                ruleset.getWinnerPoints(),
-                ruleset.getScorerPoints(),
-                ruleset.getAssistPoints(),
-                ruleset.getCardsPoints(),
-                ruleset.getSeasonMarketPoints(),
-                ruleset.getOddMultiplier()
-        );
+        return ruleset == null ? defaultRuleset : ruleset.points();
     }
 }

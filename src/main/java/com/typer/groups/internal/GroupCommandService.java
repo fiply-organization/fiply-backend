@@ -8,6 +8,9 @@ import com.typer.groups.internal.domain.GroupMemberRepository;
 import com.typer.groups.internal.domain.GroupRepository;
 import com.typer.groups.internal.domain.InviteCode;
 import com.typer.groups.internal.domain.MemberRole;
+import com.typer.groups.internal.domain.PointRuleset;
+import com.typer.groups.internal.domain.PointRulesetRepository;
+import com.typer.groups.internal.domain.RulesetValues;
 import com.typer.groups.internal.port.CurrentUserPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,6 +30,7 @@ public class GroupCommandService {
     private final GroupRepository groupRepository;
     private final GroupMemberRepository memberRepository;
     private final GroupLeagueRepository leagueRepository;
+    private final PointRulesetRepository rulesetRepository;
     private final CurrentUserPort currentUserPort;
     private final Clock clock;
 
@@ -115,6 +119,29 @@ public class GroupCommandService {
     }
 
     @Transactional
+    public void saveScoringRules(UUID groupId, RulesetValues values) {
+        Group group = ownedGroup(groupId);
+        PointRuleset own = ownRulesetOf(group);
+        if (own == null) {
+            group.scoreBy(rulesetRepository.save(
+                    PointRuleset.custom(group.getName(), values, OffsetDateTime.now(clock))));
+            return;
+        }
+        own.apply(group.getName(), values);
+    }
+
+    @Transactional
+    public void resetScoringRules(UUID groupId) {
+        Group group = ownedGroup(groupId);
+        PointRuleset own = ownRulesetOf(group);
+        if (own == null) {
+            return;
+        }
+        group.scoreByDefaultRules();
+        discard(own);
+    }
+
+    @Transactional
     public void dissolve(UUID groupId) {
         dissolve(ownedGroup(groupId));
     }
@@ -131,11 +158,26 @@ public class GroupCommandService {
     }
 
     private void dissolve(Group group) {
+        PointRuleset own = ownRulesetOf(group);
         leagueRepository.deleteByGroup(group);
         memberRepository.deleteByGroup(group);
         leagueRepository.flush();
         memberRepository.flush();
         groupRepository.delete(group);
+        discard(own);
+    }
+
+    private PointRuleset ownRulesetOf(Group group) {
+        PointRuleset ruleset = group.getRuleset();
+        return ruleset == null || ruleset.isDefault() ? null : ruleset;
+    }
+
+    private void discard(PointRuleset ruleset) {
+        if (ruleset == null) {
+            return;
+        }
+        groupRepository.flush();
+        rulesetRepository.delete(ruleset);
     }
 
     private Group ownedGroup(UUID groupId) {
