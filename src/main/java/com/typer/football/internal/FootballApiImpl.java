@@ -31,6 +31,7 @@ import com.typer.football.internal.domain.Player;
 import com.typer.football.internal.domain.PlayerCleanSheetCount;
 import com.typer.football.internal.domain.PlayerEventCount;
 import com.typer.football.internal.domain.PlayerRepository;
+import com.typer.football.internal.domain.PlayerSeasonTotal;
 import com.typer.football.internal.domain.PlayerStatistic;
 import com.typer.football.internal.domain.PlayerStatisticRepository;
 import com.typer.football.internal.domain.Season;
@@ -40,6 +41,7 @@ import com.typer.football.internal.domain.StandingRepository;
 import com.typer.football.internal.domain.Team;
 import com.typer.football.internal.domain.TeamRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,8 +61,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @Transactional(readOnly = true)
@@ -172,6 +174,7 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
+    @Cacheable(cacheNames = FootballCacheConfig.FIXTURE_SQUADS, key = "#a0")
     public List<PlayerCandidate> fixtureSquads(long fixtureApiId) {
         Optional<Fixture> found = fixtureRepository.findDetailedByApiId(fixtureApiId);
         if (found.isEmpty()) {
@@ -214,6 +217,7 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
+    @Cacheable(cacheNames = FootballCacheConfig.FIXTURE_LINEUPS, key = "#a0", unless = "#result == null")
     public Optional<FixtureLineups> fixtureLineups(long fixtureApiId) {
         return fixtureRepository.findDetailedByApiId(fixtureApiId).map(fixture -> {
             Map<Long, FixtureLineup> byTeam = lineupRepository.findByFixtureApiId(fixtureApiId).stream()
@@ -230,6 +234,7 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
+    @Cacheable(cacheNames = FootballCacheConfig.FIXTURE_STATISTICS, key = "#a0", unless = "#result == null")
     public Optional<FixtureStatistics> fixtureStatistics(long fixtureApiId) {
         return fixtureRepository.findDetailedByApiId(fixtureApiId).map(fixture -> {
             Map<Long, FixtureStatistic> byTeam = fixtureStatisticRepository.findByFixtureApiId(fixtureApiId).stream()
@@ -243,6 +248,7 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
+    @Cacheable(cacheNames = FootballCacheConfig.FIXTURE_FORM, key = "#a0 + ':' + #a1", unless = "#result == null")
     public Optional<FixtureForm> fixtureForm(long fixtureApiId, Long competitionApiId) {
         return fixtureRepository.findDetailedByApiId(fixtureApiId)
                 .map(fixture -> formAssembler.assemble(fixture, competitionApiId));
@@ -328,6 +334,7 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
+    @Cacheable(cacheNames = FootballCacheConfig.COMPETITION_STANDINGS, key = "#a0")
     public List<StandingRow> standings(long leagueApiId) {
         return standingRepository.findCurrentByLeagueApiId(leagueApiId).stream()
                 .map(FootballApiImpl::toStandingRow)
@@ -335,23 +342,44 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
+    @Cacheable(cacheNames = FootballCacheConfig.COMPETITION_LEADERS, key = "#a0")
     public CompetitionLeaders competitionLeaders(long leagueApiId) {
+        List<PlayerSeasonTotal> scorers = playerStatisticRepository.findTopScorers(leagueApiId, LEADERBOARD_SIZE);
+        List<PlayerSeasonTotal> assists = playerStatisticRepository.findTopAssists(leagueApiId, LEADERBOARD_SIZE);
+        List<PlayerSeasonTotal> goalkeepers =
+                playerStatisticRepository.findTopCleanSheets(leagueApiId, GOALKEEPER_POSITION, LEADERBOARD_SIZE);
+        List<PlayerSeasonTotal> defenders =
+                playerStatisticRepository.findTopCleanSheets(leagueApiId, DEFENDER_POSITION, LEADERBOARD_SIZE);
+        Map<Long, List<PlayerStatistic>> rows = seasonRowsByPlayer(leagueApiId,
+                Stream.of(scorers, assists, goalkeepers, defenders)
+                        .flatMap(List::stream)
+                        .map(PlayerSeasonTotal::playerApiId)
+                        .collect(Collectors.toSet()));
         return new CompetitionLeaders(
-                playerStatisticRepository.findTopScorers(leagueApiId, LEADERBOARD_SIZE).stream()
-                        .map(row -> toLeader(row, PlayerStatistic::getGoals))
-                        .toList(),
-                playerStatisticRepository.findTopAssists(leagueApiId, LEADERBOARD_SIZE).stream()
-                        .map(row -> toLeader(row, PlayerStatistic::getAssists))
-                        .toList(),
-                cleanSheetBoard(leagueApiId, GOALKEEPER_POSITION),
-                cleanSheetBoard(leagueApiId, DEFENDER_POSITION));
+                board(scorers, rows, PlayerStatistic::getGoals),
+                board(assists, rows, PlayerStatistic::getAssists),
+                board(goalkeepers, rows, PlayerStatistic::getCleanSheets),
+                board(defenders, rows, PlayerStatistic::getCleanSheets));
     }
 
     @Override
     public List<PlayerCandidate> competitionPlayers(long leagueApiId, String search) {
-        return playerStatisticRepository.searchPlayers(leagueApiId, normalize(search), PICKER_SIZE).stream()
-                .map(FootballApiImpl::toCandidate)
+        List<PlayerSeasonTotal> totals =
+                playerStatisticRepository.searchPlayers(leagueApiId, normalize(search), PICKER_SIZE);
+        Map<Long, List<PlayerStatistic>> rows = seasonRowsByPlayer(leagueApiId,
+                totals.stream().map(PlayerSeasonTotal::playerApiId).collect(Collectors.toSet()));
+        return totals.stream()
+                .map(total -> toCandidate(rows.get(total.playerApiId())))
+                .filter(Objects::nonNull)
                 .toList();
+    }
+
+    private Map<Long, List<PlayerStatistic>> seasonRowsByPlayer(long leagueApiId, Set<Long> playerApiIds) {
+        if (playerApiIds.isEmpty()) {
+            return Map.of();
+        }
+        return playerStatisticRepository.findCurrentSeasonRows(leagueApiId, playerApiIds).stream()
+                .collect(Collectors.groupingBy(row -> row.getPlayer().getApiId()));
     }
 
     @Override
@@ -524,34 +552,63 @@ public class FootballApiImpl implements FootballApi {
         return search == null ? "" : search.trim();
     }
 
-    private static PlayerCandidate toCandidate(PlayerStatistic row) {
-        Player player = row.getPlayer();
+    private static PlayerCandidate toCandidate(List<PlayerStatistic> rows) {
+        PlayerStatistic primary = primaryRow(rows, row -> known(row.getGoals()) + known(row.getAssists()));
+        if (primary == null) {
+            return null;
+        }
+        Player player = primary.getPlayer();
         return new PlayerCandidate(
                 player.getApiId(),
                 player.getName(),
-                row.getPosition() != null ? row.getPosition() : player.getPosition(),
+                primary.getPosition() != null ? primary.getPosition() : player.getPosition(),
                 player.getShirtNumber(),
                 player.getPhoto(),
-                row.getTeam().getApiId(),
-                row.getGoals(),
-                row.getAssists(),
-                row.getCleanSheets(),
-                seasonLabel(row.getSeason()));
+                primary.getTeam().getApiId(),
+                totalOrNull(rows, PlayerStatistic::getGoals),
+                totalOrNull(rows, PlayerStatistic::getAssists),
+                rows.stream().mapToInt(PlayerStatistic::getCleanSheets).sum(),
+                seasonLabel(primary.getSeason()));
     }
 
-    private List<CompetitionLeaders.PlayerLeader> cleanSheetBoard(long leagueApiId, String position) {
-        return playerStatisticRepository.findTopCleanSheets(leagueApiId, position, LEADERBOARD_SIZE).stream()
-                .map(row -> toLeader(row, PlayerStatistic::getCleanSheets))
+    private static List<CompetitionLeaders.PlayerLeader> board(List<PlayerSeasonTotal> totals,
+                                                               Map<Long, List<PlayerStatistic>> rowsByPlayer,
+                                                               Function<PlayerStatistic, Integer> metric) {
+        return totals.stream()
+                .map(total -> toLeader(total, primaryRow(rowsByPlayer.get(total.playerApiId()), metric)))
+                .filter(Objects::nonNull)
                 .toList();
     }
 
-    private static CompetitionLeaders.PlayerLeader toLeader(PlayerStatistic row, ToIntFunction<PlayerStatistic> value) {
+    private static CompetitionLeaders.PlayerLeader toLeader(PlayerSeasonTotal total, PlayerStatistic primary) {
+        if (primary == null) {
+            return null;
+        }
         return new CompetitionLeaders.PlayerLeader(
-                row.getPlayer().getApiId(),
-                row.getPlayer().getName(),
-                row.getPlayer().getPhoto(),
-                toTeamInfo(row.getTeam()),
-                value.applyAsInt(row));
+                primary.getPlayer().getApiId(),
+                primary.getPlayer().getName(),
+                primary.getPlayer().getPhoto(),
+                toTeamInfo(primary.getTeam()),
+                total.total().intValue());
+    }
+
+    private static PlayerStatistic primaryRow(List<PlayerStatistic> rows, Function<PlayerStatistic, Integer> metric) {
+        if (rows == null || rows.isEmpty()) {
+            return null;
+        }
+        return rows.stream()
+                .max(Comparator.<PlayerStatistic>comparingInt(row -> known(metric.apply(row)))
+                        .thenComparingInt(row -> known(row.getMinutes())))
+                .orElse(null);
+    }
+
+    private static Integer totalOrNull(List<PlayerStatistic> rows, Function<PlayerStatistic, Integer> metric) {
+        List<Integer> reported = rows.stream().map(metric).filter(Objects::nonNull).toList();
+        return reported.isEmpty() ? null : reported.stream().mapToInt(Integer::intValue).sum();
+    }
+
+    private static int known(Integer value) {
+        return value == null ? 0 : value;
     }
 
     private static FixtureStatistics.TeamStatistics toTeamStatistics(Team team, FixtureStatistic row) {

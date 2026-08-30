@@ -4,7 +4,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
 
-@Schema(description = "Season leaderboards of a competition, five rows each.")
+@Schema(description = "Season leaderboards of a competition, five rows each. A player who changed clubs "
+        + "inside the competition appears once, with his tallies summed across both.")
 public record CompetitionLeaders(
         List<PlayerLeader> topScorers,
         List<PlayerLeader> topAssists,
@@ -19,6 +20,7 @@ public record CompetitionLeaders(
             @Schema(description = "Player apiId") long apiId,
             String name,
             String photo,
+            @Schema(description = "Club the player is shown under: the one he did more of it at")
             TeamInfo team,
             @Schema(description = "Goals, assists or clean sheets, depending on the board") int value
     ) {
