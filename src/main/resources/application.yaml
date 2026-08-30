@@ -79,6 +79,8 @@ football:
 
 app:
   display-zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}
+  cache:
+    catalog-ttl: ${APP_CACHE_CATALOG_TTL:60s}
   auth:
     issuer: ${AUTH_ISSUER:https://api.typer.local}
     access-ttl: ${AUTH_ACCESS_TTL:15m}

@@ -1,0 +1,75 @@
+package com.typer.football;
+
+import com.typer.TestcontainersConfiguration;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
+import org.springframework.context.annotation.Import;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest(properties = "football.sync.enabled=false")
+@Import(TestcontainersConfiguration.class)
+class CatalogCacheTest {
+
+    @Autowired
+    CacheManager cacheManager;
+
+    @Test
+    void squadsSurviveTheRoundTripThroughRedis() {
+        List<PlayerCandidate> squad = List.of(
+                new PlayerCandidate(7001L, "R. Lewandowski", "Attacker", 9, "photo", 2001L, 26, 7, 0, "26/27"),
+                new PlayerCandidate(7002L, "Unknown Reserve", null, null, null, 2001L, null, null, 0, "26/27"));
+
+        assertThat(roundTrip("catalog-fixture-squads", 555L, squad))
+                .as("a player the provider reported nothing about keeps his nulls, he does not come back as zero")
+                .isEqualTo(squad);
+    }
+
+    @Test
+    void leaderboardsSurviveTheRoundTripThroughRedis() {
+        CompetitionLeaders leaders = new CompetitionLeaders(
+                List.of(new CompetitionLeaders.PlayerLeader(7001L, "R. Lewandowski", "photo",
+                        new TeamInfo(2001L, "FC Barcelona", "FCB", "logo"), 22)),
+                List.of(),
+                List.of(),
+                List.of());
+
+        assertThat(roundTrip("catalog-competition-leaders", 1001L, leaders)).isEqualTo(leaders);
+    }
+
+    @Test
+    void lineupsSurviveTheRoundTripThroughRedis() {
+        FixtureLineups lineups = new FixtureLineups(
+                555L,
+                OffsetDateTime.parse("2026-08-30T18:00:00Z"),
+                true,
+                new FixtureLineups.TeamLineup(
+                        new TeamInfo(2001L, "FC Barcelona", "FCB", "logo"),
+                        "4-3-3",
+                        new FixtureLineups.Coach(3001L, "H. Flick", "photo"),
+                        List.of(new FixtureLineups.LineupPlayer(7001L, "R. Lewandowski", 9, "F", "3:2", 26, 7, 0)),
+                        List.of()),
+                new FixtureLineups.TeamLineup(
+                        new TeamInfo(2002L, "Levante", "LEV", "logo"), null, null, List.of(), List.of()));
+
+        assertThat(roundTrip("catalog-fixture-lineups", 555L, lineups))
+                .as("kickoff timestamps have to come back as the same instant, not as a number of millis")
+                .isEqualTo(lineups);
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> T roundTrip(String cacheName, Object key, T value) {
+        Cache cache = cacheManager.getCache(cacheName);
+        assertThat(cache).as("cache %s is configured", cacheName).isNotNull();
+        cache.put(key, value);
+        Cache.ValueWrapper cached = cache.get(key);
+        assertThat(cached).as("value is readable back from Redis").isNotNull();
+        return (T) cached.get();
+    }
+}
