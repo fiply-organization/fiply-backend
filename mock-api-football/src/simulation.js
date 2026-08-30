@@ -15,8 +15,24 @@ import {
 
 const SCORER_WEIGHTS = { Attacker: 8, Midfielder: 3, Defender: 1, Goalkeeper: 0 };
 
-const matchCache = new Map();
+const matchCachesBySeason = new Map();
 const MATCH_CACHE_LIMIT = 20000;
+
+function matchCacheFor(season) {
+  const known = matchCachesBySeason.get(season);
+  if (known !== undefined) {
+    return known;
+  }
+  const cache = new Map();
+  matchCachesBySeason.set(season, cache);
+  const newest = Math.max(...matchCachesBySeason.keys());
+  for (const year of [...matchCachesBySeason.keys()]) {
+    if (year < newest - 1) {
+      matchCachesBySeason.delete(year);
+    }
+  }
+  return cache;
+}
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -113,7 +129,8 @@ function substitutionEvents(rng, team) {
 
 export function match(league, w) {
   const id = fixtureIdOf(league, w);
-  const cached = lruGet(matchCache, id);
+  const cache = matchCacheFor(seasonOf(league, w));
+  const cached = lruGet(cache, id);
   if (cached) {
     return cached;
   }
@@ -147,7 +164,7 @@ export function match(league, w) {
     events,
     referee
   };
-  return lruSet(matchCache, id, result, MATCH_CACHE_LIMIT);
+  return lruSet(cache, id, result, MATCH_CACHE_LIMIT);
 }
 
 export function matchStatus(m, nowMs) {

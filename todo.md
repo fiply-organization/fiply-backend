@@ -109,10 +109,7 @@ należy do użytkownika**. Przy każdej zaznaczone, o co konkretnie zapytać.
   Wariant „`streak` przeskakuje nieznane" **odpada** — jako jedyny z trzech twierdziłby nieprawdę,
   że seria trwała przez mecz, o którym nie wiemy, czy jej nie przerwał.
 
-**Bez decyzji, ale drobne — można wziąć w każdej chwili:**
-
-- [ ] **`matchCache` w mocku** — LRU już jest, ale próg 20000 wpisów przy dwóch ligach × dwóch sezonach
-  bywa ciasny; mapa per sezon porzucana przy zmianie sezonu byłaby tańsza.
+Nic poza tym nie czeka tu na wykonanie: pozycje bez decyzji zostały zamknięte.
 
 ---
 
