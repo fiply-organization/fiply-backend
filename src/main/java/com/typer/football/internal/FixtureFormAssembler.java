@@ -32,6 +32,7 @@ class FixtureFormAssembler {
     private static final String WIN = "W";
     private static final String DRAW = "D";
     private static final String LOSS = "L";
+    private static final String UNKNOWN = "-";
 
     private final FixtureRepository fixtureRepository;
     private final FixturePredictionRepository predictionRepository;
@@ -149,7 +150,7 @@ class FixtureFormAssembler {
         StringBuilder form = new StringBuilder();
         oldestFirst.stream()
                 .map(FixtureForm.RecentMatch::outcome)
-                .filter(Objects::nonNull)
+                .map(outcome -> outcome == null ? UNKNOWN : outcome)
                 .forEach(form::append);
         return form.toString();
     }

@@ -94,7 +94,7 @@ class FixtureFormAssemblerTest {
     }
 
     @Test
-    void assemble_matchWithoutAKnownScoreNeitherExtendsTheCleanSheetStreakNorTheGoalTallies() {
+    void assemble_matchWithoutAKnownScoreShowsAsADashAndBreaksTheStreaks() {
         when(fixtureRepository.findRecentByTeam(eq(home), eq(FixtureStatus.FINISHED), any(Limit.class)))
                 .thenReturn(List.of(
                         finishedWithoutScore(1L, home, away, "2026-07-01"),
@@ -108,7 +108,10 @@ class FixtureFormAssemblerTest {
 
         FixtureForm.TeamForm form = assembler.assemble(upcoming, null).home();
 
-        assertThat(form.form()).isEqualTo("WW");
+        assertThat(form.form())
+                .as("one character per listed match, so the string cannot disagree with the streaks")
+                .isEqualTo("WW-");
+        assertThat(form.form()).hasSameSizeAs(form.recentMatches());
         assertThat(form.cleanSheetStreak()).isZero();
         assertThat(form.winStreak()).isZero();
         assertThat(form.goalsFor()).isEqualTo(3);
