@@ -5,14 +5,15 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-30:** `528 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-08-30:** `529 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów, rangi, eksport RODO i kody zaproszeń — zrobione. **Przegląd całego kodu
 domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co niżej.
 
 ⚠️ **Migracje `V2`–`V7` były edytowane w miejscu** → przed startem stacku deweloperskiego
-**`docker compose down -v`**, inaczej Flyway wywali się na checksumie. Ostatnie zmiany:
-`users.language`, `groups.invite_code`, `user_predictions.settled_at`, `idx_fixtures_kickoff`.
+**`docker compose down -v`**, inaczej Flyway wywali się na checksumie. Ostatnia zmiana:
+`user_predictions.fixture_league_api_id` (kolumna, CHECK i indeks) — wcześniej `users.language`,
+`groups.invite_code`, `user_predictions.settled_at`, `idx_fixtures_kickoff`.
 
 ---
 
@@ -92,24 +93,21 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
 Wszystkie zweryfikowane w kodzie. Odłożone nie dlatego, że są trudne, tylko dlatego, że **wybór
 należy do użytkownika**. Przy każdej zaznaczone, o co konkretnie zapytać.
 
-- [ ] **Nieograniczone `IN` w historii typów i statystykach profilu.** `history()` oraz
-  `ProfileStatsService.collectMatchBets` wrzucają **wszystkie** kiedykolwiek obstawione
-  `fixture_api_id` do jednego `IN`, na każdej stronie. Przy tysiącach meczów to pełny skan i twardy
-  limit 65 535 parametrów Postgresa. Poprawka to denormalizacja klucza do `user_predictions`, bo join
-  przecinałby granicę modułów (`predictions` nie sięga do `fixtures`) — i rozpada się na dwa
-  przypadki o różnym koszcie:
-  - **statystyki profilu** potrzebują tylko mapy `fixture → liga`, a liga meczu **nigdy się nie
-    zmienia**, więc kolumna wypełniana przy zapisie to snapshot bez ryzyka rozjazdu. Przeszkoda:
-    CHECK `ck_user_predictions_scope` wymaga `league_api_id IS NULL` dla `scope='MATCH'`, więc to
-    musi być osobna kolumna, nie ta istniejąca.
-  - **`history()` ma trudniej** — tam `IN` jest predykatem stronicowania, bo klucz sortowania
-    (`kickoff_at`) leży po stronie `football`. Własny `kickoff_at` na predykcji jest **zmienny**
-    (mecze się przekładają). → **decyzja: dokładamy `FixtureRescheduledEvent`, czy godzimy się,
-    że przełożony mecz stoi w historii w starym miejscu do rozliczenia?**
+- [ ] **Nieograniczone `IN` w historii typów.** `history()` wrzuca **wszystkie** kiedykolwiek
+  obstawione `fixture_api_id` do jednego `IN`, na każdej stronie: pełny skan i twardy limit
+  65 535 parametrów Postgresa. Statystyki profilu wyszły z tego problemu (`fixture_league_api_id`,
+  `CLAUDE.md` §6), ale w historii `IN` jest **predykatem stronicowania** — klucz sortowania
+  (`kickoff_at`) leży po stronie `football`, więc bez niego nie da się wyciąć strony. Ten sam chwyt
+  wymagałby własnego `kickoff_at` na predykcji, a ten jest **zmienny**: mecze się przekładają.
+  → **decyzja: dokładamy `FixtureRescheduledEvent` i nasłuch, czy godzimy się, że przełożony mecz
+  stoi w historii w starym miejscu do rozliczenia?**
 - [ ] **`form` i serie nie zgadzają się co do meczu bez wyniku.** `formString` pomija taki mecz,
   a `streak` traktuje go jako przerwanie — drużyna po dwóch wygranych do zera i jednym `AWD` pokazuje
-  `form = "WW"` obok `winStreak = 0`. Obie liczby są uczciwe osobno. → **decyzja z frontem: własny
-  znak w `form`, czy opis rozbieżności w `@Schema`?**
+  `form = "WW"` obok `winStreak = 0`. Obie liczby są uczciwe osobno. Rozbieżność jest **opisana
+  w `@Schema`**, więc nikt się na niej nie przejedzie — ale to nadal proteza.
+  → **decyzja z frontem: własny znak w `form` (np. `-`), czy zostaje jak jest?**
+  Wariant „`streak` przeskakuje nieznane" **odpada** — jako jedyny z trzech twierdziłby nieprawdę,
+  że seria trwała przez mecz, o którym nie wiemy, czy jej nie przerwał.
 
 **Bez decyzji, ale drobne — można wziąć w każdej chwili:**
 

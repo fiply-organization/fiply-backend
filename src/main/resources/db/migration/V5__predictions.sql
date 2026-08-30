@@ -3,6 +3,7 @@ CREATE TABLE user_predictions (
     user_id                  UUID         NOT NULL,
     scope                    VARCHAR(8)   NOT NULL,
     fixture_api_id           BIGINT,
+    fixture_league_api_id    BIGINT,
     league_api_id            BIGINT,
     season_year              INTEGER,
     bet_type                 VARCHAR(16),
@@ -23,8 +24,10 @@ CREATE TABLE user_predictions (
     CONSTRAINT ck_user_predictions_scope CHECK (
         (scope = 'MATCH'  AND fixture_api_id IS NOT NULL
                           AND bet_type IS NOT NULL
+                          AND fixture_league_api_id IS NOT NULL
                           AND league_api_id IS NULL AND season_year IS NULL AND market_type IS NULL) OR
         (scope = 'SEASON' AND fixture_api_id IS NULL AND bet_type IS NULL
+                          AND fixture_league_api_id IS NULL
                           AND league_api_id IS NOT NULL AND season_year IS NOT NULL
                           AND market_type IS NOT NULL)
     ),
@@ -45,6 +48,7 @@ CREATE UNIQUE INDEX uq_user_predictions_season ON user_predictions (user_id, lea
 CREATE INDEX idx_user_predictions_user ON user_predictions (user_id);
 CREATE INDEX idx_user_predictions_settled ON user_predictions (user_id, settled_at DESC) WHERE settled_at IS NOT NULL;
 CREATE INDEX idx_user_predictions_fixture ON user_predictions (fixture_api_id);
+CREATE INDEX idx_user_predictions_user_competition ON user_predictions (user_id, fixture_league_api_id) WHERE fixture_league_api_id IS NOT NULL;
 CREATE INDEX idx_user_predictions_season ON user_predictions (league_api_id, season_year);
 
 CREATE TABLE season_market_results (

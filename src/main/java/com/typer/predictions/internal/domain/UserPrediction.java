@@ -40,6 +40,9 @@ public class UserPrediction {
     @Column(name = "fixture_api_id", updatable = false)
     private Long fixtureApiId;
 
+    @Column(name = "fixture_league_api_id", updatable = false)
+    private Long fixtureLeagueApiId;
+
     @Column(name = "league_api_id", updatable = false)
     private Long leagueApiId;
 
@@ -156,6 +159,11 @@ public class UserPrediction {
         UserPrediction prediction = seasonPick(userId, leagueApiId, seasonYear, type);
         prediction.predictedPlayerApiId = playerApiId;
         return prediction;
+    }
+
+    public UserPrediction inCompetition(long leagueApiId) {
+        this.fixtureLeagueApiId = leagueApiId;
+        return this;
     }
 
     public void updateTeam(long teamApiId) {

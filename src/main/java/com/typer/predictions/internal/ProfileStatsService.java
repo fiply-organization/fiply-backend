@@ -6,7 +6,6 @@ import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.CompetitionPort;
 import com.typer.predictions.internal.port.CompetitionPort.CompetitionRef;
 import com.typer.predictions.internal.port.CurrentUserPort;
-import com.typer.predictions.internal.port.FixturePort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +23,6 @@ import java.util.stream.Collectors;
 public class ProfileStatsService {
 
     private final UserPredictionRepository repository;
-    private final FixturePort fixturePort;
     private final CompetitionPort competitionPort;
     private final CurrentUserPort currentUserPort;
 
@@ -38,8 +36,8 @@ public class ProfileStatsService {
     public List<CompetitionAccuracy> competitionAccuracy() {
         UUID userId = currentUserPort.currentUserId();
         Map<Long, Hits> byCompetition = new HashMap<>();
-        collectMatchBets(userId, byCompetition);
-        collectSeasonBets(userId, byCompetition);
+        collect(repository.tallyByFixtureCompetition(userId), byCompetition);
+        collect(repository.tallyByLeague(userId), byCompetition);
 
         Map<Long, CompetitionRef> catalog = competitionPort.competitions().stream()
                 .collect(Collectors.toMap(CompetitionRef::apiId, Function.identity(), (first, second) -> first));
@@ -52,23 +50,8 @@ public class ProfileStatsService {
                 .toList();
     }
 
-    private void collectMatchBets(UUID userId, Map<Long, Hits> byCompetition) {
-        List<GroupedTally> byFixture = repository.tallyByFixture(userId);
-        if (byFixture.isEmpty()) {
-            return;
-        }
-        Map<Long, Long> leagues = fixturePort.leaguesOf(byFixture.stream().map(GroupedTally::key).toList());
-        byFixture.forEach(tally -> {
-            Long leagueApiId = leagues.get(tally.key());
-            if (leagueApiId != null) {
-                byCompetition.merge(leagueApiId, Hits.of(tally), Hits::plus);
-            }
-        });
-    }
-
-    private void collectSeasonBets(UUID userId, Map<Long, Hits> byCompetition) {
-        repository.tallyByLeague(userId)
-                .forEach(tally -> byCompetition.merge(tally.key(), Hits.of(tally), Hits::plus));
+    private static void collect(List<GroupedTally> tallies, Map<Long, Hits> byCompetition) {
+        tallies.forEach(tally -> byCompetition.merge(tally.key(), Hits.of(tally), Hits::plus));
     }
 
     private static CompetitionAccuracy row(CompetitionRef competition, Hits hits) {

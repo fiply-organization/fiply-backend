@@ -24,29 +24,29 @@ SELECT ('96e00000-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid,
 FROM generate_series(1, 10) AS n
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, bet_type, predicted_home_goals, predicted_away_goals, result, global_points, created_at, updated_at)
+INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, fixture_league_api_id, bet_type, predicted_home_goals, predicted_away_goals, result, global_points, created_at, updated_at)
 SELECT gen_random_uuid(),
        ('96e00000-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid,
-       'MATCH', 950001, 'EXACT_SCORE',
+       'MATCH', 950001, 960001, 'EXACT_SCORE',
        CASE WHEN n <= 5 THEN 3 WHEN n <= 8 THEN 2 ELSE 1 END,
        CASE WHEN n <= 5 THEN 1 WHEN n <= 8 THEN 1 ELSE 0 END,
        'PENDING', 0, now(), now()
 FROM generate_series(1, 10) AS n
 ON CONFLICT DO NOTHING;
 
-INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, bet_type, predicted_player_api_id, result, global_points, created_at, updated_at)
+INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, fixture_league_api_id, bet_type, predicted_player_api_id, result, global_points, created_at, updated_at)
 SELECT gen_random_uuid(),
        ('96e00000-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid,
-       'MATCH', 950001, 'SCORER',
+       'MATCH', 950001, 960001, 'SCORER',
        CASE WHEN n <= 6 THEN 940001 WHEN n <= 9 THEN 940002 ELSE 940004 END,
        'PENDING', 0, now(), now()
 FROM generate_series(1, 10) AS n
 ON CONFLICT DO NOTHING;
 
-INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, bet_type, predicted_cards_bucket, result, global_points, created_at, updated_at)
+INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, fixture_league_api_id, bet_type, predicted_cards_bucket, result, global_points, created_at, updated_at)
 SELECT gen_random_uuid(),
        ('96e00000-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid,
-       'MATCH', 950001, 'CARDS',
+       'MATCH', 950001, 960001, 'CARDS',
        CASE WHEN n <= 7 THEN 'UNDER_3' ELSE 'NONE' END,
        'PENDING', 0, now(), now()
 FROM generate_series(1, 10) AS n

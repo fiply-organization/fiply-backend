@@ -141,12 +141,6 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
                                            @Param("to") OffsetDateTime to,
                                            @Param("statuses") Collection<FixtureStatus> statuses);
 
-    @Query("""
-            select new com.typer.football.internal.domain.FixtureLeague(f.apiId, f.season.league.apiId)
-            from Fixture f
-            where f.apiId in :apiIds
-            """)
-    List<FixtureLeague> findLeaguesByApiIds(@Param("apiIds") Collection<Long> apiIds);
 
     @Query("""
             select f from Fixture f

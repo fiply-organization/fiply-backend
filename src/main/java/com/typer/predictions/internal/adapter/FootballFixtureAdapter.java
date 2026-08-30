@@ -82,11 +82,6 @@ class FootballFixtureAdapter implements FixturePort {
     }
 
     @Override
-    public Map<Long, Long> leaguesOf(Collection<Long> fixtureApiIds) {
-        return footballApi.fixtureLeagues(fixtureApiIds);
-    }
-
-    @Override
     public List<FixtureListItem> listFixturesNewestFirst(Collection<Long> apiIds, OffsetDateTime before,
                                                          Long beforeApiId, int limit) {
         return footballApi.fixturesNewestFirst(apiIds, before, beforeApiId, limit).stream()

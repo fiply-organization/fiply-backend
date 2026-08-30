@@ -6,7 +6,6 @@ import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.CompetitionPort;
 import com.typer.predictions.internal.port.CompetitionPort.CompetitionRef;
 import com.typer.predictions.internal.port.CurrentUserPort;
-import com.typer.predictions.internal.port.FixturePort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,13 +13,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
-import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -33,8 +29,6 @@ class ProfileStatsServiceTest {
     @Mock
     UserPredictionRepository repository;
     @Mock
-    FixturePort fixturePort;
-    @Mock
     CompetitionPort competitionPort;
     @Mock
     CurrentUserPort currentUserPort;
@@ -43,7 +37,7 @@ class ProfileStatsServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ProfileStatsService(repository, fixturePort, competitionPort, currentUserPort);
+        service = new ProfileStatsService(repository, competitionPort, currentUserPort);
         when(currentUserPort.currentUserId()).thenReturn(PLAYER);
     }
 
@@ -86,8 +80,7 @@ class ProfileStatsServiceTest {
 
     @Test
     void competitionAccuracy_addsSeasonMarketsToTheMatchBetsOfTheSameCompetition() {
-        when(repository.tallyByFixture(PLAYER)).thenReturn(List.of(new GroupedTally(1001L, 4L, 4L, 3L)));
-        when(fixturePort.leaguesOf(anyCollection())).thenReturn(Map.of(1001L, LA_LIGA));
+        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 4L, 4L, 3L)));
         when(repository.tallyByLeague(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 6L, 6L, 3L)));
         catalogHasBothLeagues();
 
@@ -101,11 +94,9 @@ class ProfileStatsServiceTest {
 
     @Test
     void competitionAccuracy_ordersTheBestCompetitionFirst() {
-        when(repository.tallyByFixture(PLAYER)).thenReturn(List.of(
-                new GroupedTally(1001L, 4L, 4L, 2L),
-                new GroupedTally(2002L, 4L, 4L, 4L)));
-        when(fixturePort.leaguesOf(anyCollection()))
-                .thenReturn(Map.of(1001L, LA_LIGA, 2002L, PREMIER_LEAGUE));
+        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(
+                new GroupedTally(LA_LIGA, 4L, 4L, 2L),
+                new GroupedTally(PREMIER_LEAGUE, 4L, 4L, 4L)));
         when(repository.tallyByLeague(PLAYER)).thenReturn(List.of());
         catalogHasBothLeagues();
 
@@ -117,8 +108,7 @@ class ProfileStatsServiceTest {
 
     @Test
     void competitionAccuracy_skipsCompetitionsWithNothingSettledYet() {
-        when(repository.tallyByFixture(PLAYER)).thenReturn(List.of(new GroupedTally(1001L, 4L, 0L, 0L)));
-        when(fixturePort.leaguesOf(anyCollection())).thenReturn(Map.of(1001L, LA_LIGA));
+        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 4L, 0L, 0L)));
         when(repository.tallyByLeague(PLAYER)).thenReturn(List.of());
         catalogHasBothLeagues();
 
@@ -128,9 +118,8 @@ class ProfileStatsServiceTest {
     }
 
     @Test
-    void competitionAccuracy_ignoresMatchesTheCatalogNoLongerKnows() {
-        when(repository.tallyByFixture(PLAYER)).thenReturn(List.of(new GroupedTally(9999L, 4L, 4L, 4L)));
-        when(fixturePort.leaguesOf(anyCollection())).thenReturn(Map.of());
+    void competitionAccuracy_ignoresCompetitionsTheCatalogNoLongerKnows() {
+        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(9999L, 4L, 4L, 4L)));
         when(repository.tallyByLeague(PLAYER)).thenReturn(List.of());
         when(competitionPort.competitions()).thenReturn(List.of());
 
@@ -138,12 +127,11 @@ class ProfileStatsServiceTest {
     }
 
     @Test
-    void competitionAccuracy_withoutAnyBets_asksFootballNothing() {
-        when(repository.tallyByFixture(PLAYER)).thenReturn(List.of());
+    void competitionAccuracy_withoutAnyBets_isEmpty() {
+        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of());
         when(repository.tallyByLeague(PLAYER)).thenReturn(List.of());
         when(competitionPort.competitions()).thenReturn(List.of());
 
         assertThat(service.competitionAccuracy()).isEmpty();
-        verifyNoInteractions(fixturePort);
     }
 }

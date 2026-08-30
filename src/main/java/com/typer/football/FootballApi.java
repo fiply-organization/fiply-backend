@@ -57,7 +57,6 @@ public interface FootballApi {
 
     Optional<FixtureResultSnapshot> resultSnapshot(long fixtureApiId);
 
-    Map<Long, Long> fixtureLeagues(Collection<Long> fixtureApiIds);
 
     List<FixtureInfo> fixturesNewestFirst(Collection<Long> apiIds, OffsetDateTime before, Long beforeApiId, int limit);
 }

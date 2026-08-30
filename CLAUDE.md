@@ -286,8 +286,17 @@ mają **własny enum i własną kolumnę `market_type`**, `BetType` zostaje mecz
   **nie istnieje** — patrz korekta w §4):
   - `uq_user_predictions_fixture (user_id, fixture_api_id, bet_type) WHERE fixture_api_id IS NOT NULL`
   - `uq_user_predictions_season (user_id, league_api_id, season_year, market_type) WHERE market_type IS NOT NULL`
-  - CHECK `ck_user_predictions_scope`: `scope='MATCH'` ⇒ `fixture_api_id` i `bet_type` NOT NULL,
-    a `league_api_id`/`season_year`/`market_type` NULL; `'SEASON'` dokładnie odwrotnie.
+  - CHECK `ck_user_predictions_scope`: `scope='MATCH'` ⇒ `fixture_api_id`, `fixture_league_api_id`
+    i `bet_type` NOT NULL, a `league_api_id`/`season_year`/`market_type` NULL; `'SEASON'` odwrotnie.
+- **`fixture_league_api_id` to celowa denormalizacja, osobna od `league_api_id`** (2026-08-30).
+  Statystyki profilu grupują typy meczowe po rozgrywkach, a `predictions` nie może joinować do
+  `fixtures` (§2a.1). Wcześniej robił to `IN` ze **wszystkimi** kiedykolwiek obstawionymi meczami —
+  pełny skan i twardy limit 65 535 parametrów Postgresa. Liga meczu **nigdy się nie zmienia**, więc
+  snapshot przy zapisie nie ma jak się zestarzeć i nie potrzebuje zdarzenia synchronizującego.
+  Osobna kolumna, a nie `league_api_id`, bo tamta należy do zakresu `SEASON` i CHECK trzyma je
+  rozłącznie — jedna kolumna na dwie role zamazałaby, który wiersz jest typem sezonowym.
+  **Dokładając kolumnę tego rodzaju, sprawdź najpierw, czy źródło jest niezmienne**; dla zmiennego
+  (np. `kickoff_at`, mecze się przekładają) snapshot to dług, nie optymalizacja.
 - Indeksy na wszystkich FK używanych w joinach/filtrach.
 - **Kolumny statystyk są NULLOWALNE.** Brak danej to `null`, nie `0` — front ma ukryć
   wiersz, a nie pokazać fałszywe zero. Dotyczy też `player_statistics` (naprawione 2026-08-23;
@@ -314,7 +323,10 @@ Trzy rzeczy trzymają to przy zdrowiu:
 
 Wartości serializujemy **typowanym** `JacksonJsonRedisSerializer` per cache (`FootballCacheConfig`),
 nie serializatorem generycznym: domyślne typowanie zapisuje do Redisa nazwy klas i wywraca się na
-niemodyfikowalnych kolekcjach z `List.of`.
+niemodyfikowalnych kolekcjach z `List.of`. Sprawdza to `CatalogCacheTest` — **przez skonfigurowaną
+parę serializacyjną, nie przez zapis i odczyt z Redisa**. Wariant z prawdziwym round-tripem był
+niestabilny w pełnym zestawie (przechodził solo, w suicie gubił losowy podzbiór wpisów) i badał
+głównie Springa; para serializacyjna bada dokładnie to, co możemy zepsuć sami.
 
 ---
 

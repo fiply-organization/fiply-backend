@@ -30,11 +30,17 @@ public record FixtureForm(
     @Schema(description = "One team's recent form.")
     public record TeamForm(
             TeamInfo team,
-            @Schema(description = "Recent results, newest last", example = "WWDLW") String form,
+            @Schema(description = "Recent results, newest last. A match played without a known result, "
+                    + "an awarded win or a walkover, is left out rather than guessed at, so this can be "
+                    + "shorter than recentMatches and can disagree with the streaks below",
+                    example = "WWDLW") String form,
             @Schema(description = "Goals scored across the listed matches") int goalsFor,
             @Schema(description = "Goals conceded across the listed matches") int goalsAgainst,
-            @Schema(description = "Wins in a row, counting back from the latest match") int winStreak,
-            @Schema(description = "Matches without conceding, counting back from the latest match")
+            @Schema(description = "Wins in a row, counting back from the latest match. A match without a "
+                    + "known result breaks the run, so two wins followed by a walkover read as WW here "
+                    + "and as 0 in this field") int winStreak,
+            @Schema(description = "Matches without conceding, counting back from the latest match. Broken "
+                    + "by a match without a known result, the same way winStreak is")
             int cleanSheetStreak,
             List<RecentMatch> recentMatches
     ) {

@@ -95,7 +95,7 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
 
     @Query("""
             select new com.typer.predictions.internal.domain.GroupedTally(
-                p.fixtureApiId,
+                p.fixtureLeagueApiId,
                 count(p),
                 coalesce(sum(case when p.result in (com.typer.predictions.internal.domain.PredictionResult.WON,
                                                     com.typer.predictions.internal.domain.PredictionResult.LOST)
@@ -103,10 +103,10 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
                 coalesce(sum(case when p.result = com.typer.predictions.internal.domain.PredictionResult.WON
                                   then 1L else 0L end), 0L))
             from UserPrediction p
-            where p.userId = :userId and p.fixtureApiId is not null
-            group by p.fixtureApiId
+            where p.userId = :userId and p.fixtureLeagueApiId is not null
+            group by p.fixtureLeagueApiId
             """)
-    List<GroupedTally> tallyByFixture(@Param("userId") UUID userId);
+    List<GroupedTally> tallyByFixtureCompetition(@Param("userId") UUID userId);
 
     @Query("""
             select new com.typer.predictions.internal.domain.GroupedTally(

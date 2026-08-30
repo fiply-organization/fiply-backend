@@ -7,6 +7,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.cache.RedisCache;
+import org.springframework.data.redis.serializer.RedisSerializationContext.SerializationPair;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -21,18 +23,27 @@ class CatalogCacheTest {
     CacheManager cacheManager;
 
     @Test
-    void squadsSurviveTheRoundTripThroughRedis() {
+    void everyCatalogReadHasItsOwnCache() {
+        assertThat(cacheManager.getCacheNames())
+                .as("a cache the configuration forgot would be created on the fly with the default "
+                        + "serializer, which cannot write our records")
+                .contains("catalog-fixture-squads", "catalog-fixture-lineups", "catalog-fixture-statistics",
+                        "catalog-fixture-form", "catalog-competition-leaders", "catalog-competition-standings");
+    }
+
+    @Test
+    void squadsSurviveTheRoundTrip() {
         List<PlayerCandidate> squad = List.of(
                 new PlayerCandidate(7001L, "R. Lewandowski", "Attacker", 9, "photo", 2001L, 26, 7, 0, "26/27"),
                 new PlayerCandidate(7002L, "Unknown Reserve", null, null, null, 2001L, null, null, 0, "26/27"));
 
-        assertThat(roundTrip("catalog-fixture-squads", 555L, squad))
+        assertThat(roundTrip("catalog-fixture-squads", squad))
                 .as("a player the provider reported nothing about keeps his nulls, he does not come back as zero")
                 .isEqualTo(squad);
     }
 
     @Test
-    void leaderboardsSurviveTheRoundTripThroughRedis() {
+    void leaderboardsSurviveTheRoundTrip() {
         CompetitionLeaders leaders = new CompetitionLeaders(
                 List.of(new CompetitionLeaders.PlayerLeader(7001L, "R. Lewandowski", "photo",
                         new TeamInfo(2001L, "FC Barcelona", "FCB", "logo"), 22)),
@@ -40,11 +51,11 @@ class CatalogCacheTest {
                 List.of(),
                 List.of());
 
-        assertThat(roundTrip("catalog-competition-leaders", 1001L, leaders)).isEqualTo(leaders);
+        assertThat(roundTrip("catalog-competition-leaders", leaders)).isEqualTo(leaders);
     }
 
     @Test
-    void lineupsSurviveTheRoundTripThroughRedis() {
+    void lineupsSurviveTheRoundTrip() {
         FixtureLineups lineups = new FixtureLineups(
                 555L,
                 OffsetDateTime.parse("2026-08-30T18:00:00Z"),
@@ -58,18 +69,16 @@ class CatalogCacheTest {
                 new FixtureLineups.TeamLineup(
                         new TeamInfo(2002L, "Levante", "LEV", "logo"), null, null, List.of(), List.of()));
 
-        assertThat(roundTrip("catalog-fixture-lineups", 555L, lineups))
-                .as("kickoff timestamps have to come back as the same instant, not as a number of millis")
+        assertThat(roundTrip("catalog-fixture-lineups", lineups))
+                .as("kickoff timestamps have to come back as the same moment, offset included")
                 .isEqualTo(lineups);
     }
 
     @SuppressWarnings("unchecked")
-    private <T> T roundTrip(String cacheName, Object key, T value) {
+    private <T> T roundTrip(String cacheName, T value) {
         Cache cache = cacheManager.getCache(cacheName);
         assertThat(cache).as("cache %s is configured", cacheName).isNotNull();
-        cache.put(key, value);
-        Cache.ValueWrapper cached = cache.get(key);
-        assertThat(cached).as("value is readable back from Redis").isNotNull();
-        return (T) cached.get();
+        SerializationPair<Object> pair = ((RedisCache) cache).getCacheConfiguration().getValueSerializationPair();
+        return (T) pair.read(pair.write(value));
     }
 }

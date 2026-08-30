@@ -24,21 +24,21 @@ VALUES ('97e00000-0000-0000-0000-000000000001', 'statsplayer', 'statsplayer@exam
         'USER', 'ACTIVE', 9, now(), now())
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, bet_type, predicted_home_goals,
-                              predicted_away_goals, predicted_player_api_id, predicted_cards_bucket,
-                              result, outcome, global_points, created_at, updated_at)
+INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, fixture_league_api_id, bet_type,
+                              predicted_home_goals, predicted_away_goals, predicted_player_api_id,
+                              predicted_cards_bucket, result, outcome, global_points, created_at, updated_at)
 VALUES
-    (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'MATCH', 970101, 'EXACT_SCORE', 2, 1,
+    (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'MATCH', 970101, 970001, 'EXACT_SCORE', 2, 1,
      NULL, NULL, 'WON', 'EXACT_HIT', 3, now(), now()),
-    (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'MATCH', 970101, 'SCORER', NULL, NULL,
+    (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'MATCH', 970101, 970001, 'SCORER', NULL, NULL,
      940001, NULL, 'LOST', 'MISS', 0, now(), now()),
-    (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'MATCH', 970102, 'CARDS', NULL, NULL,
+    (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'MATCH', 970102, 970001, 'CARDS', NULL, NULL,
      NULL, 'NONE', 'WON', 'HIT', 1, now(), now()),
-    (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'MATCH', 970102, 'ASSIST', NULL, NULL,
+    (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'MATCH', 970102, 970001, 'ASSIST', NULL, NULL,
      940002, NULL, 'VOID', 'VOID', 0, now(), now()),
-    (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'MATCH', 970201, 'EXACT_SCORE', 1, 0,
+    (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'MATCH', 970201, 970002, 'EXACT_SCORE', 1, 0,
      NULL, NULL, 'LOST', 'MISS', 0, now(), now()),
-    (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'MATCH', 970201, 'SCORER', NULL, NULL,
+    (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'MATCH', 970201, 970002, 'SCORER', NULL, NULL,
      940003, NULL, 'PENDING', NULL, 0, now(), now())
 ON CONFLICT DO NOTHING;
 

@@ -20,7 +20,6 @@ import com.typer.football.internal.domain.FixtureEvent;
 import com.typer.football.internal.domain.FixtureEventRepository;
 import com.typer.football.internal.domain.FixtureLineup;
 import com.typer.football.internal.domain.FixtureLineupPlayer;
-import com.typer.football.internal.domain.FixtureLeague;
 import com.typer.football.internal.domain.FixtureLineupRepository;
 import com.typer.football.internal.domain.FixtureRepository;
 import com.typer.football.internal.domain.FixtureStatistic;
@@ -416,16 +415,6 @@ public class FootballApiImpl implements FootballApi {
         playerRepository.findByApiIdIn(playerApiIds)
                 .forEach(player -> names.put(player.getApiId(), player.getName()));
         return Map.copyOf(names);
-    }
-
-    @Override
-    public Map<Long, Long> fixtureLeagues(Collection<Long> fixtureApiIds) {
-        if (fixtureApiIds.isEmpty()) {
-            return Map.of();
-        }
-        return fixtureRepository.findLeaguesByApiIds(fixtureApiIds).stream()
-                .collect(Collectors.toMap(FixtureLeague::fixtureApiId, FixtureLeague::leagueApiId,
-                        (first, second) -> first));
     }
 
     @Override
