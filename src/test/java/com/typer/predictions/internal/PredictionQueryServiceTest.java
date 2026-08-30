@@ -137,6 +137,23 @@ class PredictionQueryServiceTest {
     }
 
     @Test
+    void history_matchWhoseBetsDisagreeOnKickoff_isStillListedOnce() {
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(repository.findHistoryPage(USER_ID, Limit.of(21))).thenReturn(List.of(
+                new HistoryEntry(901L, NOW.minusDays(2)),
+                new HistoryEntry(901L, NOW.minusDays(3))));
+        when(fixturePort.listFixtures(List.of(901L)))
+                .thenReturn(List.of(playedFixture(901L, NOW.minusDays(2))));
+        when(repository.findByUserIdAndFixtureApiIdIn(USER_ID, List.of(901L))).thenReturn(List.of());
+
+        PredictionHistory history = service().history(null, null);
+
+        assertThat(history.rows()).extracting(CompetitionFixture::fixtureId)
+                .as("a bet saved as the match was being moved must not double the row in history")
+                .containsExactly(901L);
+    }
+
+    @Test
     void history_lastPageEndsWithoutACursor() {
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
         when(repository.findHistoryPage(USER_ID, Limit.of(21)))

@@ -92,7 +92,7 @@ public class PredictionQueryService {
 
         boolean more = entries.size() > pageSize;
         List<HistoryEntry> rows = more ? entries.subList(0, pageSize) : entries;
-        List<Long> fixtureIds = rows.stream().map(HistoryEntry::fixtureApiId).toList();
+        List<Long> fixtureIds = rows.stream().map(HistoryEntry::fixtureApiId).distinct().toList();
         Map<Long, FixturePort.FixtureListItem> itemsByFixture = fixturePort.listFixtures(fixtureIds).stream()
                 .collect(Collectors.toMap(FixturePort.FixtureListItem::apiId, item -> item));
         Map<Long, List<UserPrediction>> predictionsByFixture = repository
