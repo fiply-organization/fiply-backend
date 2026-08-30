@@ -64,6 +64,7 @@ class FixtureController {
             description = "Players of both teams ranked as quick-pick candidates: by season goals + assists (from our own events), then position (ATT→MID→DEF→GK), then shirt number. "
                     + "The optional search narrows the list by name, case-insensitive.")
     @ApiResponse(responseCode = "404", description = "Fixture not found")
+    @EdgeCached
     @GetMapping("/{id}/players")
     List<PlayerCandidate> players(@Parameter(description = "Fixture apiId") @PathVariable long id,
                                   @Parameter(description = "Case-insensitive name fragment")
@@ -81,6 +82,7 @@ class FixtureController {
                     + "season goals and assists. Providers publish line-ups about an hour before kickoff: until then "
                     + "this returns 200 with available=false and empty squads, never 404.")
     @ApiResponse(responseCode = "404", description = "Fixture not found")
+    @EdgeCached
     @GetMapping("/{id}/lineups")
     FixtureLineups lineups(@Parameter(description = "Fixture apiId") @PathVariable long id) {
         return footballApi.fixtureLineups(id).orElseThrow(() -> new FixtureNotFoundException(id));
@@ -92,6 +94,7 @@ class FixtureController {
                     + "never 404. Individual fields are null when the provider does not report them, "
                     + "which is the normal case for expectedGoals outside the top competitions.")
     @ApiResponse(responseCode = "404", description = "Fixture not found")
+    @EdgeCached
     @GetMapping("/{id}/stats")
     FixtureStatistics stats(@Parameter(description = "Fixture apiId") @PathVariable long id) {
         return footballApi.fixtureStatistics(id).orElseThrow(() -> new FixtureNotFoundException(id));
@@ -103,6 +106,7 @@ class FixtureController {
                     + "than five early on. The optional competition narrows the recent results to one "
                     + "competition, matching the tabs on the form screen.")
     @ApiResponse(responseCode = "404", description = "Fixture not found")
+    @EdgeCached
     @GetMapping("/{id}/form")
     FixtureForm form(@Parameter(description = "Fixture apiId") @PathVariable long id,
                      @Parameter(description = "Competition apiId to narrow the recent results")

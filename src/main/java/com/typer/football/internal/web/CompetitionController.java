@@ -30,6 +30,7 @@ class CompetitionController {
     @Operation(summary = "Competition table",
             description = "Standings of the current season, ordered by group and rank. "
                     + "Empty list when the competition has no table yet (cup stage, season not started).")
+    @EdgeCached
     @GetMapping("/{id}/standings")
     List<StandingRow> standings(@Parameter(description = "Competition apiId") @PathVariable long id) {
         return footballApi.standings(id);
@@ -39,6 +40,7 @@ class CompetitionController {
             description = "Top scorers, top assists and clean sheets by goalkeepers and defenders, "
                     + "five rows each. Clean sheets are counted from our own line-ups, so they only "
                     + "cover matches played since we started collecting them.")
+    @EdgeCached
     @GetMapping("/{id}/leaders")
     CompetitionLeaders leaders(@Parameter(description = "Competition apiId") @PathVariable long id) {
         return footballApi.competitionLeaders(id);
