@@ -23,15 +23,13 @@ public interface FixturePort {
 
     List<FixtureListItem> listFixtures(YearMonth month);
 
+    List<FixtureListItem> listFixtures(Collection<Long> apiIds);
+
     Optional<FixtureOutcome> fixtureOutcome(long fixtureApiId);
 
     Optional<MatchTruth> matchTruth(long fixtureApiId);
 
     Map<Long, String> playerNames(long fixtureApiId, Collection<Long> playerApiIds);
-
-
-    List<FixtureListItem> listFixturesNewestFirst(Collection<Long> apiIds, OffsetDateTime before,
-                                                  Long beforeApiId, int limit);
 
     record FixtureView(long apiId, long leagueApiId, OffsetDateTime kickoffAt, boolean upcoming) {
     }

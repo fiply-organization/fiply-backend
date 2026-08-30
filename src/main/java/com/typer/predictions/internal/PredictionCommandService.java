@@ -111,6 +111,8 @@ public class PredictionCommandService {
     }
 
     private void save(UserPrediction prediction, FixturePort.FixtureView fixture) {
-        repository.save(prediction.inCompetition(fixture.leagueApiId()));
+        repository.save(prediction
+                .inCompetition(fixture.leagueApiId())
+                .kickingOffAt(fixture.kickoffAt()));
     }
 }

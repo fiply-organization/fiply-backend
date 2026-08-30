@@ -154,15 +154,11 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
-    public List<FixtureInfo> fixturesNewestFirst(Collection<Long> apiIds, OffsetDateTime before,
-                                                 Long beforeApiId, int limit) {
-        if (apiIds.isEmpty() || limit <= 0) {
+    public List<FixtureInfo> fixtures(Collection<Long> apiIds) {
+        if (apiIds.isEmpty()) {
             return List.of();
         }
-        List<Fixture> page = before == null
-                ? fixtureRepository.findByApiIdsNewestFirst(apiIds, Limit.of(limit))
-                : fixtureRepository.findByApiIdsNewestFirstBefore(apiIds, before, beforeApiId, Limit.of(limit));
-        return page.stream()
+        return fixtureRepository.findDetailedByApiIds(apiIds).stream()
                 .map(this::toFixtureInfo)
                 .toList();
     }

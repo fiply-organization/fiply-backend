@@ -1,5 +1,6 @@
 package com.typer.predictions.internal;
 
+import com.typer.predictions.internal.domain.HistoryEntry;
 import com.typer.predictions.internal.domain.PredictionResult;
 import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
@@ -8,6 +9,7 @@ import com.typer.predictions.internal.port.FixturePort;
 import com.typer.predictions.internal.port.GroupContextPort;
 import com.typer.shared.game.BetType;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -80,21 +82,27 @@ public class PredictionQueryService {
         UUID userId = currentUserPort.currentUserId();
         int pageSize = Pagination.pageSize(limit);
         HistoryCursor position = HistoryCursor.parse(cursor);
-        List<Long> fixtureIds = repository.findDistinctFixtureApiIds(userId);
-        if (fixtureIds.isEmpty()) {
+        Limit page = Limit.of(pageSize + 1);
+        List<HistoryEntry> entries = position.kickoffAt() == null
+                ? repository.findHistoryPage(userId, page)
+                : repository.findHistoryPageBefore(userId, position.kickoffAt(), position.fixtureApiId(), page);
+        if (entries.isEmpty()) {
             return new PredictionHistory(List.of(), null);
         }
-        List<FixturePort.FixtureListItem> page = fixturePort.listFixturesNewestFirst(
-                fixtureIds, position.kickoffAt(), position.fixtureApiId(), pageSize + 1);
 
-        boolean more = page.size() > pageSize;
-        List<FixturePort.FixtureListItem> rows = more ? page.subList(0, pageSize) : page;
+        boolean more = entries.size() > pageSize;
+        List<HistoryEntry> rows = more ? entries.subList(0, pageSize) : entries;
+        List<Long> fixtureIds = rows.stream().map(HistoryEntry::fixtureApiId).toList();
+        Map<Long, FixturePort.FixtureListItem> itemsByFixture = fixturePort.listFixtures(fixtureIds).stream()
+                .collect(Collectors.toMap(FixturePort.FixtureListItem::apiId, item -> item));
         Map<Long, List<UserPrediction>> predictionsByFixture = repository
-                .findByUserIdAndFixtureApiIdIn(userId, rows.stream().map(FixturePort.FixtureListItem::apiId).toList())
+                .findByUserIdAndFixtureApiIdIn(userId, fixtureIds)
                 .stream()
                 .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
 
-        List<CompetitionFixture> cards = rows.stream()
+        List<CompetitionFixture> cards = fixtureIds.stream()
+                .map(itemsByFixture::get)
+                .filter(Objects::nonNull)
                 .map(item -> toCard(item.leagueApiId(), item, summarize(predictionsByFixture.get(item.apiId()))))
                 .toList();
         return new PredictionHistory(cards, more ? HistoryCursor.of(rows.getLast()) : null);

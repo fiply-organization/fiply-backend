@@ -1,5 +1,6 @@
 package com.typer.predictions.internal;
 
+import com.typer.predictions.internal.domain.HistoryEntry;
 import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.CurrentUserPort;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Limit;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -97,7 +99,7 @@ class PredictionQueryServiceTest {
     @Test
     void history_withoutAnyBets_asksFootballNothing() {
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
-        when(repository.findDistinctFixtureApiIds(USER_ID)).thenReturn(List.of());
+        when(repository.findHistoryPage(USER_ID, Limit.of(21))).thenReturn(List.of());
 
         PredictionHistory history = service().history(null, null);
 
@@ -109,11 +111,13 @@ class PredictionQueryServiceTest {
     @Test
     void history_asksForOneMoreThanThePageAndHandsBackACursor() {
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
-        when(repository.findDistinctFixtureApiIds(USER_ID)).thenReturn(List.of(901L, 902L, 903L));
-        when(fixturePort.listFixturesNewestFirst(List.of(901L, 902L, 903L), null, null, 3))
+        when(repository.findHistoryPage(USER_ID, Limit.of(3))).thenReturn(List.of(
+                new HistoryEntry(903L, NOW.minusDays(1)),
+                new HistoryEntry(902L, NOW.minusDays(2)),
+                new HistoryEntry(901L, NOW.minusDays(3))));
+        when(fixturePort.listFixtures(List.of(903L, 902L)))
                 .thenReturn(List.of(playedFixture(903L, NOW.minusDays(1)),
-                        playedFixture(902L, NOW.minusDays(2)),
-                        playedFixture(901L, NOW.minusDays(3))));
+                        playedFixture(902L, NOW.minusDays(2))));
         when(repository.findByUserIdAndFixtureApiIdIn(USER_ID, List.of(903L, 902L))).thenReturn(List.of(
                 UserPrediction.exactScore(USER_ID, 903L, 2, 1),
                 UserPrediction.exactScore(USER_ID, 902L, 0, 0),
@@ -135,8 +139,9 @@ class PredictionQueryServiceTest {
     @Test
     void history_lastPageEndsWithoutACursor() {
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
-        when(repository.findDistinctFixtureApiIds(USER_ID)).thenReturn(List.of(901L));
-        when(fixturePort.listFixturesNewestFirst(List.of(901L), null, null, 21))
+        when(repository.findHistoryPage(USER_ID, Limit.of(21)))
+                .thenReturn(List.of(new HistoryEntry(901L, NOW.minusDays(3))));
+        when(fixturePort.listFixtures(List.of(901L)))
                 .thenReturn(List.of(playedFixture(901L, NOW.minusDays(3))));
         when(repository.findByUserIdAndFixtureApiIdIn(USER_ID, List.of(901L))).thenReturn(List.of(
                 UserPrediction.exactScore(USER_ID, 901L, 0, 0)));
@@ -147,9 +152,10 @@ class PredictionQueryServiceTest {
     @Test
     void history_continuesFromTheCursorItIssued() {
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
-        when(repository.findDistinctFixtureApiIds(USER_ID)).thenReturn(List.of(901L, 902L));
         OffsetDateTime kickoff = NOW.minusDays(2);
-        when(fixturePort.listFixturesNewestFirst(List.of(901L, 902L), kickoff, 902L, 21))
+        when(repository.findHistoryPageBefore(USER_ID, kickoff, 902L, Limit.of(21)))
+                .thenReturn(List.of(new HistoryEntry(901L, NOW.minusDays(3))));
+        when(fixturePort.listFixtures(List.of(901L)))
                 .thenReturn(List.of(playedFixture(901L, NOW.minusDays(3))));
         when(repository.findByUserIdAndFixtureApiIdIn(USER_ID, List.of(901L))).thenReturn(List.of());
 
@@ -165,7 +171,7 @@ class PredictionQueryServiceTest {
         assertThatThrownBy(() -> service().history(null, "not-a-cursor"))
                 .isInstanceOf(InvalidCursorException.class);
 
-        verify(repository, never()).findDistinctFixtureApiIds(USER_ID);
+        verify(repository, never()).findHistoryPage(USER_ID, Limit.of(21));
     }
 
     @Test

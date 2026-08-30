@@ -43,6 +43,9 @@ public class UserPrediction {
     @Column(name = "fixture_league_api_id", updatable = false)
     private Long fixtureLeagueApiId;
 
+    @Column(name = "kickoff_at")
+    private OffsetDateTime kickoffAt;
+
     @Column(name = "league_api_id", updatable = false)
     private Long leagueApiId;
 
@@ -163,6 +166,11 @@ public class UserPrediction {
 
     public UserPrediction inCompetition(long leagueApiId) {
         this.fixtureLeagueApiId = leagueApiId;
+        return this;
+    }
+
+    public UserPrediction kickingOffAt(OffsetDateTime kickoffAt) {
+        this.kickoffAt = kickoffAt;
         return this;
     }
 

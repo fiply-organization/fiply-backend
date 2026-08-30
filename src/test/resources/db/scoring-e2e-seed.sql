@@ -22,10 +22,10 @@ INSERT INTO users (id, login, email, role, status, points, created_at, updated_a
 VALUES ('e2e00000-0000-0000-0000-000000000001', 'e2escoring', 'e2escoring@example.com', 'USER', 'ACTIVE', 0, now(), now())
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, fixture_league_api_id, bet_type, predicted_home_goals, predicted_away_goals, result, global_points, created_at, updated_at)
-VALUES ('e2e00000-0000-0000-0000-0000000000a1', 'e2e00000-0000-0000-0000-000000000001', 'MATCH', 980001, 990001, 'EXACT_SCORE', 2, 1, 'PENDING', 0, now(), now())
+INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, fixture_league_api_id, bet_type, predicted_home_goals, predicted_away_goals, result, global_points, created_at, updated_at, kickoff_at)
+VALUES ('e2e00000-0000-0000-0000-0000000000a1', 'e2e00000-0000-0000-0000-000000000001', 'MATCH', 980001, 990001, 'EXACT_SCORE', 2, 1, 'PENDING', 0, now(), now(), now())
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, fixture_league_api_id, bet_type, predicted_player_api_id, result, global_points, created_at, updated_at)
-VALUES ('e2e00000-0000-0000-0000-0000000000a2', 'e2e00000-0000-0000-0000-000000000001', 'MATCH', 980001, 990001, 'SCORER', 970001, 'PENDING', 0, now(), now())
+INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, fixture_league_api_id, bet_type, predicted_player_api_id, result, global_points, created_at, updated_at, kickoff_at)
+VALUES ('e2e00000-0000-0000-0000-0000000000a2', 'e2e00000-0000-0000-0000-000000000001', 'MATCH', 980001, 990001, 'SCORER', 970001, 'PENDING', 0, now(), now(), now())
 ON CONFLICT (id) DO NOTHING;

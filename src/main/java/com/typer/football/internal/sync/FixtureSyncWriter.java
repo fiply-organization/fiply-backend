@@ -17,6 +17,7 @@ import com.typer.football.internal.mapper.FixtureEventMapper;
 import com.typer.football.internal.mapper.FixtureMapper;
 import com.typer.shared.events.FixtureCancelledEvent;
 import com.typer.shared.events.FixtureFinishedEvent;
+import com.typer.shared.events.FixtureRescheduledEvent;
 import com.typer.shared.events.FixtureScoreChangedEvent;
 import com.typer.shared.events.FixtureResultCorrectedEvent;
 import lombok.RequiredArgsConstructor;
@@ -51,11 +52,21 @@ class FixtureSyncWriter {
         resolveFixture(dto).ifPresent(fixture -> {
             Integer goalsHomeBefore = fixture.getGoalsHome();
             Integer goalsAwayBefore = fixture.getGoalsAway();
+            OffsetDateTime kickoffBefore = fixture.getKickoffAt();
             fixtureMapper.update(fixture, dto);
             if (goalWasScored(goalsHomeBefore, goalsAwayBefore, fixture.getGoalsHome(), fixture.getGoalsAway())) {
                 eventPublisher.publishEvent(new FixtureScoreChangedEvent(fixture.getApiId(), Instant.now()));
             }
+            if (kickoffMoved(kickoffBefore, fixture.getKickoffAt())) {
+                eventPublisher.publishEvent(new FixtureRescheduledEvent(fixture.getApiId(), Instant.now()));
+                log.info("Fixture apiId={} moved from {} to {}",
+                        fixture.getApiId(), kickoffBefore, fixture.getKickoffAt());
+            }
         });
+    }
+
+    private static boolean kickoffMoved(OffsetDateTime before, OffsetDateTime after) {
+        return before != null && after != null && !before.isEqual(after);
     }
 
     private static boolean goalWasScored(Integer homeBefore, Integer awayBefore,

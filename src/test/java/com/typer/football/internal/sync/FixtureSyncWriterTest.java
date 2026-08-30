@@ -20,6 +20,7 @@ import com.typer.football.internal.mapper.FixtureEventMapper;
 import com.typer.football.internal.mapper.FixtureMapper;
 import com.typer.shared.events.FixtureCancelledEvent;
 import com.typer.shared.events.FixtureFinishedEvent;
+import com.typer.shared.events.FixtureRescheduledEvent;
 import com.typer.shared.events.FixtureResultCorrectedEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -108,6 +109,19 @@ class FixtureSyncWriterTest {
         );
     }
 
+    private FixtureDto scheduledDto(OffsetDateTime kickoff) {
+        return new FixtureDto(
+                new FixtureDto.Fixture(9001L, null, "UTC", kickoff, null, null, null,
+                        new FixtureDto.Status("Not Started", "NS", null, null)),
+                new LeagueRef(1001L, "Mock Premier League", "Mockland", null, null, 2026, "Regular Season - 5"),
+                new FixtureDto.Teams(
+                        new FixtureDto.Team(2001L, "Mock United", null, true),
+                        new FixtureDto.Team(2002L, "Mock City", null, false)),
+                new GoalsDto(null, null),
+                null
+        );
+    }
+
     private FixtureEventDto goalEvent(long playerApiId, Long assistApiId) {
         return new FixtureEventDto(
                 new FixtureEventDto.Time(12, null),
@@ -152,6 +166,26 @@ class FixtureSyncWriterTest {
 
         verify(eventPublisher, times(1)).publishEvent(any(FixtureFinishedEvent.class));
         verify(eventPublisher, times(1)).publishEvent(any(FixtureResultCorrectedEvent.class));
+    }
+
+    @Test
+    void upsertFixture_movedKickoff_publishesRescheduledEvent() {
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(fixture));
+        OffsetDateTime moved = OffsetDateTime.parse("2026-07-12T14:00:00+00:00");
+
+        writer.upsertFixture(scheduledDto(moved));
+
+        assertThat(fixture.getKickoffAt()).isEqualTo(moved);
+        verify(eventPublisher).publishEvent(any(FixtureRescheduledEvent.class));
+    }
+
+    @Test
+    void upsertFixture_sameKickoff_saysNothingAboutTheSchedule() {
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(fixture));
+
+        writer.upsertFixture(scheduledDto(fixture.getKickoffAt()));
+
+        verify(eventPublisher, never()).publishEvent(any(FixtureRescheduledEvent.class));
     }
 
     @Test

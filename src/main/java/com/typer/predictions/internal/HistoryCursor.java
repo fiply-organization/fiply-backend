@@ -1,6 +1,6 @@
 package com.typer.predictions.internal;
 
-import com.typer.predictions.internal.port.FixturePort;
+import com.typer.predictions.internal.domain.HistoryEntry;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -32,7 +32,7 @@ record HistoryCursor(OffsetDateTime kickoffAt, Long fixtureApiId) {
         }
     }
 
-    static String of(FixturePort.FixtureListItem last) {
-        return last.kickoffAt().toInstant().toEpochMilli() + SEPARATOR + last.apiId();
+    static String of(HistoryEntry last) {
+        return last.kickoffAt().toInstant().toEpochMilli() + SEPARATOR + last.fixtureApiId();
     }
 }

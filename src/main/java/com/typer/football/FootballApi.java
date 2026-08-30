@@ -1,7 +1,6 @@
 package com.typer.football;
 
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.util.Collection;
 import java.util.List;
@@ -57,6 +56,5 @@ public interface FootballApi {
 
     Optional<FixtureResultSnapshot> resultSnapshot(long fixtureApiId);
 
-
-    List<FixtureInfo> fixturesNewestFirst(Collection<Long> apiIds, OffsetDateTime before, Long beforeApiId, int limit);
+    List<FixtureInfo> fixtures(Collection<Long> apiIds);
 }

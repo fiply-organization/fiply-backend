@@ -3,9 +3,11 @@ package com.typer.predictions.internal.domain;
 import com.typer.shared.game.BetType;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -73,11 +75,31 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
     List<Integer> findRecentSettledPoints(@Param("userId") UUID userId, Limit limit);
 
     @Query("""
-            select distinct p.fixtureApiId
+            select new com.typer.predictions.internal.domain.HistoryEntry(p.fixtureApiId, p.kickoffAt)
             from UserPrediction p
             where p.userId = :userId and p.fixtureApiId is not null
+            group by p.fixtureApiId, p.kickoffAt
+            order by p.kickoffAt desc, p.fixtureApiId desc
             """)
-    List<Long> findDistinctFixtureApiIds(@Param("userId") UUID userId);
+    List<HistoryEntry> findHistoryPage(@Param("userId") UUID userId, Limit limit);
+
+    @Query("""
+            select new com.typer.predictions.internal.domain.HistoryEntry(p.fixtureApiId, p.kickoffAt)
+            from UserPrediction p
+            where p.userId = :userId and p.fixtureApiId is not null
+              and (p.kickoffAt < :before
+                   or (p.kickoffAt = :before and p.fixtureApiId < :beforeApiId))
+            group by p.fixtureApiId, p.kickoffAt
+            order by p.kickoffAt desc, p.fixtureApiId desc
+            """)
+    List<HistoryEntry> findHistoryPageBefore(@Param("userId") UUID userId,
+                                             @Param("before") OffsetDateTime before,
+                                             @Param("beforeApiId") Long beforeApiId,
+                                             Limit limit);
+
+    @Modifying
+    @Query("update UserPrediction p set p.kickoffAt = :kickoffAt where p.fixtureApiId = :fixtureApiId")
+    int moveKickoff(@Param("fixtureApiId") long fixtureApiId, @Param("kickoffAt") OffsetDateTime kickoffAt);
 
     @Query("""
             select new com.typer.predictions.internal.domain.PredictionTally(
