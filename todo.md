@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-30:** `524 testy, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-08-30:** `528 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów, rangi, eksport RODO i kody zaproszeń — zrobione. **Przegląd całego kodu
 domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co niżej.
@@ -42,12 +42,13 @@ Mock ma **własne** testy, bez zależności: `npm test` w `mock-api-football/`.
 **Co robić dalej.** Nie ma już listy „weź od góry": wszystko, co dało się zrobić bez pytania,
 zostało zrobione. Zostały trzy kubełki i każdy wymaga czegoś z zewnątrz:
 
-- **§2** — dług, który wymaga **decyzji użytkownika** (granica modułów, TTL cache'u, kontrakt widoku),
+- **§2** — dwie pozycje, obie czekają na **decyzję użytkownika** (denormalizacja przez granicę
+  modułów, kontrakt widoku formy),
 - **§3** — rzeczy czekające na **urządzenie albo front**,
 - **§4** — co **świadomie wypadło z MVP**; nie zaczynaj bez nowej decyzji.
 
 Jeśli użytkownik prosi „rób dalej" bez wskazania, najuczciwsza odpowiedź to pokazać mu §2 i zapytać
-o te trzy decyzje — każda odblokowuje konkretną pozycję.
+o te dwie decyzje — każda odblokowuje konkretną pozycję.
 
 ---
 
@@ -94,20 +95,17 @@ należy do użytkownika**. Przy każdej zaznaczone, o co konkretnie zapytać.
 - [ ] **Nieograniczone `IN` w historii typów i statystykach profilu.** `history()` oraz
   `ProfileStatsService.collectMatchBets` wrzucają **wszystkie** kiedykolwiek obstawione
   `fixture_api_id` do jednego `IN`, na każdej stronie. Przy tysiącach meczów to pełny skan i twardy
-  limit 65 535 parametrów Postgresa. Poprawka to `EXISTS`/join — ale **join przecina granicę modułów**
-  (`predictions` nie sięga do `fixtures`). → **decyzja: łamiemy granicę, czy denormalizujemy?**
-- [ ] **Publiczny katalog nie ma żadnego cache'u.** `/api/fixtures/*/players` i `/lineups` liczą
-  wszystko od zera przy każdym żądaniu, bez tokenu, a szczyt ruchu wypada godzinę przed gwizdkiem.
-  Agregaty są już zawężone do kadry meczu, więc to nie jest pilne — ale w repo nie ma **ani jednej**
-  adnotacji cache'ującej. → **decyzja: Redis + TTL 60 s + wyłączony w testach (`@IntegrationTest`)?**
-  Jedna zgoda wystarczy, reszta jest mechaniczna.
-- [ ] **Król strzelców liczony z pojedynczego wiersza, nie z sumy sezonu** (przegląd PR #6).
-  `PlayerStatisticsSyncWriter` zapisuje wiersz per `(sezon, klub, zawodnik)`, a `findSeasonTopScorer`,
-  `findTopScorers` i `searchPlayers` sortują po `s.goals` **bez `group by s.player`**. Zawodnik, który
-  zmienił klub w obrębie ligi, ma dorobek rozbity na dwa wiersze: 12 + 10 przegrywa z 15, więc rynek
-  `TOP_SCORER` (5 pkt) rozstrzyga się **na złego zawodnika**, a `/leaders` pokazuje go dwa razy.
-  Poprawka to samo zapytanie (`group by` + `sum`). → **decyzja: przy sumie sezonu który klub pokazać
-  przy nazwisku?**
+  limit 65 535 parametrów Postgresa. Poprawka to denormalizacja klucza do `user_predictions`, bo join
+  przecinałby granicę modułów (`predictions` nie sięga do `fixtures`) — i rozpada się na dwa
+  przypadki o różnym koszcie:
+  - **statystyki profilu** potrzebują tylko mapy `fixture → liga`, a liga meczu **nigdy się nie
+    zmienia**, więc kolumna wypełniana przy zapisie to snapshot bez ryzyka rozjazdu. Przeszkoda:
+    CHECK `ck_user_predictions_scope` wymaga `league_api_id IS NULL` dla `scope='MATCH'`, więc to
+    musi być osobna kolumna, nie ta istniejąca.
+  - **`history()` ma trudniej** — tam `IN` jest predykatem stronicowania, bo klucz sortowania
+    (`kickoff_at`) leży po stronie `football`. Własny `kickoff_at` na predykcji jest **zmienny**
+    (mecze się przekładają). → **decyzja: dokładamy `FixtureRescheduledEvent`, czy godzimy się,
+    że przełożony mecz stoi w historii w starym miejscu do rozliczenia?**
 - [ ] **`form` i serie nie zgadzają się co do meczu bez wyniku.** `formString` pomija taki mecz,
   a `streak` traktuje go jako przerwanie — drużyna po dwóch wygranych do zera i jednym `AWD` pokazuje
   `form = "WW"` obok `winStreak = 0`. Obie liczby są uczciwe osobno. → **decyzja z frontem: własny
@@ -115,19 +113,6 @@ należy do użytkownika**. Przy każdej zaznaczone, o co konkretnie zapytać.
 
 **Bez decyzji, ale drobne — można wziąć w każdej chwili:**
 
-- [ ] **Wysyłka do FCM leci wewnątrz transakcji nasłuchiwacza gola.** `@ApplicationModuleListener`
-  otwiera `REQUIRES_NEW`, a `NotificationsApi.send` robi w środku synchroniczne `sendEach` —
-  połączenie z bazą jest trzymane przez cały round-trip do Firebase. Zapisy są już bezpieczne
-  (wycofywanie tokenów wyszło do `REQUIRES_NEW`), więc zostaje samo wołanie dostawcy. Ścieżka
-  rozliczenia (`AFTER_COMMIT`) tego problemu nie ma.
-- [ ] **Żadne `FOOTBALL_SYNC_*` nie dociera do kontenera `app`.** `application.yaml` mapuje komplet
-  pokręteł syncu na zmienne środowiskowe, ale jawna lista `environment:` w `docker-compose.yml` nie
-  zawiera **ani jednego** — łącznie z `FOOTBALL_SYNC_LEAGUES`, które na produkcji trzeba ustawić.
-- [ ] **`CANDIDATE_ORDER` rozpakowuje nullowalne `Integer`** (`FixtureController`,
-  `comparingInt(seasonGoals + seasonAssists)`). Dziś nie wybucha, bo sortuje tylko listę
-  z `fixtureSquads` z `getOrDefault(..., 0)` — ale bliźniaczy `FootballApiImpl.toCandidate` przepuszcza
-  `row.getGoals()` wprost, a te kolumny są nullowalne. Mina czeka na pierwszego, kto posortuje tym
-  komparatorem `competitionPlayers`.
 - [ ] **`matchCache` w mocku** — LRU już jest, ale próg 20000 wpisów przy dwóch ligach × dwóch sezonach
   bywa ciasny; mapa per sezon porzucana przy zmianie sezonu byłaby tańsza.
 

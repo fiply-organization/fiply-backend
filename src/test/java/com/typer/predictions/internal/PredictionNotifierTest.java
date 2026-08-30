@@ -12,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Instant;
 import java.util.Collection;
@@ -44,8 +45,19 @@ class PredictionNotifierTest {
     @Mock
     NotificationsApi notifications;
 
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
     private PredictionNotifier notifier() {
-        return new PredictionNotifier(repository, fixturePort, notifications);
+        return new PredictionNotifier(repository, fixturePort, notifications, eventPublisher);
+    }
+
+    private void goalIsDetectedAndDelivered() {
+        PredictionNotifier notifier = notifier();
+        notifier.onScoreChanged(new FixtureScoreChangedEvent(FIXTURE, NOW));
+        ArgumentCaptor<FixtureGoalDetected> captor = ArgumentCaptor.forClass(FixtureGoalDetected.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        notifier.onGoalDetected(captor.getValue());
     }
 
     private void scoreIs(int home, int away) {
@@ -68,7 +80,7 @@ class PredictionNotifierTest {
                 UserPrediction.exactScore(OTHER_BETTOR, FIXTURE, 1, 1)));
         scoreIs(1, 0);
 
-        notifier().onScoreChanged(new FixtureScoreChangedEvent(FIXTURE, NOW));
+        goalIsDetectedAndDelivered();
 
         List<PushMessage> sent = captureSent();
         assertThat(sent).extracting(PushMessage::userId)
@@ -82,8 +94,20 @@ class PredictionNotifierTest {
 
         notifier().onScoreChanged(new FixtureScoreChangedEvent(FIXTURE, NOW));
 
-        verify(notifications, never()).send(any());
+        verify(eventPublisher, never()).publishEvent(any(FixtureGoalDetected.class));
         verify(fixturePort, never()).matchTruth(FIXTURE);
+    }
+
+    @Test
+    void theProviderIsNotCalledWhileTheListenerStillHoldsItsTransaction() {
+        when(repository.findByFixtureApiId(FIXTURE))
+                .thenReturn(List.of(UserPrediction.exactScore(BETTOR, FIXTURE, 3, 1)));
+        scoreIs(1, 0);
+
+        notifier().onScoreChanged(new FixtureScoreChangedEvent(FIXTURE, NOW));
+
+        verify(notifications, never()).send(any());
+        verify(eventPublisher).publishEvent(any(FixtureGoalDetected.class));
     }
 
     @Test
@@ -92,7 +116,7 @@ class PredictionNotifierTest {
                 .thenReturn(List.of(UserPrediction.exactScore(BETTOR, FIXTURE, 3, 1)));
         scoreIs(2, 1);
 
-        notifier().onScoreChanged(new FixtureScoreChangedEvent(FIXTURE, NOW));
+        goalIsDetectedAndDelivered();
 
         PushMessage message = captureSent().getFirst();
         assertThat(message.category()).isEqualTo(com.typer.notifications.PushCategory.MATCH_GOAL);
@@ -112,7 +136,7 @@ class PredictionNotifierTest {
 
         notifier().onScoreChanged(new FixtureScoreChangedEvent(FIXTURE, NOW));
 
-        verify(notifications, never()).send(any());
+        verify(eventPublisher, never()).publishEvent(any(FixtureGoalDetected.class));
     }
 
     @Test

@@ -8,6 +8,7 @@ import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.FixturePort;
 import com.typer.shared.events.FixtureScoreChangedEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -35,6 +36,7 @@ class PredictionNotifier {
     private final UserPredictionRepository repository;
     private final FixturePort fixturePort;
     private final NotificationsApi notifications;
+    private final ApplicationEventPublisher eventPublisher;
 
     @ApplicationModuleListener
     void onScoreChanged(FixtureScoreChangedEvent event) {
@@ -47,14 +49,19 @@ class PredictionNotifier {
         if (truth == null || truth.goalsHome() == null || truth.goalsAway() == null) {
             return;
         }
-        String home = String.valueOf(truth.goalsHome());
-        String away = String.valueOf(truth.goalsAway());
-        List<PushMessage> messages = bettors.stream()
-                .map(userId -> PushMessage.to(userId, PushCategory.MATCH_GOAL, GOAL_TITLE_KEY, GOAL_BODY_KEY, List.of(home, away),
+        eventPublisher.publishEvent(new FixtureGoalDetected(fixtureApiId,
+                String.valueOf(truth.goalsHome()), String.valueOf(truth.goalsAway()), bettors));
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    void onGoalDetected(FixtureGoalDetected event) {
+        List<PushMessage> messages = event.bettors().stream()
+                .map(userId -> PushMessage.to(userId, PushCategory.MATCH_GOAL, GOAL_TITLE_KEY, GOAL_BODY_KEY,
+                        List.of(event.goalsHome(), event.goalsAway()),
                         Map.of("type", "SCORE_CHANGED",
-                                "fixtureId", String.valueOf(fixtureApiId),
-                                "goalsHome", home,
-                                "goalsAway", away)))
+                                "fixtureId", String.valueOf(event.fixtureApiId()),
+                                "goalsHome", event.goalsHome(),
+                                "goalsAway", event.goalsAway())))
                 .toList();
         notifications.send(messages);
     }

@@ -218,6 +218,13 @@ Kluczowe decyzje modelowe:
   Trafione = `result = WON` (czyli `EXACT_HIT`, `WINNER_HIT` i `HIT` razem) / rozliczone
   (`WON` + `LOST`). Mecz odwołany nie jest błędem gracza, więc nie może obniżać wyniku;
   typ nierozliczony też się nie liczy. Brak rozliczonych typów = `accuracy` **`null`**, nie `0`.
+- **Dorobek zawodnika w sezonie to SUMA po klubach, nie pojedynczy wiersz** (poprawione 2026-08-30).
+  `player_statistics` ma wiersz na `(sezon, klub, zawodnik)`, więc transfer w obrębie jednej ligi
+  rozbija dorobek na dwa: bez `group by` 12 + 10 przegrywało z 15 i rynek `TOP_SCORER` (5 pkt)
+  rozstrzygał się **na złego zawodnika**, a `/leaders` pokazywało go dwa razy. Każde pytanie
+  o sezonowy dorobek grupuje po zawodniku i sumuje. **Transfer między ligami jest już rozdzielony
+  z samego modelu** — sezon należy do ligi, więc obie korony liczą się niezależnie i można wygrać
+  obie. Klub przy nazwisku to ten, w którym dorobek większy (remis → więcej minut).
 
 **Rozliczanie (`scoring`) MUSI być idempotentne** — mecz rozlicza się raz, nawet gdy job
 poleci dwa razy. I odporne na korekty wyniku (VAR, walkower): zmiana wyniku po fakcie
@@ -291,6 +298,23 @@ mają **własny enum i własną kolumnę `market_type`**, `BetType` zostaje mecz
   Ta sama zasada rozdziela dwa źródła `PlayerCandidate`: kandydaci z kadry meczu liczeni
   z **naszych** `fixture_events` mają realne zera, kandydaci ligowi z danych dostawcy mają `null`.
 - `groups` to **poprawna** nazwa tabeli w Postgresie (`GROUP` jest zarezerwowane, `GROUPS` nie).
+
+**Cache odczytów katalogu (2026-08-30).** Publiczny katalog jest jedynym miejscem z cache'em:
+składy meczu, ustawienia, statystyki, forma, liderzy i tabela idą przez Redis z TTL
+`app.cache.catalog-ttl` (**60 s**). Szczyt ruchu wypada godzinę przed gwizdkiem i te odczyty
+liczą agregaty od zera, a token do nich nie jest potrzebny, więc origin dostaje pełne uderzenie.
+Trzy rzeczy trzymają to przy zdrowiu:
+
+- **TTL zostaje krótki.** Dłuższy pokazuje nieaktualny skład albo tabelę komuś, kto właśnie
+  obstawia — a to jest dokładnie moment, w którym te ekrany się ogląda.
+- **Detal meczu i oś czasu NIE są cache'owane celowo** — niosą wynik na żywo, a minuta opóźnienia
+  po pushu „GOL!" to ekran kłamiący użytkownikowi, którego sami tam wysłaliśmy. Są też tanie.
+- **W testach cache jest wyłączony** (`spring.cache.type=none` w `@IntegrationTest`). Włączony
+  sprawia, że testy zaczynają widzieć nawzajem swoje wyniki i psują się zależnie od kolejności.
+
+Wartości serializujemy **typowanym** `JacksonJsonRedisSerializer` per cache (`FootballCacheConfig`),
+nie serializatorem generycznym: domyślne typowanie zapisuje do Redisa nazwy klas i wywraca się na
+niemodyfikowalnych kolekcjach z `List.of`.
 
 ---
 
@@ -436,10 +460,13 @@ do klienta. Data-only push odpadł, bo na iOS nie wyświetli się przy ubitej ap
 „padł gol na żywo" — a wysłanie tego dla meczu sprzed kilku godzin oznacza push „GOL!" i uruchomienie
 logiki live dla czegoś, co dawno się skończyło (poprawione 2026-08-23).
 
-**Push idzie PO commicie, nie w środku transakcji rozliczenia** (2026-08-23). `applyOutcomes`
-publikuje wewnętrzne zdarzenie, a `PredictionNotifier` łapie je `@TransactionalEventListener`
-w fazie `AFTER_COMMIT`. Inaczej rollback zostawiał tysiące wysłanych „zdobyłeś N punktów" za punkty,
-których nie ma w bazie, a synchroniczne wołania FCM trzymały blokady wierszy przez cały przebieg.
+**Push idzie PO commicie, nie w środku transakcji** (2026-08-23, ścieżka gola dołączyła 2026-08-30).
+Obie drogi mają ten sam kształt: transakcyjny nasłuchiwacz **tylko czyta i publikuje wewnętrzne
+zdarzenie** (`FixtureSettled` przy rozliczeniu, `FixtureGoalDetected` przy golu), a wysyłkę robi
+osobny `@TransactionalEventListener` w fazie `AFTER_COMMIT`. Inaczej rollback zostawiał tysiące
+wysłanych „zdobyłeś N punktów" za punkty, których nie ma w bazie, a synchroniczne wołanie FCM
+trzymało połączenie z bazą przez cały round-trip do Firebase. **Nie wołaj `NotificationsApi.send`
+z metody, która ma otwartą transakcję** — dostawca potrafi odpowiadać sekundami.
 **Powiadamiamy tylko tych, u których coś się zmieniło** — bez tego korekta VAR i ponowna dostawa
 zdarzenia (at-least-once) wysyłały duplikaty wszystkim obstawiającym.
 **Mecz odwołany to nie przegrana** — `push.settled.void.*`, nie `push.settled.lost.*`.
