@@ -15,7 +15,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 import java.time.Duration;
 
 @Order(Ordered.HIGHEST_PRECEDENCE)
-@ControllerAdvice(assignableTypes = {CompetitionController.class, FixtureController.class})
+@ControllerAdvice
 class EdgeCacheAdvice implements ResponseBodyAdvice<Object> {
 
     private final CacheControl cacheControl;

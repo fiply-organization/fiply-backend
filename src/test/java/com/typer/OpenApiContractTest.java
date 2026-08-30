@@ -9,6 +9,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -38,6 +41,36 @@ class OpenApiContractTest {
         return operation.has("security")
                 ? !operation.get("security").isEmpty()
                 : true;
+    }
+
+    private List<String> mediaTypesOf(JsonNode content, String what) {
+        assertThat(content).as("no content for %s", what).isNotNull();
+        List<String> names = new ArrayList<>();
+        content.fieldNames().forEachRemaining(names::add);
+        return names;
+    }
+
+    private List<String> responseMediaTypes(String path, String method, String status) {
+        JsonNode operation = paths.get(path).get(method);
+        assertThat(operation).as("no %s %s in the document", method, path).isNotNull();
+        return mediaTypesOf(operation.get("responses").get(status).get("content"),
+                status + " " + method + " " + path);
+    }
+
+    private List<String> requestMediaTypes(String path, String method) {
+        JsonNode operation = paths.get(path).get(method);
+        assertThat(operation).as("no %s %s in the document", method, path).isNotNull();
+        return mediaTypesOf(operation.get("requestBody").get("content"), "body of " + method + " " + path);
+    }
+
+    @Test
+    void bodiesAreDocumentedAsJsonRatherThanAsAnythingAtAll() {
+        assertThat(responseMediaTypes("/api/sports", "get", "200"))
+                .as("no controller declares produces, so without springdoc.default-produces-media-type "
+                        + "the document says */* and a generated client mirrors that one for one")
+                .containsExactly("application/json");
+        assertThat(responseMediaTypes("/api/me/rank", "get", "200")).containsExactly("application/json");
+        assertThat(requestMediaTypes("/api/groups", "post")).containsExactly("application/json");
     }
 
     @Test

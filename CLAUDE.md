@@ -332,7 +332,10 @@ Cztery rzeczy trzymają to przy zdrowiu:
   2026-08-30), więc te sześć odczytów wychodzi z `Cache-Control: public, max-age=<TTL>` — z **tej
   samej** właściwości, żeby obie warstwy nie mogły się rozjechać. Nagłówek nadaje `EdgeCacheAdvice`
   po adnotacji `@EdgeCached` na metodzie, **nie po liście ścieżek**: lista odtworzyłaby pułapkę
-  matcherów z §7 w drugim miejscu. `ResponseBodyAdvice`, a nie interceptor — `@RestController`
+  matcherów z §7 w drugim miejscu. Z tego samego powodu advice **nie ma `assignableTypes`** — lista
+  kontrolerów byłaby drugą listą do zapomnienia, po której nowa adnotacja po cichu nic by nie
+  robiła, a `supports()` i tak przepuszcza wyłącznie metody z adnotacją. `ResponseBodyAdvice`,
+  a nie interceptor — `@RestController`
   commituje ciało przed `postHandle`, więc jedyny moment na nagłówek to `preHandle`, a ten otagowałby
   też odpowiedź błędu i kazał krawędzi trzymać 404 przez minutę. Spring Security dopisuje `no-store`
   domyślnie, ale **wycofuje się w całości**, gdy `Cache-Control` już jest; dlatego pilnuje tego test
@@ -560,6 +563,8 @@ Opisy po angielsku. Prod: wyłącz (`SPRINGDOC_API_DOCS_ENABLED=false`,
 springdoc wpisuje do schematu `*/*`, bo żaden kontroler nie deklaruje `produces`. Generator
 klienta odwzorowuje to jeden do jednego i front musi sięgać po `content["*/*"]`. Jedna właściwość
 zamiast `produces` przy każdym mapowaniu; **nie dodawaj `produces` do kontrolerów.**
+`OpenApiContractTest` czyta typy mediów wprost z dokumentu, więc skasowanie tej właściwości
+przestaje być cichą zmianą.
 
 ### 7d. Kontrakt błędów
 
