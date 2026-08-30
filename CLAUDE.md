@@ -248,9 +248,9 @@ przeciw zdarzeniom nie po kolei).
 (marker live), użyj `FootballApi.resultSnapshot(...)` w warstwie odczytu — **nie ruszaj
 `ScoringService`**.
 
-Zdarzenia są **chude** (`com.typer.shared.events`, `fixtureApiId` + `occurredAt`) i jest ich sześć:
+Zdarzenia są **chude** (`com.typer.shared.events`, `fixtureApiId` + `occurredAt`) i jest ich siedem:
 `FixtureFinishedEvent`, `FixtureResultCorrectedEvent`, `FixtureCancelledEvent`,
-`FixtureScoreChangedEvent` (gol na żywo, §7c),
+`FixtureScoreChangedEvent` (gol na żywo, §7c), `FixtureRescheduledEvent` (przesunięty gwizdek, §6),
 `UserPointsRecalculatedEvent(userId, totalPoints, calculatedAt)` oraz
 `UserDeletedEvent(userId, occurredAt)` (§7e). Konsument dociąga
 aktualną prawdę przez własny port — stąd idempotencja i odporność na kolejność.
@@ -286,8 +286,9 @@ mają **własny enum i własną kolumnę `market_type`**, `BetType` zostaje mecz
   **nie istnieje** — patrz korekta w §4):
   - `uq_user_predictions_fixture (user_id, fixture_api_id, bet_type) WHERE fixture_api_id IS NOT NULL`
   - `uq_user_predictions_season (user_id, league_api_id, season_year, market_type) WHERE market_type IS NOT NULL`
-  - CHECK `ck_user_predictions_scope`: `scope='MATCH'` ⇒ `fixture_api_id`, `fixture_league_api_id`
-    i `bet_type` NOT NULL, a `league_api_id`/`season_year`/`market_type` NULL; `'SEASON'` odwrotnie.
+  - CHECK `ck_user_predictions_scope`: `scope='MATCH'` ⇒ `fixture_api_id`, `fixture_league_api_id`,
+    `kickoff_at` i `bet_type` NOT NULL, a `league_api_id`/`season_year`/`market_type` NULL;
+    `'SEASON'` odwrotnie.
 - **`fixture_league_api_id` to celowa denormalizacja, osobna od `league_api_id`** (2026-08-30).
   Statystyki profilu grupują typy meczowe po rozgrywkach, a `predictions` nie może joinować do
   `fixtures` (§2a.1). Wcześniej robił to `IN` ze **wszystkimi** kiedykolwiek obstawionymi meczami —
@@ -295,8 +296,17 @@ mają **własny enum i własną kolumnę `market_type`**, `BetType` zostaje mecz
   snapshot przy zapisie nie ma jak się zestarzeć i nie potrzebuje zdarzenia synchronizującego.
   Osobna kolumna, a nie `league_api_id`, bo tamta należy do zakresu `SEASON` i CHECK trzyma je
   rozłącznie — jedna kolumna na dwie role zamazałaby, który wiersz jest typem sezonowym.
-  **Dokładając kolumnę tego rodzaju, sprawdź najpierw, czy źródło jest niezmienne**; dla zmiennego
-  (np. `kickoff_at`, mecze się przekładają) snapshot to dług, nie optymalizacja.
+- **`kickoff_at` to drugi taki snapshot, ale ZMIENNY — i dlatego ma zdarzenie** (2026-08-30).
+  Historia typów stronicuje się kluczem `(kickoff_at, fixture_api_id)`, a klucz sortowania musi leżeć
+  w module, który stronicuje; wcześniej `history()` wrzucał **wszystkie** kiedykolwiek obstawione
+  mecze do jednego `IN`, na każdej stronie. Mecze się przekładają, więc sam snapshot by się zestarzał
+  i ustawił typ w historii w złym miejscu. Utrzymuje go `FixtureRescheduledEvent`: `FixtureSyncWriter`
+  publikuje je, gdy `upsertFixture` zmienił godzinę, a `FixtureScheduleListener` dociąga aktualny
+  termin **przez port** (nie z treści zdarzenia) i przepisuje go na wszystkie typy tego meczu —
+  zapis wartości bezwzględnej, więc duplikat dostawy i zamieniona kolejność nic nie psują (§2a.4).
+  **Dokładając kolumnę tego rodzaju, sprawdź najpierw, czy źródło jest niezmienne**: jeśli tak,
+  wystarczy snapshot przy zapisie; jeśli nie, snapshot **bez** zdarzenia jest długiem, nie
+  optymalizacją.
 - Indeksy na wszystkich FK używanych w joinach/filtrach.
 - **Kolumny statystyk są NULLOWALNE.** Brak danej to `null`, nie `0` — front ma ukryć
   wiersz, a nie pokazać fałszywe zero. Dotyczy też `player_statistics` (naprawione 2026-08-23;
@@ -312,12 +322,21 @@ mają **własny enum i własną kolumnę `market_type`**, `BetType` zostaje mecz
 składy meczu, ustawienia, statystyki, forma, liderzy i tabela idą przez Redis z TTL
 `app.cache.catalog-ttl` (**60 s**). Szczyt ruchu wypada godzinę przed gwizdkiem i te odczyty
 liczą agregaty od zera, a token do nich nie jest potrzebny, więc origin dostaje pełne uderzenie.
-Trzy rzeczy trzymają to przy zdrowiu:
+Cztery rzeczy trzymają to przy zdrowiu:
 
 - **TTL zostaje krótki.** Dłuższy pokazuje nieaktualny skład albo tabelę komuś, kto właśnie
   obstawia — a to jest dokładnie moment, w którym te ekrany się ogląda.
 - **Detal meczu i oś czasu NIE są cache'owane celowo** — niosą wynik na żywo, a minuta opóźnienia
   po pushu „GOL!" to ekran kłamiący użytkownikowi, którego sami tam wysłaliśmy. Są też tanie.
+- **Krawędź cache'uje dokładnie to, co origin.** Klient nie wysyła tokenu na katalog (decyzja usera
+  2026-08-30), więc te sześć odczytów wychodzi z `Cache-Control: public, max-age=<TTL>` — z **tej
+  samej** właściwości, żeby obie warstwy nie mogły się rozjechać. Nagłówek nadaje `EdgeCacheAdvice`
+  po adnotacji `@EdgeCached` na metodzie, **nie po liście ścieżek**: lista odtworzyłaby pułapkę
+  matcherów z §7 w drugim miejscu. `ResponseBodyAdvice`, a nie interceptor — `@RestController`
+  commituje ciało przed `postHandle`, więc jedyny moment na nagłówek to `preHandle`, a ten otagowałby
+  też odpowiedź błędu i kazał krawędzi trzymać 404 przez minutę. Spring Security dopisuje `no-store`
+  domyślnie, ale **wycofuje się w całości**, gdy `Cache-Control` już jest; dlatego pilnuje tego test
+  przez pełny łańcuch filtrów (`CatalogCacheHeadersTest`), a nie sam kontroler.
 - **W testach cache jest wyłączony** (`spring.cache.type=none` w `@IntegrationTest`). Włączony
   sprawia, że testy zaczynają widzieć nawzajem swoje wyniki i psują się zależnie od kolejności.
 
@@ -776,8 +795,11 @@ na odczycie.
 - **Shared-prediction**: przyjęto, że typ jest jeden i wspólny dla wszystkich grup.
   Jeśli user chce typy niezależne per grupa — wraca `groupId` na `UserPrediction`
   i temat farmingu do osobnego rozwiązania.
-- **Rynek rozstrzygnięty** — pokazywać zdobyte punkty + faktycznego zwycięzcę jak w meczach?
-- **Liga z 0 zdarzeń w danym dniu** — wyszarzyć czy ukryć?
+- **Liga z 0 zdarzeń w danym dniu** — wyszarzyć czy ukryć? Backend już nie zwraca takiej rozgrywki
+  (`/api/competitions/counts`, decyzja 2026-07-28), więc zostaje wyłącznie wybór graficzny.
+
+Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
+**zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
 
 ### Rozstrzygnięte 2026-08-22 — nie podważaj
 

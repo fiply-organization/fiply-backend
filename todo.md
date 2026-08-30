@@ -5,15 +5,16 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-30:** `529 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-08-30:** `536 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów, rangi, eksport RODO i kody zaproszeń — zrobione. **Przegląd całego kodu
 domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co niżej.
 
 ⚠️ **Migracje `V2`–`V7` były edytowane w miejscu** → przed startem stacku deweloperskiego
 **`docker compose down -v`**, inaczej Flyway wywali się na checksumie. Ostatnia zmiana:
-`user_predictions.fixture_league_api_id` (kolumna, CHECK i indeks) — wcześniej `users.language`,
-`groups.invite_code`, `user_predictions.settled_at`, `idx_fixtures_kickoff`.
+`user_predictions.kickoff_at` (kolumna, CHECK i indeks historii) — wcześniej
+`user_predictions.fixture_league_api_id`, `users.language`, `groups.invite_code`,
+`user_predictions.settled_at`, `idx_fixtures_kickoff`.
 
 ---
 
@@ -41,15 +42,15 @@ Mock ma **własne** testy, bez zależności: `npm test` w `mock-api-football/`.
    **inne** testy w tej samej klasie.
 
 **Co robić dalej.** Nie ma już listy „weź od góry": wszystko, co dało się zrobić bez pytania,
-zostało zrobione. Zostały trzy kubełki i każdy wymaga czegoś z zewnątrz:
+zostało zrobione, a dług czekający na decyzje domknęły odpowiedzi z 2026-08-30 (snapshot
+`kickoff_at` ze zdarzeniem zamiast nieograniczonego `IN`, myślnik w `form`, `Cache-Control`
+na katalogu). Zostały dwa kubełki i każdy wymaga czegoś z zewnątrz:
 
-- **§2** — dwie pozycje, obie czekają na **decyzję użytkownika** (denormalizacja przez granicę
-  modułów, kontrakt widoku formy),
-- **§3** — rzeczy czekające na **urządzenie albo front**,
-- **§4** — co **świadomie wypadło z MVP**; nie zaczynaj bez nowej decyzji.
+- **§2** — rzeczy czekające na **urządzenie albo front**,
+- **§3** — co **świadomie wypadło z MVP**; nie zaczynaj bez nowej decyzji.
 
-Jeśli użytkownik prosi „rób dalej" bez wskazania, najuczciwsza odpowiedź to pokazać mu §2 i zapytać
-o te dwie decyzje — każda odblokowuje konkretną pozycję.
+Jeśli użytkownik prosi „rób dalej" bez wskazania, najuczciwsza odpowiedź to pokazać mu §2:
+nic poza tym nie czeka na wykonanie po naszej stronie.
 
 ---
 
@@ -88,32 +89,7 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
 
 ---
 
-## 2. Dług — każda pozycja czeka na decyzję
-
-Wszystkie zweryfikowane w kodzie. Odłożone nie dlatego, że są trudne, tylko dlatego, że **wybór
-należy do użytkownika**. Przy każdej zaznaczone, o co konkretnie zapytać.
-
-- [ ] **Nieograniczone `IN` w historii typów.** `history()` wrzuca **wszystkie** kiedykolwiek
-  obstawione `fixture_api_id` do jednego `IN`, na każdej stronie: pełny skan i twardy limit
-  65 535 parametrów Postgresa. Statystyki profilu wyszły z tego problemu (`fixture_league_api_id`,
-  `CLAUDE.md` §6), ale w historii `IN` jest **predykatem stronicowania** — klucz sortowania
-  (`kickoff_at`) leży po stronie `football`, więc bez niego nie da się wyciąć strony. Ten sam chwyt
-  wymagałby własnego `kickoff_at` na predykcji, a ten jest **zmienny**: mecze się przekładają.
-  → **decyzja: dokładamy `FixtureRescheduledEvent` i nasłuch, czy godzimy się, że przełożony mecz
-  stoi w historii w starym miejscu do rozliczenia?**
-- [ ] **`form` i serie nie zgadzają się co do meczu bez wyniku.** `formString` pomija taki mecz,
-  a `streak` traktuje go jako przerwanie — drużyna po dwóch wygranych do zera i jednym `AWD` pokazuje
-  `form = "WW"` obok `winStreak = 0`. Obie liczby są uczciwe osobno. Rozbieżność jest **opisana
-  w `@Schema`**, więc nikt się na niej nie przejedzie — ale to nadal proteza.
-  → **decyzja z frontem: własny znak w `form` (np. `-`), czy zostaje jak jest?**
-  Wariant „`streak` przeskakuje nieznane" **odpada** — jako jedyny z trzech twierdziłby nieprawdę,
-  że seria trwała przez mecz, o którym nie wiemy, czy jej nie przerwał.
-
-Nic poza tym nie czeka tu na wykonanie: pozycje bez decyzji zostały zamknięte.
-
----
-
-## 3. Czeka na urządzenie albo na front
+## 2. Czeka na urządzenie albo na front
 
 - [ ] **Weryfikacja pusha na prawdziwym telefonie.** Potwierdzone jest tylko uwierzytelnienie w FCM
   (400 na zły token, nie 401/403). Dostarczenie i kasowanie tokenów po `UNREGISTERED` wymaga
@@ -121,11 +97,11 @@ Nic poza tym nie czeka tu na wykonanie: pozycje bez decyzji zostały zamknięte.
 - [ ] **Front: sprawdzić `/v3/api-docs`** — schemat ma deklarować `application/json` zamiast `*/*`,
   a katalog ma być bez kłódki.
 - [ ] **Materializacja punktów grupowych** — dziś liczone na odczyt (`CLAUDE.md` §5). Bez sensu,
-  dopóki nie ma różnych rulesetów per grupa (§4).
+  dopóki nie ma różnych rulesetów per grupa (§3).
 
 ---
 
-## 4. Świadomie poza MVP — nie zaczynaj bez nowej decyzji
+## 3. Świadomie poza MVP — nie zaczynaj bez nowej decyzji
 
 Wycięte 2026-08-29, powody i konsekwencje w **`CLAUDE.md` §11, „Rozstrzygnięte 2026-08-29"**:
 
@@ -139,7 +115,7 @@ rozstrzygniętego rynku, liga z zerem zdarzeń w danym dniu.
 
 ---
 
-## 5. Historia
+## 4. Historia
 
 Etapy 0–7 zamknięte (decyzje, szlif kontraktu, fundament danych, pionowe ekranu meczu, warstwa
 społeczna i leaderboardy, rynki sezonowe, powiadomienia i CRUD grup, profil), po nich pełny przegląd
