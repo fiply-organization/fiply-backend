@@ -713,7 +713,18 @@ Trzy różne kategorie — nie mieszać:
 ## 9. Infra (docker-compose)
 
 Serwisy: `app` (8080), `postgres` (5432), `redis` (6379), `mailpit` (SMTP 1025 / UI 8025),
-`api-football-mock` (8090), `caddy` (80/443, profil `proxy`). Sekrety przez `.env` — NIE commituj.
+`api-football-mock` (8090), `caddy` (80/443). Sekrety przez `.env` — NIE commituj.
+
+**Co wstaje, wybiera `COMPOSE_PROFILES` w `.env`** (2026-08-31). `postgres`, `redis` i `app`
+wstają zawsze; `dev` dokłada Mailpita i mocka, `proxy` dokłada Caddy'ego. Compose czyta tę zmienną
+sam, więc lokalne `docker compose up -d --build` zostaje bez zmian — `.env.example` ma `dev`.
+
+**Na produkcji ustaw `proxy` i NIE ustawiaj `dev`.** Wcześniej guard miał wyłącznie `caddy`,
+a mock i Mailpit nie miały żadnego, więc udokumentowana komenda produkcyjna podnosiła je **razem
+z aplikacją**: symulator dostawcy mielący świat w tle i skrzynka przechwytująca pocztę na maszynie,
+która ma wysyłać kody logowania przez SES. Zajmowały grosze pamięci, ale to nie o pamięć chodzi —
+narzędzia deweloperskie nie mają czego szukać obok produkcyjnej bazy. Sprawdzisz to bez wdrażania:
+`docker compose config --services` wypisuje dokładnie to, co ruszy.
 
 **Wszystkie porty są związane do `127.0.0.1`** — na maszynie z publicznym IP `5432:5432`
 wystawiłoby Postgresa całemu internetowi. Dev działa bez zmian (`localhost:8080` itd.),
@@ -727,10 +738,14 @@ Dzięki temu front i API są **tym samym originem**, więc CORS znika, a ciastko
 niezależnie od konfiguracji springdoc.
 
 ```
-SITE_ADDRESS=typer.pl WEB_DIST_PATH=/srv/typer-web docker compose --profile proxy up -d
+COMPOSE_PROFILES=proxy SITE_ADDRESS=typer.pl WEB_DIST_PATH=/srv/typer-web docker compose up -d
 ```
 
-Bez `--profile proxy` Caddy nie wstaje, więc **dev zostaje bez zmian**.
+Flaga `--profile proxy` **nadpisuje** `COMPOSE_PROFILES` z `.env`, a nie sumuje się z nią
+(sprawdzone: przy `dev` w `.env` i tak wstają tylko `app`, `postgres`, `redis`, `caddy`), więc obie
+drogi są poprawne. Groźne jest co innego: **gołe `docker compose up -d` na serwerze, na którym
+w `.env` został `dev`** — wtedy mock i Mailpit wracają, i to bez żadnego ostrzeżenia. Dlatego na
+produkcji do `.env` wpisuje się `COMPOSE_PROFILES=proxy`; wtedy nawet komenda bez flagi jest dobra.
 
 **Porty hosta są konfigurowalne i domyślnie związane do `127.0.0.1`** (`DOCKER_BIND_HOST`,
 `POSTGRES_HOST_PORT` itd.). Wiązanie do pętli zwrotnej trzyma bazę poza internetem na maszynie

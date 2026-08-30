@@ -31,6 +31,7 @@ services:
       retries: 10
 
   api-football-mock:
+    profiles: ["dev"]
     build: ./mock-api-football
     container_name: typer-api-football-mock
     environment:
@@ -40,6 +41,7 @@ services:
       - "${DOCKER_BIND_HOST:-127.0.0.1}:${MOCK_HOST_PORT:-8090}:8080"
 
   mailpit:
+    profiles: ["dev"]
     image: axllent/mailpit:latest
     container_name: typer-mailpit
     environment:
