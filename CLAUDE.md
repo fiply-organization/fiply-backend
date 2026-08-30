@@ -384,6 +384,20 @@ głównie Springa; para serializacyjna bada dokładnie to, co możemy zepsuć sa
   stoi pod `/api/me/fixtures/days`, a nie pod `/api/fixtures/days`** — to nie jest kwestia gustu.
   Nowy endpoint jednosegmentowy pod istniejącym `/*` = albo własny matcher **przed** tą linią,
   albo inna ścieżka (`/api/me/...`). Zawsze potwierdź testem 401 w `SecurityRulesTest`.
+- **Ta sama pułapka złapała healthcheck kontenera** (2026-08-30). `permitAll` wymieniał
+  `/actuator/health`, czyli **dokładnie jeden segment**, a compose sprawdza
+  `/actuator/health/readiness` — dwa segmenty, więc sondy dostawały 401 i kontener stał
+  `unhealthy` od startu, mimo że API odpowiadało normalnie. Testy tego nie widziały, bo żaden nie
+  pytał o sondy, a `docker compose up -d` nie czeka na zdrowie, gdy nic od niego nie zależy;
+  na orkiestratorze z `service_healthy` albo restart policy to jest pętla restartów.
+  Sondy są dziś `permitAll` jako `/actuator/health/**` i **mają swój test** — wystawienie ich
+  jest bezpieczne, bo `show-details: when_authorized` nie pokazuje anonimowemu nic poza `UP`,
+  lista `exposure.include` to `health, info`, a Caddy i tak oddaje `actuator` jako 404 z zewnątrz (§9).
+  ⚠️ **Ten test sprawdza osiągalność, nie zdrowie** — celowo. Agregat `/actuator/health` bierze pod
+  uwagę wskaźnik poczty, więc bez osiągalnego SMTP schodzi na `503`, i asercja „`200`" przechodziła
+  tylko wtedy, gdy akurat chodził Mailpit ze stacku deweloperskiego. To zresztą powód, dla którego
+  **compose pyta o grupę `readiness`, a nie o agregat**: gwiazdka SES-a nie ma prawa restartować
+  aplikacji, która obsługuje ruch.
 - **Autoryzacja rolami: brak.** Nie ma endpointów admin ani `@PreAuthorize`; chronione
   wymagają tylko *authenticated*. Role z claimu `roles` mapuje
   `config/AppJwtAuthenticationConverter` (`roles` → `ROLE_<UPPER>`, principal = `sub`).

@@ -8,6 +8,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -48,6 +49,21 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/competitions/999999/leaders")).andExpect(status().isOk());
         mockMvc.perform(get("/api/competitions/999999/players").param("search", "lew")).andExpect(status().isOk());
         mockMvc.perform(get("/api/competitions/999999/teams")).andExpect(status().isOk());
+    }
+
+    @Test
+    void livenessAndReadinessAnswerTheOrchestratorWithoutAToken() throws Exception {
+        answersAnonymously("/actuator/health");
+        answersAnonymously("/actuator/health/readiness");
+        answersAnonymously("/actuator/health/liveness");
+    }
+
+    private void answersAnonymously(String path) throws Exception {
+        int status = mockMvc.perform(get(path)).andReturn().getResponse().getStatus();
+        assertThat(status)
+                .as("%s has to reach the orchestrator without a token; whether it answers UP or "
+                        + "OUT_OF_SERVICE is a different question and depends on what is reachable", path)
+                .isNotIn(401, 403);
     }
 
     @Test
