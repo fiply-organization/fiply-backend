@@ -55,7 +55,11 @@ public class RankService {
 
     @Transactional(readOnly = true)
     public RankView myRank() {
-        UUID userId = currentUserPort.currentUserId();
+        return rankOf(currentUserPort.currentUserId());
+    }
+
+    @Transactional(readOnly = true)
+    public RankView rankOf(UUID userId) {
         return rankRepository.findById(userId)
                 .map(rank -> view(rank, ladder.standingFor(rank.getSettledPredictions(), rank.getRating())))
                 .orElseGet(() -> view(null, ladder.standingFor(0, 0)));
@@ -63,8 +67,13 @@ public class RankService {
 
     @Transactional(readOnly = true)
     public List<RankHistoryEntry> myHistory() {
+        return historyOf(currentUserPort.currentUserId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<RankHistoryEntry> historyOf(UUID userId) {
         List<RankChange> changes = changeRepository.findByUserIdOrderByChangedAtDescIdDesc(
-                currentUserPort.currentUserId(), Limit.of(HISTORY_LIMIT));
+                userId, Limit.of(HISTORY_LIMIT));
         return changes.stream()
                 .map(change -> new RankHistoryEntry(change.getPreviousTier(), change.getTier(),
                         direction(change), change.getRating(), change.getChangedAt()))

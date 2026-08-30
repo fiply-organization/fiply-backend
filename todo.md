@@ -5,16 +5,17 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-30:** `553 testy, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-08-30:** `555 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów, rangi, eksport RODO i kody zaproszeń — zrobione. **Przegląd całego kodu
 domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co niżej.
 
 ⚠️ **Migracje `V2`–`V7` były edytowane w miejscu** → przed startem stacku deweloperskiego
-**`docker compose down -v`**, inaczej Flyway wywali się na checksumie. Ostatnia zmiana:
-`user_predictions.kickoff_at` (kolumna, CHECK i indeks historii) — wcześniej
-`user_predictions.fixture_league_api_id`, `users.language`, `groups.invite_code`,
-`user_predictions.settled_at`, `idx_fixtures_kickoff`.
+**`docker compose down -v`**, inaczej Flyway wywali się na checksumie. Ostatnie zmiany:
+`notification_settings.achievements` i `user_predictions.kickoff_at` (kolumna, CHECK i indeks
+historii) — wcześniej `user_predictions.fixture_league_api_id`, `users.language`,
+`groups.invite_code`, `user_predictions.settled_at`, `idx_fixtures_kickoff`.
+`V8` (odznaki) to nowy plik, więc jego nie dotyczy.
 
 ---
 
@@ -97,7 +98,10 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
 - [ ] **Front: wygenerować klienta z `/v3/api-docs`.** Sam schemat jest już **zabezpieczony testem**
   (`OpenApiContractTest`): katalog bez kłódki, `me/*` i `groups` z kłódką, ciała jako
   `application/json`, nie `*/*`. Zostaje to, czego my nie sprawdzimy — czy wygenerowany klient
-  faktycznie odwzorowuje kontrakty ekranów z `api-widoki*.md`.
+  faktycznie odwzorowuje kontrakty ekranów z `api-widoki*.md`. Do naniesienia po drodze:
+  `PUT /api/me/notification-settings` wymaga teraz **trzeciego** pola `achievements`, a ekran
+  „Odznaki" (`GET /api/me/achievements`) i punktacja grupy
+  (`GET|PUT|DELETE /api/groups/{id}/scoring-rules`) nie mają jeszcze makiet.
 - [ ] **Materializacja punktów grupowych** — dziś liczone na odczyt (`CLAUDE.md` §5). Odblokowane
   2026-08-30 razem z własną punktacją grupy: dopóki wszyscy grali domyślnym rulesetem, nie było
   czego materializować. Uwaga: materializacja **odbiera** dzisiejszą własność, że zmiana reguł
@@ -116,17 +120,6 @@ punktacja grupy i odznaki. Poza MVP zostają:
 
 Nadal otwarte w `CLAUDE.md` §11, poza zakresem tej listy: shared-prediction per grupa, liga
 z zerem zdarzeń w danym dniu.
-
-**Wyszło przy odznakach, obie pozycje czekają na decyzję:**
-
-- [ ] **Push przy zdobyciu odznaki.** Wymaga zależności `achievements → notifications`, własnej
-  `PushCategory` i przełącznika w `notification_settings` — czyli zmiany kontraktu ustawień.
-  Dziś odznaka pojawia się cicho, przy najbliższym wejściu na profil.
-- [ ] **`ranks` i `notifications` nie mają `PersonalDataContributor`**, choć trzymają dane per user
-  (ranga z historią, tokeny urządzeń i ustawienia). `CLAUDE.md` §7f wymaga kontrybutora od każdego
-  takiego modułu, ale §2 zabrania `notifications` zależeć od `users` — te dwie reguły się tną.
-  Dla `ranks` kolizji nie ma i kontrybutor to kilkanaście linii; dla `notifications` trzeba wybrać,
-  która reguła wygrywa.
 
 ---
 

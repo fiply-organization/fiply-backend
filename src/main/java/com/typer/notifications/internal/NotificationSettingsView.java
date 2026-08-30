@@ -9,12 +9,13 @@ public record NotificationSettingsView(
         @Schema(description = "Every goal in a match the player bet on") boolean matchGoals,
         @Schema(description = "How the player's bets on a match turned out, once it is settled")
         boolean matchResults,
+        @Schema(description = "A badge the player has just earned") boolean achievements,
         @Schema(description = "Push is silenced right now, whatever the categories say") boolean muted,
         @Schema(description = "When the silence lifts by itself; null while muted means indefinitely")
         OffsetDateTime mutedUntil
 ) {
 
     static NotificationSettingsView allowingEverything() {
-        return new NotificationSettingsView(true, true, false, null);
+        return new NotificationSettingsView(true, true, true, false, null);
     }
 }

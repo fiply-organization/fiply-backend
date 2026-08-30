@@ -51,17 +51,23 @@ public class DeviceRegistrationService {
 
     @Transactional(readOnly = true)
     public NotificationSettingsView settings() {
+        return settingsOf(currentUserPort.currentUserId());
+    }
+
+    @Transactional(readOnly = true)
+    public NotificationSettingsView settingsOf(UUID userId) {
         OffsetDateTime now = OffsetDateTime.now(clock);
-        return settingsRepository.findById(currentUserPort.currentUserId())
+        return settingsRepository.findById(userId)
                 .map(settings -> view(settings, now))
                 .orElseGet(NotificationSettingsView::allowingEverything);
     }
 
     @Transactional
-    public NotificationSettingsView changeSettings(boolean matchGoals, boolean matchResults) {
+    public NotificationSettingsView changeSettings(boolean matchGoals, boolean matchResults,
+                                                   boolean achievements) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         NotificationSettings settings = existingOrDefaults(now);
-        settings.change(matchGoals, matchResults, now);
+        settings.change(matchGoals, matchResults, achievements, now);
         return view(settings, now);
     }
 
@@ -89,6 +95,6 @@ public class DeviceRegistrationService {
 
     private static NotificationSettingsView view(NotificationSettings settings, OffsetDateTime now) {
         return new NotificationSettingsView(settings.isMatchGoals(), settings.isMatchResults(),
-                settings.isMutedAt(now), settings.mutedUntilAt(now));
+                settings.isAchievements(), settings.isMutedAt(now), settings.mutedUntilAt(now));
     }
 }

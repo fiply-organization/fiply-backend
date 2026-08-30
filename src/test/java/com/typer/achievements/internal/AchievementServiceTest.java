@@ -8,6 +8,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -21,6 +22,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -39,8 +41,11 @@ class AchievementServiceTest {
     @Mock
     CurrentUserPort currentUserPort;
 
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
     private AchievementService service() {
-        return new AchievementService(repository, playerRecordPort, currentUserPort, CLOCK);
+        return new AchievementService(repository, playerRecordPort, currentUserPort, eventPublisher, CLOCK);
     }
 
     private List<String> codesWritten() {
@@ -80,6 +85,32 @@ class AchievementServiceTest {
         service().unlockEarned(USER);
 
         verify(repository, never()).unlock(any(), any(), any(), any());
+    }
+
+    @Test
+    void unlockEarned_announcesOnlyTheRowsItActuallyWrote() {
+        when(playerRecordPort.of(USER)).thenReturn(new PlayerRecord(12, 0, 0, 0));
+        when(repository.findBadgesOf(USER)).thenReturn(List.of());
+        when(repository.unlock(any(), eq(USER), eq("FIRST_BET_SETTLED"), eq(NOW))).thenReturn(1);
+        when(repository.unlock(any(), eq(USER), eq("TEN_BETS_SETTLED"), eq(NOW))).thenReturn(0);
+
+        service().unlockEarned(USER);
+
+        ArgumentCaptor<AchievementsUnlocked> published = ArgumentCaptor.forClass(AchievementsUnlocked.class);
+        verify(eventPublisher).publishEvent(published.capture());
+        assertThat(published.getValue().codes())
+                .as("a row another delivery had already written is not announced a second time")
+                .containsExactly(Achievement.FIRST_BET_SETTLED);
+    }
+
+    @Test
+    void unlockEarned_withNothingNewToShow_staysQuiet() {
+        when(playerRecordPort.of(USER)).thenReturn(new PlayerRecord(0, 0, 0, 0));
+        when(repository.findBadgesOf(USER)).thenReturn(List.of());
+
+        service().unlockEarned(USER);
+
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test

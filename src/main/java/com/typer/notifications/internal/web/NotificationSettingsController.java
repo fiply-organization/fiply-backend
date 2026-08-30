@@ -35,13 +35,13 @@ class NotificationSettingsController {
 
     @Operation(summary = "Choose which push notifications to get",
             description = "Goals fire on every goal of a match the player bet on, which is the chatty one; "
-                    + "results fire once per match, when it is settled. Turning both off silences push "
-                    + "without unregistering the device.")
-    @ApiResponse(responseCode = "400", description = "Either flag is missing")
+                    + "results fire once per match, when it is settled; badges fire when one is earned, "
+                    + "which is rare. Turning them all off silences push without unregistering the device.")
+    @ApiResponse(responseCode = "400", description = "A flag is missing")
     @PutMapping
     NotificationSettingsView changeSettings(@Valid @RequestBody NotificationSettingsRequest request) {
-        return ConflictRetry.call(() ->
-                registrationService.changeSettings(request.matchGoals(), request.matchResults()));
+        return ConflictRetry.call(() -> registrationService.changeSettings(
+                request.matchGoals(), request.matchResults(), request.achievements()));
     }
 
     @Operation(summary = "Silence push for a while",

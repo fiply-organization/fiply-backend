@@ -1,7 +1,7 @@
 package com.typer.groups.internal.adapter;
 
 import com.typer.groups.GroupsApi;
-import com.typer.users.PersonalDataContributor;
+import com.typer.shared.PersonalDataContributor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

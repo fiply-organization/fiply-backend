@@ -1,4 +1,4 @@
-package com.typer.users;
+package com.typer.shared;
 
 import java.util.UUID;
 

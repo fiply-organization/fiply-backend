@@ -2,7 +2,7 @@ package com.typer.achievements.internal.adapter;
 
 import com.typer.achievements.internal.AchievementService;
 import com.typer.achievements.internal.AchievementView;
-import com.typer.users.PersonalDataContributor;
+import com.typer.shared.PersonalDataContributor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

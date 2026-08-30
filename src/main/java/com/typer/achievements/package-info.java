@@ -1,5 +1,5 @@
 @org.springframework.modulith.ApplicationModule(
 		displayName = "Achievements",
-		allowedDependencies = { "shared", "predictions", "users" }
+		allowedDependencies = { "shared", "predictions", "notifications" }
 )
 package com.typer.achievements;

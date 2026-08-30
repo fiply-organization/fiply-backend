@@ -2,7 +2,7 @@ package com.typer.predictions.internal.adapter;
 
 import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
-import com.typer.users.PersonalDataContributor;
+import com.typer.shared.PersonalDataContributor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;

@@ -56,7 +56,7 @@ Moduły (`com.typer.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 | `leaderboard` | `shared`, `users`, `groups` | rankingi na Redis (sorted set punktów **całkowitych**), zasilane `UserPointsRecalculatedEvent`. |
 | `notifications` | `shared` | **wyłącznie dostarczanie**: rejestr device-tokenów + wysyłka push. Nie wie nic o meczach ani typach. |
 | `ranks` | `shared`, `predictions` | drabinka rang (27 progów) i **historia awansów/spadków**. Ranga liczona z **okna ostatnich 50 rozliczonych typów**, więc spada tak samo jak rośnie. |
-| `achievements` | `shared`, `predictions`, `users` | odznaki (12 progów na czterech licznikach). Nadawane po rozliczeniu, **bez punktów** — nie zmieniają gry. Zależność od `users` wyłącznie po `PersonalDataContributor` (§7f). |
+| `achievements` | `shared`, `predictions`, `notifications` | odznaki (12 progów na czterech licznikach). Nadawane po rozliczeniu, **bez punktów** — nie zmieniają gry. Zależność od `notifications` na tej samej zasadzie co w `predictions` (§7c): to moduł wiedzący *co* się stało decyduje, kogo powiadomić. |
 | `shared` | — | wspólne typy bazowe i typy zdarzeń. BEZ logiki domenowej. |
 
 `config` to nie moduł Modulitha, tylko konfiguracja aplikacji (`SecurityConfig`,
@@ -147,7 +147,8 @@ migracje `V1`–`V8`, 28 tabel (27 aplikacyjnych + `event_publication` Modulitha
 - **`V4` (groups)** — `point_rulesets` (+ seed domyślnego), `groups`, `group_members`,
   `group_leagues`.
 - **`V5` (predictions)** — `user_predictions`, `season_market_results`.
-- **`V6` (notifications)** — `device_tokens`, `notification_settings`.
+- **`V6` (notifications)** — `device_tokens`, `notification_settings` (trzy kategorie: `match_goals`,
+  `match_results`, `achievements` — wszystkie `DEFAULT TRUE`).
 - **`V7` (ranks)** — `player_ranks` (bieżący próg gracza), `rank_changes` (historia, tylko rośnie).
 - **`V8` (achievements)** — `user_achievements` (`UNIQUE (user_id, code)`). **Tabeli odznak NIE MA**
   i nie powinno być: katalog to enum `Achievement`, dokładnie z tego samego powodu co przy
@@ -521,9 +522,11 @@ Samo „coś się zmieniło" nie wystarczyło: mecz przed gwizdkiem ma gole `nul
 `0:0` wyglądał jak gol i wysyłał „GOL!" na stanie bezbramkowym, a korekta VAR w dół (2:1 → 1:1)
 robiła to samo dla gola, którego cofnięto.
 
-**Co user dostaje, wybiera user.** `notification_settings` trzyma dwa przełączniki
-(`match_goals`, `match_results`), a `NotificationsApi.send` odsiewa po `PushCategory` **zanim**
-dotknie tokenów. Brak wiersza = wszystko włączone, więc świeże konto nie musi nic wołać.
+**Co user dostaje, wybiera user.** `notification_settings` trzyma trzy przełączniki
+(`match_goals`, `match_results`, `achievements`), a `NotificationsApi.send` odsiewa po
+`PushCategory` **zanim** dotknie tokenów. Brak wiersza = wszystko włączone, więc świeże konto
+nie musi nic wołać. Dokładając kategorię, dokładasz **wartość enuma, kolumnę i pole w kontrakcie
+ustawień naraz** — `allows(...)` jest `switch`em bez `default`, więc kompilator przypomni o reszcie.
 Wyłączenie obu wycisza push **bez wyrejestrowywania urządzenia** — po ponownym włączeniu
 po prostu działa.
 
@@ -605,13 +608,26 @@ którego nie ma.
 
 **Kierunek zależności jest tu odwrócony, tak samo jak przy `notifications` (§7c).** `users` nie może
 sięgnąć do `predictions` ani `groups` — zależą one od `users`, więc strzałka w drugą stronę to cykl
-i czerwone `ModularityTests`. Dlatego `users` publikuje interfejs **`PersonalDataContributor`**,
-a każdy moduł trzymający dane osobowe implementuje go u siebie i oddaje własną sekcję. Wstrzykiwana
+i czerwone `ModularityTests`. Dlatego jest interfejs **`PersonalDataContributor`**, a każdy moduł
+trzymający dane osobowe implementuje go u siebie i oddaje własną sekcję. Wstrzykiwana
 `List<PersonalDataContributor>` sama składa odpowiedź.
+
+**Interfejs mieszka w `shared`, nie w `users`** (poprawione 2026-08-30). Kiedy publikował go `users`,
+kontrybutor **kosztował zależność od `users`** — a §2 mówi wprost, że `notifications` i `scoring`
+nie zależą od `users` w ogóle. Dwie reguły wykluczały się nawzajem i `notifications` po prostu nie
+oddawał niczego. `PersonalDataContributor` to czysty typ kontraktowy bez logiki, czyli dokładnie to,
+co `shared` ma trzymać (§2), więc po przeniesieniu **żadna reguła nie musi ustąpić**: `achievements`
+oddał przy okazji zależność od `users`, a `ranks` i `notifications` dostały swoje sekcje.
+
+**Tokenów urządzeń NIE eksportujemy — tylko platformę i daty.** Token FCM jest zdolnością: kto go
+ma, ten wyśle push na ten telefon. Wyeksportowany do pliku, który gracz sobie pobiera i przesyła
+dalej, przestaje być jego prywatną sprawą. To ta sama zasada co „zero tokenów w logach" (§8);
+wiersz urządzenia i tak jest w komplecie rozpoznawalny po platformie i datach.
 
 **Dokładając moduł z danymi per user, dopisz mu kontrybutor** — inaczej eksport po cichu przemilczy
 jego dane, a `ModularityTests` tego nie złapie, bo brak implementacji nie jest naruszeniem granicy.
-To ta sama pułapka co lista sprzątająca przy `UserDeletedEvent` (§7e).
+To ta sama pułapka co lista sprzątająca przy `UserDeletedEvent` (§7e); pilnuje jej
+`AccountExportIntegrationTest`, wyliczając sekcje po nazwie.
 
 ### 7e. Usunięcie konta (decyzja 2026-08-22)
 
@@ -924,8 +940,10 @@ Cztery rzeczy, które o nim trzeba wiedzieć:
 - **Zdobytej odznaki nie odbieramy.** `unlocked_at` zostaje, nawet gdy licznik później spadnie —
   inaczej korekta VAR potrafiłaby zabrać komuś odznakę sprzed roku.
 
-Push przy zdobyciu odznaki **nie wchodzi w tym kroku**: wymaga zależności od `notifications`,
-własnej `PushCategory` i przełącznika w ustawieniach. Do decyzji osobno.
+**Push przy zdobyciu odznaki idzie tą samą drogą co reszta** (§7c): `unlockEarned` tylko pisze
+i publikuje wewnętrzne `AchievementsUnlocked`, a `AchievementNotifier` wysyła w `AFTER_COMMIT` —
+nigdy z otwartą transakcją. Ogłaszamy **wyłącznie wiersze, które faktycznie powstały** (`unlock`
+zwraca liczbę wstawionych), więc druga dostawa tego samego zdarzenia nie wyśle drugiego pusha.
 
 ### Rozstrzygnięte 2026-08-02 — nie podważaj
 

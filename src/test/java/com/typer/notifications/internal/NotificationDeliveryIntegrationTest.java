@@ -109,7 +109,7 @@ class NotificationDeliveryIntegrationTest {
     void turningGoalsOffLeavesTheResultNotificationAlone() {
         signedIn();
         registrationService.register(TOKEN, DevicePlatform.ANDROID);
-        registrationService.changeSettings(false, true);
+        registrationService.changeSettings(false, true, true);
 
         notifications.send(List.of(message(PushCategory.MATCH_GOAL), message(PushCategory.MATCH_RESULT)));
 
@@ -123,7 +123,7 @@ class NotificationDeliveryIntegrationTest {
     void turningEverythingOffSilencesTheDeviceWithoutUnregisteringIt() {
         signedIn();
         registrationService.register(TOKEN, DevicePlatform.ANDROID);
-        registrationService.changeSettings(false, false);
+        registrationService.changeSettings(false, false, false);
 
         notifications.send(List.of(message(PushCategory.MATCH_GOAL), message(PushCategory.MATCH_RESULT)));
 
@@ -193,7 +193,7 @@ class NotificationDeliveryIntegrationTest {
     void unmutingBringsBackTheCategoriesThatWereOn() {
         signedIn();
         registrationService.register(TOKEN, DevicePlatform.ANDROID);
-        registrationService.changeSettings(false, true);
+        registrationService.changeSettings(false, true, true);
         registrationService.mute(Duration.ofMinutes(15));
 
         NotificationSettingsView settings = registrationService.unmute();

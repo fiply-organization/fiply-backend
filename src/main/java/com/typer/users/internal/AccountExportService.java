@@ -1,6 +1,6 @@
 package com.typer.users.internal;
 
-import com.typer.users.PersonalDataContributor;
+import com.typer.shared.PersonalDataContributor;
 import com.typer.users.internal.domain.User;
 import com.typer.users.internal.domain.UserRepository;
 import com.typer.users.internal.port.CurrentUserPort;
