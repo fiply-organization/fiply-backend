@@ -54,6 +54,17 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
 
     @Query("""
             select f from Fixture f
+            join fetch f.homeTeam
+            join fetch f.awayTeam
+            where f.season = :season
+              and f.status = com.typer.football.FixtureStatus.FINISHED
+              and lower(f.round) like '%final%'
+            order by f.kickoffAt desc
+            """)
+    List<Fixture> findFinishedFinalCandidates(@Param("season") Season season);
+
+    @Query("""
+            select f from Fixture f
             where f.kickoffAt >= :notBefore
               and (f.status = :live or (f.status = :upcoming and f.kickoffAt <= :now))
             """)

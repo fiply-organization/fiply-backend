@@ -49,12 +49,17 @@ class SeasonPredictionCommandServiceTest {
 
     private void league(boolean started) {
         when(competitionPort.currentSeason(LEAGUE)).thenReturn(Optional.of(new CompetitionPort.SeasonView(
-                2026, "26/27", started ? NOW.minusDays(1) : NOW.plusDays(7), true)));
+                2026, "26/27", started ? NOW.minusDays(1) : NOW.plusDays(7), true, true, false)));
     }
 
     private void cup() {
         when(competitionPort.currentSeason(LEAGUE)).thenReturn(Optional.of(new CompetitionPort.SeasonView(
-                2026, "2026", NOW.plusDays(7), false)));
+                2026, "2026", NOW.plusDays(7), false, false, true)));
+    }
+
+    private void groupStage() {
+        when(competitionPort.currentSeason(LEAGUE)).thenReturn(Optional.of(new CompetitionPort.SeasonView(
+                2026, "2026", NOW.plusDays(7), false, false, false)));
     }
 
     private void teamsExist() {
@@ -96,7 +101,7 @@ class SeasonPredictionCommandServiceTest {
     }
 
     @Test
-    void aCupOffersFourMarketsBecauseItHasNoTable() {
+    void aCupOffersFiveMarketsBecauseItIsDecidedInAFinalButRelegatesNobody() {
         cup();
         when(competitionPort.seasonPlayerApiIds(LEAGUE)).thenReturn(Set.of(7001L));
         when(currentUserPort.currentUserId()).thenReturn(USER);
@@ -105,15 +110,42 @@ class SeasonPredictionCommandServiceTest {
         SeasonPicksSummary summary = service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
                 player(SeasonMarketType.TOP_SCORER, 7001L))));
 
-        assertThat(summary.betsTotal()).isEqualTo(4);
+        assertThat(summary.betsTotal()).isEqualTo(5);
     }
 
     @Test
-    void aTableMarketIsRejectedForACup() {
+    void aCupWinnerIsPickableEvenThoughACupPublishesNoTable() {
+        cup();
+        teamsExist();
+        when(currentUserPort.currentUserId()).thenReturn(USER);
+        when(repository.findByUserIdAndLeagueApiIdAndSeasonYear(USER, LEAGUE, 2026)).thenReturn(List.of());
+
+        SeasonPicksSummary summary = service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, 2001L))));
+
+        assertThat(summary.betsPlaced()).isEqualTo(1);
+        verify(repository).save(any(UserPrediction.class));
+    }
+
+    @Test
+    void theRelegationMarketIsRejectedForACup() {
         cup();
 
         assertThatThrownBy(() -> service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.WORST_RELEGATED, 2001L)))))
+                .isInstanceOf(InvalidPredictionException.class)
+                .hasMessageContaining("not offered");
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void aGroupStageOffersOnlyThePlayerMarkets() {
+        groupStage();
+
+        assertThatThrownBy(() -> service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
                 team(SeasonMarketType.COMPETITION_WINNER, 2001L)))))
+                .as("rank restarts in every group, so the top of a group is not the winner of anything")
                 .isInstanceOf(InvalidPredictionException.class)
                 .hasMessageContaining("not offered");
 

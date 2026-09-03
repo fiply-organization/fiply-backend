@@ -163,9 +163,10 @@ dostaje nowy plik na końcu (tak powstało `V7` razem z modułem `ranks`).
 
 **`season_markets` NIE ISTNIEJE i nie powinno** (decyzja 2026-08-01). Rynek sezonowy nie ma
 własnego stanu do przechowania: *które* rynki istnieją mówi enum `SeasonMarketType`,
-*czy* są dostępne wynika z obecności **jednej** tabeli (`SeasonInfo.singleTable`): puchar tabeli
-nie ma, a faza grupowa ma ich kilka i rank restartuje się w każdej — oba dostają 4 rynki zamiast 6,
-*deadline* to pierwszy gwizdek sezonu, a *status* liczy się z deadline'u. Persystujemy
+*czy* są dostępne wynika z **kształtu sezonu** (`SeasonInfo`: `singleTable`, `relegationZone`,
+`knockout`) — 6 rynków w lidze, 5 w pucharze (finał wyłania zwycięzcę, ale nikogo nie degraduje),
+4 w fazie grupowej (rank restartuje się w każdej grupie), *deadline* to pierwszy gwizdek sezonu,
+a *status* liczy się z deadline'u. Persystujemy
 wyłącznie **rozstrzygnięcie** — `season_market_results`. Tabela rynków byłaby stanem, który
 trzeba seedować i pilnować, żeby nie rozjechał się z enumem.
 
@@ -902,8 +903,8 @@ Reguły, które z pozostałych odpowiedzi zostają:
   po tym, jak token przestał wychodzić query stringiem, atak wymaga wycieku, którego nie ma gdzie
   podejrzeć, a wspólny telefon jest realny. Przepięcie **zostawia log**.
 - **Rozgrywka grupowa dostaje węższy zestaw rynków.** Jeśli tabela ma etykiety grup, oferujemy
-  tylko 4 rynki zawodnicze — tak samo jak puchar bez tabeli. „Spadkowicz" w fazie grupowej nic
-  nie znaczy.
+  tylko 4 rynki zawodnicze. „Spadkowicz" w fazie grupowej nic nie znaczy. ⚠️ Część o pucharze
+  (**„tak samo jak puchar bez tabeli"**) **jest nieaktualna** — patrz „Rozstrzygnięte 2026-09-03".
 - **Filtr `RESOLVED` pokazuje wyłącznie moje typy**, symetrycznie do `PLACED`. To zakładka „Typy";
   filtr z cudzymi meczami czyta się jak błąd.
 - **Porównanie graczy na sumie punktów tylko wśród współczłonków moich grup** — ta sama reguła
@@ -973,6 +974,40 @@ Cztery rzeczy, które o nim trzeba wiedzieć:
 i publikuje wewnętrzne `AchievementsUnlocked`, a `AchievementNotifier` wysyła w `AFTER_COMMIT` —
 nigdy z otwartą transakcją. Ogłaszamy **wyłącznie wiersze, które faktycznie powstały** (`unlock`
 zwraca liczbę wstawionych), więc druga dostawa tego samego zdarzenia nie wyśle drugiego pusha.
+
+### Rozstrzygnięte 2026-09-03 (decyzja usera) — nie podważaj
+
+**Puchar dostaje 5 rynków sezonowych: zwycięzcę i cztery zawodnicze.** Zwycięzcę **ma** każda
+rozgrywka, tylko puchar wyłania go finałem, nie tabelą; spadkowicza nie dostaje, bo nikogo nie
+degraduje. **Przegrany finalista nie wchodzi** — byłby siódmą wartością w enumie dla jednego
+ekranu i nie ma jak się rozstrzygać poza finałem, którego i tak już czytamy. Aplikacja
+**nie może** mapować go na `WORST_RELEGATED`: w pucharze ten rynek nie przychodzi, a gdyby
+przyszedł, rozstrzygnąłby się jako ostatnia drużyna tabeli.
+
+Trzy rzeczy trzymają to razem:
+
+- **Zwycięzca finału to flaga dostawcy (`fixtures.winner_side`), nie bramki.** Finał częściej niż
+  jakikolwiek inny mecz kończy się remisem i karnymi, a `goals`/`fulltime` pokazują wtedy 1:1.
+  Finałem jest mecz, którego runda zawiera słowo **`Final`** — dokładnie to słowo, więc `Semi-finals`
+  i `Quarter-finals` (u dostawcy zawsze w liczbie mnogiej) nie łapią się przypadkiem. Gdy finał jest,
+  ale nie mówi, kto wygrał, rynek **zostaje nierozstrzygnięty i leci WARN** — nie schodzimy po cichu
+  na szczyt tabeli, bo dla Ligi Mistrzów byłby to zwycięzca fazy ligowej, czyli zły zespół.
+- **Kształt sezonu liczy RÓŻNE etykiety grup, nie ich brak.** Dostawca podpisuje grupą **każdą**
+  tabelę, łącznie ze zwykłą ligą (`"group": "Premier League"` — i tak samo robi nasz mock), więc
+  warunek „tabela bez etykiet" nie był spełniony **nigdzie**: `singleTable` było fałszywe dla
+  wszystkiego, a `COMPETITION_WINNER` i `WORST_RELEGATED` nie trafiały do żadnej rozgrywki.
+  Testy tego nie widziały, bo seed zerował `group_label` SQL-em zamiast przejść ścieżką syncu
+  (`StandingShapeIntegrationTest` pilnuje dziś jednego i drugiego).
+- **Przed pierwszą kolejką tabeli NIE MA**, a to jest dokładnie okno, w którym typuje się rynki
+  sezonowe (deadline = pierwszy gwizdek). Dlatego dopóki nie ma wierszy, kształt bierzemy z typu
+  rozgrywki u dostawcy (`leagues.type`), a `standings` tylko go koryguje, gdy już są.
+  Stąd Liga Mistrzów, którą dostawca nazywa `League`, traci spadkowicza dopiero po opublikowaniu
+  tabeli fazy ligowej — nie ma w niej strefy spadkowej, a `relegationZone` czyta się z niej wprost.
+
+**Rozkład typów sezonowych wchodzi do `R2`, nie do osobnego endpointu**, i jest `null` dopóki rynek
+jest `OPEN` — przed deadlinem pasek popularności to pomoc w kopiowaniu cudzego typu (ta sama reguła
+co przy meczach, §11 „cudze typy po locku"). `myPick`/`result` niosą też `imageUrl`, bo picker jest
+ucięty do 50 wierszy i typ sprzed miesiąca nie ma jak się w nim odnaleźć.
 
 ### Rozstrzygnięte 2026-08-02 — nie podważaj
 

@@ -58,11 +58,7 @@ public class SeasonPredictionCommandService {
 
     private Set<SeasonMarketType> offeredTypes(CompetitionPort.SeasonView season) {
         Set<SeasonMarketType> offered = java.util.EnumSet.noneOf(SeasonMarketType.class);
-        for (SeasonMarketType type : SeasonMarketType.values()) {
-            if (season.singleTable() || !type.resolvedFromStandings()) {
-                offered.add(type);
-            }
-        }
+        offered.addAll(SeasonMarketAvailability.offeredFor(season));
         return offered;
     }
 

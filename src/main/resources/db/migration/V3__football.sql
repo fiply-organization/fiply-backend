@@ -66,6 +66,7 @@ CREATE TABLE fixtures (
     goals_away             INTEGER,
     fulltime_home          INTEGER,
     fulltime_away          INTEGER,
+    winner_side            VARCHAR(4),
     result_signature       VARCHAR(128),
     finished_announced_at  TIMESTAMPTZ,
     created_at             TIMESTAMPTZ NOT NULL,

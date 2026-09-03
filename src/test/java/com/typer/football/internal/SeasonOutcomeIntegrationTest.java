@@ -1,0 +1,54 @@
+package com.typer.football.internal;
+
+import com.typer.IntegrationTest;
+import com.typer.football.FootballApi;
+import com.typer.football.SeasonOutcome;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.jdbc.Sql;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@IntegrationTest
+@Sql("/db/season-outcome-seed.sql")
+class SeasonOutcomeIntegrationTest {
+
+    private static final long LEAGUE = 910011L;
+    private static final long CUP = 910012L;
+    private static final long CHAMPION = 910011L;
+    private static final long RELEGATED = 910012L;
+
+    @Autowired
+    FootballApi footballApi;
+
+    @Test
+    void aLeagueIsWonAtTheTopOfItsTableAndLostAtTheBottom() {
+        SeasonOutcome outcome = footballApi.finishedSeasonOutcome(LEAGUE, 2025).orElseThrow();
+
+        assertThat(outcome.winnerTeamApiId()).isEqualTo(CHAMPION);
+        assertThat(outcome.worstTeamApiId()).isEqualTo(RELEGATED);
+    }
+
+    @Test
+    void aCupIsWonInTheFinalEvenWhenTheFinalWentToPenalties() {
+        SeasonOutcome outcome = footballApi.finishedSeasonOutcome(CUP, 2025).orElseThrow();
+
+        assertThat(outcome.winnerTeamApiId())
+                .as("the final ended level and was decided from the spot, so the score cannot name the "
+                        + "winner and the provider's own winner flag has to")
+                .isEqualTo(RELEGATED);
+        assertThat(outcome.worstTeamApiId())
+                .as("a cup publishes no table, so there is no bottom side to relegate")
+                .isNull();
+    }
+
+    @Test
+    void anEarlierKnockoutRoundIsNotTheFinal() {
+        SeasonOutcome outcome = footballApi.finishedSeasonOutcome(CUP, 2025).orElseThrow();
+
+        assertThat(outcome.winnerTeamApiId())
+                .as("the semi-final was won by the home side and kicked off first; only a round named "
+                        + "\"Final\" decides the competition, and \"Semi-finals\" is not one")
+                .isNotEqualTo(CHAMPION);
+    }
+}

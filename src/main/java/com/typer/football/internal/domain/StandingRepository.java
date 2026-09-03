@@ -7,24 +7,21 @@ import org.springframework.data.repository.query.Param;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 public interface StandingRepository extends JpaRepository<Standing, Long> {
 
     Optional<Standing> findBySeasonAndTeam(Season season, Team team);
 
-    boolean existsBySeason(Season season);
-
-    @Query("select count(s.groupLabel) from Standing s where s.season = :season")
-    long countGroupLabels(@Param("season") Season season);
-
     @Query("""
-            select s.season.id from Standing s
+            select new com.typer.football.internal.domain.SeasonTableShape(
+                       s.season.id,
+                       count(distinct s.groupLabel),
+                       sum(case when s.zone = com.typer.football.QualificationZone.RELEGATION then 1L else 0L end))
+            from Standing s
             where s.season in :seasons
             group by s.season.id
-            having count(s.groupLabel) = 0
             """)
-    Set<Long> findSeasonIdsWithSingleTable(@Param("seasons") Collection<Season> seasons);
+    List<SeasonTableShape> findTableShapes(@Param("seasons") Collection<Season> seasons);
 
     @Query("""
             select s from Standing s

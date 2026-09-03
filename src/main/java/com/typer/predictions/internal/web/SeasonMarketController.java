@@ -41,7 +41,9 @@ class SeasonMarketController {
     @Operation(summary = "Season markets of a competition",
             description = "Every market offered for the current season, with the caller's pick and, once the "
                     + "season is settled, the actual winner and the points it earned. Markets that cannot be "
-                    + "settled here are not listed: a cup has no table, so it has four markets rather than six. "
+                    + "settled here are not listed: a league offers six, a cup five, because it is decided in "
+                    + "a final and relegates nobody, and a group stage four, because rank restarts in every "
+                    + "group. Once picks close each market also carries how everyone else picked it. "
                     + "Picks close when the season's first match kicks off.")
     @ApiResponse(responseCode = "404", description = "Competition unknown or without a current season")
     @GetMapping("/api/competitions/{competitionId}/season-markets")

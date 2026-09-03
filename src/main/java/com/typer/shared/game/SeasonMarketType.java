@@ -19,10 +19,6 @@ public enum SeasonMarketType {
         return candidate;
     }
 
-    public boolean resolvedFromStandings() {
-        return candidate == Candidate.TEAM;
-    }
-
     public enum Candidate {
         TEAM, PLAYER
     }

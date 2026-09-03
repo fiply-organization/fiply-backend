@@ -23,7 +23,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class SeasonMarketIntegrationTest {
 
     private static final long LEAGUE = 910001L;
+    private static final long CUP = 910002L;
     private static final long CHAMPION = 910001L;
+    private static final long RUNNER_UP = 910002L;
     private static final long SCORER = 910001L;
     private static final UUID PICKER = UUID.fromString("91e00000-0000-0000-0000-000000000001");
 
@@ -40,7 +42,8 @@ class SeasonMarketIntegrationTest {
     void cleanUp() {
         SecurityContextHolder.clearContext();
         jdbcTemplate.update("delete from user_predictions where league_api_id = ?", LEAGUE);
-        jdbcTemplate.update("update standings set group_label = null where season_id = 910001");
+        jdbcTemplate.update("update standings set group_label = 'Season League' where season_id = 910001");
+        jdbcTemplate.update("update seasons set start_date = (now() + interval '10 days')::date where id = 910001");
     }
 
     private void signedIn() {
@@ -67,7 +70,10 @@ class SeasonMarketIntegrationTest {
 
         SeasonMarketView.Summary summary = marketService.markets(LEAGUE);
 
-        assertThat(summary.betsTotal()).isEqualTo(6);
+        assertThat(summary.betsTotal())
+                .as("the provider labels a plain league's single table with the league name, so a table is "
+                        + "one table when it carries one distinct label, not when it carries none")
+                .isEqualTo(6);
         assertThat(summary.betsPlaced()).isZero();
         assertThat(summary.seasonYear()).isEqualTo(2026);
         assertThat(summary.deadline()).isNotNull();
@@ -120,6 +126,68 @@ class SeasonMarketIntegrationTest {
         assertThat(marketOf(summary, SeasonMarketType.COMPETITION_WINNER).myPick().name()).isEqualTo("Champion FC");
         assertThat(marketOf(summary, SeasonMarketType.TOP_SCORER).myPick().name()).isEqualTo("Top Scorer");
         assertThat(marketOf(summary, SeasonMarketType.TOP_ASSISTS).myPick()).isNull();
+    }
+
+    @Test
+    void aSavedPickCarriesItsPictureSoTheCardRendersWithoutReopeningThePicker() {
+        signedIn();
+
+        commandService.savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, CHAMPION),
+                player(SeasonMarketType.TOP_SCORER, SCORER))));
+
+        SeasonMarketView.Summary summary = marketService.markets(LEAGUE);
+        assertThat(marketOf(summary, SeasonMarketType.COMPETITION_WINNER).myPick().imageUrl())
+                .as("the picker is capped at fifty rows, so the client has no reliable way to look the "
+                        + "logo up again for a pick made a month ago")
+                .isEqualTo("https://media.example/teams/910001.png");
+        assertThat(marketOf(summary, SeasonMarketType.TOP_SCORER).myPick().imageUrl())
+                .isEqualTo("https://media.example/players/910001.png");
+    }
+
+    @Test
+    void aCupOffersFiveMarketsBecauseItIsDecidedInAFinalAndRelegatesNobody() {
+        signedIn();
+
+        SeasonMarketView.Summary summary = marketService.markets(CUP);
+
+        assertThat(summary.betsTotal())
+                .as("a cup publishes no table at all, so the shape has to come from the competition type")
+                .isEqualTo(5);
+        assertThat(summary.markets()).extracting(SeasonMarketView::type)
+                .contains(SeasonMarketType.COMPETITION_WINNER)
+                .doesNotContain(SeasonMarketType.WORST_RELEGATED);
+    }
+
+    @Test
+    void popularityIsHiddenWhilePicksAreOpenAndShowsUpOnceTheyClose() {
+        signedIn();
+        commandService.savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, CHAMPION))));
+
+        assertThat(marketOf(marketService.markets(LEAGUE), SeasonMarketType.COMPETITION_WINNER).distribution())
+                .as("while picks are open a popularity bar is a copying aid, the same rule that hides "
+                        + "other people's match bets until kickoff")
+                .isNull();
+
+        closePicks();
+
+        SeasonMarketView.Summary summary = marketService.markets(LEAGUE);
+        SeasonMarketView winner = marketOf(summary, SeasonMarketType.COMPETITION_WINNER);
+        assertThat(winner.status()).isEqualTo(SeasonMarketView.Status.CLOSED);
+        assertThat(winner.distribution().totalCount()).isEqualTo(1);
+        assertThat(winner.distribution().options()).singleElement().satisfies(option -> {
+            assertThat(option.candidate().id()).isEqualTo(CHAMPION);
+            assertThat(option.candidate().name()).isEqualTo("Champion FC");
+            assertThat(option.percent()).isEqualTo(100);
+        });
+        assertThat(marketOf(summary, SeasonMarketType.WORST_RELEGATED).distribution())
+                .as("a market nobody picked has no bar to draw")
+                .isNull();
+    }
+
+    private void closePicks() {
+        jdbcTemplate.update("update seasons set start_date = (now() - interval '1 day')::date where id = 910001");
     }
 
     @Test

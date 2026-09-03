@@ -268,7 +268,7 @@ UserGroupContext { fixtureId, groups:[{id,name}] }   // w których grupach liczy
 | Składy | `GET /fixtures/{id}/lineups` |
 | Statystyki | `GET /fixtures/{id}/stats` + `GET /fixtures/{id}/events` |
 | Rynki długoterminowe | `GET /competitions/{id}/season-markets` |
-| Zapis typu długoterminowego | `POST/PUT /season-markets/{id}/prediction` |
+| Zapis typu długoterminowego | `PUT /competitions/{id}/season-predictions` (batch na całą rozgrywkę; endpointu per rynek **nie ma**, decyzja 2026-08-01) |
 | Grupy usera (filtr + kontekst) | `GET /me/groups` |
 
 ---

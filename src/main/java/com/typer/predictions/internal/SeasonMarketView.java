@@ -9,7 +9,8 @@ import java.util.List;
 
 @Schema(description = "One season-long market of a competition, with the caller's pick and, once the season "
         + "is over, how it turned out. Markets that cannot be settled for a competition are not listed at "
-        + "all: a cup publishes no table, so the winner and relegation markets do not exist there.")
+        + "all: a cup is decided in a final and relegates nobody, so it offers the winner and the four "
+        + "player markets, but never the bottom side.")
 public record SeasonMarketView(
         @Schema(description = "Competition apiId") long leagueApiId,
         @Schema(description = "Season the market belongs to") int seasonYear,
@@ -26,14 +27,38 @@ public record SeasonMarketView(
         @Schema(description = "What the caller picked, null when nothing is picked") Pick myPick,
         @Schema(description = "The actual winner, null until the market is resolved") Pick result,
         @Schema(description = "Granular outcome of the caller's pick, null until resolved") PredictionOutcome outcome,
-        @Schema(description = "Points the caller's pick earned, null until resolved") Integer points
+        @Schema(description = "Points the caller's pick earned, null until resolved") Integer points,
+        @Schema(description = "How everyone picked this market, null while it is still OPEN: before the "
+                + "deadline a popularity bar would just be a copying aid, the same rule that hides other "
+                + "people's match bets until kickoff. Null as well once picks close on a market nobody bet on")
+        Distribution distribution
 ) {
 
     @Schema(description = "A picked or winning candidate: a team for TEAM markets, a player for PLAYER ones.")
     public record Pick(
             @Schema(description = "Team or player apiId, depending on the market") long id,
             @Schema(description = "Name resolved at read time, null when the candidate is no longer known")
-            String name
+            String name,
+            @Schema(description = "Team logo or player photo, so a saved pick renders without asking the "
+                    + "picker again. Null when the candidate is no longer known or carries no image")
+            String imageUrl
+    ) {
+    }
+
+    @Schema(description = "Popularity of a market. Only the three most picked candidates are listed, "
+            + "while totalCount covers every pick placed on the market.")
+    public record Distribution(
+            @Schema(description = "All picks placed on this market, not just the listed candidates")
+            long totalCount,
+            List<Option> options
+    ) {
+    }
+
+    @Schema(description = "One candidate of a market and how many people picked it.")
+    public record Option(
+            Pick candidate,
+            @Schema(description = "Picks on this candidate") long count,
+            @Schema(description = "Share of totalCount, rounded to a whole percent") int percent
     ) {
     }
 

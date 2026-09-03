@@ -297,7 +297,8 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/me/season-markets
 Authorization: Bearer {{token}}
 
-### 12c. Season-long markets of a competition — six for a league, four for a cup (no table)
+### 12c. Season-long markets of a competition — six for a league, five for a cup, four for a group stage
+### Once picks close each market also carries how everyone else picked it.
 GET {{host}}/api/competitions/{{competitionId}}/season-markets
 Authorization: Bearer {{token}}
 

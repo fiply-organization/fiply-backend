@@ -170,7 +170,7 @@ Test pilnuje właśnie tego przypadku.
 Makieta: sekcja **Status** (Wszystkie / Do wytypowania / Trwające / Obstawione / Rozstrzygnięte)
 + sekcja **Grupa** (nazwy moich grup: Studia, Praca, Ekipa z liceum) + „Zatwierdź".
 
-Mapuje się **1:1** na istniejące: `FixtureFilter` = `ALL | TO_PREDICT | LIVE | PLACED | RESOLVED`
+Mapuje się **1:1** na istniejące: `FixtureFilter` = `ALL | TO_PREDICT | LIVE | PLACED | RESOLVED`
 oraz `GET /api/me/groups`. Nic nowego. Front przekazuje wybór do `L1` **i** do `K3`.
 
 > **`PLACED` i `RESOLVED` patrzą wyłącznie na moje typy** (decyzja 2026-08-29): pierwszy pokazuje
@@ -473,7 +473,7 @@ leci wyłącznie na `FINISHED` (R-7).
 
 | Etykieta na makiecie | `SeasonMarketType` | Źródło rozstrzygnięcia |
 |---|---|---|
-| Zwycięzca rozgrywek | `COMPETITION_WINNER` | `standings` |
+| Zwycięzca rozgrywek | `COMPETITION_WINNER` | **finał**, a gdy rozgrywka go nie gra — szczyt `standings` |
 | Najsłabszy spadkowicz | `WORST_RELEGATED` | `standings` |
 | Najwięcej goli | `TOP_SCORER` | `player_statistics` |
 | Najwięcej asyst | `TOP_ASSISTS` | `player_statistics` |
@@ -482,6 +482,19 @@ leci wyłącznie na `FINISHED` (R-7).
 
 Dane pod wszystkie sześć **już są** (ETAP 2). Rozstrzyganie **auto** po zamknięciu sezonu,
 bez wariantu ręcznego i bez endpointów admina (§7.2).
+
+**Ile rynków dostaje rozgrywka** (decyzja usera 2026-09-03): **6 liga, 5 puchar, 4 faza grupowa.**
+Puchar dostaje zwycięzcę, bo zwycięzcę **ma** — tyle że wyłania go finał, nie tabela; nie dostaje
+spadkowicza, bo nikogo nie degraduje. Faza grupowa nie dostaje żadnego z tych dwóch, bo rank
+restartuje się w każdej grupie. Przegranego finalisty **nie ma** i nie wchodzi — to byłby siódmy
+typ w enumie dla jednego ekranu; jeśli aplikacja go rysuje, rysuje coś, czego backend nie zna.
+**Nie mapuj go na `WORST_RELEGATED`** — ten rynek w pucharze w ogóle nie przychodzi, a gdyby
+przyszedł, rozstrzygnąłby się jako ostatnia drużyna tabeli.
+
+Zwycięzcę finału bierzemy z **flagi `winner` od dostawcy** (`fixtures.winner_side`), nie z bramek:
+finał kończy się remisem i karnymi częściej niż którykolwiek inny mecz, a wynik 1:1 nie wskazuje
+zwycięzcy. Finałem jest mecz, którego runda ma słowo **`Final`** — dokładnie to słowo, więc
+`Semi-finals` i `Quarter-finals` (liczba mnoga u dostawcy) nie łapią się przypadkiem.
 
 ### `R1` — Lista rozgrywek w zakładce „Długoterminowe" 🔒 ✅
 
@@ -494,29 +507,42 @@ GET /api/me/season-markets → List<{ leagueApiId, seasonYear, seasonLabel, bets
 ```
 Osobny endpoint, nie `marketCount` w `K3` — `counts` jest per dzień (`?date=`), a rynki sezonowe
 nie mają z dniem nic wspólnego. `betsTotal` to rynki **faktycznie oferowane** dla rozgrywki
-(6 w lidze, 4 w pucharze), a `deadline` jest **jeden na wiersz**, bo wszystkie rynki rozgrywki
-zamykają się tym samym pierwszym gwizdkiem sezonu.
+(6 liga, 5 puchar, 4 faza grupowa), a `deadline` jest **jeden na wiersz**, bo wszystkie rynki
+rozgrywki zamykają się tym samym pierwszym gwizdkiem sezonu.
 
 ### `R2` — Lista rynków rozgrywki 🔒 ✅
 
 ```
-GET /api/competitions/{id}/season-markets?status=&type=
-→ [ { type: "COMPETITION_WINNER", label, deadline, status: "OPEN|CLOSED|RESOLVED",
-      candidateKind: "TEAM|PLAYER",
-      myPick: { id, name, subtitle } | null,
-      distribution: [ { label, count, percent } ] | null,
-      result: { actual: { id, name }, outcome, points } | null } ]
+GET /api/competitions/{id}/season-markets
+→ { leagueApiId, seasonYear, seasonLabel, betsPlaced, betsTotal, deadline,
+    markets: [ { leagueApiId, seasonYear, seasonLabel, type: "COMPETITION_WINNER",
+                 candidate: "TEAM|PLAYER", deadline, status: "OPEN|CLOSED|RESOLVED",
+                 myPick: { id, name, imageUrl } | null,
+                 result: { id, name, imageUrl } | null, outcome, points,
+                 distribution: { totalCount, options: [ { candidate, count, percent } ] } | null } ] }
 ```
 
 - **Rynek adresujemy przez `type`, nie przez `marketId`.** Rynek jest jednoznacznie wyznaczony
   przez `(rozgrywka, sezon, typ)`, a zapis i tak idzie batchem per rozgrywka (`R3`, decyzja D2),
   gdzie kluczem jest `type`. Osobne `marketId` dawałoby dwa sposoby adresowania tego samego
   i pierwszą okazję, żeby się rozjechały.
-- `candidateKind` mówi frontowi, który picker otworzyć (`T3` drużyny vs `T4` zawodnicy).
-- **Wygaszanie rynków niedostępnych** (spec §8.2): „Najsłabszy spadkowicz" **nie istnieje
-  w pucharach**. Sygnał mamy za darmo — puchar nie ma `standings`, więc rynki oparte o tabelę
-  po prostu nie trafiają na listę (albo lecą z `status: "UNAVAILABLE"`).
-- `distribution` i `result` niepuste dopiero po deadlinie — te same reguły co `S1`/`M4`.
+- `candidate` mówi frontowi, który picker otworzyć (`T3` drużyny vs `T4` zawodnicy).
+- **Etykiet nie ma i nie będzie** — nazwy rynków renderuje aplikacja ze swoich stringów, tak samo
+  jak teksty pushy (`CLAUDE.md` §7c). Backend oddaje `type`, nie napis.
+- **`myPick` i `result` niosą `imageUrl`** (logo drużyny albo zdjęcie zawodnika), żeby karta
+  narysowała się bez ponownego otwierania pickera. Picker jest ucięty do 50 wierszy, więc typ
+  sprzed miesiąca nie ma jak się w nim odnaleźć.
+- **Wygaszanie rynków niedostępnych** (spec §8.2): rynek, którego nie da się rozstrzygnąć, po
+  prostu **nie trafia na listę** — nie ma `status: "UNAVAILABLE"`. ⚠️ Sygnału **nie da się wziąć
+  z samej obecności `standings`**: dostawca podpisuje grupą **każdą** tabelę, łącznie ze zwykłą
+  ligą (`"group": "Premier League"`), a przed pierwszą kolejką tabeli nie ma wcale — czyli
+  dokładnie wtedy, kiedy typuje się rynki sezonowe. Dlatego liczymy **różne** etykiety
+  (jedna = jedna tabela), a zanim tabela powstanie, kształt bierzemy z typu rozgrywki u dostawcy
+  (`leagues.type`).
+- `distribution` jest `null` dopóki rynek jest `OPEN` — przed deadlinem pasek popularności to
+  pomoc w kopiowaniu cudzego typu, ta sama reguła co `S1`/`M4`. Po zamknięciu: trzy najczęściej
+  typowane kandydatury, `totalCount` liczy wszystkie typy rynku. Rynek, którego nikt nie obstawił,
+  ma `distribution: null` zamiast pustej listy.
 
 ### `R3` — Zapis typów sezonowych 🔒 ✅
 
@@ -533,8 +559,14 @@ z „Zapisz typy" 6 requestów i dopuszczał zapis częściowy, gdy któryś pad
 PUT /api/competitions/{id}/season-predictions
 body: { picks: [ { type: "COMPETITION_WINNER", teamApiId: 529 },
                  { type: "TOP_SCORER",         playerApiId: 521 } ] }
-→ { betsPlaced, betsTotal: 6 }
+→ 200 { leagueApiId, seasonYear, seasonLabel, betsPlaced, betsTotal }
 ```
+
+Odpowiedź zapisu to **licznik, nie echo typów** — `betsPlaced/betsTotal` zasila stopkę „x/6",
+a wybrane nazwiska i herby front i tak ma z pickera, z którego przed chwilą wybierał. Po zapisie
+pełny stan (z nazwami, obrazkami i, po deadlinie, rozkładem) daje `R2`. Endpointu per rynek
+**nie ma** — `PUT /season-markets/{id}/prediction` z `typowanie_opis_techniczny.md` to wariant
+odrzucony 2026-08-01, nie luka do dorobienia.
 
 Reguły zapisu — **te same co w meczu** (`M2`), żeby front miał jeden model mentalny:
 - pominięty `type` = **usunięcie** tego typu; pusta lista `picks` = 400, **nie** wyczyszczenie

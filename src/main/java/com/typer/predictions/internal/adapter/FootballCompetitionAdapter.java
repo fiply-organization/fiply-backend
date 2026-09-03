@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -52,13 +53,23 @@ class FootballCompetitionAdapter implements CompetitionPort {
     }
 
     @Override
-    public Map<Long, String> teamNames(Collection<Long> teamApiIds) {
-        return footballApi.teamNames(teamApiIds);
+    public Map<Long, CandidateRef> teamRefs(Collection<Long> teamApiIds) {
+        return toRefs(footballApi.teamRefs(teamApiIds));
     }
 
     @Override
-    public Map<Long, String> playerNames(Collection<Long> playerApiIds) {
-        return footballApi.playerNames(playerApiIds);
+    public Map<Long, CandidateRef> playerRefs(Collection<Long> playerApiIds) {
+        return toRefs(footballApi.playerRefs(playerApiIds));
+    }
+
+    private static Map<Long, CandidateRef> toRefs(Map<Long, com.typer.football.CandidateRef> refs) {
+        return refs.entrySet().stream()
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        entry -> new CandidateRef(
+                                entry.getValue().apiId(),
+                                entry.getValue().name(),
+                                entry.getValue().imageUrl())));
     }
 
     @Override
@@ -85,6 +96,7 @@ class FootballCompetitionAdapter implements CompetitionPort {
     }
 
     private static SeasonView toView(SeasonInfo season) {
-        return new SeasonView(season.year(), season.label(), season.startsAt(), season.singleTable());
+        return new SeasonView(season.year(), season.label(), season.startsAt(),
+                season.singleTable(), season.relegationZone(), season.knockout());
     }
 }

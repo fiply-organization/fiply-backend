@@ -1,5 +1,6 @@
 package com.typer.football.internal;
 
+import com.typer.football.CandidateRef;
 import com.typer.football.CompetitionInfo;
 import com.typer.football.CompetitionLeaders;
 import com.typer.football.FixtureEventInfo;
@@ -35,10 +36,12 @@ import com.typer.football.internal.domain.PlayerStatistic;
 import com.typer.football.internal.domain.PlayerStatisticRepository;
 import com.typer.football.internal.domain.Season;
 import com.typer.football.internal.domain.SeasonRepository;
+import com.typer.football.internal.domain.SeasonTableShape;
 import com.typer.football.internal.domain.Standing;
 import com.typer.football.internal.domain.StandingRepository;
 import com.typer.football.internal.domain.Team;
 import com.typer.football.internal.domain.TeamRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Limit;
@@ -51,10 +54,12 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -64,6 +69,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Service
+@Slf4j
 @Transactional(readOnly = true)
 public class FootballApiImpl implements FootballApi {
 
@@ -72,6 +78,7 @@ public class FootballApiImpl implements FootballApi {
     private static final Duration LINEUPS_AVAILABLE_BEFORE_KICKOFF = Duration.ofHours(1);
     private static final String GOALKEEPER_POSITION = "Goalkeeper";
     private static final String DEFENDER_POSITION = "Defender";
+    private static final String KNOCKOUT_TYPE = "Cup";
 
     private static final Comparator<FixtureEvent> TIMELINE_ORDER =
             Comparator.comparingInt(FixtureEvent::getMinute)
@@ -252,12 +259,7 @@ public class FootballApiImpl implements FootballApi {
     @Override
     public Optional<SeasonInfo> currentSeason(long leagueApiId) {
         return seasonRepository.findByLeague_ApiIdAndCurrentTrue(leagueApiId)
-                .map(season -> new SeasonInfo(
-                        leagueApiId,
-                        season.getYear(),
-                        seasonLabel(season),
-                        seasonStart(season),
-                        hasSingleTable(season)));
+                .map(season -> toSeasonInfo(season, tableShapes(List.of(season))));
     }
 
     @Override
@@ -266,14 +268,9 @@ public class FootballApiImpl implements FootballApi {
         if (seasons.isEmpty()) {
             return List.of();
         }
-        Set<Long> singleTable = standingRepository.findSeasonIdsWithSingleTable(seasons);
+        Map<Long, SeasonTableShape> shapes = tableShapes(seasons);
         return seasons.stream()
-                .map(season -> new SeasonInfo(
-                        season.getLeague().getApiId(),
-                        season.getYear(),
-                        seasonLabel(season),
-                        seasonStart(season),
-                        singleTable.contains(season.getId())))
+                .map(season -> toSeasonInfo(season, shapes))
                 .toList();
     }
 
@@ -296,12 +293,14 @@ public class FootballApiImpl implements FootballApi {
         return seasonRepository.findByLeague_ApiIdAndYear(leagueApiId, seasonYear)
                 .filter(this::hasEnded)
                 .map(season -> {
+                    SeasonTableShape shape = tableShapes(List.of(season)).get(season.getId());
                     List<Standing> table = standingRepository.findBySeasonOrderByRank(season);
+                    boolean singleTable = shape != null && shape.singleTable();
                     return new SeasonOutcome(
                             leagueApiId,
                             seasonYear,
-                            table.isEmpty() ? null : table.getFirst().getTeam().getApiId(),
-                            table.isEmpty() ? null : table.getLast().getTeam().getApiId(),
+                            seasonWinner(leagueApiId, season, table, singleTable),
+                            relegated(table, singleTable && shape.relegationZone()),
                             first(playerStatisticRepository.findSeasonTopScorer(season, Limit.of(1))),
                             first(playerStatisticRepository.findSeasonTopAssists(season, Limit.of(1))),
                             first(playerStatisticRepository.findSeasonTopCleanSheets(season, GOALKEEPER_POSITION, Limit.of(1))),
@@ -309,8 +308,53 @@ public class FootballApiImpl implements FootballApi {
                 });
     }
 
-    private boolean hasSingleTable(Season season) {
-        return standingRepository.existsBySeason(season) && standingRepository.countGroupLabels(season) == 0;
+    private Long seasonWinner(long leagueApiId, Season season, List<Standing> table, boolean singleTable) {
+        Optional<Fixture> decider = fixtureRepository.findFinishedFinalCandidates(season).stream()
+                .filter(FootballApiImpl::isFinal)
+                .findFirst();
+        if (decider.isPresent()) {
+            Long winner = decider.get().winnerTeamApiId();
+            if (winner == null) {
+                log.warn("Season {}/{} ended on a final that reports no winner, fixture apiId={}",
+                        leagueApiId, season.getYear(), decider.get().getApiId());
+            }
+            return winner;
+        }
+        return singleTable && !table.isEmpty() ? table.getFirst().getTeam().getApiId() : null;
+    }
+
+    private static Long relegated(List<Standing> table, boolean relegates) {
+        return relegates && !table.isEmpty() ? table.getLast().getTeam().getApiId() : null;
+    }
+
+    private static boolean isFinal(Fixture fixture) {
+        if (fixture.getRound() == null) {
+            return false;
+        }
+        return Arrays.stream(fixture.getRound().toLowerCase(Locale.ROOT).split("[^a-z]+"))
+                .anyMatch("final"::equals);
+    }
+
+    private Map<Long, SeasonTableShape> tableShapes(Collection<Season> seasons) {
+        return standingRepository.findTableShapes(seasons).stream()
+                .collect(Collectors.toMap(SeasonTableShape::seasonId, shape -> shape));
+    }
+
+    private SeasonInfo toSeasonInfo(Season season, Map<Long, SeasonTableShape> shapes) {
+        boolean knockout = isKnockout(season.getLeague());
+        SeasonTableShape shape = shapes.get(season.getId());
+        return new SeasonInfo(
+                season.getLeague().getApiId(),
+                season.getYear(),
+                seasonLabel(season),
+                seasonStart(season),
+                shape == null ? !knockout : shape.singleTable(),
+                shape == null ? !knockout : shape.relegationZone(),
+                knockout);
+    }
+
+    private static boolean isKnockout(League league) {
+        return KNOCKOUT_TYPE.equalsIgnoreCase(league.getType());
     }
 
     private OffsetDateTime seasonStart(Season season) {
@@ -414,21 +458,27 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
-    public Map<Long, String> teamNames(Collection<Long> teamApiIds) {
+    public Map<Long, CandidateRef> teamRefs(Collection<Long> teamApiIds) {
         if (teamApiIds.isEmpty()) {
             return Map.of();
         }
         return teamRepository.findByApiIdIn(teamApiIds).stream()
-                .collect(Collectors.toMap(Team::getApiId, Team::getName, (first, second) -> first));
+                .collect(Collectors.toMap(
+                        Team::getApiId,
+                        team -> new CandidateRef(team.getApiId(), team.getName(), team.getLogo()),
+                        (first, second) -> first));
     }
 
     @Override
-    public Map<Long, String> playerNames(Collection<Long> playerApiIds) {
+    public Map<Long, CandidateRef> playerRefs(Collection<Long> playerApiIds) {
         if (playerApiIds.isEmpty()) {
             return Map.of();
         }
         return playerRepository.findByApiIdIn(playerApiIds).stream()
-                .collect(Collectors.toMap(Player::getApiId, Player::getName, (first, second) -> first));
+                .collect(Collectors.toMap(
+                        Player::getApiId,
+                        player -> new CandidateRef(player.getApiId(), player.getName(), player.getPhoto()),
+                        (first, second) -> first));
     }
 
     @Override

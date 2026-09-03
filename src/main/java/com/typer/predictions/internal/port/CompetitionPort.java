@@ -19,9 +19,9 @@ public interface CompetitionPort {
 
     Set<Long> seasonPlayerApiIds(long leagueApiId);
 
-    Map<Long, String> teamNames(Collection<Long> teamApiIds);
+    Map<Long, CandidateRef> teamRefs(Collection<Long> teamApiIds);
 
-    Map<Long, String> playerNames(Collection<Long> playerApiIds);
+    Map<Long, CandidateRef> playerRefs(Collection<Long> playerApiIds);
 
     Optional<SeasonOutcomeView> finishedSeasonOutcome(long leagueApiId, int seasonYear);
 
@@ -30,12 +30,16 @@ public interface CompetitionPort {
     record CompetitionRef(long apiId, String name, String logo) {
     }
 
+    record CandidateRef(long apiId, String name, String imageUrl) {
+    }
+
     record SeasonOutcomeView(Map<SeasonMarketType, Long> winners) {
     }
 
     record CompetitionSeasonView(long leagueApiId, SeasonView season) {
     }
 
-    record SeasonView(int year, String label, OffsetDateTime startsAt, boolean singleTable) {
+    record SeasonView(int year, String label, OffsetDateTime startsAt, boolean singleTable,
+                      boolean relegationZone, boolean knockout) {
     }
 }

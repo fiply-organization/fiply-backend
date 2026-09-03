@@ -185,6 +185,21 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
     List<PickCounts.Player> countPlayerPicks(@Param("fixtureApiId") long fixtureApiId, @Param("type") BetType type);
 
     @Query("""
+            select new com.typer.predictions.internal.domain.PickCounts$SeasonCandidate(
+                p.marketType,
+                coalesce(p.predictedTeamApiId, p.predictedPlayerApiId),
+                count(p))
+            from UserPrediction p
+            where p.leagueApiId = :leagueApiId
+              and p.seasonYear = :seasonYear
+              and p.marketType is not null
+            group by p.marketType, coalesce(p.predictedTeamApiId, p.predictedPlayerApiId)
+            order by count(p) desc, coalesce(p.predictedTeamApiId, p.predictedPlayerApiId) asc
+            """)
+    List<PickCounts.SeasonCandidate> countSeasonPicks(@Param("leagueApiId") long leagueApiId,
+                                                      @Param("seasonYear") int seasonYear);
+
+    @Query("""
             select new com.typer.predictions.internal.domain.PickCounts$Cards(
                 p.predictedCardsBucket, count(p))
             from UserPrediction p

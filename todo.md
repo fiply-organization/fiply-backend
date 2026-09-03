@@ -102,6 +102,14 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
   `PUT /api/me/notification-settings` wymaga teraz **trzeciego** pola `achievements`, a ekran
   „Odznaki" (`GET /api/me/achievements`) i punktacja grupy
   (`GET|PUT|DELETE /api/groups/{id}/scoring-rules`) nie mają jeszcze makiet.
+- [ ] **Typ na rynku, który znika z oferty, zostaje `PENDING` na zawsze.** Kształt sezonu przed
+  pierwszą kolejką bierze się z typu rozgrywki u dostawcy, a `standings` koryguje go później
+  (`CLAUDE.md` §11, „Rozstrzygnięte 2026-09-03"). Jedyny realny przypadek: Liga Mistrzów, którą
+  dostawca nazywa `League` — do czasu opublikowania tabeli fazy ligowej oferuje spadkowicza, a potem
+  przestaje. Licznik „x/6" już tego nie pokazuje (liczy wyłącznie rynki oferowane), ale sam wiersz
+  w `user_predictions` zostaje nierozliczony. Do domknięcia, gdy wejdzie pierwsza taka rozgrywka:
+  albo `VOID` przy zniknięciu rynku, albo kasowanie typu. **Nie zgadujemy dziś** — obie drogi zabierają
+  graczowi typ, a nie ma na czym sprawdzić, która mniej boli.
 - [ ] **Materializacja punktów grupowych** — dziś liczone na odczyt (`CLAUDE.md` §5). Odblokowane
   2026-08-30 razem z własną punktacją grupy: dopóki wszyscy grali domyślnym rulesetem, nie było
   czego materializować. Uwaga: materializacja **odbiera** dzisiejszą własność, że zmiana reguł

@@ -4,6 +4,7 @@ import com.typer.football.FixtureStatus;
 import com.typer.football.internal.client.dto.common.GoalsDto;
 import com.typer.football.internal.client.dto.fixture.FixtureDto;
 import com.typer.football.internal.domain.Fixture;
+import com.typer.football.internal.domain.FixtureSide;
 import com.typer.football.internal.domain.Season;
 import com.typer.football.internal.domain.Team;
 import lombok.extern.slf4j.Slf4j;
@@ -49,8 +50,25 @@ public class FixtureMapper {
                 dto.goals() != null ? dto.goals().home() : null,
                 dto.goals() != null ? dto.goals().away() : null,
                 fulltime != null ? fulltime.home() : null,
-                fulltime != null ? fulltime.away() : null
+                fulltime != null ? fulltime.away() : null,
+                winnerSide(dto)
         );
     }
 
+    private static FixtureSide winnerSide(FixtureDto dto) {
+        if (dto.teams() == null) {
+            return null;
+        }
+        if (wins(dto.teams().home())) {
+            return FixtureSide.HOME;
+        }
+        if (wins(dto.teams().away())) {
+            return FixtureSide.AWAY;
+        }
+        return null;
+    }
+
+    private static boolean wins(FixtureDto.Team team) {
+        return team != null && Boolean.TRUE.equals(team.winner());
+    }
 }

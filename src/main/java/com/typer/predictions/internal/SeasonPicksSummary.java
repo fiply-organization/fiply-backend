@@ -8,7 +8,8 @@ public record SeasonPicksSummary(
         int seasonYear,
         String seasonLabel,
         @Schema(description = "Markets picked after this request; omitting a market removes it") int betsPlaced,
-        @Schema(description = "Markets offered for this competition, six for a league and four for a cup")
+        @Schema(description = "Markets offered for this competition: six for a league, five for a cup, "
+                + "four for a group stage")
         int betsTotal
 ) {
 }
