@@ -13,7 +13,7 @@ public record Leaderboard(
         String nextCursor
 ) {
 
-    @Schema(description = "One player's standing.")
+    @Schema(name = "LeaderboardRow", description = "One player's standing.")
     public record Row(
             UUID userId,
             String login,

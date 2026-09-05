@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-08-31:** `557 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-09-05:** `578 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów, rangi, eksport RODO i kody zaproszeń — zrobione. **Przegląd całego kodu
 domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co niżej.
@@ -110,6 +110,35 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
   w `user_predictions` zostaje nierozliczony. Do domknięcia, gdy wejdzie pierwsza taka rozgrywka:
   albo `VOID` przy zniknięciu rynku, albo kasowanie typu. **Nie zgadujemy dziś** — obie drogi zabierają
   graczowi typ, a nie ma na czym sprawdzić, która mniej boli.
+- [ ] **Faza pucharowa: runda, dwumecz, karne, drabinka** (przegląd frontu 2026-09-05, jego §1.6).
+  Największa pozycja z listy i jedyna, która jest **nową funkcją**, nie poprawką kontraktu.
+  `fixtures.round` mamy w bazie od początku i wystawienie go w `CompetitionFixture` jest tanie;
+  reszta nie: `Score` nie ma karnych (dostawca daje `score.penalty`, my nie mapujemy), nie ma
+  pojęcia dwumeczu ani pary, a `GET /api/competitions/{id}/bracket` musiałby wyprowadzić drabinkę
+  z samych meczów — u dostawcy nie ma pola „ta para zasila tamtą". **Nie zaczynaj bez decyzji,
+  co dokładnie rysuje ekran**: sama runda + karne odblokowują większość, drabinka z krawędziami
+  to osobny etap.
+- [ ] **Pasma tabeli w fazie ligowej pucharów europejskich** (jego §2.7). `QualificationZone`
+  ma `CHAMPIONS_LEAGUE`/`EUROPA_LEAGUE`/`CONFERENCE_LEAGUE`/`PROMOTION`/`RELEGATION`/`NONE`,
+  więc trzy pasma LM (1–8 bezpośrednio, 9–24 baraże, 25–36 odpadnięcie) nie mają wartości i front
+  koloruje je krajowymi jako nośnikami koloru. Brakuje **wejścia**, nie enuma: mapowanie idzie
+  z `standings[].description` dostawcy, a nasz mock takich opisów nie emituje, więc nie ma na czym
+  tego sprawdzić przed pierwszym prawdziwym sezonem europejskim.
+- [ ] **Poprzednia pozycja w globalnym rankingu** (jego §2.5). `MatchRanking.Row.trend` istnieje
+  i liczy się z punktów bez tego meczu, ale `Leaderboard.Row` nie ma `previousRank` — leaderboard
+  to sorted set w Redisie, czyli **stan bieżący bez historii**. Wymaga drugiego klucza (snapshot
+  z poprzedniej doby) albo kolumny, więc to decyzja o przechowywaniu, nie dopisanie pola.
+- [ ] **Punkty „na razie" w trakcie meczu** (jego §5.3). Dziś `MatchRankingRow.points` sumuje
+  `globalPoints`, a te są zerowe do rozliczenia (§5: liczymy tylko na `FINISHED`), więc w trakcie
+  meczu ranking pokazuje same zera. Dane są: `FootballApi.resultSnapshot` mówi, co jest prawdą
+  teraz, a `ScoringRulesView` niesie stawki. **Rekomendacja: liczyć po stronie serwera** — inaczej
+  ten sam regulamin ma dwie implementacje i rozjedzie się przy pierwszej zmianie punktacji.
+  Wymaga decyzji, bo to nowe pole i nowy odczyt na gorącej ścieżce.
+- [ ] **„Ile prób zostało" przy kodzie logowania** (jego pytania końcowe). `Retry-After` przy 429
+  jest do dodania bez wątpliwości, ale liczba pozostałych prób **koliduje z anty-enumeracją**
+  (§7a): dla nieznanego adresu licznika nie ma, więc każda odpowiedź „zostały 3 próby" potwierdza,
+  że konto istnieje. Albo godzimy się na ten wyciek, albo klient odlicza po swojej stronie.
+  **Wymaga decyzji usera.**
 - [ ] **Materializacja punktów grupowych** — dziś liczone na odczyt (`CLAUDE.md` §5). Odblokowane
   2026-08-30 razem z własną punktacją grupy: dopóki wszyscy grali domyślnym rulesetem, nie było
   czego materializować. Uwaga: materializacja **odbiera** dzisiejszą własność, że zmiana reguł

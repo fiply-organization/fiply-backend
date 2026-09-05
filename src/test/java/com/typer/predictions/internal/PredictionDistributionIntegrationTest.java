@@ -3,9 +3,17 @@ package com.typer.predictions.internal;
 import com.typer.IntegrationTest;
 import com.typer.shared.game.BetType;
 import com.typer.shared.game.CardsBucket;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.context.jdbc.Sql;
+
+import java.time.Instant;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -14,9 +22,26 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PredictionDistributionIntegrationTest {
 
     private static final long FIXTURE = 950001L;
+    private static final UUID ONLOOKER = UUID.fromString("95e00000-0000-0000-0000-000000000009");
 
     @Autowired
     PredictionDistributionService distributionService;
+
+    @BeforeEach
+    void signedIn() {
+        Jwt jwt = Jwt.withTokenValue("test-token")
+                .header("alg", "none")
+                .subject(ONLOOKER.toString())
+                .issuedAt(Instant.now())
+                .expiresAt(Instant.now().plusSeconds(300))
+                .build();
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
+    }
+
+    @AfterEach
+    void signedOut() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     void aggregatesEveryMarketStraightFromTheDatabase() {

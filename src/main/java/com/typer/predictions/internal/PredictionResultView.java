@@ -31,7 +31,7 @@ public record PredictionResultView(
     ) {
     }
 
-    @Schema(description = "A picked player: apiId and name resolved at read time.")
+    @Schema(name = "BetPlayerRef", description = "A picked player: apiId and name resolved at read time.")
     public record PlayerRef(long id, String name) {
     }
 

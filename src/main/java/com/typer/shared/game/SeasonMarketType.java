@@ -3,6 +3,7 @@ package com.typer.shared.game;
 public enum SeasonMarketType {
 
     COMPETITION_WINNER(Candidate.TEAM),
+    RUNNER_UP(Candidate.TEAM),
     WORST_RELEGATED(Candidate.TEAM),
     TOP_SCORER(Candidate.PLAYER),
     TOP_ASSISTS(Candidate.PLAYER),

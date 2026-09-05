@@ -41,10 +41,10 @@ class SeasonMarketController {
     @Operation(summary = "Season markets of a competition",
             description = "Every market offered for the current season, with the caller's pick and, once the "
                     + "season is settled, the actual winner and the points it earned. Markets that cannot be "
-                    + "settled here are not listed: a league offers six, a cup five, because it is decided in "
-                    + "a final and relegates nobody, and a group stage four, because rank restarts in every "
-                    + "group. Once picks close each market also carries how everyone else picked it. "
-                    + "Picks close when the season's first match kicks off.")
+                    + "settled here are not listed, so this response is the only source of truth about what "
+                    + "is on offer: a league offers seven, a cup six because it relegates nobody, and a group "
+                    + "stage four because rank restarts in every group. Once picks close each market also "
+                    + "carries how everyone else picked it. Picks close when the season starts.")
     @ApiResponse(responseCode = "404", description = "Competition unknown or without a current season")
     @GetMapping("/api/competitions/{competitionId}/season-markets")
     SeasonMarketView.Summary markets(@Parameter(description = "Competition apiId") @PathVariable long competitionId) {
@@ -59,7 +59,7 @@ class SeasonMarketController {
     @ApiResponses({
             @ApiResponse(responseCode = "404", description = "Competition unknown or without a current season"),
             @ApiResponse(responseCode = "409", description = "The season has already started, so picks are closed"),
-            @ApiResponse(responseCode = "422", description = "A market is not offered here, repeats, or the candidate does not play this season"),
+            @ApiResponse(responseCode = "422", description = "A market is not offered here, repeats, or the candidate does not play this season. Send only the markets the GET above listed"),
             @ApiResponse(responseCode = "400", description = "Empty or malformed pick list")
     })
     @PutMapping("/api/competitions/{competitionId}/season-predictions")

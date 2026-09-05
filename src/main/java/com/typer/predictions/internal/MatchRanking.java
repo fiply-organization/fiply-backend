@@ -17,7 +17,7 @@ public record MatchRanking(
         String nextCursor
 ) {
 
-    @Schema(description = "One player's result on this match.")
+    @Schema(name = "MatchRankingRow", description = "One player's result on this match.")
     public record Row(
             UUID userId,
             String login,
@@ -34,7 +34,7 @@ public record MatchRanking(
     ) {
     }
 
-    @Schema(description = "Direction of movement against the previous standing.")
+    @Schema(name = "MatchRankingTrend", description = "Direction of movement against the previous standing.")
     public enum Trend {
         UP, DOWN, SAME, NEW
     }

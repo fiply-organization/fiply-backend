@@ -42,6 +42,7 @@ class SeasonMarketIntegrationTest {
     void cleanUp() {
         SecurityContextHolder.clearContext();
         jdbcTemplate.update("delete from user_predictions where league_api_id = ?", LEAGUE);
+        jdbcTemplate.update("delete from season_market_results where league_api_id = ?", LEAGUE);
         jdbcTemplate.update("update standings set group_label = 'Season League' where season_id = 910001");
         jdbcTemplate.update("update seasons set start_date = (now() + interval '10 days')::date where id = 910001");
     }
@@ -65,7 +66,7 @@ class SeasonMarketIntegrationTest {
     }
 
     @Test
-    void aLeagueWithATableOffersAllSixMarketsAndTheDeadlineIsTheFirstKickoff() {
+    void aLeagueWithATableOffersAllSevenMarketsAndTheDeadlineIsTheSeasonStart() {
         signedIn();
 
         SeasonMarketView.Summary summary = marketService.markets(LEAGUE);
@@ -73,7 +74,7 @@ class SeasonMarketIntegrationTest {
         assertThat(summary.betsTotal())
                 .as("the provider labels a plain league's single table with the league name, so a table is "
                         + "one table when it carries one distinct label, not when it carries none")
-                .isEqualTo(6);
+                .isEqualTo(7);
         assertThat(summary.betsPlaced()).isZero();
         assertThat(summary.seasonYear()).isEqualTo(2026);
         assertThat(summary.deadline()).isNotNull();
@@ -94,7 +95,8 @@ class SeasonMarketIntegrationTest {
                 .as("rank restarts in every group, so a winner and a bottom side mean nothing here")
                 .isEqualTo(4);
         assertThat(summary.markets()).extracting(SeasonMarketView::type)
-                .doesNotContain(SeasonMarketType.COMPETITION_WINNER, SeasonMarketType.WORST_RELEGATED);
+                .doesNotContain(SeasonMarketType.COMPETITION_WINNER, SeasonMarketType.RUNNER_UP,
+                        SeasonMarketType.WORST_RELEGATED);
     }
 
     @Test
@@ -146,16 +148,16 @@ class SeasonMarketIntegrationTest {
     }
 
     @Test
-    void aCupOffersFiveMarketsBecauseItIsDecidedInAFinalAndRelegatesNobody() {
+    void aCupOffersSixMarketsBecauseItIsDecidedInAFinalAndRelegatesNobody() {
         signedIn();
 
         SeasonMarketView.Summary summary = marketService.markets(CUP);
 
         assertThat(summary.betsTotal())
                 .as("a cup publishes no table at all, so the shape has to come from the competition type")
-                .isEqualTo(5);
+                .isEqualTo(6);
         assertThat(summary.markets()).extracting(SeasonMarketView::type)
-                .contains(SeasonMarketType.COMPETITION_WINNER)
+                .contains(SeasonMarketType.COMPETITION_WINNER, SeasonMarketType.RUNNER_UP)
                 .doesNotContain(SeasonMarketType.WORST_RELEGATED);
     }
 
@@ -188,6 +190,39 @@ class SeasonMarketIntegrationTest {
 
     private void closePicks() {
         jdbcTemplate.update("update seasons set start_date = (now() - interval '1 day')::date where id = 910001");
+    }
+
+    @Test
+    void theWinningCandidateJoinsTheBarEvenWhenNobodyBackedItAndMyOwnPickIsFlagged() {
+        signedIn();
+        commandService.savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, CHAMPION))));
+        closePicks();
+        jdbcTemplate.update("""
+                insert into season_market_results
+                    (league_api_id, season_year, market_type, winning_team_api_id, resolved_at)
+                values (?, 2026, 'COMPETITION_WINNER', 910003, now())
+                """, LEAGUE);
+
+        SeasonMarketView market = marketOf(marketService.markets(LEAGUE), SeasonMarketType.COMPETITION_WINNER);
+
+        assertThat(market.distribution().options())
+                .as("a bar that drops the winner because nobody backed it cannot show how the market ended")
+                .extracting(option -> option.candidate().id())
+                .containsExactly(CHAMPION, 910003L);
+        assertThat(market.distribution().options())
+                .filteredOn(SeasonMarketView.Option::winner)
+                .singleElement()
+                .satisfies(option -> {
+                    assertThat(option.candidate().name()).isEqualTo("Surprise FC");
+                    assertThat(option.count()).as("zero is a real count, not a reason to leave a row out").isZero();
+                    assertThat(option.percent()).isZero();
+                });
+        assertThat(market.distribution().options())
+                .filteredOn(SeasonMarketView.Option::me)
+                .singleElement()
+                .extracting(option -> option.candidate().id())
+                .isEqualTo(CHAMPION);
     }
 
     @Test
@@ -236,9 +271,9 @@ class SeasonMarketIntegrationTest {
                 .findFirst()
                 .orElseThrow();
         assertThat(row.betsPlaced()).isEqualTo(1);
-        assertThat(row.betsTotal()).isEqualTo(6);
+        assertThat(row.betsTotal()).isEqualTo(7);
         assertThat(row.seasonYear()).isEqualTo(2026);
-        assertThat(row.deadline()).as("picks close when the season's first match kicks off").isNotNull();
+        assertThat(row.deadline()).as("picks close when the season starts").isNotNull();
     }
 
     @Test

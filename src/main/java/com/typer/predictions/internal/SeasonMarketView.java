@@ -9,8 +9,9 @@ import java.util.List;
 
 @Schema(description = "One season-long market of a competition, with the caller's pick and, once the season "
         + "is over, how it turned out. Markets that cannot be settled for a competition are not listed at "
-        + "all: a cup is decided in a final and relegates nobody, so it offers the winner and the four "
-        + "player markets, but never the bottom side.")
+        + "all, so this list is the only source of truth about what is on offer: a league offers all seven, "
+        + "a cup drops WORST_RELEGATED because it relegates nobody, and a group stage drops "
+        + "COMPETITION_WINNER, RUNNER_UP and WORST_RELEGATED because rank restarts in every group.")
 public record SeasonMarketView(
         @Schema(description = "Competition apiId") long leagueApiId,
         @Schema(description = "Season the market belongs to") int seasonYear,
@@ -18,9 +19,9 @@ public record SeasonMarketView(
         SeasonMarketType type,
         @Schema(description = "TEAM markets open the team picker, PLAYER markets the player picker")
         SeasonMarketType.Candidate candidate,
-        @Schema(description = "Picks close at midnight of the season's start date, taken from the season "
-                + "itself rather than from the fixtures we happen to have synced. Null when the season "
-                + "carries no start date yet, in which case the market counts as open")
+        @Schema(description = "Picks close when the season starts: midnight of the season's start date, or "
+                + "the earliest kickoff we have synced when the provider carries no start date. Null when "
+                + "neither is known yet, in which case the market counts as open")
         OffsetDateTime deadline,
         @Schema(description = "OPEN while picks are accepted, CLOSED after the deadline, RESOLVED once settled")
         Status status,
@@ -34,7 +35,8 @@ public record SeasonMarketView(
         Distribution distribution
 ) {
 
-    @Schema(description = "A picked or winning candidate: a team for TEAM markets, a player for PLAYER ones.")
+    @Schema(name = "SeasonMarketPick",
+            description = "A picked or winning candidate: a team for TEAM markets, a player for PLAYER ones.")
     public record Pick(
             @Schema(description = "Team or player apiId, depending on the market") long id,
             @Schema(description = "Name resolved at read time, null when the candidate is no longer known")
@@ -45,37 +47,49 @@ public record SeasonMarketView(
     ) {
     }
 
-    @Schema(description = "Popularity of a market. Only the three most picked candidates are listed, "
-            + "while totalCount covers every pick placed on the market.")
+    @Schema(name = "SeasonMarketDistribution",
+            description = "Popularity of a market. The three most picked candidates are listed, and on top "
+                    + "of them the caller's own pick and the winning candidate whenever those fall outside "
+                    + "the three, so a card never has to leave either of them out. totalCount covers every "
+                    + "pick placed on the market, so \"other\" is totalCount minus the listed counts.")
     public record Distribution(
             @Schema(description = "All picks placed on this market, not just the listed candidates")
             long totalCount,
+            @Schema(description = "Most picked first. Never more than five entries, and every entry carries "
+                    + "a real count, so a candidate nobody else picked shows up with a count of one")
             List<Option> options
     ) {
     }
 
-    @Schema(description = "One candidate of a market and how many people picked it.")
+    @Schema(name = "SeasonMarketOption", description = "One candidate of a market and how many people picked it.")
     public record Option(
             Pick candidate,
             @Schema(description = "Picks on this candidate") long count,
-            @Schema(description = "Share of totalCount, rounded to a whole percent") int percent
+            @Schema(description = "Share of totalCount, rounded to a whole percent") int percent,
+            @Schema(description = "True on the candidate that actually won, so the client can pin it to the "
+                    + "top of the list. Always false while the market is unresolved")
+            boolean winner,
+            @Schema(description = "True on the candidate the caller picked") boolean me
     ) {
     }
 
-    @Schema(description = "Lifecycle of a market.")
+    @Schema(name = "SeasonMarketStatus", description = "Lifecycle of a market.")
     public enum Status {
         OPEN, CLOSED, RESOLVED
     }
 
-    @Schema(description = "All markets of a competition plus how many the caller has picked.")
+    @Schema(name = "SeasonMarketSummary",
+            description = "All markets of a competition plus how many the caller has picked.")
     public record Summary(
             @Schema(description = "Competition apiId") long leagueApiId,
             int seasonYear,
             String seasonLabel,
-            @Schema(description = "Markets the caller has picked") int betsPlaced,
-            @Schema(description = "Markets offered for this competition") int betsTotal,
-            @Schema(description = "When picks close: midnight of the season's start date, null when the "
-                    + "season carries no start date yet")
+            @Schema(description = "Markets the caller has picked, never counting a market this competition "
+                    + "does not offer") int betsPlaced,
+            @Schema(description = "Markets offered for this competition: seven for a league, six for a cup, "
+                    + "four for a group stage") int betsTotal,
+            @Schema(description = "When picks close: the season's start, null when the season carries "
+                    + "neither a start date nor a synced kickoff yet")
             OffsetDateTime deadline,
             List<SeasonMarketView> markets
     ) {

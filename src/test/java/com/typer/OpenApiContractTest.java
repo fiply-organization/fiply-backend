@@ -11,6 +11,8 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.BiConsumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -24,15 +26,23 @@ class OpenApiContractTest {
     WebApplicationContext context;
 
     MockMvc mockMvc;
+    JsonNode document;
     JsonNode paths;
 
     @BeforeEach
     void readTheDocument() throws Exception {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        String document = mockMvc.perform(get("/v3/api-docs"))
+        String body = mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        paths = new ObjectMapper().readTree(document).get("paths");
+        document = new ObjectMapper().readTree(body);
+        paths = document.get("paths");
+    }
+
+    private void forEachOperation(BiConsumer<String, JsonNode> visitor) {
+        paths.properties().forEach(path -> path.getValue().properties().forEach(operation ->
+                visitor.accept(operation.getKey().toUpperCase(Locale.ROOT) + " " + path.getKey(),
+                        operation.getValue())));
     }
 
     private boolean demandsAToken(String path, String method) {
@@ -81,6 +91,54 @@ class OpenApiContractTest {
         assertThat(demandsAToken("/api/competitions/{id}/standings", "get")).isFalse();
         assertThat(demandsAToken("/api/fixtures/{id}/lineups", "get")).isFalse();
         assertThat(demandsAToken("/api/auth/email/start", "post")).isFalse();
+    }
+
+    @Test
+    void everyOperationSaysWhatSuccessLooksLike() {
+        List<String> silent = new ArrayList<>();
+        forEachOperation((name, operation) -> {
+            List<String> codes = new ArrayList<>();
+            operation.get("responses").fieldNames().forEachRemaining(codes::add);
+            if (codes.stream().noneMatch(code -> code.startsWith("2"))) {
+                silent.add(name + " " + codes);
+            }
+        });
+        assertThat(silent)
+                .as("declaring any @ApiResponse drops the response springdoc generated from the return "
+                        + "type, so the success schema silently moves onto the error code and a generated "
+                        + "client types the call as never")
+                .isEmpty();
+    }
+
+    @Test
+    void everyFailureIsTheProblemDetailWePromise() {
+        List<String> wrong = new ArrayList<>();
+        forEachOperation((name, operation) -> operation.get("responses").properties().forEach(response -> {
+            if (response.getKey().startsWith("2")) {
+                return;
+            }
+            JsonNode schema = response.getValue().path("content")
+                    .path("application/problem+json").path("schema").path("$ref");
+            if (!"#/components/schemas/ProblemDetail".equals(schema.asText())) {
+                wrong.add(name + " " + response.getKey());
+            }
+        }));
+        assertThat(wrong)
+                .as("every handler returns a ProblemDetail, so an error carrying the success schema is the "
+                        + "document lying about the one shape a client has to parse on every call")
+                .isEmpty();
+    }
+
+    @Test
+    void nestedSchemasKeepTheirOwnIdentity() {
+        JsonNode schemas = document.get("components").get("schemas");
+        assertThat(schemas.has("SeasonMarketSummary"))
+                .as("springdoc keys schemas by simple class name, so an unnamed nested Summary is "
+                        + "overwritten by whichever module registers one last")
+                .isTrue();
+        assertThat(schemas.get("MatchRankingRow").get("properties").has("betsPlaced")).isTrue();
+        assertThat(schemas.get("ComparisonRow").get("properties").has("betType")).isTrue();
+        assertThat(schemas.get("SeasonMarketPick").get("properties").has("imageUrl")).isTrue();
     }
 
     @Test

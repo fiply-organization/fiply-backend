@@ -11,7 +11,7 @@ public record PlayerComparison(
         @Schema(description = "The player being compared against") Side them
 ) {
 
-    @Schema(description = "One player's side of the comparison.")
+    @Schema(name = "PlayerComparisonSide", description = "One player's side of the comparison.")
     public record Side(
             UUID userId,
             @Schema(description = "Public nickname") String login,

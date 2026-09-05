@@ -81,6 +81,7 @@ class FootballCompetitionAdapter implements CompetitionPort {
     private static SeasonOutcomeView toOutcomeView(SeasonOutcome outcome) {
         Map<SeasonMarketType, Long> winners = new EnumMap<>(SeasonMarketType.class);
         putIfPresent(winners, SeasonMarketType.COMPETITION_WINNER, outcome.winnerTeamApiId());
+        putIfPresent(winners, SeasonMarketType.RUNNER_UP, outcome.runnerUpTeamApiId());
         putIfPresent(winners, SeasonMarketType.WORST_RELEGATED, outcome.worstTeamApiId());
         putIfPresent(winners, SeasonMarketType.TOP_SCORER, outcome.topScorerApiId());
         putIfPresent(winners, SeasonMarketType.TOP_ASSISTS, outcome.topAssistsApiId());

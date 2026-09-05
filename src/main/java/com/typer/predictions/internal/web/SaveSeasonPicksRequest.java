@@ -18,7 +18,8 @@ record SaveSeasonPicksRequest(
         @Valid List<Pick> picks
 ) {
 
-    @Schema(description = "One pick. Fill teamApiId for TEAM markets and playerApiId for PLAYER ones.")
+    @Schema(name = "SeasonPickInput",
+            description = "One pick. Fill teamApiId for TEAM markets and playerApiId for PLAYER ones.")
     record Pick(
             @NotNull(message = "market type is required") SeasonMarketType type,
             @Positive(message = "teamApiId must be positive") Long teamApiId,

@@ -10,12 +10,14 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO teams (id, api_id, name, code)
 OVERRIDING SYSTEM VALUE VALUES (910011, 910011, 'Outcome Winner', 'OWN'),
-                               (910012, 910012, 'Outcome Loser', 'OLO')
+                               (910012, 910012, 'Outcome Loser', 'OLO'),
+                               (910013, 910013, 'Outcome Second', 'OSE')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO standings (season_id, team_id, rank, group_label, played, win, draw, lose, goals_for, goals_against, goals_diff, points, zone, updated_at)
 VALUES (910011, 910011, 1, 'Outcome League', 30, 20, 5, 5, 60, 30, 30, 65, 'CHAMPIONS_LEAGUE', now()),
-       (910011, 910012, 2, 'Outcome League', 30, 5, 5, 20, 30, 60, -30, 20, 'RELEGATION', now())
+       (910011, 910013, 2, 'Outcome League', 30, 18, 5, 7, 55, 33, 22, 59, 'CHAMPIONS_LEAGUE', now()),
+       (910011, 910012, 3, 'Outcome League', 30, 5, 5, 20, 30, 60, -30, 20, 'RELEGATION', now())
 ON CONFLICT DO NOTHING;
 
 INSERT INTO fixtures (id, api_id, season_id, home_team_id, away_team_id, kickoff_at, round, api_status, status,

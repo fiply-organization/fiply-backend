@@ -296,10 +296,12 @@ public class FootballApiImpl implements FootballApi {
                     SeasonTableShape shape = tableShapes(List.of(season)).get(season.getId());
                     List<Standing> table = standingRepository.findBySeasonOrderByRank(season);
                     boolean singleTable = shape != null && shape.singleTable();
+                    Fixture decider = finalOf(season);
                     return new SeasonOutcome(
                             leagueApiId,
                             seasonYear,
-                            seasonWinner(leagueApiId, season, table, singleTable),
+                            seasonWinner(leagueApiId, season, decider, table, singleTable),
+                            seasonRunnerUp(decider, table, singleTable),
                             relegated(table, singleTable && shape.relegationZone()),
                             first(playerStatisticRepository.findSeasonTopScorer(season, Limit.of(1))),
                             first(playerStatisticRepository.findSeasonTopAssists(season, Limit.of(1))),
@@ -308,19 +310,31 @@ public class FootballApiImpl implements FootballApi {
                 });
     }
 
-    private Long seasonWinner(long leagueApiId, Season season, List<Standing> table, boolean singleTable) {
-        Optional<Fixture> decider = fixtureRepository.findFinishedFinalCandidates(season).stream()
+    private Fixture finalOf(Season season) {
+        return fixtureRepository.findFinishedFinalCandidates(season).stream()
                 .filter(FootballApiImpl::isFinal)
-                .findFirst();
-        if (decider.isPresent()) {
-            Long winner = decider.get().winnerTeamApiId();
+                .findFirst()
+                .orElse(null);
+    }
+
+    private Long seasonWinner(long leagueApiId, Season season, Fixture decider, List<Standing> table,
+                              boolean singleTable) {
+        if (decider != null) {
+            Long winner = decider.winnerTeamApiId();
             if (winner == null) {
                 log.warn("Season {}/{} ended on a final that reports no winner, fixture apiId={}",
-                        leagueApiId, season.getYear(), decider.get().getApiId());
+                        leagueApiId, season.getYear(), decider.getApiId());
             }
             return winner;
         }
         return singleTable && !table.isEmpty() ? table.getFirst().getTeam().getApiId() : null;
+    }
+
+    private static Long seasonRunnerUp(Fixture decider, List<Standing> table, boolean singleTable) {
+        if (decider != null) {
+            return decider.loserTeamApiId();
+        }
+        return singleTable && table.size() > 1 ? table.get(1).getTeam().getApiId() : null;
     }
 
     private static Long relegated(List<Standing> table, boolean relegates) {

@@ -96,12 +96,12 @@ class SeasonPredictionCommandServiceTest {
 
         verify(repository, org.mockito.Mockito.times(2)).save(any(UserPrediction.class));
         assertThat(summary.betsPlaced()).isEqualTo(2);
-        assertThat(summary.betsTotal()).isEqualTo(6);
+        assertThat(summary.betsTotal()).isEqualTo(7);
         assertThat(summary.seasonLabel()).isEqualTo("26/27");
     }
 
     @Test
-    void aCupOffersFiveMarketsBecauseItIsDecidedInAFinalButRelegatesNobody() {
+    void aCupOffersSixMarketsBecauseItIsDecidedInAFinalButRelegatesNobody() {
         cup();
         when(competitionPort.seasonPlayerApiIds(LEAGUE)).thenReturn(Set.of(7001L));
         when(currentUserPort.currentUserId()).thenReturn(USER);
@@ -110,7 +110,34 @@ class SeasonPredictionCommandServiceTest {
         SeasonPicksSummary summary = service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
                 player(SeasonMarketType.TOP_SCORER, 7001L))));
 
-        assertThat(summary.betsTotal()).isEqualTo(5);
+        assertThat(summary.betsTotal()).isEqualTo(6);
+    }
+
+    @Test
+    void theRunnerUpIsPickableWhereverTheWinnerIs() {
+        cup();
+        teamsExist();
+        when(currentUserPort.currentUserId()).thenReturn(USER);
+        when(repository.findByUserIdAndLeagueApiIdAndSeasonYear(USER, LEAGUE, 2026)).thenReturn(List.of());
+
+        SeasonPicksSummary summary = service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.RUNNER_UP, 2001L))));
+
+        assertThat(summary.betsPlaced()).isEqualTo(1);
+        verify(repository).save(any(UserPrediction.class));
+    }
+
+    @Test
+    void theRunnerUpMarketIsRejectedForAGroupStage() {
+        groupStage();
+
+        assertThatThrownBy(() -> service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.RUNNER_UP, 2001L)))))
+                .as("second of a group is not second of anything")
+                .isInstanceOf(InvalidPredictionException.class)
+                .hasMessageContaining("not offered");
+
+        verify(repository, never()).save(any());
     }
 
     @Test

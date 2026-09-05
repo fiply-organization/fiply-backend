@@ -3,15 +3,34 @@ package com.typer.config;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.media.ArraySchema;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.IntegerSchema;
+import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.ObjectSchema;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.responses.ApiResponses;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.method.HandlerMethod;
+
+import java.util.Objects;
 
 @Configuration
 class OpenApiConfig {
 
     private static final String BEARER_SCHEME = "bearer-jwt";
+    private static final String PROBLEM_SCHEMA = "ProblemDetail";
+    private static final String PROBLEM_REF = "#/components/schemas/" + PROBLEM_SCHEMA;
+    private static final String PROBLEM_JSON = org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON_VALUE;
 
     @Bean
     OpenAPI typerOpenAPI() {
@@ -21,10 +40,86 @@ class OpenApiConfig {
                         .version("v0.0.1-SNAPSHOT")
                         .description("Football prediction game backend"))
                 .addSecurityItem(new SecurityRequirement().addList(BEARER_SCHEME))
-                .components(new Components().addSecuritySchemes(BEARER_SCHEME,
-                        new SecurityScheme()
-                                .type(SecurityScheme.Type.HTTP)
-                                .scheme("bearer")
-                                .bearerFormat("JWT")));
+                .components(new Components()
+                        .addSecuritySchemes(BEARER_SCHEME,
+                                new SecurityScheme()
+                                        .type(SecurityScheme.Type.HTTP)
+                                        .scheme("bearer")
+                                        .bearerFormat("JWT"))
+                        .addSchemas(PROBLEM_SCHEMA, problemDetail()));
+    }
+
+    @Bean
+    OperationCustomizer successStaysDeclaredAndFailuresAreProblemDetails() {
+        return (operation, handlerMethod) -> {
+            ApiResponses responses = operation.getResponses();
+            if (responses == null || responses.isEmpty()) {
+                return operation;
+            }
+            if (responses.keySet().stream().noneMatch(OpenApiConfig::isSuccess)) {
+                declareSuccess(responses, successCode(handlerMethod));
+            }
+            responses.forEach((code, response) -> {
+                if (!isSuccess(code)) {
+                    response.setContent(problemContent());
+                }
+            });
+            return operation;
+        };
+    }
+
+    private static void declareSuccess(ApiResponses responses, String code) {
+        Content body = responses.values().stream()
+                .map(ApiResponse::getContent)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+        responses.addApiResponse(code, new ApiResponse()
+                .description(HttpStatus.valueOf(Integer.parseInt(code)).getReasonPhrase())
+                .content(body));
+    }
+
+    private static String successCode(HandlerMethod handlerMethod) {
+        ResponseStatus declared = AnnotatedElementUtils.findMergedAnnotation(
+                handlerMethod.getMethod(), ResponseStatus.class);
+        if (declared == null) {
+            declared = AnnotatedElementUtils.findMergedAnnotation(
+                    handlerMethod.getBeanType(), ResponseStatus.class);
+        }
+        return String.valueOf(declared == null ? HttpStatus.OK.value() : declared.code().value());
+    }
+
+    private static boolean isSuccess(String code) {
+        return code.startsWith("2");
+    }
+
+    private static Content problemContent() {
+        return new Content().addMediaType(PROBLEM_JSON,
+                new MediaType().schema(new Schema<>().$ref(PROBLEM_REF)));
+    }
+
+    private static Schema<?> problemDetail() {
+        return new ObjectSchema()
+                .description("RFC 9457 problem detail, the shape of every error this API returns. Extra "
+                        + "members are allowed by the RFC and we use one: a failed validation adds errors.")
+                .addProperty("type", new StringSchema()
+                        .format("uri")
+                        .description("Problem type, about:blank unless a specific one is defined"))
+                .addProperty("title", new StringSchema().description("Short, human-readable summary"))
+                .addProperty("status", new IntegerSchema()
+                        .format("int32")
+                        .description("Repeats the HTTP status code"))
+                .addProperty("detail", new StringSchema()
+                        .description("What went wrong on this request. Safe to log, never localised: it is "
+                                + "written for developers, so a client showing errors to players maps the "
+                                + "status to its own copy rather than printing this"))
+                .addProperty("instance", new StringSchema()
+                        .format("uri")
+                        .description("The request path that failed"))
+                .addProperty("errors", new ArraySchema()
+                        .items(new StringSchema())
+                        .description("Only on a 400 from request validation: one \"field: reason\" entry per "
+                                + "violated constraint, sorted"))
+                .additionalProperties(Boolean.TRUE);
     }
 }

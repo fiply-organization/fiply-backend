@@ -164,9 +164,9 @@ dostaje nowy plik na końcu (tak powstało `V7` razem z modułem `ranks`).
 **`season_markets` NIE ISTNIEJE i nie powinno** (decyzja 2026-08-01). Rynek sezonowy nie ma
 własnego stanu do przechowania: *które* rynki istnieją mówi enum `SeasonMarketType`,
 *czy* są dostępne wynika z **kształtu sezonu** (`SeasonInfo`: `singleTable`, `relegationZone`,
-`knockout`) — 6 rynków w lidze, 5 w pucharze (finał wyłania zwycięzcę, ale nikogo nie degraduje),
-4 w fazie grupowej (rank restartuje się w każdej grupie), *deadline* to pierwszy gwizdek sezonu,
-a *status* liczy się z deadline'u. Persystujemy
+`knockout`) — 7 rynków w lidze, 6 w pucharze (finał wyłania zwycięzcę i drugie miejsce, ale nikogo
+nie degraduje), 4 w fazie grupowej (rank restartuje się w każdej grupie), *deadline* to start
+sezonu, a *status* liczy się z deadline'u. Persystujemy
 wyłącznie **rozstrzygnięcie** — `season_market_results`. Tabela rynków byłaby stanem, który
 trzeba seedować i pilnować, żeby nie rozjechał się z enumem.
 
@@ -592,6 +592,30 @@ zamiast `produces` przy każdym mapowaniu; **nie dodawaj `produces` do kontroler
 `OpenApiContractTest` czyta typy mediów wprost z dokumentu, więc skasowanie tej właściwości
 przestaje być cichą zmianą.
 
+⚠️ **Dwie ciche pułapki springdoca, obie znalezione dopiero przez generator klienta** (2026-09-05).
+Żadna nie wywalała builda i żadnej nie było widać w Swagger UI — dokument po prostu opisywał coś
+innego, niż serwer robi. Naprawia je `OpenApiConfig`, nie adnotacje przy 66 operacjach:
+
+- **Zadeklarowanie `@ApiResponse` kasuje wygenerowaną odpowiedź sukcesu.** Springdoc buduje `200`
+  z typu zwracanego, ale gdy metoda deklaruje własne kody, **zostają tylko one** — a schemat
+  sukcesu przelatuje na pierwszy z nich. `GET /api/competitions/{id}/season-markets` miał w
+  dokumencie wyłącznie `404`, i to `404` niosło ciało sukcesu; **32 z 66 operacji** nie miały
+  żadnego `2xx`. Dla generatora klienta „brak 2xx" znaczy `never`, więc te wywołania w ogóle nie
+  dawały się skompilować, a `SeasonMarketView` **zniknął ze schematów**, bo nic go już nie
+  referowało. Robi to `OperationCustomizer`: gdy nie ma `2xx`, przywraca je (kod z `@ResponseStatus`,
+  inaczej 200) z ciałem, które springdoc wyliczył, a **każdemu 4xx/5xx podstawia `ProblemDetail`**
+  z `application/problem+json` — czyli to, co naprawdę wraca (§7d). Nie „naprawiaj" tego,
+  dopisując `@ApiResponse(responseCode = "200")` przy kolejnych metodach: lista do zapomnienia
+  jest dokładnie tym, przed czym broni customizer (ta sama zasada co `EdgeCacheAdvice`, §6).
+- **Schematy są kluczowane PROSTĄ nazwą klasy, więc bliźniacze rekordy zagnieżdżone kasują się
+  nawzajem.** `Summary`, `Row`, `Pick`, `Side` i `PlayerRef` istniały po 2–4 razy w różnych
+  modułach i do dokumentu trafiał **jeden**, wybrany kolejnością rejestracji. Skutek czytał się
+  jak brak funkcji: `PredictionComparison.rows` było typowane wierszem **leaderboardu**, więc
+  arkusz porównania „nie dało się zrobić"; `MatchRanking.Row` gubiło `betsPlaced` i `trend`,
+  choć oba są w kodzie od początku. Kolidujące rekordy mają dziś jawne `@Schema(name = ...)`,
+  a `SchemaNamesTest` skanuje classpath i **czerwieni się na duplikacie** — bez Dockera, bo to
+  zwykły skan, nie test integracyjny.
+
 ### 7d. Kontrakt błędów
 
 **Każdy błąd wychodzi jako `ProblemDetail` (RFC 9457), `application/problem+json`** — wszystkie
@@ -977,12 +1001,11 @@ zwraca liczbę wstawionych), więc druga dostawa tego samego zdarzenia nie wyśl
 
 ### Rozstrzygnięte 2026-09-03 (decyzja usera) — nie podważaj
 
-**Puchar dostaje 5 rynków sezonowych: zwycięzcę i cztery zawodnicze.** Zwycięzcę **ma** każda
-rozgrywka, tylko puchar wyłania go finałem, nie tabelą; spadkowicza nie dostaje, bo nikogo nie
-degraduje. **Przegrany finalista nie wchodzi** — byłby siódmą wartością w enumie dla jednego
-ekranu i nie ma jak się rozstrzygać poza finałem, którego i tak już czytamy. Aplikacja
-**nie może** mapować go na `WORST_RELEGATED`: w pucharze ten rynek nie przychodzi, a gdyby
-przyszedł, rozstrzygnąłby się jako ostatnia drużyna tabeli.
+**Puchar wyłania zwycięzcę finałem, nie tabelą; spadkowicza nie dostaje, bo nikogo nie degraduje.**
+Aplikacja **nie może** mapować drugiego miejsca na `WORST_RELEGATED`: w pucharze ten rynek nie
+przychodzi, a gdyby przyszedł, rozstrzygnąłby się jako ostatnia drużyna tabeli.
+⚠️ Liczba rynków w tym akapicie (5) **jest nieaktualna** i sam rynek drugiego miejsca też —
+patrz „Rozstrzygnięte 2026-09-05" niżej.
 
 Trzy rzeczy trzymają to razem:
 
@@ -1008,6 +1031,33 @@ Trzy rzeczy trzymają to razem:
 jest `OPEN` — przed deadlinem pasek popularności to pomoc w kopiowaniu cudzego typu (ta sama reguła
 co przy meczach, §11 „cudze typy po locku"). `myPick`/`result` niosą też `imageUrl`, bo picker jest
 ucięty do 50 wierszy i typ sprzed miesiąca nie ma jak się w nim odnaleźć.
+
+### Rozstrzygnięte 2026-09-05 (decyzja usera) — nie podważaj
+
+**Drugie miejsce wchodzi jako `RUNNER_UP` — siódmy rynek sezonowy.** To cofa cięcie z 2026-09-03,
+i cofa je czysto, bo rynek nazywa się **drugim miejscem, nie przegranym finalistą**. Poprzedni
+zarzut brzmiał „nie ma jak się rozstrzygać poza finałem" i właśnie dlatego upada: `RUNNER_UP`
+rozstrzyga się **wszędzie tam, gdzie rozstrzyga się zwycięzca** — w pucharze to przegrany finalista
+(`Fixture.loserTeamApiId()`, ta sama flaga dostawcy co przy zwycięzcy, więc karne liczą się
+poprawnie), w lidze drugi wiersz tabeli. Oferta: **liga 7, puchar 6, faza grupowa 4** — rynek idzie
+dokładnie tam, gdzie `COMPETITION_WINNER`, bo drugie miejsce w grupie nie jest drugim miejscem
+w niczym.
+
+**Rozkład typów zawsze pokazuje zwycięzcę i mój własny typ**, nawet gdy wypadły z pierwszej trójki.
+Bez tego karta po rozstrzygnięciu potrafiła nie pokazać, kto wygrał (jeśli mało kto go obstawił),
+a stopka tej samej karty pokazywała typ gracza, którego pasek nad nią przemilczał — dwa miejsca
+na jednym ekranie przeczyły sobie. Zwycięzca bez ani jednego typu wchodzi z `count = 0`: **zero to
+zmierzona wartość, nie powód, żeby pominąć wiersz** (ta sama zasada co przy `clean_sheets`, §6).
+Stąd `winner` i `me` na `SeasonMarketOption` — pozycję na liście wybiera klient, my mówimy fakty.
+Lista ma najwyżej pięć wpisów (trójka + te dwa), a `totalCount` dalej pozwala policzyć „Inne".
+
+**Login jest nazwą wyświetlaną, nie uchwytem.** Wzorzec `[a-zA-Z0-9_]{3,20}` odrzucał „Paweł",
+„Michał" i „Anna-Maria" na pierwszym ekranie po rejestracji, czyli przy wpisaniu własnego imienia.
+Dopuszczamy litery **dowolnego alfabetu**, cyfry, spację, myślnik, kropkę i podkreślenie, 3–20
+znaków, bez spacji na brzegach. Osobnego `displayName` **nie ma i nie potrzeba**: nick nie jest
+identyfikatorem nigdzie — zaproszenia idą kodem (2026-08-02), a wyszukiwanie graczy po nicku nie
+istnieje. Rozróżnialność błędów była już w kodzie i zostaje: **400** to złe znaki (z listą `errors`
+w `ProblemDetail`), **409** to nick zajęty.
 
 ### Rozstrzygnięte 2026-08-02 — nie podważaj
 

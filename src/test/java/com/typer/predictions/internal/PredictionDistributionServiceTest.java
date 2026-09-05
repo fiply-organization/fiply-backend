@@ -1,6 +1,7 @@
 package com.typer.predictions.internal;
 
 import com.typer.predictions.internal.domain.PickCounts;
+import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.CurrentUserPort;
 import com.typer.predictions.internal.port.FixturePort;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -45,7 +47,8 @@ class PredictionDistributionServiceTest {
     CurrentUserPort currentUserPort;
 
     private PredictionDistributionService service() {
-        return new PredictionDistributionService(repository, fixturePort, new PredictionLock(CLOCK));
+        return new PredictionDistributionService(repository, fixturePort, new PredictionLock(CLOCK),
+                currentUserPort);
     }
 
     private void kickedOff() {
@@ -125,6 +128,64 @@ class PredictionDistributionServiceTest {
                 .containsExactly(BetType.EXACT_SCORE, BetType.SCORER, BetType.CARDS);
     }
 
+    private void fourScorersAndNothingElse() {
+        when(repository.countExactScorePicks(FIXTURE)).thenReturn(List.of());
+        when(repository.countPlayerPicks(FIXTURE, BetType.SCORER)).thenReturn(List.of(
+                new PickCounts.Player(7001L, 40L),
+                new PickCounts.Player(7002L, 30L),
+                new PickCounts.Player(7003L, 20L),
+                new PickCounts.Player(7004L, 10L)));
+        when(repository.countPlayerPicks(FIXTURE, BetType.ASSIST)).thenReturn(List.of());
+        when(repository.countCardsPicks(FIXTURE)).thenReturn(List.of());
+        when(fixturePort.playerNames(eq(FIXTURE), anyCollection())).thenReturn(Map.of());
+    }
+
+    @Test
+    void theActualScorerIsListedEvenWhenNobodyBackedHim() {
+        kickedOff();
+        fourScorersAndNothingElse();
+        when(fixturePort.matchTruth(FIXTURE)).thenReturn(Optional.of(new FixturePort.MatchTruth(
+                1, 0, Set.of(9999L), Set.of(), CardsBucket.NONE)));
+
+        PredictionDistribution.MarketDistribution scorers =
+                market(service().distribution(FIXTURE, null), BetType.SCORER);
+
+        assertThat(scorers.options())
+                .as("a card that drops the scorer because he was unpopular cannot show what happened")
+                .extracting(option -> option.player().id())
+                .containsExactly(7001L, 7002L, 7003L, 9999L);
+        assertThat(scorers.options().getLast())
+                .satisfies(option -> {
+                    assertThat(option.live()).isTrue();
+                    assertThat(option.count()).as("zero is a real count").isZero();
+                    assertThat(option.percent()).isZero();
+                });
+        assertThat(scorers.totalCount()).as("totalCount stays the count of real bets").isEqualTo(100L);
+    }
+
+    @Test
+    void myOwnBetIsListedEvenWhenItIsTheLeastPopularOne() {
+        kickedOff();
+        fourScorersAndNothingElse();
+        when(fixturePort.matchTruth(FIXTURE)).thenReturn(Optional.empty());
+        UUID me = UUID.randomUUID();
+        when(currentUserPort.currentUserId()).thenReturn(me);
+        when(repository.findByUserIdAndFixtureApiId(me, FIXTURE))
+                .thenReturn(List.of(UserPrediction.scorer(me, FIXTURE, 7004L)));
+
+        PredictionDistribution.MarketDistribution scorers =
+                market(service().distribution(FIXTURE, null), BetType.SCORER);
+
+        assertThat(scorers.options())
+                .as("the footer of this very card shows the bet, so a bar that hides it contradicts it")
+                .filteredOn(PredictionDistribution.MarketOption::me)
+                .singleElement()
+                .satisfies(option -> {
+                    assertThat(option.player().id()).isEqualTo(7004L);
+                    assertThat(option.count()).isEqualTo(10L);
+                });
+    }
+
     @Test
     void liveMarkerFollowsTheCurrentTruthOfTheMatch() {
         kickedOff();
@@ -148,7 +209,7 @@ class PredictionDistributionServiceTest {
     }
 
     @Test
-    void actualScorerOutsideTheTopThree_leavesEveryListedOptionUnmarked() {
+    void whatTheMatchSaysIsAppendedToEveryMarketThatWouldHaveMissedIt() {
         kickedOff();
         stubMarkets();
         when(fixturePort.matchTruth(FIXTURE)).thenReturn(Optional.of(new FixturePort.MatchTruth(
@@ -158,11 +219,26 @@ class PredictionDistributionServiceTest {
 
         PredictionDistribution distribution = service().distribution(FIXTURE, null);
 
-        assertThat(market(distribution, BetType.SCORER).options())
-                .as("the marker only ever applies to options we actually show")
-                .noneMatch(PredictionDistribution.MarketOption::live);
         assertThat(market(distribution, BetType.EXACT_SCORE).options())
-                .noneMatch(PredictionDistribution.MarketOption::live);
+                .as("4:4 is nobody's bet, and it is still the score the card has to show")
+                .filteredOn(PredictionDistribution.MarketOption::live)
+                .singleElement()
+                .satisfies(option -> {
+                    assertThat(option.homeGoals()).isEqualTo(4);
+                    assertThat(option.awayGoals()).isEqualTo(4);
+                    assertThat(option.count()).isZero();
+                });
+        assertThat(market(distribution, BetType.SCORER).options())
+                .filteredOn(PredictionDistribution.MarketOption::live)
+                .singleElement()
+                .satisfies(option -> assertThat(option.player().id()).isEqualTo(9999L));
+        assertThat(market(distribution, BetType.CARDS).options())
+                .filteredOn(PredictionDistribution.MarketOption::live)
+                .singleElement()
+                .satisfies(option -> assertThat(option.cardsBucket()).isEqualTo(CardsBucket.OVER_3));
+        assertThat(market(distribution, BetType.EXACT_SCORE).totalCount())
+                .as("an appended option never inflates the denominator")
+                .isEqualTo(305L);
     }
 
     @Test

@@ -8,7 +8,8 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO teams (id, api_id, name, code, logo)
 OVERRIDING SYSTEM VALUE VALUES (910001, 910001, 'Champion FC', 'CHA', 'https://media.example/teams/910001.png'),
-                               (910002, 910002, 'Doomed FC', 'DOO', 'https://media.example/teams/910002.png')
+                               (910002, 910002, 'Doomed FC', 'DOO', 'https://media.example/teams/910002.png'),
+                               (910003, 910003, 'Surprise FC', 'SUR', 'https://media.example/teams/910003.png')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO players (id, api_id, team_id, name, position, photo)

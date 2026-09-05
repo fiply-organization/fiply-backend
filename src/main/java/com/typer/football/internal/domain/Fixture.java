@@ -132,6 +132,13 @@ public class Fixture {
         return winnerSide == FixtureSide.HOME ? homeTeam.getApiId() : awayTeam.getApiId();
     }
 
+    public Long loserTeamApiId() {
+        if (winnerSide == null) {
+            return null;
+        }
+        return winnerSide == FixtureSide.HOME ? awayTeam.getApiId() : homeTeam.getApiId();
+    }
+
     public void announceFinished(String resultSignature, OffsetDateTime announcedAt) {
         this.resultSignature = resultSignature;
         this.finishedAnnouncedAt = announcedAt;

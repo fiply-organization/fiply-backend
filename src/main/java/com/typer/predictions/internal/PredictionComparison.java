@@ -20,7 +20,8 @@ public record PredictionComparison(
         List<Row> rows
 ) {
 
-    @Schema(description = "Header of one column.")
+    @Schema(name = "ComparisonSide", description = "Header of one column: this player's numbers on this "
+            + "match, not their lifetime ones.")
     public record Side(
             UUID userId,
             String login,
@@ -32,8 +33,8 @@ public record PredictionComparison(
     ) {
     }
 
-    @Schema(description = "One market, with both players' picks. A side is null when that player "
-            + "did not bet on this market.")
+    @Schema(name = "ComparisonRow", description = "One market, with both players' picks. A side is null "
+            + "when that player did not bet on this market.")
     public record Row(
             @Schema(description = "EXACT_SCORE/SCORER/ASSIST/CARDS") BetType betType,
             Pick left,
@@ -41,8 +42,8 @@ public record PredictionComparison(
     ) {
     }
 
-    @Schema(description = "One player's pick on one market. Exactly one of the value groups is filled, "
-            + "matching betType, the same way the popularity endpoint reports options.")
+    @Schema(name = "ComparisonPick", description = "One player's pick on one market. Exactly one of the "
+            + "value groups is filled, matching betType, the same way the popularity endpoint reports options.")
     public record Pick(
             @Schema(description = "EXACT_SCORE only") Integer homeGoals,
             @Schema(description = "EXACT_SCORE only") Integer awayGoals,
@@ -55,7 +56,7 @@ public record PredictionComparison(
     ) {
     }
 
-    @Schema(description = "A picked player, name resolved at read time.")
+    @Schema(name = "ComparisonPlayerRef", description = "A picked player, name resolved at read time.")
     public record PlayerRef(long id, String name) {
     }
 }

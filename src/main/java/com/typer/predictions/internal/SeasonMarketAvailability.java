@@ -19,7 +19,7 @@ final class SeasonMarketAvailability {
 
     static boolean isOffered(SeasonMarketType type, CompetitionPort.SeasonView season) {
         return switch (type) {
-            case COMPETITION_WINNER -> season.singleTable() || season.knockout();
+            case COMPETITION_WINNER, RUNNER_UP -> season.singleTable() || season.knockout();
             case WORST_RELEGATED -> season.singleTable() && season.relegationZone();
             case TOP_SCORER, TOP_ASSISTS, MOST_CLEAN_SHEETS_GK, MOST_CLEAN_SHEETS_DEF -> true;
         };

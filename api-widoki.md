@@ -48,7 +48,7 @@ nieznany i tu go nie wyceniamy.
 | 12 | Ekran meczu → **Forma** | `M7` | ✅ |
 | 13 | Ekran meczu → **Składy** | `M9` | ✅ |
 | 14 | Lista rozgrywek, zakładka **Długoterminowe** | `R1` | ✅ |
-| 15 | Ekran rozgrywek → **Typowanie** (6 rynków) | `R2`, `R3`, `R4` | ✅ |
+| 15 | Ekran rozgrywek → **Typowanie** (7 rynków w lidze) | `R2`, `R3`, `R4` | ✅ |
 | 16 | Sheet **Wybierz drużynę / piłkarza** (rynki sezonowe) | `T3`, `T4` | ✅ |
 | 17 | Ekran rozgrywek → **Tabela** | `T1` | ✅ |
 | 18 | Ekran rozgrywek → **Statystyki** (4× top 5) | `T2` | ✅ |
@@ -332,10 +332,10 @@ GET /api/fixtures/{id}/predictions/distribution?groupId=
     fixtureId, locked,
     markets: [
       { betType: "EXACT_SCORE", totalCount: 305,
-        options: [ { homeGoals: 3, awayGoals: 1, count: 128, percent: 42, live: false }, ... ] },
-      { betType: "SCORER", options: [ { player: { id, name }, count, percent, live } ], ... },
+        options: [ { homeGoals: 3, awayGoals: 1, count: 128, percent: 42, live: false, me: false }, ... ] },
+      { betType: "SCORER", options: [ { player: { id, name }, count, percent, live, me } ], ... },
       { betType: "ASSIST", ... },
-      { betType: "CARDS",  options: [ { cardsBucket: "NONE", count, percent, live } ], ... }
+      { betType: "CARDS",  options: [ { cardsBucket: "NONE", count, percent, live, me } ], ... }
     ]
   }
 ```
@@ -347,7 +347,13 @@ GET /api/fixtures/{id}/predictions/distribution?groupId=
   zawsze **dokładnie jedna** grupa, zgodnie z `betType`. Front i tak potrzebuje wartości surowej,
   żeby podświetlić własny typ z `M3`.
 - **Rynek, na który nikt nie postawił, wypada z listy** (a nie wraca z `totalCount: 0`).
-- **Top-3 per `BetType`**, procent liczony od `totalCount` danego rynku.
+- **Top-3 per `BetType`**, procent liczony od `totalCount` danego rynku — **plus opcja `live`
+  i własny typ wołającego, gdy wypadły poza trójkę.** Faktyczny strzelec, którego prawie nikt nie
+  obstawił, wchodzi z `count: 0` i `live: true`, bo inaczej karta po meczu nie pokazywałaby, kto
+  trafił; własny typ wchodzi z flagą `me`, bo stopka tej samej karty (`M3`) i tak go pokazuje
+  i dwa miejsca na jednym ekranie nie mogą sobie przeczyć. Strzelców bywa kilku, więc lista bywa
+  dłuższa niż pięć pozycji — ucinanie do pięciu i „Inne (N)" (`totalCount` minus suma `count`)
+  zostaje po stronie aplikacji.
 - **Zakres GLOBALNY** (decyzja `todo.md` §7.9), ale `groupId` jest w kontrakcie **od początku**
   i dziś **ignorowany** — inaczej późniejsze wejście zakresu grupowego złamie front.
 - Przed lockiem: `locked=false` + `markets: []` (nie 403 — front i tak nie rysuje tej sekcji).
@@ -469,27 +475,44 @@ leci wyłącznie na `FINISHED` (R-7).
 
 ## 7. Katalog — Rynki długoterminowe (cała ❌, `todo.md` ETAP 5)
 
-**Sześć rynków** (decyzja §7.13; licznik „0/4" na makiecie to nieaktualny artefakt, ma być **0/6**):
+**Siedem rynków** (decyzja §7.13 + `RUNNER_UP` z 2026-09-05; licznik „0/4" na makiecie to nieaktualny
+artefakt, ma być **0/7** w lidze):
 
 | Etykieta na makiecie | `SeasonMarketType` | Źródło rozstrzygnięcia |
 |---|---|---|
 | Zwycięzca rozgrywek | `COMPETITION_WINNER` | **finał**, a gdy rozgrywka go nie gra — szczyt `standings` |
+| Drugie miejsce | `RUNNER_UP` | **przegrany finalista**, a gdy nie ma finału — drugi wiersz `standings` |
 | Najsłabszy spadkowicz | `WORST_RELEGATED` | `standings` |
 | Najwięcej goli | `TOP_SCORER` | `player_statistics` |
 | Najwięcej asyst | `TOP_ASSISTS` | `player_statistics` |
 | Najwięcej czystych kont w bramce | `MOST_CLEAN_SHEETS_GK` | `player_statistics.clean_sheets` |
 | Najwięcej czystych kont w defensywie | `MOST_CLEAN_SHEETS_DEF` | `player_statistics.clean_sheets` |
 
-Dane pod wszystkie sześć **już są** (ETAP 2). Rozstrzyganie **auto** po zamknięciu sezonu,
+Dane pod wszystkie siedem **już są** (ETAP 2). Rozstrzyganie **auto** po zamknięciu sezonu,
 bez wariantu ręcznego i bez endpointów admina (§7.2).
 
-**Ile rynków dostaje rozgrywka** (decyzja usera 2026-09-03): **6 liga, 5 puchar, 4 faza grupowa.**
-Puchar dostaje zwycięzcę, bo zwycięzcę **ma** — tyle że wyłania go finał, nie tabela; nie dostaje
-spadkowicza, bo nikogo nie degraduje. Faza grupowa nie dostaje żadnego z tych dwóch, bo rank
-restartuje się w każdej grupie. Przegranego finalisty **nie ma** i nie wchodzi — to byłby siódmy
-typ w enumie dla jednego ekranu; jeśli aplikacja go rysuje, rysuje coś, czego backend nie zna.
+**Ile rynków dostaje rozgrywka** (decyzja usera 2026-09-05): **7 liga, 6 puchar, 4 faza grupowa.**
+Które dokładnie odpadają — bo lista rynków w odpowiedzi jest jedynym źródłem prawdy, a `422`
+przy zapisie mówi tylko „nie oferowany", nie który:
+
+| Kształt rozgrywki | Odpada | Zostaje |
+|---|---|---|
+| liga (jedna tabela) | — | wszystkie 7 |
+| puchar | `WORST_RELEGATED` | 6 |
+| faza grupowa | `COMPETITION_WINNER`, `RUNNER_UP`, `WORST_RELEGATED` | 4 zawodnicze |
+
+Puchar dostaje zwycięzcę i drugie miejsce, bo oba **ma** — tyle że wyłania je finał, nie tabela;
+nie dostaje spadkowicza, bo nikogo nie degraduje. Faza grupowa nie dostaje żadnego z tych trzech,
+bo rank restartuje się w każdej grupie.
+
+⚠️ **`RUNNER_UP` to „drugie miejsce", nie „przegrany finalista"** — jedna nazwa dla obu kształtów,
+bo w lidze to drugi wiersz tabeli, a w pucharze przegrany finalista, i rozstrzyga się w obu.
 **Nie mapuj go na `WORST_RELEGATED`** — ten rynek w pucharze w ogóle nie przychodzi, a gdyby
 przyszedł, rozstrzygnąłby się jako ostatnia drużyna tabeli.
+
+**Jak poznać kształt rozgrywki:** nie po `CompetitionInfo.type` (dostawca nazywa Ligę Mistrzów
+`League`), tylko **po tym, które rynki przyszły w `R2`**. Backend policzył to sam z tabeli i typu
+rozgrywki; klient nie ma po co powtarzać tej reguły u siebie.
 
 Zwycięzcę finału bierzemy z **flagi `winner` od dostawcy** (`fixtures.winner_side`), nie z bramek:
 finał kończy się remisem i karnymi częściej niż którykolwiek inny mecz, a wynik 1:1 nie wskazuje
@@ -507,8 +530,8 @@ GET /api/me/season-markets → List<{ leagueApiId, seasonYear, seasonLabel, bets
 ```
 Osobny endpoint, nie `marketCount` w `K3` — `counts` jest per dzień (`?date=`), a rynki sezonowe
 nie mają z dniem nic wspólnego. `betsTotal` to rynki **faktycznie oferowane** dla rozgrywki
-(6 liga, 5 puchar, 4 faza grupowa), a `deadline` jest **jeden na wiersz**, bo wszystkie rynki
-rozgrywki zamykają się tym samym pierwszym gwizdkiem sezonu.
+(7 liga, 6 puchar, 4 faza grupowa), a `deadline` jest **jeden na wiersz**, bo wszystkie rynki
+rozgrywki zamykają się razem ze startem sezonu.
 
 ### `R2` — Lista rynków rozgrywki 🔒 ✅
 
@@ -519,7 +542,8 @@ GET /api/competitions/{id}/season-markets
                  candidate: "TEAM|PLAYER", deadline, status: "OPEN|CLOSED|RESOLVED",
                  myPick: { id, name, imageUrl } | null,
                  result: { id, name, imageUrl } | null, outcome, points,
-                 distribution: { totalCount, options: [ { candidate, count, percent } ] } | null } ] }
+                 distribution: { totalCount,
+                                 options: [ { candidate, count, percent, winner, me } ] } | null } ] }
 ```
 
 - **Rynek adresujemy przez `type`, nie przez `marketId`.** Rynek jest jednoznacznie wyznaczony
@@ -543,10 +567,18 @@ GET /api/competitions/{id}/season-markets
   pomoc w kopiowaniu cudzego typu, ta sama reguła co `S1`/`M4`. Po zamknięciu: trzy najczęściej
   typowane kandydatury, `totalCount` liczy wszystkie typy rynku. Rynek, którego nikt nie obstawił,
   ma `distribution: null` zamiast pustej listy.
+- **Zwycięzca i mój własny typ są na liście zawsze**, także gdy wypadły z pierwszej trójki —
+  stąd najwyżej **pięć** wpisów (3 + te dwa) i flagi `winner` / `me` na opcji. Bez tego karta po
+  rozstrzygnięciu potrafiła nie pokazać, kto wygrał, a stopka tej samej karty pokazywała typ,
+  którego pasek nad nią przemilczał. Zwycięzca, którego nikt nie obstawił, wchodzi z `count: 0`
+  i `percent: 0` — **zero jest prawdziwą wartością**, nie powodem, żeby pominąć wiersz.
+  Kolejność w `options` jest **od najczęstszego**; przypięcie zwycięzcy na górę to decyzja
+  wyświetlania, więc zostaje po stronie aplikacji. „Inne (N)" liczy się jako `totalCount` minus
+  suma `count` wypisanych opcji.
 
 ### `R3` — Zapis typów sezonowych 🔒 ✅
 
-Ekran ma **jeden przycisk „Zapisz typy"** na wszystkie 6 rynków, dokładnie jak ekran meczu
+Ekran ma **jeden przycisk „Zapisz typy"** na wszystkie oferowane rynki, dokładnie jak ekran meczu
 (`M2`), oraz „Zmień" przy pojedynczym rynku.
 
 **DECYZJA 2026-08-01: batch per rozgrywka**, symetrycznie do `M2` — jeden request na „Zapisz

@@ -31,7 +31,7 @@ public record CompetitionFixture(
     public record Score(Integer home, Integer away) {
     }
 
-    @Schema(description = "Compact prediction summary.")
+    @Schema(name = "MatchPredictionSummary", description = "Compact prediction summary.")
     public record Summary(int betsPlaced, int betsTotal, String exactScoreLabel, boolean resolved, Integer points) {
     }
 }

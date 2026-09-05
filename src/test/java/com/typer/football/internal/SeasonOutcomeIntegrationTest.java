@@ -17,6 +17,7 @@ class SeasonOutcomeIntegrationTest {
     private static final long CUP = 910012L;
     private static final long CHAMPION = 910011L;
     private static final long RELEGATED = 910012L;
+    private static final long SECOND = 910013L;
 
     @Autowired
     FootballApi footballApi;
@@ -26,6 +27,9 @@ class SeasonOutcomeIntegrationTest {
         SeasonOutcome outcome = footballApi.finishedSeasonOutcome(LEAGUE, 2025).orElseThrow();
 
         assertThat(outcome.winnerTeamApiId()).isEqualTo(CHAMPION);
+        assertThat(outcome.runnerUpTeamApiId())
+                .as("second in a league is the second row of the table, not the one above the drop")
+                .isEqualTo(SECOND);
         assertThat(outcome.worstTeamApiId()).isEqualTo(RELEGATED);
     }
 
@@ -37,6 +41,10 @@ class SeasonOutcomeIntegrationTest {
                 .as("the final ended level and was decided from the spot, so the score cannot name the "
                         + "winner and the provider's own winner flag has to")
                 .isEqualTo(RELEGATED);
+        assertThat(outcome.runnerUpTeamApiId())
+                .as("second in a cup is whoever lost that same final, read from the same provider flag, "
+                        + "so a shoot-out names both sides correctly")
+                .isEqualTo(CHAMPION);
         assertThat(outcome.worstTeamApiId())
                 .as("a cup publishes no table, so there is no bottom side to relegate")
                 .isNull();

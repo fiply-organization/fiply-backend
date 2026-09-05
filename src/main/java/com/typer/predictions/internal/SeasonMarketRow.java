@@ -11,12 +11,13 @@ public record SeasonMarketRow(
         int seasonYear,
         @Schema(description = "26/27 for cross-year seasons, 2026 for calendar-year ones") String seasonLabel,
         @Schema(description = "Markets the caller has picked here") int betsPlaced,
-        @Schema(description = "Markets offered: six for a league, four for a cup, which has no table")
+        @Schema(description = "Markets offered here: seven for a league, six for a cup, which relegates "
+                + "nobody, four for a group stage, where rank restarts in every group")
         int betsTotal,
-        @Schema(description = "Picks close at midnight of the season's start date, taken from the season "
-                + "itself rather than from the fixtures we happen to have synced. All markets of a "
-                + "competition share it, so there is one deadline per row. Null when the season carries no "
-                + "start date yet")
+        @Schema(description = "Picks close when the season starts: midnight of the season's start date, or "
+                + "the earliest kickoff we have synced when the provider carries no start date. All markets "
+                + "of a competition share it, so there is one deadline per row. Null when neither is known "
+                + "yet")
         OffsetDateTime deadline
 ) {
 }

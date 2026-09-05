@@ -297,13 +297,14 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/me/season-markets
 Authorization: Bearer {{token}}
 
-### 12c. Season-long markets of a competition — six for a league, five for a cup, four for a group stage
-### Once picks close each market also carries how everyone else picked it.
+### 12c. Season-long markets of a competition — seven for a league, six for a cup, four for a group stage
+### The list itself says what is on offer. Once picks close each market also carries how everyone
+### else picked it, always including the winner and your own pick even outside the top three.
 GET {{host}}/api/competitions/{{competitionId}}/season-markets
 Authorization: Bearer {{token}}
 
 ### 12d. Save every season pick in one request — omitting a market removes it, an empty list is a 400
-### Ids come from the pickers in 4c/4d. 409 once the season's first match has kicked off.
+### Ids come from the pickers in 4c/4d. 409 once the season has started, 422 for a market not offered.
 PUT {{host}}/api/competitions/{{competitionId}}/season-predictions
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -311,6 +312,7 @@ Content-Type: application/json
 {
   "picks": [
     { "type": "COMPETITION_WINNER", "teamApiId": 2001 },
+    { "type": "RUNNER_UP", "teamApiId": 2002 },
     { "type": "TOP_SCORER", "playerApiId": 7001 }
   ]
 }

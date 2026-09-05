@@ -20,6 +20,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -100,8 +101,33 @@ class AccountControllerTest {
     void changeLogin_illegalCharacters_returns400() throws Exception {
         mockMvc.perform(put("/api/me/account/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"login\":\"a b\"}"))
+                        .content("{\"login\":\"a@b\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void changeLogin_paddedWithSpaces_returns400() throws Exception {
+        mockMvc.perform(put("/api/me/account/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"login\":\" Kasia\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void changeLogin_polishNameWithADiacriticOrAHyphen_isAccepted() throws Exception {
+        when(accountUpdateService.changeLogin(anyString()))
+                .thenAnswer(invocation -> account(invocation.getArgument(0), "patryk@example.com"));
+
+        mockMvc.perform(put("/api/me/account/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"login\":\"Paweł\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.login").value("Paweł"));
+        mockMvc.perform(put("/api/me/account/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"login\":\"Anna-Maria\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.login").value("Anna-Maria"));
     }
 
     @Test
