@@ -41,6 +41,7 @@ public class FixtureMapper {
             return;
         }
         GoalsDto fulltime = dto.score() != null ? dto.score().fulltime() : null;
+        GoalsDto penalty = dto.score() != null ? dto.score().penalty() : null;
         fixture.updateFromApi(
                 dto.fixture().date(),
                 dto.league() != null ? dto.league().round() : null,
@@ -51,6 +52,8 @@ public class FixtureMapper {
                 dto.goals() != null ? dto.goals().away() : null,
                 fulltime != null ? fulltime.home() : null,
                 fulltime != null ? fulltime.away() : null,
+                penalty != null ? penalty.home() : null,
+                penalty != null ? penalty.away() : null,
                 winnerSide(dto)
         );
     }

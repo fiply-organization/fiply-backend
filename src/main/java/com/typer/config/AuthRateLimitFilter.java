@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.core.script.RedisScript;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -58,7 +59,9 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         if (isOverLimit(request.getRemoteAddr())) {
+            long retryAfter = secondsUntilWindowResets();
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
+            response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfter));
             response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
             objectMapper.writeValue(response.getWriter(),
@@ -70,6 +73,11 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private static boolean limited(String path) {
         return LIMITED_PATH_PREFIXES.stream().anyMatch(path::startsWith);
+    }
+
+    private long secondsUntilWindowResets() {
+        long windowSeconds = window.toSeconds();
+        return windowSeconds - Math.floorMod(Instant.now().getEpochSecond(), windowSeconds);
     }
 
     private boolean isOverLimit(String clientIp) {

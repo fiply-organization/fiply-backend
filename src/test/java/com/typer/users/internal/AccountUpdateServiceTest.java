@@ -143,23 +143,13 @@ class AccountUpdateServiceTest {
     }
 
     @Test
-    void startEmailChange_sendsTheCodeToTheNewAddress() {
+    void startEmailChange_leavesTheTakenAddressDecisionToTheCodeServiceWhereTheCounterLives() {
         accountExists();
-        when(userRepository.existsByEmail(NEW_EMAIL)).thenReturn(false);
 
         service.startEmailChange(NEW_EMAIL);
 
         verify(emailCodeService).startEmailChange(NEW_EMAIL, PLAYER);
-    }
-
-    @Test
-    void startEmailChange_addressTakenByAnotherAccount_saysNothingAndSendsNothing() {
-        accountExists();
-        when(userRepository.existsByEmail(NEW_EMAIL)).thenReturn(true);
-
-        service.startEmailChange(NEW_EMAIL);
-
-        verifyNoInteractions(emailCodeService);
+        verify(userRepository, never()).existsByEmail(NEW_EMAIL);
     }
 
     @Test

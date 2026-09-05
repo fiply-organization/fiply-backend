@@ -81,9 +81,6 @@ public class AccountUpdateService {
         if (user.getEmail().equals(email)) {
             throw new IdentityConflictException("This is already the address on the account");
         }
-        if (userRepository.existsByEmail(email)) {
-            return;
-        }
         emailCodeService.startEmailChange(email, userId);
     }
 

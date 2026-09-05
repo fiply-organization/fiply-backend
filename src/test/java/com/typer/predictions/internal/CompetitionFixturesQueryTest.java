@@ -69,6 +69,30 @@ class CompetitionFixturesQueryTest {
     }
 
     @Test
+    void aTieDecidedFromTheSpotCarriesBothTheScoreAndTheShootOut() {
+        when(currentUserPort.currentUserId()).thenReturn(USER);
+        when(fixturePort.listFixtures(LEAGUE, DATE)).thenReturn(List.of(
+                new FixtureListItem(500, LEAGUE, NOW.minusHours(3), DATE, FixtureState.FINISHED, null,
+                        new TeamRef(5000, "Home", "HOM", "h"),
+                        new TeamRef(5001, "Away", "AWY", "a"),
+                        1, 1, "Final", 4, 5)));
+        when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection())).thenReturn(List.of());
+
+        List<CompetitionFixture> cards = service().competitionFixtures(LEAGUE, DATE, FixtureFilter.ALL, null);
+
+        assertThat(cards).singleElement().satisfies(card -> {
+            assertThat(card.round())
+                    .as("the tab set for a competition depends on its rounds, and the client should not "
+                            + "keep a hardcoded map of which competition has a knockout stage")
+                    .isEqualTo("Final");
+            assertThat(card.score())
+                    .as("bets settle on the score at the end of play, so that pair stays untouched and "
+                            + "the shoot-out arrives beside it")
+                    .isEqualTo(new CompetitionFixture.Score(1, 1, 4, 5));
+        });
+    }
+
+    @Test
     void all_returnsEveryFixtureWithSummaries() {
         stubWorld();
 
@@ -83,7 +107,7 @@ class CompetitionFixturesQueryTest {
         assertThat(byId(cards, 200).prediction().exactScoreLabel()).isEqualTo("2:1");
         assertThat(byId(cards, 300).status()).isEqualTo("live");
         assertThat(byId(cards, 300).liveMinute()).isEqualTo(30);
-        assertThat(byId(cards, 300).score()).isEqualTo(new CompetitionFixture.Score(1, 0));
+        assertThat(byId(cards, 300).score()).isEqualTo(new CompetitionFixture.Score(1, 0, null, null));
         assertThat(byId(cards, 400).prediction().betsPlaced()).isEqualTo(2);
     }
 
@@ -170,7 +194,7 @@ class CompetitionFixturesQueryTest {
         return new FixtureListItem(id, LEAGUE, kickoff, kickoff.toLocalDate(), state, liveMinute,
                 new TeamRef(id * 10, "Home" + id, "H" + id, "h" + id),
                 new TeamRef(id * 10 + 1, "Away" + id, "A" + id, "a" + id),
-                goalsHome, goalsAway);
+                goalsHome, goalsAway, "Regular Season - 12", null, null);
     }
 
     private static List<Long> ids(List<CompetitionFixture> cards) {

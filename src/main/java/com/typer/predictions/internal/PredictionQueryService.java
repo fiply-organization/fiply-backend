@@ -247,7 +247,8 @@ public class PredictionQueryService {
     private CompetitionFixture toCard(long competitionApiId, FixturePort.FixtureListItem item, CompetitionFixture.Summary summary) {
         CompetitionFixture.Score score = item.goalsHome() == null && item.goalsAway() == null
                 ? null
-                : new CompetitionFixture.Score(item.goalsHome(), item.goalsAway());
+                : new CompetitionFixture.Score(item.goalsHome(), item.goalsAway(),
+                        item.penaltyHome(), item.penaltyAway());
         return new CompetitionFixture(
                 item.apiId(),
                 competitionApiId,
@@ -258,6 +259,7 @@ public class PredictionQueryService {
                 statusLabel(item.state()),
                 item.liveMinute(),
                 score,
+                item.round(),
                 summary
         );
     }

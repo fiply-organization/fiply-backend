@@ -19,6 +19,8 @@ public interface GroupContextPort {
 
     int defaultSeasonMarketPoints();
 
+    RulesetPoints defaultRuleset();
+
     record GroupRef(UUID id, String name) {
     }
 

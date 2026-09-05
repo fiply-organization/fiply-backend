@@ -1,5 +1,6 @@
 package com.typer.predictions.internal;
 
+import com.typer.groups.RulesetPoints;
 import com.typer.predictions.internal.domain.PredictionResult;
 import com.typer.predictions.internal.domain.UserPointsTotal;
 import com.typer.predictions.internal.domain.UserPrediction;
@@ -8,6 +9,7 @@ import com.typer.predictions.internal.port.CurrentUserPort;
 import com.typer.predictions.internal.port.FixturePort;
 import com.typer.predictions.internal.port.GroupContextPort;
 import com.typer.predictions.internal.port.UserDirectoryPort;
+import com.typer.shared.game.CardsBucket;
 import com.typer.shared.game.PredictionOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -78,6 +80,81 @@ class MatchRankingServiceTest {
         UserPrediction prediction = UserPrediction.exactScore(userId, FIXTURE, 3, 1);
         prediction.applyScoring(PredictionOutcome.EXACT_HIT, PredictionResult.WON, points, SETTLED_AT);
         return prediction;
+    }
+
+    @Test
+    void whileTheMatchIsOn_rowsCarryThePointsBankedSoFarAndAreOrderedByThem() {
+        kickedOff();
+        when(currentUserPort.currentUserId()).thenReturn(ME);
+        iPlayed();
+        when(groupContextPort.groupPeers(ME)).thenReturn(Set.of(ME, PEER));
+        when(repository.findByFixtureApiIdAndUserIdIn(FIXTURE, Set.of(ME, PEER))).thenReturn(List.of(
+                UserPrediction.exactScore(ME, FIXTURE, 5, 0),
+                UserPrediction.exactScore(PEER, FIXTURE, 1, 0),
+                UserPrediction.scorer(PEER, FIXTURE, 7001L)));
+        when(userDirectoryPort.profiles(anyCollection())).thenReturn(Map.of(
+                ME, new UserDirectoryPort.PlayerProfile(ME, "karol", null),
+                PEER, new UserDirectoryPort.PlayerProfile(PEER, "patryk", null)));
+        when(fixturePort.matchTruth(FIXTURE)).thenReturn(Optional.of(new FixturePort.MatchTruth(
+                1, 0, Set.of(7001L), Set.of(), CardsBucket.NONE)));
+        when(groupContextPort.defaultRuleset()).thenReturn(
+                new RulesetPoints(3, 1, 1, 1, 1, 5, null));
+
+        MatchRanking ranking = service().ranking(FIXTURE, null, null);
+
+        assertThat(ranking.rows()).extracting(MatchRanking.Row::login, MatchRanking.Row::livePoints)
+                .as("1:0 makes patryk's exact bet worth three and karol's 5:0 worth one for the home win, "
+                        + "so the order follows the live number rather than the settled zeros")
+                .containsExactly(org.assertj.core.api.Assertions.tuple("patryk", 3),
+                        org.assertj.core.api.Assertions.tuple("karol", 1));
+        assertThat(ranking.rows()).extracting(MatchRanking.Row::points)
+                .as("nothing is settled yet, so the authoritative number stays zero")
+                .containsOnly(0);
+    }
+
+    @Test
+    void whileTheMatchIsOn_aScorerWhoAlreadyScoredIsNotCountedYet() {
+        kickedOff();
+        when(currentUserPort.currentUserId()).thenReturn(ME);
+        iPlayed();
+        when(groupContextPort.groupPeers(ME)).thenReturn(Set.of(ME));
+        when(repository.findByFixtureApiIdAndUserIdIn(FIXTURE, Set.of(ME)))
+                .thenReturn(List.of(UserPrediction.scorer(ME, FIXTURE, 7001L)));
+        when(userDirectoryPort.profiles(anyCollection())).thenReturn(Map.of(
+                ME, new UserDirectoryPort.PlayerProfile(ME, "karol", null)));
+        when(fixturePort.matchTruth(FIXTURE)).thenReturn(Optional.of(new FixturePort.MatchTruth(
+                1, 0, Set.of(7001L), Set.of(), CardsBucket.NONE)));
+        when(groupContextPort.defaultRuleset()).thenReturn(
+                new RulesetPoints(3, 1, 1, 1, 1, 5, null));
+
+        MatchRanking ranking = service().ranking(FIXTURE, null, null);
+
+        assertThat(ranking.rows()).singleElement()
+                .extracting(MatchRanking.Row::livePoints)
+                .as("match events only arrive at full time, so a scorer set is not something we can trust "
+                        + "mid-match; counting it would award points we might have to take back")
+                .isEqualTo(0);
+    }
+
+    @Test
+    void onceSettled_theLiveNumberDisappearsSoOnlyOneOfThemIsEverAuthoritative() {
+        kickedOff();
+        when(currentUserPort.currentUserId()).thenReturn(ME);
+        iPlayed();
+        when(groupContextPort.groupPeers(ME)).thenReturn(Set.of(ME));
+        when(repository.findByFixtureApiIdAndUserIdIn(FIXTURE, Set.of(ME))).thenReturn(List.of(scored(ME, 3)));
+        when(userDirectoryPort.profiles(anyCollection())).thenReturn(Map.of(
+                ME, new UserDirectoryPort.PlayerProfile(ME, "karol", null)));
+        when(repository.sumGlobalPointsByUserIds(Set.of(ME))).thenReturn(List.of(new UserPointsTotal(ME, 3L)));
+        when(repository.findUsersSettledOutsideFixture(Set.of(ME), FIXTURE)).thenReturn(Set.of(ME));
+
+        MatchRanking ranking = service().ranking(FIXTURE, null, null);
+
+        assertThat(ranking.rows()).singleElement().satisfies(row -> {
+            assertThat(row.livePoints()).isNull();
+            assertThat(row.points()).isEqualTo(3);
+        });
+        verify(fixturePort, never()).matchTruth(FIXTURE);
     }
 
     @Test

@@ -142,7 +142,8 @@ migracje `V1`–`V8`, 28 tabel (27 aplikacyjnych + `event_publication` Modulitha
 - **`V2` (users)** — `users` (z `points_calculated_at`), `user_identities`, `refresh_tokens`,
   `email_login_codes`.
 - **`V3` (football)** — `leagues`, `seasons`, `teams`, `players`, `fixtures`
-  (+ `version` = optimistic locking), `fixture_events`, `standings`, `player_statistics`,
+  (+ `version` = optimistic locking, `winner_side`, `penalty_home`/`penalty_away`),
+  `fixture_events`, `standings`, `player_statistics`,
   `fixture_lineups`, `fixture_lineup_players`, `fixture_statistics`, `fixture_predictions`.
 - **`V4` (groups)** — `point_rulesets` (+ seed domyślnego), `groups`, `group_members`,
   `group_leagues`.
@@ -1050,6 +1051,49 @@ na jednym ekranie przeczyły sobie. Zwycięzca bez ani jednego typu wchodzi z `c
 zmierzona wartość, nie powód, żeby pominąć wiersz** (ta sama zasada co przy `clean_sheets`, §6).
 Stąd `winner` i `me` na `SeasonMarketOption` — pozycję na liście wybiera klient, my mówimy fakty.
 Lista ma najwyżej pięć wpisów (trójka + te dwa), a `totalCount` dalej pozwala policzyć „Inne".
+
+**Punkty w trakcie meczu liczy serwer (`MatchRankingRow.livePoints`) — ale tylko z zakładu na wynik.**
+Klient nie ma ich składać z `ScoringRulesView`, bo regulamin miałby wtedy dwie implementacje i
+rozjechałby się przy pierwszej zmianie stawek. Ograniczenie jest z danych, nie z lenistwa:
+w trakcie meczu sync pobiera **sam wynik**, a `fixture_events` ze strzelcami dociągamy przy
+`FINISHED` (§7c). Strzelec, asysta i kartki dają więc zero — i to zero jest **uczciwe**, bo „pudło"
+i „jeszcze nie wiadomo" i tak punktują tak samo. Czego **nie wolno** zrobić: policzyć kartek
+z pustych `fixture_events`, bo `CardsBucket.fromTotalCards(0)` to `NONE` i każdy, kto obstawił brak
+kartek, dostałby punkt w 5. minucie, a stracił go po gwizdku.
+`points` zostaje liczbą po rozliczeniu i **nie zmienia znaczenia**; `livePoints` jest `null`, gdy
+mecz jest rozliczony, więc zawsze dokładnie jedna z nich jest prawdziwa.
+
+**Regułę dokładnego wyniku trzyma `predictions.ExactScoreRule` i woła ją także `scoring`.**
+Kierunek zależności na to pozwala (`scoring` → `predictions`), więc nie ma dwóch kopii tego samego
+zdania o `EXACT_HIT`/`WINNER_HIT`. **Nie kopiuj jej z powrotem do `scoring`** i nie przenoś do
+`shared` — tam nie ma logiki domenowej (§2).
+
+**Licznik prób kodu jest w Redisie, osobny od tego w bazie, i istnieje dla KAŻDEGO adresu.**
+`email_login_codes.attempts` dalej **egzekwuje** limit (§7a, `REQUIRES_NEW`); redisowy tylko
+**raportuje** `attemptsLeft` w `ProblemDetail`. Dlaczego osobny: gdyby liczba szła z wiersza kodu,
+adres, dla którego kodu świadomie nie wysłaliśmy (zajęty adres przy zmianie e-maila) nie miałby
+czego pokazać — a sama obecność pola zdradzałaby, że adres jest wolny. Redisowy licznik odlicza
+tak samo w obu przypadkach. Dlatego też reguła „zajęty adres nie dostaje kodu" **przeniosła się
+do `EmailCodeService`**: musi stać w tym samym miejscu co odświeżenie licznika, inaczej wcześniejszy
+`return` w `AccountUpdateService` znów rozjechałby oba przypadki.
+
+⚠️ **`Retry-After` przy 429 idzie NAGŁÓWKIEM, nie polem w ciele.** `ProblemDetail.setProperty`
+spłaszcza się do JSON-a tylko wtedy, gdy mapper ma miksin Springa; `AuthRateLimitFilter` serializuje
+własnym `ObjectMapper`em **poza** łańcuchem `@RestControllerAdvice`, więc pole albo znikało, albo
+lądowało zagnieżdżone pod `properties`. Rozszerzenia `ProblemDetail` dokładaj wyłącznie tam, gdzie
+odpowiedź idzie przez konwerter Springa (`AuthExceptionHandler`, `GlobalExceptionHandler`).
+
+**`CompetitionInfo.hasTable`/`hasKnockout` liczą się z danych, nie z `leagues.type`.** Dostawca
+nazywa Ligę Mistrzów `League`, więc typ nie mówi nic o tym, czy jest tabela albo drabinka.
+`hasTable` = są wiersze `standings`, `hasKnockout` = istnieje mecz z rundą pucharową
+(`%final%`/`%knockout%`/`%round of%`). Przed losowaniem drabinki `hasKnockout` jest `false` i to
+jest poprawna odpowiedź — rund uczymy się z meczów.
+
+**`previousRank` to dzienna migawka pozycji w Redisie**, nie kolumna. Leaderboard jest sorted setem,
+czyli stanem bieżącym, więc porównanie wymaga drugiego klucza (`leaderboard:global:previous`),
+kopiowanego cronem `app.leaderboard.snapshot-cron`. Migawka **nie może** ruszać się razem z wynikiem
+— w tym cała jej wartość. Gracz, którego w niej nie ma, dostaje `null`, a nie `rank`, więc aplikacja
+rysuje kreskę zamiast zmyślonego skoku. `forget` przy usunięciu konta czyści **oba** klucze (§7e).
 
 **Login jest nazwą wyświetlaną, nie uchwytem.** Wzorzec `[a-zA-Z0-9_]{3,20}` odrzucał „Paweł",
 „Michał" i „Anna-Maria" na pierwszym ekranie po rejestracji, czyli przy wpisaniu własnego imienia.

@@ -15,6 +15,10 @@ public record CompetitionFixture(
         @Schema(description = "scheduled | live | finished | postponed | cancelled") String status,
         @Schema(description = "Live minute when in play, otherwise null") Integer liveMinute,
         @Schema(description = "Current/final score, null before kickoff") Score score,
+        @Schema(description = "Round as the provider names it, for example \"Regular Season - 12\", "
+                + "\"Semi-finals\" or \"Final\". Null when the provider gives none. The wording is the "
+                + "provider's, so match on it loosely rather than parsing it into a fixed ladder")
+        String round,
         @Schema(description = "The user's prediction summary, null if none placed") Summary prediction
 ) {
 
@@ -27,8 +31,14 @@ public record CompetitionFixture(
     ) {
     }
 
-    @Schema(description = "Score line.")
-    public record Score(Integer home, Integer away) {
+    @Schema(description = "Score line. Penalties are null unless the tie actually went to a shoot-out, "
+            + "and home/away stay the score at the end of play, which is what bets are settled against.")
+    public record Score(
+            Integer home,
+            Integer away,
+            @Schema(description = "Shoot-out score, null when there was none") Integer penaltyHome,
+            @Schema(description = "Shoot-out score, null when there was none") Integer penaltyAway
+    ) {
     }
 
     @Schema(name = "MatchPredictionSummary", description = "Compact prediction summary.")

@@ -2,6 +2,7 @@ package com.typer.scoring.internal;
 
 import com.typer.groups.RulesetPoints;
 import com.typer.predictions.BetOutcome;
+import com.typer.predictions.ExactScoreRule;
 import com.typer.predictions.PredictionToScore;
 import com.typer.scoring.internal.port.FootballResultsPort.MatchResult;
 import com.typer.shared.game.CardsBucket;
@@ -30,14 +31,7 @@ class ResolutionEngine {
     }
 
     private PredictionOutcome scoreExactScore(PredictionToScore prediction, MatchResult result) {
-        int actualHome = result.goalsHome();
-        int actualAway = result.goalsAway();
-        if (prediction.homeGoals() == actualHome && prediction.awayGoals() == actualAway) {
-            return PredictionOutcome.EXACT_HIT;
-        }
-        if (Integer.signum(prediction.homeGoals() - prediction.awayGoals()) == Integer.signum(actualHome - actualAway)) {
-            return PredictionOutcome.WINNER_HIT;
-        }
-        return PredictionOutcome.MISS;
+        return ExactScoreRule.outcome(
+                prediction.homeGoals(), prediction.awayGoals(), result.goalsHome(), result.goalsAway());
     }
 }

@@ -199,6 +199,16 @@ Stany karty widoczne na makietach i ich źródło:
 | „1:0 · 50'" (live) | `status=live`, `liveMinute`, `score` |
 | „3:1 / Dziś" + „4/4 – 4 Trafione" | `status=finished`, `prediction.resolved=true`, `points` |
 | „-:- / Odwołany" | `status=cancelled` |
+| „1:1 (4:5 k.)" | `score.penaltyHome`/`penaltyAway` obok `score.home`/`away` |
+
+**Runda i karne są w karcie** (2026-09-05). `round` to napis dostawcy (`"Regular Season - 12"`,
+`"Semi-finals"`, `"Final"`) — **nie parsuj go na sztywną drabinkę**, dopasowuj luźno.
+`score.home`/`away` zostają **wynikiem po regulaminowym czasie**, bo na nim rozliczają się zakłady
+(`CLAUDE.md` §5); karne dochodzą osobną parą i są `null`, gdy ich nie było.
+
+**Które zakładki pokazać, mówi `CompetitionInfo`**, nie mapa zaszyta w aplikacji: `hasTable`
+i `hasKnockout`. ⚠️ **Nie czytaj tego z `type`** — dostawca nazywa Ligę Mistrzów `League`.
+`hasKnockout` jest `false`, dopóki drabinka nie jest rozlosowana, bo rundy poznajemy z meczów.
 
 ---
 
@@ -390,7 +400,7 @@ na końcu „Pokaż więcej znajomych".
 ```
 GET /api/fixtures/{id}/ranking?limit=20&cursor=
 → { rows: [ { userId, login, avatar, rank: 1, trend: "UP"|"DOWN"|"SAME"|"NEW",
-              betsPlaced: 4, betsTotal: 4, points: 6, me: false } ],
+              betsPlaced: 4, betsTotal: 4, points: 6, livePoints: null, me: false } ],
     nextCursor }
 ```
 
@@ -410,6 +420,16 @@ GET /api/fixtures/{id}/ranking?limit=20&cursor=
     ma zależności od `leaderboard` ani nowej kolumny. Uwaga przy zmianach: `rank` w wierszu to
     pozycja **w tym meczu**, a `trend` mówi o **standingu ogólnym** — to dwa różne porządki i tak
     ma być (kto zdobył najwięcej w meczu, nie może spaść).
+- **Punkty w trakcie meczu są w `livePoints`, nie w `points`** (decyzja usera 2026-09-05).
+  `points` to liczba **po rozliczeniu**, więc w trakcie gry jest zerem u wszystkich; `livePoints`
+  mówi, ile gracz **już ma**, i po nim serwer sortuje wiersze. Dokładnie jedna z tych dwóch jest
+  prawdziwa: `livePoints` znika (`null`), gdy mecz jest rozliczony. Klient bierze
+  `livePoints ?? points`.
+  ⚠️ **`livePoints` liczy tylko zakład na wynik.** Wynik dostajemy na żywo, ale strzelców, asyst
+  i kartek uczymy się dopiero ze zdarzeń meczu przy gwizdku końcowym (`CLAUDE.md` §7c), więc te
+  trzy rynki dokładają zero, dopóki mecz trwa. To nie jest „0 bo pudło" — to „jeszcze nie wiadomo",
+  a punktuje tak samo, więc liczba nie kłamie. Konsekwencja dla UI: po gwizdku wynik potrafi
+  **skoczyć w górę** i warto, żeby ekran tego nie podawał jako korekty błędu.
 - **Paginacja kursorem.** `nextCursor` jest **nieprzezroczysty** — oddawaj go bez interpretacji.
   Kursor, którego endpoint nie wydał, to **400**, nie ciche zignorowanie. `rank` liczy się
   ciągle przez strony (druga strona zaczyna się od 21, nie od 1).

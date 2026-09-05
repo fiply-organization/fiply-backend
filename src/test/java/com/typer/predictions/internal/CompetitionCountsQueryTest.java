@@ -169,6 +169,6 @@ class CompetitionCountsQueryTest {
         return new FixtureListItem(id, leagueApiId, kickoff, kickoff.toLocalDate(), state, liveMinute,
                 new TeamRef(id * 10, "Home" + id, "H" + id, "h" + id),
                 new TeamRef(id * 10 + 1, "Away" + id, "A" + id, "a" + id),
-                null, null);
+                null, null, null, null, null);
     }
 }

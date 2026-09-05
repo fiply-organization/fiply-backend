@@ -47,6 +47,8 @@ class EmailCodeServiceTest {
     @Mock
     EmailCodeAttempts attempts;
     @Mock
+    EmailCodeAttemptBudget budget;
+    @Mock
     UserRepository userRepository;
 
 
@@ -63,7 +65,7 @@ class EmailCodeServiceTest {
     }
 
     private EmailCodeService service() {
-        return new EmailCodeService(repository, attempts, properties, mailSender, userRepository,
+        return new EmailCodeService(repository, attempts, budget, properties, mailSender, userRepository,
                 messages(), clock);
     }
 
@@ -209,6 +211,44 @@ class EmailCodeServiceTest {
 
         assertThatThrownBy(() -> service().verify(EMAIL, "123456"))
                 .isInstanceOf(InvalidCredentialsException.class);
+    }
+
+    @Test
+    void aRejectedCodeSaysHowManyTriesAreLeft() {
+        EmailLoginCode code = loginCode("123456");
+        when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(EMAIL, EmailCodePurpose.LOGIN))
+                .thenReturn(Optional.of(code));
+        when(budget.spendOne(EMAIL, EmailCodePurpose.LOGIN, 5)).thenReturn(3);
+
+        assertThatThrownBy(() -> service().verify(EMAIL, "000000"))
+                .isInstanceOf(InvalidCredentialsException.class)
+                .extracting(thrown -> ((InvalidCredentialsException) thrown).attemptsLeft())
+                .isEqualTo(3);
+    }
+
+    @Test
+    void anAddressWithNoPendingCodeCountsDownJustTheSame() {
+        when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(EMAIL,
+                EmailCodePurpose.EMAIL_CHANGE)).thenReturn(Optional.empty());
+        when(budget.spendOne(EMAIL, EmailCodePurpose.EMAIL_CHANGE, 5)).thenReturn(4);
+
+        assertThatThrownBy(() -> service().confirmEmailChange(EMAIL, "123456", PLAYER))
+                .as("a taken address gets no code at all, so a counter tied to the code row would be "
+                        + "absent here and present for a free one, which is the enumeration we avoid")
+                .isInstanceOf(InvalidCredentialsException.class)
+                .extracting(thrown -> ((InvalidCredentialsException) thrown).attemptsLeft())
+                .isEqualTo(4);
+    }
+
+    @Test
+    void startEmailChange_onATakenAddress_sendsNothingButStillRefillsTheBudget() {
+        when(userRepository.existsByEmail(EMAIL)).thenReturn(true);
+
+        service().startEmailChange(EMAIL, PLAYER);
+
+        verify(budget).refill(EMAIL, EmailCodePurpose.EMAIL_CHANGE);
+        verifyNoInteractions(mailSender);
+        verify(repository, never()).save(any());
     }
 
     @Test

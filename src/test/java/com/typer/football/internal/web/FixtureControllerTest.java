@@ -179,6 +179,9 @@ class FixtureControllerTest {
                 new TeamInfo(10L, "Home", "HOM", "homeLogo"),
                 new TeamInfo(20L, "Away", "AWY", "awayLogo"),
                 null,
+                null,
+                "Regular Season - 12",
+                null,
                 null
         );
     }

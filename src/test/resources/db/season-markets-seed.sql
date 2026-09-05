@@ -33,6 +33,10 @@ INSERT INTO seasons (id, league_id, year, start_date, end_date, current)
 OVERRIDING SYSTEM VALUE VALUES (910002, 910002, 2026, (now() + interval '10 days')::date, (now() + interval '300 days')::date, TRUE)
 ON CONFLICT (id) DO NOTHING;
 
+INSERT INTO fixtures (id, api_id, season_id, home_team_id, away_team_id, kickoff_at, round, api_status, status, created_at, updated_at)
+OVERRIDING SYSTEM VALUE VALUES (910002, 900002, 910002, 910001, 910002, now() + interval '20 days', 'Final', 'NS', 'UPCOMING', now(), now())
+ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO player_statistics (season_id, team_id, player_id, appearances, lineups, minutes, goals, assists, goals_conceded, saves, clean_sheets, yellow_cards, red_cards, updated_at)
 VALUES (910001, 910001, 910001, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, now())
 ON CONFLICT DO NOTHING;

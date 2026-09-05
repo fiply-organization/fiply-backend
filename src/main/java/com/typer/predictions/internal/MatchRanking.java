@@ -10,8 +10,9 @@ import java.util.UUID;
 public record MatchRanking(
         @Schema(description = "Fixture apiId") long fixtureId,
         @Schema(description = "True from kickoff onwards; rows stay empty until then") boolean locked,
-        @Schema(description = "Ordered by points, then by bets placed. Empty when the match has not "
-                + "locked yet, or when you placed no bet on it yourself")
+        @Schema(description = "Ordered by whichever points apply, live ones while the match is on and "
+                + "settled ones afterwards, then by bets placed. Empty when the match has not locked yet, "
+                + "or when you placed no bet on it yourself")
         List<Row> rows,
         @Schema(description = "Pass back as cursor to get the next page, null on the last one")
         String nextCursor
@@ -29,7 +30,16 @@ public record MatchRanking(
             Trend trend,
             @Schema(description = "Bets this player placed on the match") int betsPlaced,
             @Schema(description = "Bets that could be placed") int betsTotal,
-            @Schema(description = "Points from this match alone, not the player's total") int points,
+            @Schema(description = "Points from this match alone, not the player's total. Zero until the "
+                    + "match is settled, because points are awarded once, at full time")
+            int points,
+            @Schema(description = "Points already banked as the match stands, so the card has a number to "
+                    + "show while it is being played. Null once the match is settled, when points is the "
+                    + "authoritative one. Counts the exact-score bet only: the provider gives us the "
+                    + "running score, but scorers, assists and cards arrive with the match events at full "
+                    + "time, so those three cannot be judged yet and contribute nothing rather than a "
+                    + "guess. Rows are ordered by this number while it is present")
+            Integer livePoints,
             @Schema(description = "True on the row of the player asking") boolean me
     ) {
     }

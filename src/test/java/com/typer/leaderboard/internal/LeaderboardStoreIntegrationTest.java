@@ -26,7 +26,49 @@ class LeaderboardStoreIntegrationTest {
 
     @BeforeEach
     void clearLeaderboard() {
-        redis.delete(List.of("leaderboard:global", "leaderboard:calculated-at"));
+        redis.delete(List.of("leaderboard:global", "leaderboard:calculated-at", "leaderboard:global:previous"));
+    }
+
+    @Test
+    void aSnapshotFreezesYesterdaysPositionsWhileTodaysKeepMoving() {
+        UUID climber = UUID.randomUUID();
+        UUID slider = UUID.randomUUID();
+        store.record(climber, 10, NOON);
+        store.record(slider, 20, NOON);
+
+        store.snapshotPositions();
+        store.record(climber, 30, NOON.plusSeconds(60));
+
+        assertThat(store.previousRank(climber))
+                .as("the snapshot is what the badge compares against, so it must not move with the score")
+                .isEqualTo(2);
+        assertThat(store.previousRank(slider)).isEqualTo(1);
+        assertThat(store.topScores(0, 10))
+                .extracting(LeaderboardStore.Entry::userId)
+                .containsExactly(climber, slider);
+    }
+
+    @Test
+    void aPlayerWhoJoinedSinceTheSnapshotHasNoPreviousPosition() {
+        UUID newcomer = UUID.randomUUID();
+        store.snapshotPositions();
+        store.record(newcomer, 5, NOON);
+
+        assertThat(store.previousRank(newcomer))
+                .as("null is the honest answer and the client draws a dash, rather than inventing a jump")
+                .isNull();
+        assertThat(store.previousScoresOf(Set.of(newcomer))).isEmpty();
+    }
+
+    @Test
+    void aDeletedAccountLeavesTheSnapshotToo() {
+        UUID leaving = UUID.randomUUID();
+        store.record(leaving, 9, NOON);
+        store.snapshotPositions();
+
+        store.forget(leaving);
+
+        assertThat(store.previousRank(leaving)).isNull();
     }
 
     @Test

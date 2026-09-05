@@ -20,7 +20,11 @@ class AuthExceptionHandler {
 
     @ExceptionHandler(InvalidCredentialsException.class)
     ProblemDetail handleInvalidCredentials(InvalidCredentialsException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
+        if (e.attemptsLeft() != null) {
+            problem.setProperty("attemptsLeft", e.attemptsLeft());
+        }
+        return problem;
     }
 
     @ExceptionHandler(InvalidAccountUpdateException.class)

@@ -130,8 +130,10 @@ public class FootballApiImpl implements FootballApi {
     public List<CompetitionInfo> competitions() {
         Map<Long, Season> currentSeasons = seasonRepository.findCurrentWithLeague().stream()
                 .collect(Collectors.toMap(season -> season.getLeague().getApiId(), Function.identity(), (first, second) -> first));
+        Map<Long, SeasonTableShape> shapes = tableShapes(currentSeasons.values());
+        Set<Long> withKnockout = fixtureRepository.findSeasonIdsWithKnockoutRounds(currentSeasons.values());
         return leagueRepository.findAllByOrderByCountryNameAscNameAsc().stream()
-                .map(league -> toCompetitionInfo(league, currentSeasons.get(league.getApiId())))
+                .map(league -> toCompetitionInfo(league, currentSeasons.get(league.getApiId()), shapes, withKnockout))
                 .toList();
     }
 
@@ -528,7 +530,9 @@ public class FootballApiImpl implements FootballApi {
         return date.atStartOfDay(displayZone).toOffsetDateTime();
     }
 
-    private CompetitionInfo toCompetitionInfo(League league, Season currentSeason) {
+    private CompetitionInfo toCompetitionInfo(League league, Season currentSeason,
+                                              Map<Long, SeasonTableShape> shapes, Set<Long> withKnockout) {
+        Long seasonId = currentSeason == null ? null : currentSeason.getId();
         return new CompetitionInfo(
                 league.getApiId(),
                 league.getName(),
@@ -537,7 +541,9 @@ public class FootballApiImpl implements FootballApi {
                 league.getCountryName(),
                 league.getCountryFlag(),
                 currentSeason == null ? null : currentSeason.getYear(),
-                seasonLabel(currentSeason)
+                seasonLabel(currentSeason),
+                seasonId != null && shapes.containsKey(seasonId),
+                seasonId != null && withKnockout.contains(seasonId)
         );
     }
 
@@ -589,7 +595,10 @@ public class FootballApiImpl implements FootballApi {
                 toTeamInfo(fixture.getHomeTeam()),
                 toTeamInfo(fixture.getAwayTeam()),
                 fixture.getGoalsHome(),
-                fixture.getGoalsAway()
+                fixture.getGoalsAway(),
+                fixture.getRound(),
+                fixture.getPenaltyHome(),
+                fixture.getPenaltyAway()
         );
     }
 

@@ -1,5 +1,7 @@
 package com.typer.predictions.internal;
 
+import com.typer.groups.RulesetPoints;
+import com.typer.predictions.ExactScoreRule;
 import com.typer.predictions.internal.domain.UserPointsTotal;
 import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
@@ -7,6 +9,7 @@ import com.typer.predictions.internal.port.CurrentUserPort;
 import com.typer.predictions.internal.port.FixturePort;
 import com.typer.predictions.internal.port.GroupContextPort;
 import com.typer.predictions.internal.port.UserDirectoryPort;
+import com.typer.shared.game.BetType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,7 +57,12 @@ public class MatchRankingService {
         }
         Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(byUser.keySet());
 
-        record Scored(UUID userId, String login, String avatar, int betsPlaced, int points) {
+        Map<UUID, Integer> live = provisionalPoints(fixtureApiId, byUser);
+
+        record Scored(UUID userId, String login, String avatar, int betsPlaced, int points, Integer livePoints) {
+            int shown() {
+                return livePoints == null ? points : livePoints;
+            }
         }
         List<Scored> ordered = byUser.entrySet().stream()
                 .map(entry -> {
@@ -64,9 +72,10 @@ public class MatchRankingService {
                             profile == null ? null : profile.login(),
                             profile == null ? null : profile.avatarUrl(),
                             entry.getValue().size(),
-                            entry.getValue().stream().mapToInt(UserPrediction::getGlobalPoints).sum());
+                            entry.getValue().stream().mapToInt(UserPrediction::getGlobalPoints).sum(),
+                            live.get(entry.getKey()));
                 })
-                .sorted(Comparator.comparingInt(Scored::points).reversed()
+                .sorted(Comparator.comparingInt(Scored::shown).reversed()
                         .thenComparing(Comparator.comparingInt(Scored::betsPlaced).reversed())
                         .thenComparing(Scored::login, Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(Scored::userId))
@@ -89,11 +98,42 @@ public class MatchRankingService {
                     scored.betsPlaced(),
                     MatchBets.TOTAL,
                     scored.points(),
+                    scored.livePoints(),
                     scored.userId().equals(userId)));
         }
         int next = offset + rows.size();
         String nextCursor = next < ordered.size() ? String.valueOf(next) : null;
         return new MatchRanking(fixtureApiId, true, List.copyOf(rows), nextCursor);
+    }
+
+    private Map<UUID, Integer> provisionalPoints(long fixtureApiId, Map<UUID, List<UserPrediction>> byUser) {
+        boolean settled = byUser.values().stream()
+                .flatMap(List::stream)
+                .anyMatch(prediction -> prediction.getSettledAt() != null);
+        if (settled) {
+            return Map.of();
+        }
+        FixturePort.MatchTruth truth = fixturePort.matchTruth(fixtureApiId).orElse(null);
+        if (truth == null || truth.goalsHome() == null || truth.goalsAway() == null) {
+            return Map.of();
+        }
+        RulesetPoints ruleset = groupContextPort.defaultRuleset();
+        return byUser.entrySet().stream().collect(Collectors.toMap(
+                Map.Entry::getKey,
+                entry -> entry.getValue().stream()
+                        .mapToInt(prediction -> bankedSoFar(prediction, truth, ruleset))
+                        .sum()));
+    }
+
+    private static int bankedSoFar(UserPrediction prediction, FixturePort.MatchTruth truth, RulesetPoints ruleset) {
+        if (prediction.getBetType() != BetType.EXACT_SCORE) {
+            return 0;
+        }
+        return ruleset.pointsFor(BetType.EXACT_SCORE, ExactScoreRule.outcome(
+                prediction.getPredictedHomeGoals(),
+                prediction.getPredictedAwayGoals(),
+                truth.goalsHome(),
+                truth.goalsAway()));
     }
 
     private Map<UUID, MatchRanking.Trend> trendsOf(long fixtureApiId,

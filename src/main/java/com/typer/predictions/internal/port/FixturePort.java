@@ -63,7 +63,10 @@ public interface FixturePort {
             TeamRef home,
             TeamRef away,
             Integer goalsHome,
-            Integer goalsAway
+            Integer goalsAway,
+            String round,
+            Integer penaltyHome,
+            Integer penaltyAway
     ) {
     }
 }

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -47,7 +48,16 @@ public class LeaderboardQueryService {
     private Leaderboard global(UUID userId, int offset, int pageSize) {
         List<LeaderboardStore.Entry> page = store.topScores(offset, pageSize);
         long total = store.totalRanked();
-        List<Leaderboard.Row> rows = toRows(page, userId, offset);
+        Map<UUID, Integer> previousRanks = new HashMap<>();
+        for (LeaderboardStore.Entry entry : page) {
+            Integer previous = store.previousRank(entry.userId());
+            if (previous != null) {
+                previousRanks.put(entry.userId(), previous);
+            }
+        }
+        Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(
+                page.stream().map(LeaderboardStore.Entry::userId).toList());
+        List<Leaderboard.Row> rows = toRows(page, profiles, previousRanks, userId, offset);
         long next = offset + (long) rows.size();
         return new Leaderboard(null, rows, next < total ? String.valueOf(next) : null);
     }
@@ -76,19 +86,30 @@ public class LeaderboardQueryService {
         int from = Math.min(offset, ordered.size());
         int to = (int) Math.min((long) offset + pageSize, ordered.size());
         List<LeaderboardStore.Entry> page = ordered.subList(from, Math.max(from, to));
-        List<Leaderboard.Row> rows = toRows(page, profiles, userId, offset);
+        List<Leaderboard.Row> rows = toRows(page, profiles, previousRanksAmong(members, profiles), userId, offset);
         long next = offset + (long) rows.size();
         return new Leaderboard(groupId, rows, next < ordered.size() ? String.valueOf(next) : null);
     }
 
-    private List<Leaderboard.Row> toRows(List<LeaderboardStore.Entry> page, UUID userId, int offset) {
-        Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(
-                page.stream().map(LeaderboardStore.Entry::userId).toList());
-        return toRows(page, profiles, userId, offset);
+    private Map<UUID, Integer> previousRanksAmong(Set<UUID> members,
+                                                  Map<UUID, UserDirectoryPort.PlayerProfile> profiles) {
+        Map<UUID, Integer> previousPoints = store.previousScoresOf(members);
+        Comparator<UUID> byStandingBack = Comparator
+                .comparingInt((UUID member) -> previousPoints.get(member)).reversed()
+                .thenComparing(member -> login(profiles, member),
+                        Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(UUID::toString);
+        List<UUID> ordered = previousPoints.keySet().stream().sorted(byStandingBack).toList();
+        Map<UUID, Integer> ranks = new HashMap<>();
+        for (int index = 0; index < ordered.size(); index++) {
+            ranks.put(ordered.get(index), index + 1);
+        }
+        return ranks;
     }
 
     private List<Leaderboard.Row> toRows(List<LeaderboardStore.Entry> page,
                                          Map<UUID, UserDirectoryPort.PlayerProfile> profiles,
+                                         Map<UUID, Integer> previousRanks,
                                          UUID userId,
                                          int offset) {
         List<Leaderboard.Row> rows = new ArrayList<>(page.size());
@@ -100,6 +121,7 @@ public class LeaderboardQueryService {
                     profile == null ? null : profile.login(),
                     profile == null ? null : profile.avatarUrl(),
                     offset + index + 1,
+                    previousRanks.get(entry.userId()),
                     entry.points(),
                     entry.userId().equals(userId)));
         }

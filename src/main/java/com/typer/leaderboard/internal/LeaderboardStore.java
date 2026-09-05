@@ -22,6 +22,7 @@ class LeaderboardStore {
 
     private static final String SCORES_KEY = "leaderboard:global";
     private static final String STAMPS_KEY = "leaderboard:calculated-at";
+    private static final String PREVIOUS_KEY = "leaderboard:global:previous";
 
     private static final RedisScript<Long> RECORD_IF_NEWER = new DefaultRedisScript<>("""
             local previous = redis.call('HGET', KEYS[2], ARGV[1])
@@ -63,7 +64,34 @@ class LeaderboardStore {
     void forget(UUID userId) {
         String member = userId.toString();
         redis.opsForZSet().remove(SCORES_KEY, member);
+        redis.opsForZSet().remove(PREVIOUS_KEY, member);
         redis.opsForHash().delete(STAMPS_KEY, member);
+    }
+
+    void snapshotPositions() {
+        redis.copy(SCORES_KEY, PREVIOUS_KEY, true);
+    }
+
+    Integer previousRank(UUID userId) {
+        Long rank = redis.opsForZSet().reverseRank(PREVIOUS_KEY, userId.toString());
+        return rank == null ? null : (int) (rank + 1);
+    }
+
+    Map<UUID, Integer> previousScoresOf(Collection<UUID> userIds) {
+        Map<UUID, Integer> scores = new HashMap<>();
+        if (userIds.isEmpty()) {
+            return scores;
+        }
+        List<UUID> ordered = List.copyOf(userIds);
+        Object[] members = ordered.stream().map(UUID::toString).toArray();
+        List<Double> found = redis.opsForZSet().score(PREVIOUS_KEY, members);
+        for (int index = 0; index < ordered.size(); index++) {
+            Double score = found == null || index >= found.size() ? null : found.get(index);
+            if (score != null) {
+                scores.put(ordered.get(index), (int) Math.round(score));
+            }
+        }
+        return scores;
     }
 
     long totalRanked() {

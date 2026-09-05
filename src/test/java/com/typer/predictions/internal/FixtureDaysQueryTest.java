@@ -60,7 +60,7 @@ class FixtureDaysQueryTest {
                 state, null,
                 new TeamRef(id * 10, "Home" + id, "H" + id, "h" + id),
                 new TeamRef(id * 10 + 1, "Away" + id, "A" + id, "a" + id),
-                null, null);
+                null, null, null, null, null);
     }
 
     @Test

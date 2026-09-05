@@ -1,6 +1,7 @@
 package com.typer.predictions.internal.adapter;
 
 import com.typer.groups.GroupsApi;
+import com.typer.groups.RulesetPoints;
 import com.typer.predictions.internal.port.GroupContextPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -38,6 +39,11 @@ class GroupsContextAdapter implements GroupContextPort {
     @Override
     public int defaultSeasonMarketPoints() {
         return groupsApi.defaultRuleset().seasonMarket();
+    }
+
+    @Override
+    public RulesetPoints defaultRuleset() {
+        return groupsApi.defaultRuleset();
     }
 
     @Override

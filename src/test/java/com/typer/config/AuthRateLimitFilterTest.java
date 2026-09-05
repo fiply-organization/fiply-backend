@@ -79,6 +79,13 @@ class AuthRateLimitFilterTest {
         assertThat(body.get("status").asInt()).isEqualTo(429);
         assertThat(body.get("title").asString()).isEqualTo("Too Many Requests");
         assertThat(body.get("detail").asString()).isEqualTo("Too many requests");
+        assertThat(response.getHeader("Retry-After"))
+                .as("without this the screen can only say something went wrong; with it there is a "
+                        + "countdown, and a header survives whatever the body serializer is configured to do")
+                .isNotNull();
+        assertThat(Long.parseLong(response.getHeader("Retry-After")))
+                .isPositive()
+                .isLessThanOrEqualTo(Duration.ofSeconds(60).toSeconds());
     }
 
     @Test

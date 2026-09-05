@@ -58,7 +58,7 @@ class FixtureFormAssemblerTest {
         Fixture fixture = Fixture.fromApi(apiId, season, homeTeam, awayTeam,
                 OffsetDateTime.parse(day + "T18:00:00Z"), "Regular Season");
         fixture.updateFromApi(fixture.getKickoffAt(), "Regular Season", "FT", FixtureStatus.FINISHED,
-                90, goalsHome, goalsAway, goalsHome, goalsAway, null);
+                90, goalsHome, goalsAway, goalsHome, goalsAway, null, null, null);
         return fixture;
     }
 
@@ -89,7 +89,7 @@ class FixtureFormAssemblerTest {
         Fixture fixture = Fixture.fromApi(apiId, season, homeTeam, awayTeam,
                 OffsetDateTime.parse(day + "T18:00:00Z"), "Regular Season");
         fixture.updateFromApi(fixture.getKickoffAt(), "Regular Season", "AWD", FixtureStatus.FINISHED,
-                90, null, null, null, null, null);
+                90, null, null, null, null, null, null, null);
         return fixture;
     }
 

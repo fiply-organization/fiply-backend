@@ -76,6 +76,12 @@ public class Fixture {
     @Column(name = "fulltime_away")
     private Integer fulltimeAway;
 
+    @Column(name = "penalty_home")
+    private Integer penaltyHome;
+
+    @Column(name = "penalty_away")
+    private Integer penaltyAway;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "winner_side", length = 4)
     private FixtureSide winnerSide;
@@ -112,7 +118,8 @@ public class Fixture {
 
     public void updateFromApi(OffsetDateTime kickoffAt, String round, String apiStatus, FixtureStatus status,
                               Integer elapsed, Integer goalsHome, Integer goalsAway,
-                              Integer fulltimeHome, Integer fulltimeAway, FixtureSide winnerSide) {
+                              Integer fulltimeHome, Integer fulltimeAway,
+                              Integer penaltyHome, Integer penaltyAway, FixtureSide winnerSide) {
         this.kickoffAt = kickoffAt;
         this.round = round;
         this.apiStatus = apiStatus;
@@ -122,6 +129,8 @@ public class Fixture {
         this.goalsAway = goalsAway;
         this.fulltimeHome = fulltimeHome;
         this.fulltimeAway = fulltimeAway;
+        this.penaltyHome = penaltyHome;
+        this.penaltyAway = penaltyAway;
         this.winnerSide = winnerSide;
     }
 

@@ -107,7 +107,10 @@ class FootballFixtureAdapter implements FixturePort {
                 toTeamRef(fixture.home()),
                 toTeamRef(fixture.away()),
                 fixture.goalsHome(),
-                fixture.goalsAway()
+                fixture.goalsAway(),
+                fixture.round(),
+                fixture.penaltyHome(),
+                fixture.penaltyAway()
         );
     }
 

@@ -14,6 +14,9 @@ public record FixtureInfo(
         TeamInfo home,
         TeamInfo away,
         Integer goalsHome,
-        Integer goalsAway
+        Integer goalsAway,
+        String round,
+        Integer penaltyHome,
+        Integer penaltyAway
 ) {
 }

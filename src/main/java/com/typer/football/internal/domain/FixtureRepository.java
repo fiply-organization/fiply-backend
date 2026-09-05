@@ -10,6 +10,7 @@ import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface FixtureRepository extends JpaRepository<Fixture, Long> {
 
@@ -62,6 +63,15 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
             order by f.kickoffAt desc
             """)
     List<Fixture> findFinishedFinalCandidates(@Param("season") Season season);
+
+    @Query("""
+            select distinct f.season.id from Fixture f
+            where f.season in :seasons
+              and (lower(f.round) like '%final%'
+                   or lower(f.round) like '%knockout%'
+                   or lower(f.round) like '%round of%')
+            """)
+    Set<Long> findSeasonIdsWithKnockoutRounds(@Param("seasons") Collection<Season> seasons);
 
     @Query("""
             select f from Fixture f
