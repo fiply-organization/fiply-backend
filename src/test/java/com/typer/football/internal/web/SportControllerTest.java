@@ -46,7 +46,7 @@ class SportControllerTest {
     void competitions_returnsFootballCompetitions() throws Exception {
         when(footballApi.competitions()).thenReturn(List.of(
                 new CompetitionInfo(1001L, "Mock League A", "League", "logoA", "Mockland", "flagA", 2026,
-                        "26/27", true, false)
+                        "26/27", true, false, false)
         ));
 
         mockMvc.perform(get("/api/sports/football/competitions"))

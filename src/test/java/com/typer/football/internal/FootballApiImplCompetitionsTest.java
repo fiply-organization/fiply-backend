@@ -23,6 +23,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -68,7 +69,7 @@ class FootballApiImplCompetitionsTest {
     private FootballApiImpl api() {
         return new FootballApiImpl(leagueRepository, seasonRepository, fixtureRepository,
                 fixtureEventRepository, playerRepository, standingRepository, playerStatisticRepository,
-                teamRepository, lineupRepository, fixtureStatisticRepository, formAssembler, CLOCK, "Europe/Warsaw");
+                teamRepository, lineupRepository, fixtureStatisticRepository, formAssembler, CLOCK, "Europe/Warsaw", Set.of());
     }
 
     private static League league(long apiId, String name) {

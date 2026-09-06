@@ -27,6 +27,7 @@ public class EmailCodeService {
     private final EmailLoginCodeRepository repository;
     private final EmailCodeAttempts attempts;
     private final EmailCodeAttemptBudget budget;
+    private final EmailCodeSendBudget sendBudget;
     private final AuthProperties properties;
     private final JavaMailSender mailSender;
     private final UserRepository userRepository;
@@ -35,6 +36,7 @@ public class EmailCodeService {
 
     @Transactional
     public void start(String email) {
+        sendBudget.spendOne(email, EmailCodePurpose.LOGIN);
         budget.refill(email, EmailCodePurpose.LOGIN);
         OffsetDateTime now = OffsetDateTime.now(clock);
         String code = replacePendingCode(email, EmailCodePurpose.LOGIN, now,
@@ -44,13 +46,14 @@ public class EmailCodeService {
 
     @Transactional
     public void startEmailChange(String email, UUID userId) {
+        sendBudget.spendOne(email, EmailCodePurpose.EMAIL_CHANGE);
         budget.refill(email, EmailCodePurpose.EMAIL_CHANGE);
-        if (userRepository.existsByEmail(email)) {
-            return;
-        }
         OffsetDateTime now = OffsetDateTime.now(clock);
         String code = replacePendingCode(email, EmailCodePurpose.EMAIL_CHANGE, now,
                 (hash, expiresAt) -> EmailLoginCode.issueForEmailChange(email, userId, hash, now, expiresAt));
+        if (userRepository.existsByEmail(email)) {
+            return;
+        }
         send(email, "mail.emailChange", code, languageOfPlayer(userId));
     }
 
@@ -77,19 +80,19 @@ public class EmailCodeService {
                 .findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(email, purpose)
                 .orElse(null);
         if (entry == null || !entry.isUsable(now, MAX_ATTEMPTS) || (userId != null && !entry.belongsTo(userId))) {
-            throw rejected(email, purpose);
+            throw rejected(email, purpose, entry != null && entry.isExpired(now));
         }
         if (!entry.matches(Tokens.sha256Hex(code))) {
             attempts.countFailure(entry.getId());
-            throw rejected(email, purpose);
+            throw rejected(email, purpose, false);
         }
         entry.consume(now);
         repository.save(entry);
     }
 
-    private InvalidCredentialsException rejected(String email, EmailCodePurpose purpose) {
+    private InvalidCredentialsException rejected(String email, EmailCodePurpose purpose, boolean expired) {
         return new InvalidCredentialsException("Invalid or expired code",
-                budget.spendOne(email, purpose, MAX_ATTEMPTS));
+                budget.spendOne(email, purpose, MAX_ATTEMPTS), expired);
     }
 
     private Language languageOfAddress(String email) {

@@ -224,12 +224,18 @@ sygnałem do rozmowy o nowym module. Zakres i lista osiągnięć — decyzja pro
 
 ```
 GET /api/me/account
-→ { id, login, email, avatarUrl, createdAt }
+→ { id, login, loginGenerated, email, avatarUrl, language, createdAt }
 ```
 
 **Zrobione 2026-08-22.** Powód osobnego endpointu: front ma wprawdzie claimy
 `preferred_username`/`email` w access tokenie, ale token żyje 15 minut i **po zmianie nicku kłamie
 do czasu refreshu**, a ekran ma pokazywać prawdę zaraz po zapisie.
+
+**`loginGenerated` mówi, że onboarding jest niedokończony** (2026-09-06). `TokenResponse.newUser`
+jest prawdziwy **dokładnie raz** — przy logowaniu, które założyło konto — więc gracz, który zamknął
+aplikację na ekranie nazwy, zostawał z `jokielpatryk` wygenerowanym z maila i nie było już żadnego
+sygnału, żeby do tego wrócić. Flaga siedzi w bazie, więc przeżywa reinstalację i drugie urządzenie;
+gaśnie przy pierwszym zapisie własnego nicku (`A2`) i nigdy nie wraca.
 
 ### `A2` — Zmiana nicku 🔒 ✅
 
@@ -238,9 +244,17 @@ PUT /api/me/account/login   { login }
 → 200 AccountView          | 409 gdy zajęty | 400 gdy format zły
 ```
 
-**Zrobione 2026-08-22.** Reguły: `^[a-zA-Z0-9_]{3,20}$`, unikalność pilnuje `uq_users_login`
-(sprawdzenie **i** złapany `DataIntegrityViolationException` na wyścig), zapis tego samego nicku
-jest no-opem (200). 409 jest tu **dozwolone** mimo PR-4 — nick jest publiczny.
+**Zrobione 2026-08-22, wzorzec poszerzony 2026-09-05.** Reguły: 3–20 znaków, litery **dowolnego
+alfabetu**, cyfry, spacja, myślnik, kropka, podkreślenie, bez spacji na brzegach — „Paweł"
+i „Anna-Maria" przechodzą. Unikalność pilnuje `uq_users_login` (sprawdzenie **i** złapany
+`DataIntegrityViolationException` na wyścig), zapis tego samego nicku jest no-opem (200).
+409 jest tu **dozwolone** mimo PR-4 — nick jest publiczny.
+
+⚠️ **Nick wygenerowany przy zakładaniu konta zawsze przejdzie przez ten wzorzec** (poprawione
+2026-09-06). Generator ucinał na 40 znakach, a ten endpoint przyjmuje 20, więc długi adres e-mail
+dawał konto z nazwą, której **własny endpoint nie chciał przyjąć z powrotem** — podstawienie
+obecnej nazwy jako wartości początkowej pola kończyło się 400 na czymś, czego gracz nigdy nie
+wybrał. Można bezpiecznie prefillować pole wartością z `A1`.
 
 ### `A3` — Zmiana adresu e-mail 🔒 ✅
 
@@ -261,8 +275,29 @@ które musiały wejść razem, inaczej robi się dziura w logowaniu:
    Sama zmiana `users.email` zostawiłaby stary adres jako działający login (
    `findByProviderAndSubject` dalej go znajduje). Subject przepinamy w tej samej transakcji.
 3. **Anty-enumeracja (PR-4).** Adres należący do kogoś innego: `start` i tak zwraca 200,
-   ale kodu nie wysyłamy, a `verify` oddaje neutralne „Invalid or expired code". Front nie
+   ale **maila nie wysyłamy**, a `verify` oddaje neutralne „Invalid or expired code". Front nie
    odróżni „zajęty" od „zły kod" — i o to chodzi.
+   ⚠️ Od 2026-09-06 dla takiego adresu **kod jednak powstaje w bazie**, tylko nikt go nie dostaje.
+   Bez tego wiersza `codeExpired` (niżej) zdradzałby, które adresy są wolne: adres wolny po
+   dziesięciu minutach odpowiadałby „wygasł", a zajęty „zły kod". Reguła „zajęty adres nie dostaje
+   maila" zostaje bez zmian.
+
+**Co dokładnie wraca z `verify`** (2026-09-06 — wcześniej trzeba było to wyczytać z kodu):
+401 `ProblemDetail` z dwoma dodatkowymi członami, **oba zadeklarowane w schemacie**:
+
+| Człon | Znaczenie |
+|---|---|
+| `attemptsLeft` | ile prób zostało, od 5 w dół. Liczy się dla **każdego** adresu, także takiego, do którego świadomie nie wysłaliśmy kodu — inaczej samo pole zdradzałoby istnienie konta |
+| `codeExpired` | `true` = kod był, ale minęło jego 10 minut → „poproś o nowy". `false` = cyfry są złe → „popraw". Dwie różne czynności dla gracza, więc dwa różne komunikaty |
+
+Ekran kodu ma więc **jeden** stan błędu z licznikiem, a nie sześć wymyślonych.
+
+**Limit wysyłek jest podwójny** (2026-09-06): 20 zapytań na minutę z jednego IP na wszystko pod
+`/api/auth/` i `/api/me/account/email/`, **oraz 5 wysyłek na godzinę na adres** (`app.auth.code-sends`).
+Ten drugi jest nowy — wcześniej jednym adresem dało się zasypać czyjąś skrzynkę, rozkładając
+wysyłki w czasie. Oba odpowiadają `429` z nagłówkiem **`Retry-After`** (sekundy) i oba są dziś
+zadeklarowane w kontrakcie, więc odliczanie na ekranie ma czym się zasilić. Licznik chodzi per
+adres niezależnie od tego, czy konto istnieje.
 
 ### `A4` — Zmiana awatara 🔒 ❌
 

@@ -57,7 +57,7 @@ class AccountControllerTest {
     }
 
     private static AccountView account(String login, String email) {
-        return new AccountView(PLAYER, login, email, null, "EN",
+        return new AccountView(PLAYER, login, false, email, null, "EN",
                 OffsetDateTime.of(2026, 1, 2, 3, 4, 5, 0, ZoneOffset.UTC));
     }
 

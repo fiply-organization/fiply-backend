@@ -10,14 +10,15 @@ public record SeasonMarketRow(
         @Schema(description = "Competition apiId") long leagueApiId,
         int seasonYear,
         @Schema(description = "26/27 for cross-year seasons, 2026 for calendar-year ones") String seasonLabel,
-        @Schema(description = "Markets the caller has picked here") int betsPlaced,
-        @Schema(description = "Markets offered here: seven for a league, six for a cup, which relegates "
-                + "nobody, four for a group stage, where rank restarts in every group")
+        @Schema(description = "Markets the caller has picked here, counted out of betsTotal") int betsPlaced,
+        @Schema(description = "Markets that still count towards a full card here: the ones open, the ones "
+                + "already resolved, and the ones the caller picked. A market whose deadline passed unpicked "
+                + "drops out of both numbers, so the row never shows a total the caller can no longer reach")
         int betsTotal,
-        @Schema(description = "Picks close when the season starts: midnight of the season's start date, or "
-                + "the earliest kickoff we have synced when the provider carries no start date. All markets "
-                + "of a competition share it, so there is one deadline per row. Null when neither is known "
-                + "yet")
+        @Schema(description = "The soonest deadline still ahead across this competition's open markets. "
+                + "Deadlines are per market, not per competition: a European competition keeps the two "
+                + "markets its final settles open until the bracket is drawn, long after the rest closed. "
+                + "Null once nothing here is open")
         OffsetDateTime deadline
 ) {
 }

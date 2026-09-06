@@ -74,6 +74,17 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
     Set<Long> findSeasonIdsWithKnockoutRounds(@Param("seasons") Collection<Season> seasons);
 
     @Query("""
+            select new com.typer.football.internal.domain.SeasonKnockoutStart(f.season.id, min(f.kickoffAt))
+            from Fixture f
+            where f.season in :seasons
+              and (lower(f.round) like '%final%'
+                   or lower(f.round) like '%knockout%'
+                   or lower(f.round) like '%round of%')
+            group by f.season.id
+            """)
+    List<SeasonKnockoutStart> findKnockoutStarts(@Param("seasons") Collection<Season> seasons);
+
+    @Query("""
             select f from Fixture f
             where f.kickoffAt >= :notBefore
               and (f.status = :live or (f.status = :upcoming and f.kickoffAt <= :now))

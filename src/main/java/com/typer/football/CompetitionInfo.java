@@ -20,6 +20,11 @@ public record CompetitionInfo(
         @Schema(description = "True when the current season already has knockout fixtures, named by the "
                 + "provider's round. False before the bracket is drawn, which is the honest answer: we "
                 + "learn the rounds from the fixtures themselves")
-        boolean hasKnockout
+        boolean hasKnockout,
+        @Schema(description = "True when this competition ends in a final, and unlike hasKnockout it says so "
+                + "from the first day of the season, before any bracket exists. Read it to word a question "
+                + "about second place: where this is true second place means the losing finalist, where it "
+                + "is false it means the runner-up of the table")
+        boolean decidedByFinal
 ) {
 }

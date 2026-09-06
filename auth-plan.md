@@ -123,8 +123,16 @@ kontekst wstaje). Auth endpointy chwilowo NIE istnieją — odbudowa w Fazach 1�
 
 - **Rate-limit `/api/auth/**` ✅** — `AuthRateLimitFilter` (Redis, fixed-window per IP,
   `app.auth.rate-limit.{requests,window}`, fail-open gdy Redis padnie); test jednostkowy.
+  Listę objętych prefiksów trzyma `config/RateLimitedPaths` — czyta ją **i filtr, i generator
+  OpenAPI**, żeby `429` w dokumencie nie mogło rozjechać się z zachowaniem serwera.
+
+- **Rate-limit wysyłek kodu per adres ✅** (2026-09-06) — `EmailCodeSendBudget` (Redis,
+  `app.auth.code-sends.{max,window}`, domyślnie 5/h, fail-open). Sam limit per IP nie wystarczał:
+  jednym adresem dało się zasypać czyjąś skrzynkę, rozkładając wysyłki w czasie albo zmieniając IP.
+  Liczy **per adres niezależnie od tego, czy konto istnieje** (inaczej limit sam byłby wyroczną
+  istnienia konta) i sprawdza się **przed** `EmailCodeAttemptBudget.refill`, bo odwrotna kolejność
+  dawałaby darmowy reset licznika prób. Odpowiedź: `429` + `Retry-After`.
 
 ### Zostaje
 - **Social E2E** (opcjonalnie) — lokalny keypair + JWKS pod verifiery Google/Apple
   (wymaga wstrzyknięcia JWKS URI do `JwksIdentityVerifier`; teraz stałe). Niskie ryzyko.
-- Ewentualnie: rate-limit per-email na `/email/start` (dziś per-IP), `http/typing.http` (Faza 7 rdzenia).

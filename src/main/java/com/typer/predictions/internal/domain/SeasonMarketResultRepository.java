@@ -9,6 +9,8 @@ public interface SeasonMarketResultRepository extends JpaRepository<SeasonMarket
 
     List<SeasonMarketResult> findByLeagueApiIdAndSeasonYear(long leagueApiId, int seasonYear);
 
+    List<SeasonMarketResult> findByLeagueApiIdIn(java.util.Collection<Long> leagueApiIds);
+
     Optional<SeasonMarketResult> findByLeagueApiIdAndSeasonYearAndMarketType(
             long leagueApiId, int seasonYear, com.typer.shared.game.SeasonMarketType marketType);
 }

@@ -131,7 +131,8 @@ public class AccountUpdateService {
     }
 
     private static AccountView view(User user) {
-        return new AccountView(user.getId(), user.getLogin(), user.getEmail(), user.getAvatarUrl(),
+        return new AccountView(user.getId(), user.getLogin(), user.isLoginGenerated(), user.getEmail(),
+                user.getAvatarUrl(),
                 user.getLanguage().name(),
                 user.getCreatedAt());
     }

@@ -178,7 +178,8 @@ public class PredictionQueryService {
                 .toList();
         return new PredictionResultView(
                 fixtureApiId,
-                new PredictionResultView.ActualScore(outcome.goalsHome(), outcome.goalsAway()),
+                new PredictionResultView.ActualScore(outcome.goalsHome(), outcome.goalsAway(),
+                        outcome.penaltyHome(), outcome.penaltyAway()),
                 bets,
                 totalGlobalPoints,
                 pointsPerGroup);

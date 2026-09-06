@@ -11,6 +11,7 @@ import com.typer.football.FixtureResultSnapshot;
 import com.typer.football.FixtureStatistics;
 import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
+import com.typer.football.QualificationZone;
 import com.typer.football.SeasonInfo;
 import com.typer.football.SeasonOutcome;
 import com.typer.football.StandingRow;
@@ -30,6 +31,7 @@ import com.typer.football.internal.domain.LeagueRepository;
 import com.typer.football.internal.domain.Player;
 import com.typer.football.internal.domain.PlayerCleanSheetCount;
 import com.typer.football.internal.domain.PlayerEventCount;
+import com.typer.football.internal.domain.SeasonKnockoutStart;
 import com.typer.football.internal.domain.PlayerRepository;
 import com.typer.football.internal.domain.PlayerSeasonTotal;
 import com.typer.football.internal.domain.PlayerStatistic;
@@ -97,6 +99,7 @@ public class FootballApiImpl implements FootballApi {
     private final FixtureFormAssembler formAssembler;
     private final Clock clock;
     private final ZoneId displayZone;
+    private final Set<Long> knockoutLeagueApiIds;
 
     public FootballApiImpl(LeagueRepository leagueRepository,
                            SeasonRepository seasonRepository,
@@ -110,7 +113,9 @@ public class FootballApiImpl implements FootballApi {
                            FixtureStatisticRepository fixtureStatisticRepository,
                            FixtureFormAssembler formAssembler,
                            Clock clock,
-                           @Value("${app.display-zone:Europe/Warsaw}") String displayZone) {
+                           @Value("${app.display-zone:Europe/Warsaw}") String displayZone,
+                           @Value("${app.football.knockout-league-ids:}") Set<Long> knockoutLeagueApiIds) {
+        this.knockoutLeagueApiIds = Set.copyOf(knockoutLeagueApiIds);
         this.leagueRepository = leagueRepository;
         this.seasonRepository = seasonRepository;
         this.fixtureRepository = fixtureRepository;
@@ -261,7 +266,8 @@ public class FootballApiImpl implements FootballApi {
     @Override
     public Optional<SeasonInfo> currentSeason(long leagueApiId) {
         return seasonRepository.findByLeague_ApiIdAndCurrentTrue(leagueApiId)
-                .map(season -> toSeasonInfo(season, tableShapes(List.of(season))));
+                .map(season -> toSeasonInfo(season, tableShapes(List.of(season)),
+                        knockoutStarts(List.of(season))));
     }
 
     @Override
@@ -271,8 +277,9 @@ public class FootballApiImpl implements FootballApi {
             return List.of();
         }
         Map<Long, SeasonTableShape> shapes = tableShapes(seasons);
+        Map<Long, OffsetDateTime> knockoutStarts = knockoutStarts(seasons);
         return seasons.stream()
-                .map(season -> toSeasonInfo(season, shapes))
+                .map(season -> toSeasonInfo(season, shapes, knockoutStarts))
                 .toList();
     }
 
@@ -299,12 +306,16 @@ public class FootballApiImpl implements FootballApi {
                     List<Standing> table = standingRepository.findBySeasonOrderByRank(season);
                     boolean singleTable = shape != null && shape.singleTable();
                     Fixture decider = finalOf(season);
+                    boolean leaguePhase = singleTable && !isKnockout(season.getLeague())
+                            && isDecidedByFinal(season.getLeague());
                     return new SeasonOutcome(
                             leagueApiId,
                             seasonYear,
                             seasonWinner(leagueApiId, season, decider, table, singleTable),
                             seasonRunnerUp(decider, table, singleTable),
                             relegated(table, singleTable && shape.relegationZone()),
+                            leaguePhase && !table.isEmpty() ? table.getFirst().getTeam().getApiId() : null,
+                            leaguePhase && !table.isEmpty() ? table.getLast().getTeam().getApiId() : null,
                             first(playerStatisticRepository.findSeasonTopScorer(season, Limit.of(1))),
                             first(playerStatisticRepository.findSeasonTopAssists(season, Limit.of(1))),
                             first(playerStatisticRepository.findSeasonTopCleanSheets(season, GOALKEEPER_POSITION, Limit.of(1))),
@@ -356,7 +367,8 @@ public class FootballApiImpl implements FootballApi {
                 .collect(Collectors.toMap(SeasonTableShape::seasonId, shape -> shape));
     }
 
-    private SeasonInfo toSeasonInfo(Season season, Map<Long, SeasonTableShape> shapes) {
+    private SeasonInfo toSeasonInfo(Season season, Map<Long, SeasonTableShape> shapes,
+                                    Map<Long, OffsetDateTime> knockoutStarts) {
         boolean knockout = isKnockout(season.getLeague());
         SeasonTableShape shape = shapes.get(season.getId());
         return new SeasonInfo(
@@ -366,11 +378,23 @@ public class FootballApiImpl implements FootballApi {
                 seasonStart(season),
                 shape == null ? !knockout : shape.singleTable(),
                 shape == null ? !knockout : shape.relegationZone(),
-                knockout);
+                knockout,
+                isDecidedByFinal(season.getLeague()),
+                knockoutStarts.get(season.getId()));
+    }
+
+    private Map<Long, OffsetDateTime> knockoutStarts(Collection<Season> seasons) {
+        return fixtureRepository.findKnockoutStarts(seasons).stream()
+                .filter(start -> start.firstKickoff() != null)
+                .collect(Collectors.toMap(SeasonKnockoutStart::seasonId, SeasonKnockoutStart::firstKickoff));
     }
 
     private static boolean isKnockout(League league) {
         return KNOCKOUT_TYPE.equalsIgnoreCase(league.getType());
+    }
+
+    private boolean isDecidedByFinal(League league) {
+        return isKnockout(league) || knockoutLeagueApiIds.contains(league.getApiId());
     }
 
     private OffsetDateTime seasonStart(Season season) {
@@ -391,8 +415,9 @@ public class FootballApiImpl implements FootballApi {
     @Override
     @Cacheable(cacheNames = FootballCacheConfig.COMPETITION_STANDINGS, key = "#a0")
     public List<StandingRow> standings(long leagueApiId) {
+        boolean leaguePhase = knockoutLeagueApiIds.contains(leagueApiId);
         return standingRepository.findCurrentByLeagueApiId(leagueApiId).stream()
-                .map(FootballApiImpl::toStandingRow)
+                .map(standing -> toStandingRow(standing, leaguePhase))
                 .toList();
     }
 
@@ -543,7 +568,8 @@ public class FootballApiImpl implements FootballApi {
                 currentSeason == null ? null : currentSeason.getYear(),
                 seasonLabel(currentSeason),
                 seasonId != null && shapes.containsKey(seasonId),
-                seasonId != null && withKnockout.contains(seasonId)
+                seasonId != null && withKnockout.contains(seasonId),
+                isDecidedByFinal(league)
         );
     }
 
@@ -726,7 +752,7 @@ public class FootballApiImpl implements FootballApi {
                 season == null ? 0 : season.seasonCleanSheets());
     }
 
-    private static StandingRow toStandingRow(Standing standing) {
+    private static StandingRow toStandingRow(Standing standing, boolean leaguePhase) {
         return new StandingRow(
                 standing.getRank(),
                 toTeamInfo(standing.getTeam()),
@@ -740,7 +766,9 @@ public class FootballApiImpl implements FootballApi {
                 standing.getGoalsDiff(),
                 standing.getPoints(),
                 standing.getForm(),
-                standing.getZone(),
+                leaguePhase
+                        ? QualificationZone.fromLeaguePhaseDescription(standing.getDescription())
+                        : standing.getZone(),
                 standing.getDescription()
         );
     }

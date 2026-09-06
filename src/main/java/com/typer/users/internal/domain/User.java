@@ -28,6 +28,9 @@ public class User {
     @Column(nullable = false)
     private String login;
 
+    @Column(name = "login_generated", nullable = false)
+    private boolean loginGenerated;
+
     @Column(nullable = false)
     private String email;
 
@@ -63,6 +66,7 @@ public class User {
     private User(UUID id, String login, String email) {
         this.id = id;
         this.login = login;
+        this.loginGenerated = true;
         this.email = email;
         this.role = UserGlobalRole.USER;
         this.status = UserStatus.ACTIVE;
@@ -76,6 +80,7 @@ public class User {
 
     public void changeLogin(String login) {
         this.login = login;
+        this.loginGenerated = false;
     }
 
     public void changeAvatar(String avatarUrl) {

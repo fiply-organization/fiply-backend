@@ -165,9 +165,10 @@ dostaje nowy plik na końcu (tak powstało `V7` razem z modułem `ranks`).
 **`season_markets` NIE ISTNIEJE i nie powinno** (decyzja 2026-08-01). Rynek sezonowy nie ma
 własnego stanu do przechowania: *które* rynki istnieją mówi enum `SeasonMarketType`,
 *czy* są dostępne wynika z **kształtu sezonu** (`SeasonInfo`: `singleTable`, `relegationZone`,
-`knockout`) — 7 rynków w lidze, 6 w pucharze (finał wyłania zwycięzcę i drugie miejsce, ale nikogo
-nie degraduje), 4 w fazie grupowej (rank restartuje się w każdej grupie), *deadline* to start
-sezonu, a *status* liczy się z deadline'u. Persystujemy
+`knockout`, `decidedByFinal`) — 7 rynków w lidze, 6 w pucharze (finał wyłania zwycięzcę i drugie
+miejsce, ale nikogo nie degraduje), 4 w fazie grupowej (rank restartuje się w każdej grupie),
+8 w rozgrywce z fazą ligową (§11, 2026-09-06), *deadline* liczy się **per rynek** z tego samego
+kształtu, a *status* z deadline'u. Persystujemy
 wyłącznie **rozstrzygnięcie** — `season_market_results`. Tabela rynków byłaby stanem, który
 trzeba seedować i pilnować, żeby nie rozjechał się z enumem.
 
@@ -1102,6 +1103,92 @@ znaków, bez spacji na brzegach. Osobnego `displayName` **nie ma i nie potrzeba*
 identyfikatorem nigdzie — zaproszenia idą kodem (2026-08-02), a wyszukiwanie graczy po nicku nie
 istnieje. Rozróżnialność błędów była już w kodzie i zostaje: **400** to złe znaki (z listą `errors`
 w `ProblemDetail`), **409** to nick zajęty.
+⚠️ Nick **generowany** przy zakładaniu konta musi przechodzić przez ten sam wzorzec — patrz
+2026-09-06 niżej.
+
+### Rozstrzygnięte 2026-09-06 (decyzja usera) — nie podważaj
+
+**Puchar europejski gra dwie rozgrywki w jednym sezonie i dostaje dwa komplety rynków.**
+`LEAGUE_PHASE_WINNER` i `LEAGUE_PHASE_LAST` (pierwszy i ostatni wiersz tabeli fazy ligowej) wchodzą
+obok istniejących. Oferowane są dokładnie tam, gdzie sezon ma **tabelę i finał naraz**
+(`SeasonInfo.leaguePhase()`), czyli w LM/LE/LK — w lidze krajowej byłyby duplikatem
+`COMPETITION_WINNER`, w pucharze bez tabeli nie miałyby się z czego rozstrzygnąć. Rozliczają się
+pierwszym i ostatnim wierszem tabeli, więc nie potrzebują ani jednej nowej danej.
+
+**Deadline zszedł z rozgrywki na pojedynczy rynek** i to jest cała treść zmiany, nie kosmetyka
+kontraktu. Do tej pory wszystko zamykało się startem sezonu, więc w sierpniu pytaliśmy o finalistę
+Ligi Mistrzów, zanim ktokolwiek wiedział, kto wyjdzie z fazy ligowej, a przez kolejne pół roku nie
+mieliśmy o co zapytać w rozgrywce, która właśnie trwała. Dziś rynki tabeli zamykają się startem
+sezonu, a **dwa rynki, które rozstrzyga finał, zamykają się pierwszym gwizdkiem fazy pucharowej**
+(`SeasonInfo.knockoutStartsAt`, `null` do losowania — a `null` znaczy **otwarty**, nie zamknięty).
+Wiersz rozgrywki niesie **najbliższy otwarty** termin.
+
+**`betsPlaced`/`betsTotal` liczą tylko to, co gracz może jeszcze zrobić**, plus rozstrzygnięte
+i już obstawione. Rynek, którego termin minął nieobstawiony, wypada z **obu** liczb — inaczej
+w październiku licznik zostawałby na „2/8" bez szansy na komplet. Lista rynków jest pełna;
+filtrowany jest wyłącznie licznik.
+
+**`decidedByFinal` bierze się z konfiguracji, bo dostawca tego nie mówi.**
+`app.football.knockout-league-ids` (domyślnie `2,3,848`) plus typ `Cup` od dostawcy. To jedyny
+sposób, żeby w sierpniu odróżnić Ligę Mistrzów od Ekstraklasy: `hasKnockout` jest wtedy jeszcze
+`false` (rund uczymy się z meczów), a dostawca nazywa LM `League`. Bez tego front nie umie napisać
+treści pytania o drugie miejsce — raz to wicemistrz, raz przegrany finalista.
+**Zmieniając listę, pamiętaj, że steruje ona trzema rzeczami naraz**: ofertą rynków fazy ligowej,
+terminem rynków pucharowych i pasmami tabeli.
+
+**Pasma tabeli fazy ligowej liczą się na odczycie, tylko dla tych rozgrywek.** `KNOCKOUT_DIRECT`,
+`KNOCKOUT_PLAYOFF` i `ELIMINATED` powstają w `FootballApiImpl.standings` z opisu dostawcy; encja
+`Standing` trzyma dalej mapowanie krajowe. Powód jest konkretny: w tabeli krajowej opis
+„Promotion - Champions League" znaczy **awans do** LM, a w tabeli LM „(Knockout Stage)" znaczy
+**etap w niej samej** — to samo zdanie, dwa różne znaczenia, więc rozstrzyga je rozgrywka, nie
+tekst. Nierozpoznane brzmienie schodzi na `ELIMINATED`, nie na losowe pasmo krajowe.
+
+**Jeden klub nie może być naraz zwycięzcą i drugim miejscem.** Reguła stoi na serwerze
+(`SeasonPredictionCommandService`), bo typ wewnętrznie sprzeczny nie jest sprawą wyglądu.
+Grupy są dwie: `{COMPETITION_WINNER, RUNNER_UP, WORST_RELEGATED}` i
+`{LEAGUE_PHASE_WINNER, LEAGUE_PHASE_LAST}`. **Między grupami wolno** — wygranie fazy ligowej
+i całych rozgrywek to jeden zwyczajny sezon jednego klubu.
+
+**Nick generowany z maila przechodzi przez wzorzec, którym potem sami go walidujemy.** Ucinaliśmy
+go na 40 znakach, a `PUT /api/me/account/login` przyjmuje 20 — konto dostawało nazwę, której własny
+endpoint nie chciał przyjąć z powrotem, więc ekran zmiany nicku wywalał 400 na wartości, której
+gracz nigdy nie wybrał. Pilnuje tego test czytający wzorzec **z adnotacji na `ChangeLoginRequest`**,
+nie z kopii.
+
+**`AccountView.loginGenerated` mówi, czy onboarding jest niedokończony.** `TokenResponse.newUser`
+jest prawdziwy dokładnie raz, więc zamknięcie aplikacji na ekranie nazwy zostawiało gracza
+z `jokielpatryk` na zawsze. Flaga siedzi w bazie (`users.login_generated`), więc przeżywa
+reinstalację i drugie urządzenie; gaśnie przy pierwszym własnym zapisie nicku.
+
+**Kontrakt opisuje też te odpowiedzi, których nie widać w kodzie kontrolera.** `attemptsLeft`
+i `codeExpired` są zadeklarowanymi członami `ProblemDetail`, `429` dopisuje się **z tej samej listy
+prefiksów, którą czyta `AuthRateLimitFilter`** (`config/RateLimitedPaths` — jedno źródło, tak samo
+jak przy `EdgeCacheAdvice`, §6), a `502` przy `/api/auth/social` stoi adnotacją przy operacji.
+Generator klienta widzi tylko dokument: czego tam nie ma, tego dla frontu nie ma.
+
+**Limit wysyłek kodu jest na adres, nie tylko na IP.** Dotąd hamował wyłącznie limit 20/min per IP,
+więc jednym adresem dało się zasypać czyjąś skrzynkę, rozkładając wysyłki w czasie.
+`EmailCodeSendBudget` (Redis, `app.auth.code-sends`, domyślnie 5/godzinę) liczy **per adres,
+niezależnie od tego, czy konto istnieje** — inaczej sam limit zdradzałby istnienie konta.
+Sprawdzany jest **przed** `budget.refill`, bo odwrotna kolejność dawałaby darmowy reset licznika prób.
+
+**Kod wygasły odróżnia się od błędnego wszędzie, a nie tylko przy logowaniu** (decyzja usera).
+`codeExpired` w `ProblemDetail` mówi, czy prosić o nowy kod, czy poprawić cyfry. Żeby to nie
+otworzyło enumeracji adresów przy zmianie e-maila, **zajęty adres dostaje wystawiony kod, którego
+nie wysyłamy** — wiersz istnieje, więc wygasa i odpowiada dokładnie tak samo jak adres wolny.
+Reguła „zajęty adres nie dostaje maila" zostaje; przesunął się tylko `return` za `replacePendingCode`.
+**Nie skracaj tego z powrotem do wcześniejszego wyjścia** — wtedy `codeExpired` znów zaczyna
+rozróżniać adresy.
+
+**`ActualScore` niesie karne, ale rozliczenie ich nie widzi.** Zakłady dalej idą z wyniku 90 minut
+(§5); `penaltyHome`/`penaltyAway` są po to, żeby karta po dwumeczu nie pokazała 1:1 bez słowa
+o tym, kto awansował.
+
+**Czego nie robimy:** „sytuacji bramkowych" (`big chances`) nie ma u dostawcy i nie da się ich
+policzyć ze zdarzeń — wiersz zostaje wycięty z projektu (§10, decyzja 2026-07-28). Drabinka fazy
+pucharowej z krawędziami i dwumeczem zostaje poza zakresem: dostawca nie ma pola „ta para zasila
+tamtą", a `leg` i wynik dwumeczu dałoby się wyprowadzić, ale bez endpointu drabinki nie mają gdzie
+się pokazać.
 
 ### Rozstrzygnięte 2026-08-02 — nie podważaj
 

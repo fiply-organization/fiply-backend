@@ -210,6 +210,11 @@ Stany karty widoczne na makietach i ich źródło:
 i `hasKnockout`. ⚠️ **Nie czytaj tego z `type`** — dostawca nazywa Ligę Mistrzów `League`.
 `hasKnockout` jest `false`, dopóki drabinka nie jest rozlosowana, bo rundy poznajemy z meczów.
 
+Do **treści pytań** służy trzecie pole: **`decidedByFinal`** (2026-09-06). Mówi „ta rozgrywka
+rozstrzyga się finałem" i jest prawdziwe **od pierwszego dnia sezonu**, także zanim powstanie
+jakikolwiek mecz pucharowy — czym różni się od `hasKnockout`, które opisuje stan danych, nie format.
+To po nim piszesz „Kto przegra finał" zamiast „Kto zostanie wicemistrzem" (`RUNNER_UP`).
+
 ---
 
 ## 5. Katalog — Ekran meczu
@@ -247,6 +252,9 @@ GET /api/fixtures/{id}/prediction/result → PredictionResultView
 Zasila „3:1 – Trafiony" / „– Nietrafiony" / „– Odwołany" i nagłówek „4/4 – 4 Trafione".
 `BetResult.outcome` + `result` rozróżniają `MISS` od `VOID` — to jest to, czego wymaga
 osobny ekran meczu odwołanego. ✅ `PlayerRef { id, name }` daje „R. Lewandowski" zamiast id.
+`ActualScore` niesie też `penaltyHome`/`penaltyAway` (2026-09-06), `null` gdy karnych nie było:
+zakłady rozliczają się wynikiem regulaminowym (`CLAUDE.md` §5), ale karta po dwumeczu nie może
+pokazać 1:1 bez słowa o tym, kto awansował.
 
 ### `M5` — Statystyki meczu 🌐 ✅
 ```
@@ -495,35 +503,51 @@ leci wyłącznie na `FINISHED` (R-7).
 
 ## 7. Katalog — Rynki długoterminowe (cała ❌, `todo.md` ETAP 5)
 
-**Siedem rynków** (decyzja §7.13 + `RUNNER_UP` z 2026-09-05; licznik „0/4" na makiecie to nieaktualny
-artefakt, ma być **0/7** w lidze):
+**Dziewięć rynków** (decyzja §7.13, `RUNNER_UP` z 2026-09-05, dwa rynki fazy ligowej z 2026-09-06;
+licznik „0/4" na makiecie to nieaktualny artefakt, ma być **0/7** w lidze i **0/8** w LM):
 
 | Etykieta na makiecie | `SeasonMarketType` | Źródło rozstrzygnięcia |
 |---|---|---|
 | Zwycięzca rozgrywek | `COMPETITION_WINNER` | **finał**, a gdy rozgrywka go nie gra — szczyt `standings` |
 | Drugie miejsce | `RUNNER_UP` | **przegrany finalista**, a gdy nie ma finału — drugi wiersz `standings` |
 | Najsłabszy spadkowicz | `WORST_RELEGATED` | `standings` |
+| Zwycięzca fazy ligowej | `LEAGUE_PHASE_WINNER` | pierwszy wiersz `standings` |
+| Ostatni w fazie ligowej | `LEAGUE_PHASE_LAST` | ostatni wiersz `standings` |
 | Najwięcej goli | `TOP_SCORER` | `player_statistics` |
 | Najwięcej asyst | `TOP_ASSISTS` | `player_statistics` |
 | Najwięcej czystych kont w bramce | `MOST_CLEAN_SHEETS_GK` | `player_statistics.clean_sheets` |
 | Najwięcej czystych kont w defensywie | `MOST_CLEAN_SHEETS_DEF` | `player_statistics.clean_sheets` |
 
-Dane pod wszystkie siedem **już są** (ETAP 2). Rozstrzyganie **auto** po zamknięciu sezonu,
+Dane pod wszystkie dziewięć **już są** (ETAP 2). Rozstrzyganie **auto** po zamknięciu sezonu,
 bez wariantu ręcznego i bez endpointów admina (§7.2).
 
-**Ile rynków dostaje rozgrywka** (decyzja usera 2026-09-05): **7 liga, 6 puchar, 4 faza grupowa.**
-Które dokładnie odpadają — bo lista rynków w odpowiedzi jest jedynym źródłem prawdy, a `422`
-przy zapisie mówi tylko „nie oferowany", nie który:
+**Ile rynków dostaje rozgrywka** (2026-09-05, rozszerzone 2026-09-06): **7 liga, 6 puchar,
+4 faza grupowa, 8 rozgrywka z fazą ligową.** Które dokładnie odpadają — bo lista rynków
+w odpowiedzi jest jedynym źródłem prawdy, a `422` przy zapisie mówi tylko „nie oferowany",
+nie który:
 
 | Kształt rozgrywki | Odpada | Zostaje |
 |---|---|---|
-| liga (jedna tabela) | — | wszystkie 7 |
-| puchar | `WORST_RELEGATED` | 6 |
-| faza grupowa | `COMPETITION_WINNER`, `RUNNER_UP`, `WORST_RELEGATED` | 4 zawodnicze |
+| liga (jedna tabela) | oba `LEAGUE_PHASE_*` | 7 |
+| puchar | `WORST_RELEGATED`, oba `LEAGUE_PHASE_*` | 6 |
+| faza grupowa | `COMPETITION_WINNER`, `RUNNER_UP`, `WORST_RELEGATED`, oba `LEAGUE_PHASE_*` | 4 zawodnicze |
+| LM/LE/LK (tabela + finał) | `WORST_RELEGATED` (nikogo nie degraduje) | 8 |
 
 Puchar dostaje zwycięzcę i drugie miejsce, bo oba **ma** — tyle że wyłania je finał, nie tabela;
 nie dostaje spadkowicza, bo nikogo nie degraduje. Faza grupowa nie dostaje żadnego z tych trzech,
 bo rank restartuje się w każdej grupie.
+
+**Puchar europejski to jedyny kształt, który gra dwie rozgrywki w jednym sezonie**: tabelę 36 drużyn
+od sierpnia do stycznia i drabinkę od lutego. Dlatego dostaje własną parę rynków o tabeli, a te dwa,
+które rozstrzyga finał, **zamykają się dopiero przy losowaniu drabinki** — patrz `deadline` niżej.
+Rynki fazy ligowej nie wchodzą do ligi krajowej, bo tam pierwsze miejsce w tabeli **jest** tytułem
+i `LEAGUE_PHASE_WINNER` byłby drugą nazwą na `COMPETITION_WINNER`.
+
+**Jeden klub nie może być naraz zwycięzcą i drugim miejscem** — zapis z taką parą to `422`
+(„cannot both name team", ten sam kod co „rynek nie oferowany"). Grupy wykluczające się:
+`{COMPETITION_WINNER, RUNNER_UP, WORST_RELEGATED}` i `{LEAGUE_PHASE_WINNER, LEAGUE_PHASE_LAST}`.
+**Między grupami wolno**: ten sam klub może wygrać fazę ligową i całe rozgrywki, i to jest zwyczajny
+sezon, nie sprzeczność.
 
 ⚠️ **`RUNNER_UP` to „drugie miejsce", nie „przegrany finalista"** — jedna nazwa dla obu kształtów,
 bo w lidze to drugi wiersz tabeli, a w pucharze przegrany finalista, i rozstrzyga się w obu.
@@ -549,9 +573,21 @@ są tak samo podzielone na „przypisane do grup" / „resztę".
 GET /api/me/season-markets → List<{ leagueApiId, seasonYear, seasonLabel, betsPlaced, betsTotal, deadline }>
 ```
 Osobny endpoint, nie `marketCount` w `K3` — `counts` jest per dzień (`?date=`), a rynki sezonowe
-nie mają z dniem nic wspólnego. `betsTotal` to rynki **faktycznie oferowane** dla rozgrywki
-(7 liga, 6 puchar, 4 faza grupowa), a `deadline` jest **jeden na wiersz**, bo wszystkie rynki
-rozgrywki zamykają się razem ze startem sezonu.
+nie mają z dniem nic wspólnego.
+
+⚠️ **`betsTotal` nie jest liczbą oferowanych rynków, tylko liczbą tych, które jeszcze coś znaczą**
+(2026-09-06): otwarte, rozstrzygnięte i już obstawione. Rynek, którego termin minął nieobstawiony,
+wypada z **obu** liczb — inaczej licznik zastygałby na „2/8" bez szansy na komplet do końca sezonu.
+Pełna oferta jest w liście `markets` w `R2`, nie w tym liczniku.
+⚠️ **Możliwe jest `0/0`** — rozgrywka, w której wszystko się zamknęło, a gracz nic nie obstawił.
+Pasek postępu musi to znieść bez dzielenia przez zero; czyta się to jako „nie ma tu już nic do
+zrobienia", a nie jako „komplet".
+
+⚠️ **`deadline` na wierszu to najbliższy otwarty termin, nie termin całej rozgrywki** (2026-09-06).
+Terminy są **per rynek**: rynki tabeli zamykają się startem sezonu, a w LM/LE/LK dwa rynki, które
+rozstrzyga finał, zostają otwarte aż do **pierwszego gwizdka fazy pucharowej**. Wiersz LM ma więc
+w październiku termin lutowy, choć większość jego rynków jest już zamknięta. `null` = nic tu nie jest
+otwarte.
 
 ### `R2` — Lista rynków rozgrywki 🔒 ✅
 
@@ -571,6 +607,10 @@ GET /api/competitions/{id}/season-markets
   gdzie kluczem jest `type`. Osobne `marketId` dawałoby dwa sposoby adresowania tego samego
   i pierwszą okazję, żeby się rozjechały.
 - `candidate` mówi frontowi, który picker otworzyć (`T3` drużyny vs `T4` zawodnicy).
+- **`deadline` i `status` są liczone dla tego jednego rynku, nie dla rozgrywki** (2026-09-06).
+  W LM w listopadzie ta sama odpowiedź niesie `LEAGUE_PHASE_WINNER` jako `CLOSED` i
+  `COMPETITION_WINNER` jako `OPEN` z terminem lutowym. `deadline: null` znaczy **otwarty na czas
+  nieokreślony** (drabinka jeszcze nierozlosowana), nigdy „zamknięty".
 - **Etykiet nie ma i nie będzie** — nazwy rynków renderuje aplikacja ze swoich stringów, tak samo
   jak teksty pushy (`CLAUDE.md` §7c). Backend oddaje `type`, nie napis.
 - **`myPick` i `result` niosą `imageUrl`** (logo drużyny albo zdjęcie zawodnika), żeby karta
@@ -582,7 +622,10 @@ GET /api/competitions/{id}/season-markets
   ligą (`"group": "Premier League"`), a przed pierwszą kolejką tabeli nie ma wcale — czyli
   dokładnie wtedy, kiedy typuje się rynki sezonowe. Dlatego liczymy **różne** etykiety
   (jedna = jedna tabela), a zanim tabela powstanie, kształt bierzemy z typu rozgrywki u dostawcy
-  (`leagues.type`).
+  (`leagues.type`). ⚠️ Jednej rzeczy nie da się wziąć **z żadnych danych**: czy rozgrywka kończy się
+  finałem. Dostawca nazywa LM `League`, a `hasKnockout` jest `false` do losowania. To jedyna rzecz
+  w tym module, która idzie z **konfiguracji** (`app.football.knockout-league-ids`), i wychodzi jako
+  `CompetitionInfo.decidedByFinal` — prawdziwe od pierwszego dnia sezonu.
 - `distribution` jest `null` dopóki rynek jest `OPEN` — przed deadlinem pasek popularności to
   pomoc w kopiowaniu cudzego typu, ta sama reguła co `S1`/`M4`. Po zamknięciu: trzy najczęściej
   typowane kandydatury, `totalCount` liczy wszystkie typy rynku. Rynek, którego nikt nie obstawił,
@@ -653,6 +696,13 @@ GET /api/competitions/{id}/standings → List<StandingRow>
 ```
 Kolumny z makiety `Klub | M | Z | R | P | Pkt`, **kolorowe strefy** (Liga Mistrzów / Liga Europy /
 Liga Konferencji / Spadek) → `QualificationZone`. Brak tabeli (puchar) = **200 z pustą listą**.
+
+**Tabela fazy ligowej pucharu europejskiego ma własne trzy wartości** (2026-09-06):
+`KNOCKOUT_DIRECT` (1–8, prosto do fazy pucharowej), `KNOCKOUT_PLAYOFF` (9–24, baraże),
+`ELIMINATED` (25–36, koniec). Nie mieszają się z krajowymi: w tabeli Ekstraklasy pasmo
+`CHAMPIONS_LEAGUE` znaczy **awans do** LM, a w tabeli LM to samo zdanie u dostawcy znaczy etap
+w niej samej — dlatego pasma wybiera rozgrywka, nie tekst. Nierozpoznane brzmienie opisu schodzi
+na `ELIMINATED`, nigdy na losowe pasmo krajowe; surowy `description` zostaje w wierszu do tooltipa.
 
 **Legenda tie-breaków zostaje tekstem we froncie** — API-Football nie zwraca reguł kolejności.
 Makieta ma je wypisane wprost (H2H → różnica goli → gole strzelone) i to jest statyczny tekst.

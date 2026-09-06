@@ -77,6 +77,10 @@ public class EmailLoginCode {
         return consumedAt == null && expiresAt.isAfter(now) && attempts < maxAttempts;
     }
 
+    public boolean isExpired(OffsetDateTime now) {
+        return consumedAt == null && !expiresAt.isAfter(now);
+    }
+
     public boolean belongsTo(UUID candidateUserId) {
         return userId != null && userId.equals(candidateUserId);
     }

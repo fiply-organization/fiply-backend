@@ -16,8 +16,16 @@ public record PredictionResultView(
         @Schema(description = "Points recomputed per group (rulesets may differ)") List<GroupPoints> pointsPerGroup
 ) {
 
-    @Schema(description = "Actual final score.")
-    public record ActualScore(Integer home, Integer away) {
+    @Schema(description = "Actual final score. Bets settle on the ninety-minute score, which is what home "
+            + "and away carry; the shootout is here so a card can still say who went through.")
+    public record ActualScore(
+            Integer home,
+            Integer away,
+            @Schema(description = "Home shootout goals, null unless the match went to penalties. Never part "
+                    + "of settling a bet") Integer penaltyHome,
+            @Schema(description = "Away shootout goals, null unless the match went to penalties. Never part "
+                    + "of settling a bet") Integer penaltyAway
+    ) {
     }
 
     @Schema(description = "Outcome of a single bet.")

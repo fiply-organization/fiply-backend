@@ -24,6 +24,22 @@ public record SeasonInfo(
         boolean relegationZone,
         @Schema(description = "True when the provider calls this competition a cup, so it is decided in a "
                 + "final rather than on points")
-        boolean knockout
+        boolean knockout,
+        @Schema(description = "True when this competition ends in a final, whether or not the bracket has "
+                + "been drawn yet. A cup gets it from the provider's own type; the European competitions "
+                + "get it from configuration, because the provider calls the Champions League a League and "
+                + "would leave it indistinguishable from a domestic table all autumn. Read this, not "
+                + "knockout, to decide whether RUNNER_UP means the losing finalist or the second row of "
+                + "the table")
+        boolean decidedByFinal,
+        @Schema(description = "First kickoff of the knockout phase, which is when picks on the markets a "
+                + "final settles close. Null until the bracket is drawn, and null for every competition "
+                + "that has no knockout phase, in which case those markets close at the season's start "
+                + "like everything else")
+        OffsetDateTime knockoutStartsAt
 ) {
+
+    public boolean leaguePhase() {
+        return decidedByFinal && singleTable && !knockout;
+    }
 }

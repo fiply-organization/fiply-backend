@@ -12,8 +12,12 @@ public record AuthProperties(
         Duration emailCodeTtl,
         String mailFrom,
         String rsaPrivateKey,
+        CodeSends codeSends,
         Cookie cookie
 ) {
+
+    public record CodeSends(int max, Duration window) {
+    }
 
     public record Cookie(boolean secure, String sameSite) {
     }

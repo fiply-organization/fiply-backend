@@ -61,7 +61,8 @@ class FootballFixtureAdapter implements FixturePort {
     @Override
     public Optional<FixtureOutcome> fixtureOutcome(long fixtureApiId) {
         return footballApi.fixture(fixtureApiId)
-                .map(fixture -> new FixtureOutcome(fixture.leagueApiId(), fixture.goalsHome(), fixture.goalsAway()));
+                .map(fixture -> new FixtureOutcome(fixture.leagueApiId(), fixture.goalsHome(), fixture.goalsAway(),
+                        fixture.penaltyHome(), fixture.penaltyAway()));
     }
 
     @Override

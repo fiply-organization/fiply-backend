@@ -28,6 +28,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -49,11 +50,15 @@ class EmailCodeServiceTest {
     @Mock
     EmailCodeAttemptBudget budget;
     @Mock
+    EmailCodeSendBudget sendBudget;
+    @Mock
     UserRepository userRepository;
 
 
     private final AuthProperties properties = new AuthProperties("iss", Duration.ofMinutes(15),
-            Duration.ofDays(30), Duration.ofMinutes(10), "no-reply@typer.test", null, new AuthProperties.Cookie(true, "Strict"));
+            Duration.ofDays(30), Duration.ofMinutes(10), "no-reply@typer.test", null,
+
+            new AuthProperties.CodeSends(5, Duration.ofHours(1)), new AuthProperties.Cookie(true, "Strict"));
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
     private static MessageSource messages() {
@@ -65,7 +70,7 @@ class EmailCodeServiceTest {
     }
 
     private EmailCodeService service() {
-        return new EmailCodeService(repository, attempts, budget, properties, mailSender, userRepository,
+        return new EmailCodeService(repository, attempts, budget, sendBudget, properties, mailSender, userRepository,
                 messages(), clock);
     }
 
@@ -164,6 +169,46 @@ class EmailCodeServiceTest {
     }
 
     @Test
+    void verify_expiredCode_saysSoBecauseThatAsksThePlayerForSomethingElse() {
+        EmailLoginCode code = EmailLoginCode.issueForLogin(EMAIL, Tokens.sha256Hex("123456"),
+                now().minusMinutes(30), now().minusMinutes(20));
+        when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(EMAIL, EmailCodePurpose.LOGIN))
+                .thenReturn(Optional.of(code));
+
+        assertThatThrownBy(() -> service().verify(EMAIL, "123456"))
+                .isInstanceOf(InvalidCredentialsException.class)
+                .extracting(e -> ((InvalidCredentialsException) e).codeExpired())
+                .as("asking for a fresh code and correcting the digits are different actions")
+                .isEqualTo(true);
+    }
+
+    @Test
+    void verify_addressWithNoPendingCode_isNotReportedAsExpired() {
+        when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(EMAIL, EmailCodePurpose.LOGIN))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service().verify(EMAIL, "123456"))
+                .isInstanceOf(InvalidCredentialsException.class)
+                .extracting(e -> ((InvalidCredentialsException) e).codeExpired())
+                .as("an address we deliberately sent nothing to must answer like a wrong guess, not like "
+                        + "an address that had a code")
+                .isEqualTo(false);
+    }
+
+    @Test
+    void start_asksTheSendBudgetBeforeIssuingAnything() {
+        doThrow(new TooManyCodeRequestsException(Duration.ofMinutes(12)))
+                .when(sendBudget).spendOne(EMAIL, EmailCodePurpose.LOGIN);
+
+        assertThatThrownBy(() -> service().start(EMAIL))
+                .isInstanceOf(TooManyCodeRequestsException.class);
+
+        verify(repository, never()).save(any(EmailLoginCode.class));
+        verifyNoInteractions(mailSender);
+        verify(budget, never()).refill(EMAIL, EmailCodePurpose.LOGIN);
+    }
+
+    @Test
     void verify_wrongCode_recordsAttemptAndThrows() {
         EmailLoginCode code = loginCode("123456");
         when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(EMAIL, EmailCodePurpose.LOGIN))
@@ -241,14 +286,17 @@ class EmailCodeServiceTest {
     }
 
     @Test
-    void startEmailChange_onATakenAddress_sendsNothingButStillRefillsTheBudget() {
+    void startEmailChange_onATakenAddress_issuesACodeItNeverSendsSoTheRefusalLooksIdentical() {
         when(userRepository.existsByEmail(EMAIL)).thenReturn(true);
+        when(repository.findByEmailAndPurposeAndConsumedAtIsNull(EMAIL, EmailCodePurpose.EMAIL_CHANGE))
+                .thenReturn(List.of());
+        when(repository.save(any(EmailLoginCode.class))).thenAnswer(i -> i.getArgument(0));
 
         service().startEmailChange(EMAIL, PLAYER);
 
         verify(budget).refill(EMAIL, EmailCodePurpose.EMAIL_CHANGE);
         verifyNoInteractions(mailSender);
-        verify(repository, never()).save(any());
+        verify(repository).save(any(EmailLoginCode.class));
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.typer.predictions.internal;
 
 import com.typer.predictions.internal.domain.UserPrediction;
+import com.typer.predictions.internal.domain.SeasonMarketResultRepository;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.CompetitionPort;
 import com.typer.predictions.internal.port.CurrentUserPort;
@@ -38,28 +39,37 @@ class SeasonPredictionCommandServiceTest {
     UserPredictionRepository repository;
 
     @Mock
+    SeasonMarketResultRepository resultRepository;
+
+    @Mock
     CompetitionPort competitionPort;
 
     @Mock
     CurrentUserPort currentUserPort;
 
     private SeasonPredictionCommandService service() {
-        return new SeasonPredictionCommandService(repository, competitionPort, currentUserPort, CLOCK);
+        return new SeasonPredictionCommandService(repository, resultRepository, competitionPort, currentUserPort, CLOCK);
     }
 
     private void league(boolean started) {
         when(competitionPort.currentSeason(LEAGUE)).thenReturn(Optional.of(new CompetitionPort.SeasonView(
-                2026, "26/27", started ? NOW.minusDays(1) : NOW.plusDays(7), true, true, false)));
+                2026, "26/27", started ? NOW.minusDays(1) : NOW.plusDays(7), true, true, false, false, null)));
     }
 
     private void cup() {
         when(competitionPort.currentSeason(LEAGUE)).thenReturn(Optional.of(new CompetitionPort.SeasonView(
-                2026, "2026", NOW.plusDays(7), false, false, true)));
+                2026, "2026", NOW.plusDays(7), false, false, true, true, null)));
+    }
+
+    private void europeanLeaguePhase(boolean started, OffsetDateTime knockoutStartsAt) {
+        when(competitionPort.currentSeason(LEAGUE)).thenReturn(Optional.of(new CompetitionPort.SeasonView(
+                2026, "26/27", started ? NOW.minusDays(1) : NOW.plusDays(7), true, false, false,
+                true, knockoutStartsAt)));
     }
 
     private void groupStage() {
         when(competitionPort.currentSeason(LEAGUE)).thenReturn(Optional.of(new CompetitionPort.SeasonView(
-                2026, "2026", NOW.plusDays(7), false, false, false)));
+                2026, "2026", NOW.plusDays(7), false, false, false, false, null)));
     }
 
     private void teamsExist() {
@@ -125,6 +135,81 @@ class SeasonPredictionCommandServiceTest {
 
         assertThat(summary.betsPlaced()).isEqualTo(1);
         verify(repository).save(any(UserPrediction.class));
+    }
+
+    @Test
+    void aCompetitionWithALeaguePhaseAsksAboutTheTableAsWellAsTheFinal() {
+        europeanLeaguePhase(false, null);
+        teamsExist();
+        when(currentUserPort.currentUserId()).thenReturn(USER);
+        when(repository.findByUserIdAndLeagueApiIdAndSeasonYear(USER, LEAGUE, 2026)).thenReturn(List.of());
+
+        SeasonPicksSummary summary = service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.LEAGUE_PHASE_WINNER, 2001L))));
+
+        assertThat(summary.betsTotal())
+                .as("the two ends of the league phase come on top of the six a table with no relegation offers")
+                .isEqualTo(8);
+        verify(repository).save(any(UserPrediction.class));
+    }
+
+    @Test
+    void theBracketMarketsStayOpenAfterTheLeaguePhaseHasStarted() {
+        europeanLeaguePhase(true, NOW.plusDays(120));
+        teamsExist();
+        when(currentUserPort.currentUserId()).thenReturn(USER);
+        when(repository.findByUserIdAndLeagueApiIdAndSeasonYear(USER, LEAGUE, 2026)).thenReturn(List.of());
+
+        SeasonPicksSummary summary = service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, 2001L))));
+
+        assertThat(summary.betsTotal())
+                .as("only the two markets the final settles survive the first whistle, and unpicked closed "
+                        + "markets stop counting towards a total nobody can reach")
+                .isEqualTo(2);
+        verify(repository).save(any(UserPrediction.class));
+    }
+
+    @Test
+    void theLeaguePhaseMarketsCloseWhenTheSeasonStarts() {
+        europeanLeaguePhase(true, NOW.plusDays(120));
+
+        assertThatThrownBy(() -> service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.LEAGUE_PHASE_WINNER, 2001L)))))
+                .as("the table markets keep the season's own deadline")
+                .isInstanceOf(SeasonMarketClosedException.class);
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void oneClubCannotBeBothTheWinnerAndTheRunnerUp() {
+        league(false);
+
+        assertThatThrownBy(() -> service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, 2001L),
+                team(SeasonMarketType.RUNNER_UP, 2001L)))))
+                .as("nobody wins the final and loses it")
+                .isInstanceOf(InvalidPredictionException.class)
+                .hasMessageContaining("cannot both name team");
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void theSameClubMayTopTheLeaguePhaseAndWinTheWholeThing() {
+        europeanLeaguePhase(false, null);
+        teamsExist();
+        when(currentUserPort.currentUserId()).thenReturn(USER);
+        when(repository.findByUserIdAndLeagueApiIdAndSeasonYear(USER, LEAGUE, 2026)).thenReturn(List.of());
+
+        SeasonPicksSummary summary = service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.LEAGUE_PHASE_WINNER, 2001L),
+                team(SeasonMarketType.COMPETITION_WINNER, 2001L))));
+
+        assertThat(summary.betsPlaced())
+                .as("topping the table and lifting the trophy is one club's ordinary season, not a contradiction")
+                .isEqualTo(2);
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.typer.predictions.internal;
 
+import com.typer.predictions.internal.domain.SeasonMarketResultRepository;
 import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.CompetitionPort;
@@ -12,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +25,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class SeasonPredictionCommandService {
 
+    private static final List<Set<SeasonMarketType>> ONE_TEAM_EACH = List.of(
+            EnumSet.of(SeasonMarketType.COMPETITION_WINNER, SeasonMarketType.RUNNER_UP,
+                    SeasonMarketType.WORST_RELEGATED),
+            EnumSet.of(SeasonMarketType.LEAGUE_PHASE_WINNER, SeasonMarketType.LEAGUE_PHASE_LAST));
+
     private final UserPredictionRepository repository;
+    private final SeasonMarketResultRepository resultRepository;
     private final CompetitionPort competitionPort;
     private final CurrentUserPort currentUserPort;
     private final Clock clock;
@@ -35,12 +44,12 @@ public class SeasonPredictionCommandService {
             throw new InvalidPredictionException("At least one pick is required; an empty list never clears picks");
         }
         Set<SeasonMarketType> offered = offeredTypes(season);
-        boolean closed = season.startsAt() != null && !OffsetDateTime.now(clock).isBefore(season.startsAt());
 
         Set<SeasonMarketType> seen = new HashSet<>();
         for (SaveSeasonPicksCommand.Pick pick : command.picks()) {
-            validate(pick, offered, seen, closed);
+            validate(pick, offered, seen, season);
         }
+        validateNoContradiction(command.picks());
         validateCandidates(leagueApiId, command.picks());
 
         UUID userId = currentUserPort.currentUserId();
@@ -53,7 +62,23 @@ public class SeasonPredictionCommandService {
         }
         removeOmitted(existing, seen);
 
-        return new SeasonPicksSummary(leagueApiId, season.year(), season.label(), seen.size(), offered.size());
+        return new SeasonPicksSummary(leagueApiId, season.year(), season.label(), seen.size(),
+                countableTotal(leagueApiId, season, offered, seen));
+    }
+
+    private int countableTotal(long leagueApiId, CompetitionPort.SeasonView season,
+                               Set<SeasonMarketType> offered, Set<SeasonMarketType> picked) {
+        Set<SeasonMarketType> resolved = EnumSet.noneOf(SeasonMarketType.class);
+        resultRepository.findByLeagueApiIdAndSeasonYear(leagueApiId, season.year())
+                .forEach(result -> resolved.add(result.getMarketType()));
+        return (int) offered.stream()
+                .filter(type -> resolved.contains(type) || picked.contains(type) || !isClosed(type, season))
+                .count();
+    }
+
+    private boolean isClosed(SeasonMarketType type, CompetitionPort.SeasonView season) {
+        OffsetDateTime deadline = SeasonMarketAvailability.deadlineFor(type, season);
+        return deadline != null && !OffsetDateTime.now(clock).isBefore(deadline);
     }
 
     private Set<SeasonMarketType> offeredTypes(CompetitionPort.SeasonView season) {
@@ -63,7 +88,7 @@ public class SeasonPredictionCommandService {
     }
 
     private void validate(SaveSeasonPicksCommand.Pick pick, Set<SeasonMarketType> offered,
-                          Set<SeasonMarketType> seen, boolean closed) {
+                          Set<SeasonMarketType> seen, CompetitionPort.SeasonView season) {
         if (pick.type() == null) {
             throw new InvalidPredictionException("Each pick needs a market type");
         }
@@ -73,8 +98,9 @@ public class SeasonPredictionCommandService {
         if (!seen.add(pick.type())) {
             throw new InvalidPredictionException("Market " + pick.type() + " appears twice in the same request");
         }
-        if (closed) {
-            throw new SeasonMarketClosedException(pick.type());
+        if (isClosed(pick.type(), season)) {
+            throw new SeasonMarketClosedException(pick.type(),
+                    SeasonMarketAvailability.deadlineFor(pick.type(), season));
         }
         boolean team = pick.type().candidate() == SeasonMarketType.Candidate.TEAM;
         if (team && pick.teamApiId() == null) {
@@ -82,6 +108,22 @@ public class SeasonPredictionCommandService {
         }
         if (!team && pick.playerApiId() == null) {
             throw new InvalidPredictionException("Market " + pick.type() + " needs a player");
+        }
+    }
+
+    private static void validateNoContradiction(List<SaveSeasonPicksCommand.Pick> picks) {
+        for (Set<SeasonMarketType> group : ONE_TEAM_EACH) {
+            Map<Long, SeasonMarketType> namedBy = new HashMap<>();
+            for (SaveSeasonPicksCommand.Pick pick : picks) {
+                if (!group.contains(pick.type()) || pick.teamApiId() == null) {
+                    continue;
+                }
+                SeasonMarketType clash = namedBy.putIfAbsent(pick.teamApiId(), pick.type());
+                if (clash != null) {
+                    throw new InvalidPredictionException("Markets " + clash + " and " + pick.type()
+                            + " cannot both name team " + pick.teamApiId());
+                }
+            }
         }
     }
 

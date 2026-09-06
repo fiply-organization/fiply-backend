@@ -3,13 +3,16 @@ package com.typer.users.internal.web;
 import com.typer.shared.LogMasking;
 import com.typer.users.internal.InvalidAccountUpdateException;
 import com.typer.users.internal.identity.exception.IdentityConflictException;
+import com.typer.users.internal.identity.TooManyCodeRequestsException;
 import com.typer.users.internal.identity.exception.IdentityProviderException;
 import com.typer.users.internal.identity.exception.InvalidCredentialsException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -24,7 +27,18 @@ class AuthExceptionHandler {
         if (e.attemptsLeft() != null) {
             problem.setProperty("attemptsLeft", e.attemptsLeft());
         }
+        if (e.codeExpired() != null) {
+            problem.setProperty("codeExpired", e.codeExpired());
+        }
         return problem;
+    }
+
+    @ExceptionHandler(TooManyCodeRequestsException.class)
+    ResponseEntity<ProblemDetail> handleTooManyCodeRequests(TooManyCodeRequestsException e) {
+        long retryAfter = Math.max(1, e.retryAfter().toSeconds());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfter))
+                .body(ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage()));
     }
 
     @ExceptionHandler(InvalidAccountUpdateException.class)

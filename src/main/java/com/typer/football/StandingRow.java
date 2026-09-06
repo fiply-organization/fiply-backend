@@ -17,7 +17,13 @@ public record StandingRow(
         int goalsDiff,
         int points,
         @Schema(description = "Recent results, newest last", example = "WWDLW") String form,
-        @Schema(description = "CHAMPIONS_LEAGUE/EUROPA_LEAGUE/CONFERENCE_LEAGUE/PROMOTION/RELEGATION/NONE")
+        @Schema(description = "What the row's position wins or costs, so a table can be banded without "
+                + "parsing prose. A domestic table uses CHAMPIONS_LEAGUE, EUROPA_LEAGUE, CONFERENCE_LEAGUE, "
+                + "PROMOTION, RELEGATION or NONE. The league phase of a European competition uses its own "
+                + "three instead, because its bands are stages of the same competition rather than entry "
+                + "into another one: KNOCKOUT_DIRECT straight through, KNOCKOUT_PLAYOFF into the extra "
+                + "round, ELIMINATED out. Those three are read from the provider's own wording, so a table "
+                + "that words it differently falls back to ELIMINATED rather than guessing")
         QualificationZone zone,
         @Schema(description = "Raw API-Football zone description, kept for tooltips")
         String description

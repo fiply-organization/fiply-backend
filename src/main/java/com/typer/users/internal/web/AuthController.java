@@ -48,7 +48,10 @@ class AuthController {
     @ApiResponses({
             @ApiResponse(responseCode = "401", description = "Invalid or untrusted identity token"),
             @ApiResponse(responseCode = "409", description = "Email is already associated with another account"),
-            @ApiResponse(responseCode = "400", description = "Validation failed")
+            @ApiResponse(responseCode = "400", description = "Validation failed"),
+            @ApiResponse(responseCode = "502", description = "Apple or Google could not be reached to check "
+                    + "the token, so nothing is known about it yet. Worth retrying; the request said nothing "
+                    + "about whether the token is good")
     })
     @PostMapping("/social")
     TokenResponse social(@Valid @RequestBody SocialLoginRequest body,

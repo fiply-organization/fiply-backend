@@ -8,6 +8,9 @@ public enum QualificationZone {
     CONFERENCE_LEAGUE,
     PROMOTION,
     RELEGATION,
+    KNOCKOUT_DIRECT,
+    KNOCKOUT_PLAYOFF,
+    ELIMINATED,
     NONE;
 
     public static QualificationZone fromDescription(String description) {
@@ -31,5 +34,19 @@ public enum QualificationZone {
             return PROMOTION;
         }
         return NONE;
+    }
+
+    public static QualificationZone fromLeaguePhaseDescription(String description) {
+        if (description == null || description.isBlank()) {
+            return ELIMINATED;
+        }
+        String normalized = description.toLowerCase(Locale.ROOT);
+        if (normalized.contains("knockout")) {
+            return KNOCKOUT_DIRECT;
+        }
+        if (normalized.contains("play-off") || normalized.contains("play off") || normalized.contains("playoff")) {
+            return KNOCKOUT_PLAYOFF;
+        }
+        return ELIMINATED;
     }
 }

@@ -110,19 +110,24 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
   przestaje. Licznik „x/6" już tego nie pokazuje (liczy wyłącznie rynki oferowane), ale sam wiersz
   w `user_predictions` zostaje nierozliczony. Do domknięcia, gdy wejdzie pierwsza taka rozgrywka:
   albo `VOID` przy zniknięciu rynku, albo kasowanie typu. **Nie zgadujemy dziś** — obie drogi zabierają
-  graczowi typ, a nie ma na czym sprawdzić, która mniej boli.
-- [ ] **Drabinka pucharowa: dwumecz i krawędzie par** (przegląd frontu 2026-09-05, jego §1.6).
+  graczowi typ, a nie ma na czym sprawdzić, która mniej boli. Rynki fazy ligowej dodane 2026-09-06
+  tego problemu **nie mają**: `decidedByFinal` idzie z konfiguracji, a nie z danych, więc oferta jest
+  ta sama w sierpniu i w maju.
+- [ ] **Drabinka pucharowa: dwumecz i krawędzie par** (przeglądy frontu 2026-09-05 §1.6
+  i 2026-09-06 §4 — zgłoszone dwa razy, więc to nie jest drobiazg dla frontu).
   Runda, karne i `hasTable`/`hasKnockout` **weszły** 2026-09-05; zostaje to, czego nie da się
   wyprowadzić bez decyzji: pojęcie dwumeczu (dwa mecze jako jedna para, wynik łączny) oraz
   `GET /api/competitions/{id}/bracket` z krawędziami „ta para zasila tamtą" — **u dostawcy nie ma
   takiego pola**, więc trzeba by je zgadywać z rozstawienia. Nie zaczynaj bez uzgodnienia, co
   dokładnie rysuje ekran.
-- [ ] **Pasma tabeli w fazie ligowej pucharów europejskich** (jego §2.7). `QualificationZone`
-  ma `CHAMPIONS_LEAGUE`/`EUROPA_LEAGUE`/`CONFERENCE_LEAGUE`/`PROMOTION`/`RELEGATION`/`NONE`,
-  więc trzy pasma LM (1–8 bezpośrednio, 9–24 baraże, 25–36 odpadnięcie) nie mają wartości i front
-  koloruje je krajowymi jako nośnikami koloru. Brakuje **wejścia**, nie enuma: mapowanie idzie
-  z `standings[].description` dostawcy, a nasz mock takich opisów nie emituje, więc nie ma na czym
-  tego sprawdzić przed pierwszym prawdziwym sezonem europejskim.
+- [x] ~~**Pasma tabeli w fazie ligowej pucharów europejskich**~~ — **weszło 2026-09-06.**
+  `KNOCKOUT_DIRECT`/`KNOCKOUT_PLAYOFF`/`ELIMINATED` liczy `FootballApiImpl.standings`, ale **tylko
+  dla rozgrywek z `app.football.knockout-league-ids`**: w tabeli krajowej opis „Promotion - Champions
+  League" znaczy awans **do** LM, a w tabeli LM to samo zdanie znaczy etap w niej samej, więc pasmo
+  wybiera rozgrywka, nie tekst. ⚠️ Zostaje **jedna niesprawdzona rzecz**: dokładne brzmienie opisów
+  dostawcy. Mock ich nie emituje, więc mapowanie fraz („knockout", „play-off") to najlepsze odczytanie
+  dokumentacji, nie zweryfikowany fakt. Nierozpoznane brzmienie schodzi na `ELIMINATED`, czyli psuje
+  się widocznie i naprawia jedną linią — **sprawdź przy pierwszym prawdziwym sezonie europejskim**.
 - [ ] **Strzelec, asysta i kartki nie liczą się do `livePoints`** (2026-09-05). Nie jest to dług
   w kodzie, tylko konsekwencja limitu dostawcy: `fixture_events` dociągamy przy `FINISHED`, bo na
   żywo kosztowałyby zapytania z puli 100/dzień (`CLAUDE.md` §7c). Gdyby kiedyś wszedł płatny plan

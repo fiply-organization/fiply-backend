@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 class AccountService {
 
-    private static final int LOGIN_MAX_BASE = 40;
+    private static final int LOGIN_MAX_LENGTH = 20;
 
     private final UserRepository userRepository;
     private final UserIdentityRepository identityRepository;
@@ -64,15 +64,17 @@ class AccountService {
         if (base.length() < 3) {
             base = "user" + base;
         }
-        if (base.length() > LOGIN_MAX_BASE) {
-            base = base.substring(0, LOGIN_MAX_BASE);
-        }
-        String candidate = base;
+        String candidate = trimmed(base, LOGIN_MAX_LENGTH);
         int suffix = 0;
         while (userRepository.existsByLogin(candidate)) {
             suffix++;
-            candidate = base + suffix;
+            String marker = String.valueOf(suffix);
+            candidate = trimmed(base, LOGIN_MAX_LENGTH - marker.length()) + marker;
         }
         return candidate;
+    }
+
+    private static String trimmed(String base, int length) {
+        return base.length() > length ? base.substring(0, length) : base;
     }
 }

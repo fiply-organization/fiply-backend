@@ -142,6 +142,37 @@ class OpenApiContractTest {
     }
 
     @Test
+    void everyResponseTheServerCanActuallySendIsInTheDocument() {
+        JsonNode problem = document.get("components").get("schemas").get("ProblemDetail").get("properties");
+        assertThat(problem.has("attemptsLeft"))
+                .as("the code screen is built around this number and a generated client cannot see a member "
+                        + "the schema never mentions")
+                .isTrue();
+        assertThat(problem.has("codeExpired")).isTrue();
+
+        List<String> undeclared = new ArrayList<>();
+        paths.properties().forEach(path -> {
+            if (!path.getKey().startsWith("/api/auth/") && !path.getKey().startsWith("/api/me/account/email/")) {
+                return;
+            }
+            path.getValue().properties().forEach(operation -> {
+                if (!operation.getValue().get("responses").has("429")) {
+                    undeclared.add(operation.getKey().toUpperCase(Locale.ROOT) + " " + path.getKey());
+                }
+            });
+        });
+        assertThat(undeclared)
+                .as("the rate-limit filter answers 429 on every one of these, and the list it reads is the "
+                        + "same one the document reads")
+                .isEmpty();
+
+        assertThat(paths.get("/api/auth/social").get("post").get("responses").has("502"))
+                .as("a provider outage is the one failure a client should retry rather than show as a bad "
+                        + "token, and it is invisible unless the document says so")
+                .isTrue();
+    }
+
+    @Test
     void everythingTouchingAPlayerStillAsksForOne() {
         assertThat(demandsAToken("/api/me/account", "get")).isTrue();
         assertThat(demandsAToken("/api/me/rank", "get")).isTrue();

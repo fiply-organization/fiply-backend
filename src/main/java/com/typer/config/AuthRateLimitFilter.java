@@ -27,7 +27,6 @@ import java.util.List;
 @Component
 class AuthRateLimitFilter extends OncePerRequestFilter {
 
-    private static final List<String> LIMITED_PATH_PREFIXES = List.of("/api/auth/", "/api/me/account/email/");
     private static final String KEY_PREFIX = "rl:auth:";
 
     private static final RedisScript<Long> COUNT_IN_WINDOW = new DefaultRedisScript<>("""
@@ -52,7 +51,7 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return CorsUtils.isPreFlightRequest(request) || !limited(request.getRequestURI());
+        return CorsUtils.isPreFlightRequest(request) || !RateLimitedPaths.covers(request.getRequestURI());
     }
 
     @Override
@@ -69,10 +68,6 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
             return;
         }
         chain.doFilter(request, response);
-    }
-
-    private static boolean limited(String path) {
-        return LIMITED_PATH_PREFIXES.stream().anyMatch(path::startsWith);
     }
 
     private long secondsUntilWindowResets() {

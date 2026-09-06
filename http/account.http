@@ -6,6 +6,9 @@
 @token = PASTE_ACCESS_TOKEN
 
 ### 1. My account — what the "Twoje konto" screen shows
+### loginGenerated is still true while the nickname is the one we built from the email address,
+### which is how onboarding knows it never finished. It is safe to prefill the field in step 2
+### with this login: anything we generate passes the same pattern the change endpoint enforces.
 GET {{host}}/api/me/account
 Authorization: Bearer {{token}}
 
@@ -28,6 +31,9 @@ Content-Type: application/json
 }
 
 ### 4. Change email — step 2: confirm with the code from Mailpit
+### A 401 carries two extra members: attemptsLeft counts down from 5, and codeExpired says whether
+### to ask for a fresh code or just fix the digits. Both behave the same for an address that is
+### already taken, which is the point: nothing here says whether an address exists.
 POST {{host}}/api/me/account/email/verify
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -35,6 +41,17 @@ Content-Type: application/json
 {
   "email": "dev-new@example.com",
   "code": "123456"
+}
+
+### 4-bis. Ask for the same code six times within the hour — the sixth is a 429 with Retry-After
+### The limit is per address, on top of the 20-a-minute limit per IP, so one address cannot be used
+### to bury somebody's inbox by spreading the requests out.
+POST {{host}}/api/me/account/email/start
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "email": "dev-new@example.com"
 }
 
 ### 5. Notification settings — current state

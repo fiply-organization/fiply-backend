@@ -83,6 +83,8 @@ class FootballCompetitionAdapter implements CompetitionPort {
         putIfPresent(winners, SeasonMarketType.COMPETITION_WINNER, outcome.winnerTeamApiId());
         putIfPresent(winners, SeasonMarketType.RUNNER_UP, outcome.runnerUpTeamApiId());
         putIfPresent(winners, SeasonMarketType.WORST_RELEGATED, outcome.worstTeamApiId());
+        putIfPresent(winners, SeasonMarketType.LEAGUE_PHASE_WINNER, outcome.leaguePhaseWinnerTeamApiId());
+        putIfPresent(winners, SeasonMarketType.LEAGUE_PHASE_LAST, outcome.leaguePhaseLastTeamApiId());
         putIfPresent(winners, SeasonMarketType.TOP_SCORER, outcome.topScorerApiId());
         putIfPresent(winners, SeasonMarketType.TOP_ASSISTS, outcome.topAssistsApiId());
         putIfPresent(winners, SeasonMarketType.MOST_CLEAN_SHEETS_GK, outcome.mostCleanSheetsGoalkeeperApiId());
@@ -98,6 +100,7 @@ class FootballCompetitionAdapter implements CompetitionPort {
 
     private static SeasonView toView(SeasonInfo season) {
         return new SeasonView(season.year(), season.label(), season.startsAt(),
-                season.singleTable(), season.relegationZone(), season.knockout());
+                season.singleTable(), season.relegationZone(), season.knockout(),
+                season.decidedByFinal(), season.knockoutStartsAt());
     }
 }

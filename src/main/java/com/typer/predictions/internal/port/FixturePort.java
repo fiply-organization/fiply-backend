@@ -34,7 +34,8 @@ public interface FixturePort {
     record FixtureView(long apiId, long leagueApiId, OffsetDateTime kickoffAt, boolean upcoming) {
     }
 
-    record FixtureOutcome(long leagueApiId, Integer goalsHome, Integer goalsAway) {
+    record FixtureOutcome(long leagueApiId, Integer goalsHome, Integer goalsAway,
+                          Integer penaltyHome, Integer penaltyAway) {
     }
 
     record MatchTruth(

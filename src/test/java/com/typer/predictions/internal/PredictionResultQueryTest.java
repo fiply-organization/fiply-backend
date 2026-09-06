@@ -72,7 +72,7 @@ class PredictionResultQueryTest {
 
     @Test
     void predictionResult_returnsBetsTotalAndPointsPerGroup() {
-        when(fixturePort.fixtureOutcome(FIXTURE)).thenReturn(Optional.of(new FixturePort.FixtureOutcome(LEAGUE, 2, 1)));
+        when(fixturePort.fixtureOutcome(FIXTURE)).thenReturn(Optional.of(new FixturePort.FixtureOutcome(LEAGUE, 2, 1, null, null)));
         when(currentUserPort.currentUserId()).thenReturn(USER);
         when(repository.findByUserIdAndFixtureApiId(USER, FIXTURE)).thenReturn(List.of(scoredExact(), scoredScorer()));
         when(fixturePort.playerNames(FIXTURE, Set.of(7001L))).thenReturn(Map.of(7001L, "R. Lewandowski"));
@@ -84,7 +84,7 @@ class PredictionResultQueryTest {
 
         PredictionResultView result = service().predictionResult(FIXTURE);
 
-        assertThat(result.actualScore()).isEqualTo(new PredictionResultView.ActualScore(2, 1));
+        assertThat(result.actualScore()).isEqualTo(new PredictionResultView.ActualScore(2, 1, null, null));
         assertThat(result.totalGlobalPoints()).isEqualTo(4);
         assertThat(result.bets()).containsExactly(
                 new PredictionResultView.BetResult("EXACT_SCORE", "2:1", null,
@@ -99,7 +99,7 @@ class PredictionResultQueryTest {
 
     @Test
     void predictionResult_cancelledFixture_reportsVoidWithoutPoints() {
-        when(fixturePort.fixtureOutcome(FIXTURE)).thenReturn(Optional.of(new FixturePort.FixtureOutcome(LEAGUE, null, null)));
+        when(fixturePort.fixtureOutcome(FIXTURE)).thenReturn(Optional.of(new FixturePort.FixtureOutcome(LEAGUE, null, null, null, null)));
         when(currentUserPort.currentUserId()).thenReturn(USER);
         when(repository.findByUserIdAndFixtureApiId(USER, FIXTURE)).thenReturn(List.of(voidedScorer()));
         when(fixturePort.playerNames(FIXTURE, Set.of(7001L))).thenReturn(Map.of(7001L, "R. Lewandowski"));
@@ -109,7 +109,7 @@ class PredictionResultQueryTest {
 
         PredictionResultView result = service().predictionResult(FIXTURE);
 
-        assertThat(result.actualScore()).isEqualTo(new PredictionResultView.ActualScore(null, null));
+        assertThat(result.actualScore()).isEqualTo(new PredictionResultView.ActualScore(null, null, null, null));
         assertThat(result.totalGlobalPoints()).isZero();
         assertThat(result.bets()).containsExactly(
                 new PredictionResultView.BetResult("SCORER", "R. Lewandowski",
@@ -121,7 +121,7 @@ class PredictionResultQueryTest {
 
     @Test
     void predictionResult_unknownPlayer_fallsBackToApiId() {
-        when(fixturePort.fixtureOutcome(FIXTURE)).thenReturn(Optional.of(new FixturePort.FixtureOutcome(LEAGUE, 2, 1)));
+        when(fixturePort.fixtureOutcome(FIXTURE)).thenReturn(Optional.of(new FixturePort.FixtureOutcome(LEAGUE, 2, 1, null, null)));
         when(currentUserPort.currentUserId()).thenReturn(USER);
         when(repository.findByUserIdAndFixtureApiId(USER, FIXTURE)).thenReturn(List.of(scoredScorer()));
         when(fixturePort.playerNames(FIXTURE, Set.of(7001L))).thenReturn(Map.of());
@@ -145,7 +145,7 @@ class PredictionResultQueryTest {
 
     @Test
     void predictionResult_stillPending_throwsNotReady() {
-        when(fixturePort.fixtureOutcome(FIXTURE)).thenReturn(Optional.of(new FixturePort.FixtureOutcome(LEAGUE, null, null)));
+        when(fixturePort.fixtureOutcome(FIXTURE)).thenReturn(Optional.of(new FixturePort.FixtureOutcome(LEAGUE, null, null, null, null)));
         when(currentUserPort.currentUserId()).thenReturn(USER);
         when(repository.findByUserIdAndFixtureApiId(USER, FIXTURE)).thenReturn(List.of(UserPrediction.exactScore(USER, FIXTURE, 2, 1)));
 
@@ -155,7 +155,7 @@ class PredictionResultQueryTest {
 
     @Test
     void predictionResult_noPredictions_throwsNotReady() {
-        when(fixturePort.fixtureOutcome(FIXTURE)).thenReturn(Optional.of(new FixturePort.FixtureOutcome(LEAGUE, 2, 1)));
+        when(fixturePort.fixtureOutcome(FIXTURE)).thenReturn(Optional.of(new FixturePort.FixtureOutcome(LEAGUE, 2, 1, null, null)));
         when(currentUserPort.currentUserId()).thenReturn(USER);
         when(repository.findByUserIdAndFixtureApiId(USER, FIXTURE)).thenReturn(List.of());
 

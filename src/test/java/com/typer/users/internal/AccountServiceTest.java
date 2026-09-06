@@ -8,6 +8,7 @@ import com.typer.users.internal.identity.Provider;
 import com.typer.users.internal.identity.VerifiedIdentity;
 import com.typer.users.internal.identity.exception.IdentityConflictException;
 import com.typer.users.internal.identity.exception.InvalidCredentialsException;
+import com.typer.users.internal.web.dto.ChangeLoginRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -81,6 +82,54 @@ class AccountServiceTest {
         assertThat(result.created()).as("this is the sign-in that should open onboarding").isTrue();
         verify(userRepository).save(any(User.class));
         verify(identityRepository).save(any(UserIdentity.class));
+    }
+
+    @Test
+    void resolveOrCreate_generatesANicknameTheChangeEndpointWouldAccept() {
+        when(identityRepository.findByProviderAndSubject(Provider.GOOGLE, "g-5")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail(any())).thenReturn(Optional.empty());
+        when(userRepository.existsByLogin(any())).thenReturn(false);
+        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
+        when(identityRepository.save(any(UserIdentity.class))).thenAnswer(i -> i.getArgument(0));
+
+        ResolvedAccount result = service().resolveOrCreate(new VerifiedIdentity(
+                Provider.GOOGLE, "g-5", "bardzodlugieimieinazwisko1990@example.com", true));
+
+        assertThat(result.user().getLogin())
+                .as("a name we generate must be a name the player can save back unchanged")
+                .matches(changeLoginPattern())
+                .hasSizeLessThanOrEqualTo(20);
+        assertThat(result.user().isLoginGenerated())
+                .as("onboarding needs to know the nickname is still ours, not the player's")
+                .isTrue();
+    }
+
+    @Test
+    void resolveOrCreate_keepsTheNicknameShortEvenWhenTheFirstChoiceIsTaken() {
+        when(identityRepository.findByProviderAndSubject(Provider.GOOGLE, "g-6")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail(any())).thenReturn(Optional.empty());
+        when(userRepository.existsByLogin(any())).thenReturn(true, true, false);
+        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
+        when(identityRepository.save(any(UserIdentity.class))).thenAnswer(i -> i.getArgument(0));
+
+        ResolvedAccount result = service().resolveOrCreate(new VerifiedIdentity(
+                Provider.GOOGLE, "g-6", "bardzodlugieimieinazwisko1990@example.com", true));
+
+        assertThat(result.user().getLogin())
+                .as("the collision suffix has to fit inside the limit, not push past it")
+                .matches(changeLoginPattern())
+                .hasSizeLessThanOrEqualTo(20)
+                .endsWith("2");
+    }
+
+    private static String changeLoginPattern() {
+        try {
+            return ChangeLoginRequest.class.getDeclaredField("login")
+                    .getAnnotation(jakarta.validation.constraints.Pattern.class)
+                    .regexp();
+        } catch (NoSuchFieldException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Test

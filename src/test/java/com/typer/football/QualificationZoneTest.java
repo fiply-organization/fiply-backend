@@ -32,4 +32,32 @@ class QualificationZoneTest {
         assertThat(QualificationZone.fromDescription("Promotion - UEFA Europa Conference League"))
                 .isEqualTo(QualificationZone.CONFERENCE_LEAGUE);
     }
+
+    @ParameterizedTest
+    @CsvSource({
+            "'Promotion - Champions League (Knockout Stage)',KNOCKOUT_DIRECT",
+            "'Promotion - Champions League (Play-offs: 1/16-finals)',KNOCKOUT_PLAYOFF",
+            "'Play-off Round',KNOCKOUT_PLAYOFF"
+    })
+    void fromLeaguePhaseDescription_bandsByHowFarTheRowGoesInItsOwnCompetition(String description,
+                                                                              QualificationZone expected) {
+        assertThat(QualificationZone.fromLeaguePhaseDescription(description)).isEqualTo(expected);
+    }
+
+    @Test
+    void fromLeaguePhaseDescription_noDescriptionMeansEliminatedRatherThanUnclassified() {
+        assertThat(QualificationZone.fromLeaguePhaseDescription(null))
+                .as("the provider says nothing about the bottom of a league phase, and nothing is the "
+                        + "answer: those clubs are out")
+                .isEqualTo(QualificationZone.ELIMINATED);
+        assertThat(QualificationZone.fromLeaguePhaseDescription("  ")).isEqualTo(QualificationZone.ELIMINATED);
+    }
+
+    @Test
+    void fromLeaguePhaseDescription_wordingWeDoNotRecogniseFallsOutOfTheKnockout() {
+        assertThat(QualificationZone.fromLeaguePhaseDescription("Something the provider changed"))
+                .as("a band we cannot read must fail visibly in one place, not land in a domestic zone "
+                        + "that means something else entirely")
+                .isEqualTo(QualificationZone.ELIMINATED);
+    }
 }

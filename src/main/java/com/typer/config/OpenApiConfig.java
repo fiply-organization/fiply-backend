@@ -4,6 +4,7 @@ import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.ArraySchema;
+import io.swagger.v3.oas.models.media.BooleanSchema;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.MediaType;
@@ -14,6 +15,7 @@ import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -68,6 +70,21 @@ class OpenApiConfig {
         };
     }
 
+    @Bean
+    OpenApiCustomizer rateLimitedOperationsSayTheyCanRefuse() {
+        return openApi -> openApi.getPaths().forEach((path, item) -> {
+            if (RateLimitedPaths.covers(path)) {
+                item.readOperations().forEach(operation -> operation.getResponses()
+                        .addApiResponse(String.valueOf(HttpStatus.TOO_MANY_REQUESTS.value()), new ApiResponse()
+                                .description("Too many requests: 20 a minute from one address across every "
+                                        + "path under this prefix, and separately a cap on how many sign-in "
+                                        + "codes one email address may ask for. Retry-After carries the "
+                                        + "seconds to wait")
+                                .content(problemContent())));
+            }
+        });
+    }
+
     private static void declareSuccess(ApiResponses responses, String code) {
         Content body = responses.values().stream()
                 .map(ApiResponse::getContent)
@@ -120,6 +137,17 @@ class OpenApiConfig {
                         .items(new StringSchema())
                         .description("Only on a 400 from request validation: one \"field: reason\" entry per "
                                 + "violated constraint, sorted"))
+                .addProperty("attemptsLeft", new IntegerSchema()
+                        .format("int32")
+                        .description("Only on a 401 from a sign-in code: how many further tries this address "
+                                + "has before the code is burned. Counts down for every address, including "
+                                + "ones we deliberately sent no code to, so the number never says whether an "
+                                + "address exists"))
+                .addProperty("codeExpired", new BooleanSchema()
+                        .description("Only on a 401 from a sign-in code: true when a code was issued for this "
+                                + "address and its ten minutes ran out, false when the digits were simply "
+                                + "wrong. The two ask the player for different things, one for a fresh code "
+                                + "and one for a correction"))
                 .additionalProperties(Boolean.TRUE);
     }
 }

@@ -9,9 +9,11 @@ import java.util.List;
 
 @Schema(description = "One season-long market of a competition, with the caller's pick and, once the season "
         + "is over, how it turned out. Markets that cannot be settled for a competition are not listed at "
-        + "all, so this list is the only source of truth about what is on offer: a league offers all seven, "
-        + "a cup drops WORST_RELEGATED because it relegates nobody, and a group stage drops "
-        + "COMPETITION_WINNER, RUNNER_UP and WORST_RELEGATED because rank restarts in every group.")
+        + "all, so this list is the only source of truth about what is on offer: a domestic league offers "
+        + "seven, a cup drops WORST_RELEGATED because it relegates nobody, a group stage drops "
+        + "COMPETITION_WINNER, RUNNER_UP and WORST_RELEGATED because rank restarts in every group, and a "
+        + "European competition adds LEAGUE_PHASE_WINNER and LEAGUE_PHASE_LAST on top, because it plays a "
+        + "table first and a bracket afterwards.")
 public record SeasonMarketView(
         @Schema(description = "Competition apiId") long leagueApiId,
         @Schema(description = "Season the market belongs to") int seasonYear,
@@ -19,9 +21,13 @@ public record SeasonMarketView(
         SeasonMarketType type,
         @Schema(description = "TEAM markets open the team picker, PLAYER markets the player picker")
         SeasonMarketType.Candidate candidate,
-        @Schema(description = "Picks close when the season starts: midnight of the season's start date, or "
-                + "the earliest kickoff we have synced when the provider carries no start date. Null when "
-                + "neither is known yet, in which case the market counts as open")
+        @Schema(description = "When picks on this market close, which is per market and not per competition. "
+                + "Almost everything closes at the season's start: midnight of the season's start date, or "
+                + "the earliest kickoff we have synced when the provider carries no start date. The two "
+                + "markets a final settles are the exception in a competition that plays a league phase "
+                + "first: they close at the first knockout kickoff, so the bracket can be picked once its "
+                + "participants are known. Null when the date is not known yet, in which case the market "
+                + "counts as open")
         OffsetDateTime deadline,
         @Schema(description = "OPEN while picks are accepted, CLOSED after the deadline, RESOLVED once settled")
         Status status,
@@ -84,12 +90,14 @@ public record SeasonMarketView(
             @Schema(description = "Competition apiId") long leagueApiId,
             int seasonYear,
             String seasonLabel,
-            @Schema(description = "Markets the caller has picked, never counting a market this competition "
-                    + "does not offer") int betsPlaced,
-            @Schema(description = "Markets offered for this competition: seven for a league, six for a cup, "
-                    + "four for a group stage") int betsTotal,
-            @Schema(description = "When picks close: the season's start, null when the season carries "
-                    + "neither a start date nor a synced kickoff yet")
+            @Schema(description = "Markets the caller has picked, counted out of betsTotal") int betsPlaced,
+            @Schema(description = "Markets that still count towards a full card: the ones open, the ones "
+                    + "already resolved, and the ones the caller picked. A market whose deadline passed "
+                    + "unpicked drops out of both numbers, so the pair never shows a total the caller can "
+                    + "no longer reach. The markets list itself is unfiltered")
+            int betsTotal,
+            @Schema(description = "The soonest deadline still ahead across the open markets, so a card can "
+                    + "count down without reading every market. Null once nothing is open")
             OffsetDateTime deadline,
             List<SeasonMarketView> markets
     ) {
