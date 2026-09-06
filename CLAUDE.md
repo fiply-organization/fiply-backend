@@ -1197,10 +1197,49 @@ rozróżniać adresy.
 o tym, kto awansował.
 
 **Czego nie robimy:** „sytuacji bramkowych" (`big chances`) nie ma u dostawcy i nie da się ich
-policzyć ze zdarzeń — wiersz zostaje wycięty z projektu (§10, decyzja 2026-07-28). Drabinka fazy
-pucharowej z krawędziami i dwumeczem zostaje poza zakresem: dostawca nie ma pola „ta para zasila
-tamtą", a `leg` i wynik dwumeczu dałoby się wyprowadzić, ale bez endpointu drabinki nie mają gdzie
-się pokazać.
+policzyć ze zdarzeń — wiersz zostaje wycięty z projektu (§10, decyzja 2026-07-28).
+⚠️ Akapit o drabince, który tu stał („zostaje poza zakresem"), jest **nieaktualny** — wróciła
+z makietą tego samego dnia, patrz niżej.
+
+**Drabinka fazy pucharowej weszła** (`GET /api/competitions/{id}/bracket`, makieta „Faza pucharowa").
+Cofa to moją własną ocenę sprzed kilku godzin, że krawędzi nie da się zbudować: makieta nie potrzebuje
+pozycji z losowania, tylko linii „te dwa mecze prowadzą do tamtego", a to **wynika z drużyn**. Mecz
+rundy N+1 zna swoje dwie drużyny, a każda z nich grała dokładnie jedną parę w rundzie N — stąd
+`feeders`. Cztery rzeczy, które trzymają to przy zdrowiu:
+
+- **Krawędzie są zawsze wsteczne, i to nie jest ograniczenie implementacji.** Puchar krajowy losuje
+  pary **przed każdą rundą**, więc drzewo nie istnieje z góry; runda nierozlosowana po prostu nie ma
+  jeszcze meczów, więc jej nie ma w odpowiedzi. Nie próbuj zgadywać przyszłych par z rozstawienia.
+- **Sumę dwumeczu liczy serwer, nie klient** (decyzja usera). Nie dlatego, że dodawanie jest trudne,
+  tylko dlatego, że suma nie rozstrzyga awansu: 1:1 i 1:1 to 2:2, a przechodzi ktoś po karnych.
+  Klient dostaje oba mecze **i** sumę **i** `winnerTeamApiId`. To ta sama zasada co przy `livePoints`
+  (2026-09-05): reguła gry ma jedną implementację. **Drugi mecz jest grany na odwrót**, więc gole
+  rewanżu wchodzą do sumy odwrócone — klient dodający kolumny dostałby wynik na opak.
+  Zasada bramek na wyjeździe **nie jest stosowana** (zniesiona w 2021).
+- **Rundę nazywa `KnockoutRound`, nie napis.** §12 zakazuje polskiego w kodzie, a chipy na makiecie
+  są po polsku, więc backend oddaje **kod**, a klient renderuje swój string. `order` liczy się
+  **chronologicznie**, nie z nazwy: puchar krajowy gra „1st Round" i „2nd Round", których żaden enum
+  nie obejmie (dostają `OTHER` + surowy `label`). Runda grana w tabeli („League Stage", „Group A",
+  „Regular Season") **nie jest rundą pucharową w ogóle** — inaczej drabinka Ligi Mistrzów zaczynałaby
+  się od ośmiu kolejek fazy ligowej.
+- **Cała runda wchodzi tylko wtedy, gdy rozgrywka ją gra.** W pucharze (`type = Cup`) drabinką jest
+  wszystko; w rozgrywce z tabelą — wyłącznie rundy, które umiemy nazwać. To ten sam podział co przy
+  rynkach sezonowych i pilnuje go ten sam `decidedByFinal`.
+
+**Bez dziennego syncu całego sezonu drabinka byłaby pusta i to jest właściwa część tej zmiany.**
+Okno syncu to **−1/+7 dni**, więc w styczniu nie mielibyśmy majowego finału, a marcowej rundy nie
+byłoby, dopóki się nie zbliży. `SeasonScheduleSyncService` woła **ten sam endpoint dostawcy bez
+zakresu dat**, czyli cały sezon w jednym żądaniu: **1 zapytanie na rozgrywkę na dobę** ze stu.
+Pisze przez `FixtureSyncWriter.upsertSchedule`, który jest celowo wąski:
+
+- **pomija mecze już ogłoszone jako zakończone** — inaczej codzienny przelot dotykałby ścieżki
+  rozliczania i, przy okazji, kosztowałby zapytanie o `fixture_events` na każdy taki mecz
+  (`applyWindow` dociąga je dla każdego FINISHED, którego jeszcze nie ogłosił — pełny sezon tą drogą
+  przepaliłby dzienną pulę w kilka minut);
+- **nie publikuje `FixtureScoreChangedEvent`** — przelot po meczu sprzed miesiąca nie jest golem
+  na żywo (§7c);
+- **publikuje `FixtureRescheduledEvent`**, bo to on jako pierwszy widzi przesunięcie meczu odległego
+  o miesiące, a `user_predictions.kickoff_at` musi za tym nadążyć (§6).
 
 ### Rozstrzygnięte 2026-08-02 — nie podważaj
 

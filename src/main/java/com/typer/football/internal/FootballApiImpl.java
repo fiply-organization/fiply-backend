@@ -1,5 +1,10 @@
 package com.typer.football.internal;
 
+import com.typer.football.BracketLeg;
+import com.typer.football.BracketRound;
+import com.typer.football.BracketTie;
+import com.typer.football.BracketView;
+import com.typer.football.KnockoutRound;
 import com.typer.football.CandidateRef;
 import com.typer.football.CompetitionInfo;
 import com.typer.football.CompetitionLeaders;
@@ -8,6 +13,7 @@ import com.typer.football.FixtureForm;
 import com.typer.football.FixtureInfo;
 import com.typer.football.FixtureLineups;
 import com.typer.football.FixtureResultSnapshot;
+import com.typer.football.FixtureStatus;
 import com.typer.football.FixtureStatistics;
 import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
@@ -56,10 +62,12 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -427,6 +435,141 @@ public class FootballApiImpl implements FootballApi {
         return standingRepository.findCurrentByLeagueApiId(leagueApiId).stream()
                 .map(standing -> toStandingRow(standing, leaguePhase))
                 .toList();
+    }
+
+    @Override
+    @Cacheable(cacheNames = FootballCacheConfig.COMPETITION_BRACKET, key = "#a0")
+    public BracketView bracket(long leagueApiId) {
+        Optional<Season> current = seasonRepository.findByLeague_ApiIdAndCurrentTrue(leagueApiId);
+        if (current.isEmpty()) {
+            return new BracketView(leagueApiId, null, null, List.of());
+        }
+        Season season = current.get();
+        boolean cup = isKnockout(season.getLeague());
+        Map<String, List<Fixture>> byRound = new LinkedHashMap<>();
+        for (Fixture fixture : fixtureRepository.findSeasonFixturesWithTeams(season)) {
+            if (belongsToBracket(fixture, cup)) {
+                byRound.computeIfAbsent(fixture.getRound(), round -> new ArrayList<>()).add(fixture);
+            }
+        }
+        List<BracketRound> rounds = new ArrayList<>(byRound.size());
+        List<BracketTie> previous = List.of();
+        for (Map.Entry<String, List<Fixture>> round : byRound.entrySet()) {
+            List<BracketTie> ties = new ArrayList<>();
+            for (List<Fixture> legs : byPairing(round.getValue())) {
+                ties.add(toTie(legs, previous));
+            }
+            rounds.add(new BracketRound(
+                    KnockoutRound.of(round.getKey()).orElse(KnockoutRound.OTHER),
+                    round.getKey(),
+                    rounds.size(),
+                    List.copyOf(ties)));
+            previous = ties;
+        }
+        return new BracketView(leagueApiId, season.getYear(), seasonLabel(season), List.copyOf(rounds));
+    }
+
+    private static boolean belongsToBracket(Fixture fixture, boolean cup) {
+        return KnockoutRound.of(fixture.getRound())
+                .filter(code -> cup || code != KnockoutRound.OTHER)
+                .isPresent();
+    }
+
+    private static Collection<List<Fixture>> byPairing(List<Fixture> round) {
+        Map<String, List<Fixture>> byPair = new LinkedHashMap<>();
+        for (Fixture fixture : round) {
+            long home = fixture.getHomeTeam().getApiId();
+            long away = fixture.getAwayTeam().getApiId();
+            String pair = Math.min(home, away) + ":" + Math.max(home, away);
+            byPair.computeIfAbsent(pair, key -> new ArrayList<>()).add(fixture);
+        }
+        return byPair.values();
+    }
+
+    private static BracketTie toTie(List<Fixture> legs, List<BracketTie> previous) {
+        Fixture opener = legs.getFirst();
+        Team home = opener.getHomeTeam();
+        Team away = opener.getAwayTeam();
+        Aggregate aggregate = aggregate(legs, away.getApiId());
+        return new BracketTie(
+                opener.getApiId(),
+                toTeamInfo(home),
+                toTeamInfo(away),
+                aggregate.home(),
+                aggregate.away(),
+                aggregate.penaltyHome(),
+                aggregate.penaltyAway(),
+                tieWinner(legs, aggregate, home.getApiId(), away.getApiId()),
+                legs.stream().map(FootballApiImpl::toLeg).toList(),
+                feeders(previous, home.getApiId(), away.getApiId()));
+    }
+
+    private static Aggregate aggregate(List<Fixture> legs, long awayApiId) {
+        Integer home = null;
+        Integer away = null;
+        Integer penaltyHome = null;
+        Integer penaltyAway = null;
+        for (Fixture leg : legs) {
+            boolean flipped = leg.getHomeTeam().getApiId() == awayApiId;
+            if (leg.getGoalsHome() == null || leg.getGoalsAway() == null) {
+                continue;
+            }
+            home = (home == null ? 0 : home) + (flipped ? leg.getGoalsAway() : leg.getGoalsHome());
+            away = (away == null ? 0 : away) + (flipped ? leg.getGoalsHome() : leg.getGoalsAway());
+            if (leg.getPenaltyHome() != null && leg.getPenaltyAway() != null) {
+                penaltyHome = flipped ? leg.getPenaltyAway() : leg.getPenaltyHome();
+                penaltyAway = flipped ? leg.getPenaltyHome() : leg.getPenaltyAway();
+            }
+        }
+        return new Aggregate(home, away, penaltyHome, penaltyAway);
+    }
+
+    private static Long tieWinner(List<Fixture> legs, Aggregate aggregate, long homeApiId, long awayApiId) {
+        if (legs.size() == 1) {
+            return legs.getFirst().winnerTeamApiId();
+        }
+        if (legs.stream().anyMatch(leg -> leg.getStatus() != FixtureStatus.FINISHED)
+                || aggregate.home() == null || aggregate.away() == null) {
+            return null;
+        }
+        if (aggregate.home() > aggregate.away()) {
+            return homeApiId;
+        }
+        if (aggregate.home() < aggregate.away()) {
+            return awayApiId;
+        }
+        if (aggregate.penaltyHome() == null || aggregate.penaltyAway() == null
+                || aggregate.penaltyHome().equals(aggregate.penaltyAway())) {
+            return null;
+        }
+        return aggregate.penaltyHome() > aggregate.penaltyAway() ? homeApiId : awayApiId;
+    }
+
+    private static List<Long> feeders(List<BracketTie> previous, long homeApiId, long awayApiId) {
+        return previous.stream()
+                .filter(tie -> played(tie, homeApiId) || played(tie, awayApiId))
+                .map(BracketTie::id)
+                .toList();
+    }
+
+    private static boolean played(BracketTie tie, long teamApiId) {
+        return tie.home().apiId() == teamApiId || tie.away().apiId() == teamApiId;
+    }
+
+    private static BracketLeg toLeg(Fixture leg) {
+        return new BracketLeg(
+                leg.getApiId(),
+                leg.getHomeTeam().getApiId(),
+                leg.getAwayTeam().getApiId(),
+                leg.getKickoffAt(),
+                leg.getStatus(),
+                leg.getGoalsHome(),
+                leg.getGoalsAway(),
+                leg.getPenaltyHome(),
+                leg.getPenaltyAway());
+    }
+
+    private record Aggregate(Integer home, Integer away, Integer penaltyHome, Integer penaltyAway) {
     }
 
     @Override

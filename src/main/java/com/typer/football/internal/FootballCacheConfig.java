@@ -1,5 +1,6 @@
 package com.typer.football.internal;
 
+import com.typer.football.BracketView;
 import com.typer.football.CompetitionLeaders;
 import com.typer.football.FixtureForm;
 import com.typer.football.FixtureLineups;
@@ -27,6 +28,7 @@ class FootballCacheConfig {
     static final String FIXTURE_FORM = "catalog-fixture-form";
     static final String COMPETITION_LEADERS = "catalog-competition-leaders";
     static final String COMPETITION_STANDINGS = "catalog-competition-standings";
+    static final String COMPETITION_BRACKET = "catalog-competition-bracket";
 
     @Bean
     RedisCacheManagerBuilderCustomizer catalogCaches(RedisCacheConfiguration defaults, ObjectMapper objectMapper) {
@@ -43,7 +45,9 @@ class FootballCacheConfig {
                 .withCacheConfiguration(COMPETITION_LEADERS,
                         typed(defaults, objectMapper, types.constructType(CompetitionLeaders.class)))
                 .withCacheConfiguration(COMPETITION_STANDINGS,
-                        typed(defaults, objectMapper, types.constructCollectionType(List.class, StandingRow.class)));
+                        typed(defaults, objectMapper, types.constructCollectionType(List.class, StandingRow.class)))
+                .withCacheConfiguration(COMPETITION_BRACKET,
+                        typed(defaults, objectMapper, types.constructType(BracketView.class)));
     }
 
     private static RedisCacheConfiguration typed(RedisCacheConfiguration defaults, ObjectMapper objectMapper,

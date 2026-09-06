@@ -113,13 +113,12 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
   graczowi typ, a nie ma na czym sprawdzić, która mniej boli. Rynki fazy ligowej dodane 2026-09-06
   tego problemu **nie mają**: `decidedByFinal` idzie z konfiguracji, a nie z danych, więc oferta jest
   ta sama w sierpniu i w maju.
-- [ ] **Drabinka pucharowa: dwumecz i krawędzie par** (przeglądy frontu 2026-09-05 §1.6
-  i 2026-09-06 §4 — zgłoszone dwa razy, więc to nie jest drobiazg dla frontu).
-  Runda, karne i `hasTable`/`hasKnockout` **weszły** 2026-09-05; zostaje to, czego nie da się
-  wyprowadzić bez decyzji: pojęcie dwumeczu (dwa mecze jako jedna para, wynik łączny) oraz
-  `GET /api/competitions/{id}/bracket` z krawędziami „ta para zasila tamtą" — **u dostawcy nie ma
-  takiego pola**, więc trzeba by je zgadywać z rozstawienia. Nie zaczynaj bez uzgodnienia, co
-  dokładnie rysuje ekran.
+- [x] ~~**Drabinka pucharowa: dwumecz i krawędzie par**~~ — **weszła 2026-09-06** razem z makietą
+  „Faza pucharowa". Mój wcześniejszy wniosek („krawędzi nie da się zbudować, bo dostawca nie ma pola
+  ta-para-zasila-tamtą") był **za mocny**: ekran nie potrzebuje pozycji z losowania, tylko linii do
+  pary, która już się rozegrała, a to wynika z drużyn. Szczegóły w `CLAUDE.md` §11 (2026-09-06).
+  Warunkiem był dzienny sync całego sezonu — okno −1/+7 dni nie zawiera ani przyszłych rund, ani
+  finału.
 - [x] ~~**Pasma tabeli w fazie ligowej pucharów europejskich**~~ — **weszło 2026-09-06.**
   `KNOCKOUT_DIRECT`/`KNOCKOUT_PLAYOFF`/`ELIMINATED` liczy `FootballApiImpl.standings`, ale **tylko
   dla rozgrywek z `app.football.knockout-league-ids`**: w tabeli krajowej opis „Promotion - Champions

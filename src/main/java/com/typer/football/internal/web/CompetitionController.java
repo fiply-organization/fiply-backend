@@ -1,5 +1,6 @@
 package com.typer.football.internal.web;
 
+import com.typer.football.BracketView;
 import com.typer.football.CompetitionLeaders;
 import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
@@ -34,6 +35,19 @@ class CompetitionController {
     @GetMapping("/{id}/standings")
     List<StandingRow> standings(@Parameter(description = "Competition apiId") @PathVariable long id) {
         return footballApi.standings(id);
+    }
+
+    @Operation(summary = "Knockout bracket",
+            description = "The whole knockout phase of the current season in one response: rounds earliest "
+                    + "first, the ties in each, and for every tie the legs, the aggregate score and who went "
+                    + "through. Ties also carry the ids of the previous round's ties that feed them, which "
+                    + "is what a tree draws its lines from. Rounds appear only once their fixtures exist, so "
+                    + "a cup that draws one round at a time simply ends here. Empty rounds when the "
+                    + "competition plays no knockout at all.")
+    @EdgeCached
+    @GetMapping("/{id}/bracket")
+    BracketView bracket(@Parameter(description = "Competition apiId") @PathVariable long id) {
+        return footballApi.bracket(id);
     }
 
     @Operation(summary = "Season leaderboards",

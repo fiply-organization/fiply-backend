@@ -76,6 +76,7 @@ football:
     statistics-interval: ${FOOTBALL_SYNC_STATISTICS_INTERVAL:PT5M}
     predictions-interval: ${FOOTBALL_SYNC_PREDICTIONS_INTERVAL:PT30M}
     player-statistics-cron: ${FOOTBALL_SYNC_PLAYER_STATS_CRON:0 30 4 * * *}
+    season-schedule-cron: ${FOOTBALL_SYNC_SEASON_SCHEDULE_CRON:0 15 4 * * *}
 
 app:
   display-zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}

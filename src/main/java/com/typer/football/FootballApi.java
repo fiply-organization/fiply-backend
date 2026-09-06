@@ -42,6 +42,8 @@ public interface FootballApi {
 
     List<StandingRow> standings(long leagueApiId);
 
+    BracketView bracket(long leagueApiId);
+
     CompetitionLeaders competitionLeaders(long leagueApiId);
 
     List<PlayerCandidate> competitionPlayers(long leagueApiId, String search);

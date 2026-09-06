@@ -65,6 +65,22 @@ class FixtureSyncWriter {
         });
     }
 
+    @Transactional
+    public void upsertSchedule(FixtureDto dto) {
+        resolveFixture(dto).ifPresent(fixture -> {
+            if (fixture.finishAnnounced()) {
+                return;
+            }
+            OffsetDateTime kickoffBefore = fixture.getKickoffAt();
+            fixtureMapper.update(fixture, dto);
+            if (kickoffMoved(kickoffBefore, fixture.getKickoffAt())) {
+                eventPublisher.publishEvent(new FixtureRescheduledEvent(fixture.getApiId(), Instant.now()));
+                log.info("Fixture apiId={} moved from {} to {}",
+                        fixture.getApiId(), kickoffBefore, fixture.getKickoffAt());
+            }
+        });
+    }
+
     private static boolean kickoffMoved(OffsetDateTime before, OffsetDateTime after) {
         return before != null && after != null && !before.isEqual(after);
     }

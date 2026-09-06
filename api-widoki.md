@@ -217,6 +217,50 @@ Do treści pytania o `RUNNER_UP` **nie jest już potrzebne** (od 2026-09-06 ten 
 tam, gdzie jest finał, więc zawsze znaczy „przegrany finalista"); przydaje się do reszty copy, która
 mówi, jak rozgrywka się kończy.
 
+### `K5` — Faza pucharowa (drabinka) 🌐 ✅
+
+Makieta „Faza pucharowa": chipy rund, dwie kolumny kart połączone liniami, karne w nawiasach.
+
+```
+GET /api/competitions/{id}/bracket
+→ { competitionId, seasonYear, seasonLabel,
+    rounds: [ { code: "ROUND_OF_32|…|FINAL|OTHER", label: "Round of 32", order: 0,
+                ties: [ { id, home: TeamInfo, away: TeamInfo,
+                          scoreHome, scoreAway, penaltyHome, penaltyAway, winnerTeamApiId,
+                          legs: [ { fixtureId, homeTeamApiId, awayTeamApiId, kickoffTime, status,
+                                    goalsHome, goalsAway, penaltyHome, penaltyAway } ],
+                          feeders: [tieId, tieId] } ] } ] }
+```
+
+Zakładkę pokazujesz, gdy `CompetitionInfo.hasKnockout` (§4). Cała drabinka wraca **naraz** — to
+kilkadziesiąt meczów, nie ma czego stronicować.
+
+- **`code` zamiast napisu.** Chipy renderujesz ze swoich stringów, tak samo jak teksty pushy —
+  backend nie oddaje polskiego (`CLAUDE.md` §12). `OTHER` to wczesne rundy pucharu krajowego
+  („1st Round"), których nie da się nazwać żadnym kodem; dla nich pokaż `label`.
+- **`order` jest chronologiczny, nie z nazwy** — inaczej „1st Round" nie miałby gdzie się znaleźć.
+  Sortuj po nim, nie po `code`.
+- **`scoreHome`/`scoreAway` to suma dwumeczu, policzona po stronie serwera** i zapisana z punktu
+  widzenia `home` **pierwszego** meczu. Nie sumuj sam: rewanż jest grany na odwrót, więc dodanie
+  kolumn daje wynik na opak. `null`, dopóki żaden mecz nie ma wyniku; po pierwszym meczu to suma
+  bieżąca.
+- **`winnerTeamApiId` mówi, kto przeszedł, i tylko on.** Suma nie wystarcza — 2:2 w dwumeczu
+  rozstrzygają karne. Przy jednym meczu bierzemy flagę dostawcy (więc dogrywka i karne są już
+  uwzględnione), przy dwumeczu wyższą sumę, a przy remisie karne z meczu rewanżowego. Zasady bramek
+  na wyjeździe **nie stosujemy** (zniesiona w 2021). `null` = jeszcze nie wiadomo.
+- **`legs` zachowuje własne strony każdego meczu** (`homeTeamApiId`/`awayTeamApiId`), bo z karty
+  wchodzi się na ekran meczu, a tam gospodarz ma znaczenie. Jeden element = mecz jednorazowy.
+- **`feeders` to identyfikatory par poprzedniej rundy**, czyli linie do narysowania. ⚠️ Zawsze
+  **wsteczne**: puchar krajowy losuje pary przed każdą rundą, więc drzewo nie istnieje z góry.
+  Runda nierozlosowana nie ma meczów i po prostu **nie ma jej w odpowiedzi** — prawa kolumna jest
+  wtedy pusta i to jest poprawny stan ekranu, nie błąd.
+- **Faza ligowa nie jest częścią drabinki.** W Lidze Mistrzów wracają wyłącznie rundy pucharowe;
+  „League Stage", „Group A" i „Regular Season" są odrzucane, inaczej drabinka zaczynałaby się od
+  ośmiu kolejek tabeli.
+
+⚠️ **Historii sezonów nie ma.** Wraca wyłącznie sezon bieżący — synchronizujemy tylko jego.
+Napis „Sezon 25/26" na makiecie przy nagłówku „Sezon 26/27" to pomyłka (potwierdzone), nie selektor.
+
 ---
 
 ## 5. Katalog — Ekran meczu

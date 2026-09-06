@@ -37,6 +37,13 @@ public class FixtureApiClient {
         return client.getAllPages("/fixtures", query, FIXTURES_TYPE);
     }
 
+    public List<FixtureDto> fixturesByLeagueSeason(long leagueApiId, int seasonYear) {
+        MultiValueMap<String, String> query = new LinkedMultiValueMap<>();
+        query.add("league", String.valueOf(leagueApiId));
+        query.add("season", String.valueOf(seasonYear));
+        return client.getAllPages("/fixtures", query, FIXTURES_TYPE);
+    }
+
     public List<FixtureDto> fixturesByIds(Collection<Long> fixtureApiIds) {
         if (fixtureApiIds.isEmpty()) {
             return List.of();

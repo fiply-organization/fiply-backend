@@ -293,6 +293,13 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/leaderboard?scope=FRIENDS
 Authorization: Bearer {{token}}
 
+### 12b-bis. The knockout bracket, public — rounds earliest first, ties with their legs and edges
+### Two-legged ties carry the aggregate already computed, because adding the columns up gets it
+### backwards: the second leg is played the other way round. feeders are the previous round's tie
+### ids, which is what the tree draws its lines from. Only the current season, only real knockout
+### rounds - a Champions League league phase is not part of this.
+GET {{host}}/api/competitions/{{competitionId}}/bracket
+
 ### 12c-bis. The "Długoterminowe" tab — one row per competition with its own counter and deadline
 GET {{host}}/api/me/season-markets
 Authorization: Bearer {{token}}

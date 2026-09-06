@@ -28,7 +28,28 @@ class CatalogCacheTest {
                 .as("a cache the configuration forgot would be created on the fly with the default "
                         + "serializer, which cannot write our records")
                 .contains("catalog-fixture-squads", "catalog-fixture-lineups", "catalog-fixture-statistics",
-                        "catalog-fixture-form", "catalog-competition-leaders", "catalog-competition-standings");
+                        "catalog-fixture-form", "catalog-competition-leaders", "catalog-competition-standings",
+                        "catalog-competition-bracket");
+    }
+
+    @Test
+    void theBracketSurvivesTheRoundTrip() {
+        BracketLeg firstLeg = new BracketLeg(555L, 2001L, 2002L,
+                OffsetDateTime.parse("2026-04-28T19:00:00Z"), FixtureStatus.FINISHED, 1, 1, null, null);
+        BracketLeg secondLeg = new BracketLeg(556L, 2002L, 2001L,
+                OffsetDateTime.parse("2026-05-05T19:00:00Z"), FixtureStatus.FINISHED, 1, 1, 3, 4);
+        BracketTie tie = new BracketTie(555L,
+                new TeamInfo(2001L, "FC Barcelona", "FCB", "logo"),
+                new TeamInfo(2002L, "Real Madrid", "RMA", "logo"),
+                2, 2, 4, 3, 2001L,
+                List.of(firstLeg, secondLeg),
+                List.of(444L, 445L));
+        BracketView bracket = new BracketView(2L, 2026, "26/27",
+                List.of(new BracketRound(KnockoutRound.SEMI_FINALS, "Semi-finals", 0, List.of(tie))));
+
+        assertThat(roundTrip("catalog-competition-bracket", bracket))
+                .as("nested lists of records are exactly what a generic serializer mangles")
+                .isEqualTo(bracket);
     }
 
     @Test
