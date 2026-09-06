@@ -297,8 +297,9 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/me/season-markets
 Authorization: Bearer {{token}}
 
-### 12c. Season-long markets of a competition — seven for a league, six for a cup, four for a group
+### 12c. Season-long markets of a competition — six for a league, six for a cup, four for a group
 ### stage, eight where a league phase is followed by a bracket. The list itself says what is on offer.
+### A league does not offer RUNNER_UP: that market asks who loses the final, and a league plays none.
 ### deadline and status are per market: in the Champions League the league-phase pair closes at the
 ### season's start while the two a final settles stay open until the bracket is drawn.
 ### Once picks close each market also carries how everyone else picked it, always including the
@@ -315,7 +316,7 @@ Content-Type: application/json
 {
   "picks": [
     { "type": "COMPETITION_WINNER", "teamApiId": 2001 },
-    { "type": "RUNNER_UP", "teamApiId": 2002 },
+    { "type": "WORST_RELEGATED", "teamApiId": 2010 },
     { "type": "TOP_SCORER", "playerApiId": 7001 }
   ]
 }

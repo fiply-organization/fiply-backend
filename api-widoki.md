@@ -213,7 +213,9 @@ i `hasKnockout`. ⚠️ **Nie czytaj tego z `type`** — dostawca nazywa Ligę M
 Do **treści pytań** służy trzecie pole: **`decidedByFinal`** (2026-09-06). Mówi „ta rozgrywka
 rozstrzyga się finałem" i jest prawdziwe **od pierwszego dnia sezonu**, także zanim powstanie
 jakikolwiek mecz pucharowy — czym różni się od `hasKnockout`, które opisuje stan danych, nie format.
-To po nim piszesz „Kto przegra finał" zamiast „Kto zostanie wicemistrzem" (`RUNNER_UP`).
+Do treści pytania o `RUNNER_UP` **nie jest już potrzebne** (od 2026-09-06 ten rynek przychodzi tylko
+tam, gdzie jest finał, więc zawsze znaczy „przegrany finalista"); przydaje się do reszty copy, która
+mówi, jak rozgrywka się kończy.
 
 ---
 
@@ -503,13 +505,14 @@ leci wyłącznie na `FINISHED` (R-7).
 
 ## 7. Katalog — Rynki długoterminowe (cała ❌, `todo.md` ETAP 5)
 
-**Dziewięć rynków** (decyzja §7.13, `RUNNER_UP` z 2026-09-05, dwa rynki fazy ligowej z 2026-09-06;
-licznik „0/4" na makiecie to nieaktualny artefakt, ma być **0/7** w lidze i **0/8** w LM):
+**Dziewięć rynków w katalogu** (decyzja §7.13, `RUNNER_UP` z 2026-09-05 zawężony 2026-09-06, dwa
+rynki fazy ligowej z 2026-09-06; licznik „0/4" na makiecie to nieaktualny artefakt, ma być **0/6**
+w lidze i **0/8** w LM):
 
 | Etykieta na makiecie | `SeasonMarketType` | Źródło rozstrzygnięcia |
 |---|---|---|
 | Zwycięzca rozgrywek | `COMPETITION_WINNER` | **finał**, a gdy rozgrywka go nie gra — szczyt `standings` |
-| Drugie miejsce | `RUNNER_UP` | **przegrany finalista**, a gdy nie ma finału — drugi wiersz `standings` |
+| Przegrany finalista | `RUNNER_UP` | **finał**; oferowany tylko tam, gdzie finał jest |
 | Najsłabszy spadkowicz | `WORST_RELEGATED` | `standings` |
 | Zwycięzca fazy ligowej | `LEAGUE_PHASE_WINNER` | pierwszy wiersz `standings` |
 | Ostatni w fazie ligowej | `LEAGUE_PHASE_LAST` | ostatni wiersz `standings` |
@@ -521,21 +524,22 @@ licznik „0/4" na makiecie to nieaktualny artefakt, ma być **0/7** w lidze i *
 Dane pod wszystkie dziewięć **już są** (ETAP 2). Rozstrzyganie **auto** po zamknięciu sezonu,
 bez wariantu ręcznego i bez endpointów admina (§7.2).
 
-**Ile rynków dostaje rozgrywka** (2026-09-05, rozszerzone 2026-09-06): **7 liga, 6 puchar,
-4 faza grupowa, 8 rozgrywka z fazą ligową.** Które dokładnie odpadają — bo lista rynków
-w odpowiedzi jest jedynym źródłem prawdy, a `422` przy zapisie mówi tylko „nie oferowany",
-nie który:
+**Ile rynków dostaje rozgrywka** (2026-09-06): **6 liga, 6 puchar, 4 faza grupowa, 8 rozgrywka
+z fazą ligową.** Które dokładnie odpadają — bo lista rynków w odpowiedzi jest jedynym źródłem
+prawdy, a `422` przy zapisie mówi tylko „nie oferowany", nie który:
 
 | Kształt rozgrywki | Odpada | Zostaje |
 |---|---|---|
-| liga (jedna tabela) | oba `LEAGUE_PHASE_*` | 7 |
+| liga (jedna tabela) | `RUNNER_UP`, oba `LEAGUE_PHASE_*` | 6 |
 | puchar | `WORST_RELEGATED`, oba `LEAGUE_PHASE_*` | 6 |
 | faza grupowa | `COMPETITION_WINNER`, `RUNNER_UP`, `WORST_RELEGATED`, oba `LEAGUE_PHASE_*` | 4 zawodnicze |
 | LM/LE/LK (tabela + finał) | `WORST_RELEGATED` (nikogo nie degraduje) | 8 |
 
-Puchar dostaje zwycięzcę i drugie miejsce, bo oba **ma** — tyle że wyłania je finał, nie tabela;
-nie dostaje spadkowicza, bo nikogo nie degraduje. Faza grupowa nie dostaje żadnego z tych trzech,
-bo rank restartuje się w każdej grupie.
+⚠️ **Zwykła liga nie pyta o drugie miejsce** (decyzja usera 2026-09-06 — cofa część ustalenia
+z 2026-09-05). Rynek pyta o **przegranego finalistę**, a liga finału nie gra; „wicemistrz" jest
+tylko drugim wierszem tabeli. Puchar dostaje zwycięzcę i drugie miejsce, bo oba **ma** — tyle że
+wyłania je finał, nie tabela; nie dostaje spadkowicza, bo nikogo nie degraduje. Faza grupowa nie
+dostaje żadnego z tych trzech, bo rank restartuje się w każdej grupie.
 
 **Puchar europejski to jedyny kształt, który gra dwie rozgrywki w jednym sezonie**: tabelę 36 drużyn
 od sierpnia do stycznia i drabinkę od lutego. Dlatego dostaje własną parę rynków o tabeli, a te dwa,
@@ -549,10 +553,11 @@ i `LEAGUE_PHASE_WINNER` byłby drugą nazwą na `COMPETITION_WINNER`.
 **Między grupami wolno**: ten sam klub może wygrać fazę ligową i całe rozgrywki, i to jest zwyczajny
 sezon, nie sprzeczność.
 
-⚠️ **`RUNNER_UP` to „drugie miejsce", nie „przegrany finalista"** — jedna nazwa dla obu kształtów,
-bo w lidze to drugi wiersz tabeli, a w pucharze przegrany finalista, i rozstrzyga się w obu.
-**Nie mapuj go na `WORST_RELEGATED`** — ten rynek w pucharze w ogóle nie przychodzi, a gdyby
-przyszedł, rozstrzygnąłby się jako ostatnia drużyna tabeli.
+⚠️ **`RUNNER_UP` to przegrany finalista i nic innego** (zawężone 2026-09-06; wcześniej znaczył też
+„wicemistrz" w lidze). Skoro rynek jest oferowany wyłącznie tam, gdzie jest finał, tekst pytania jest
+**jeden dla wszystkich rozgrywek, w których go dostaniesz** — nie musisz go już przełączać po
+`decidedByFinal`. **Nie mapuj go na `WORST_RELEGATED`** — ten rynek w pucharze w ogóle nie
+przychodzi, a gdyby przyszedł, rozstrzygnąłby się jako ostatnia drużyna tabeli.
 
 **Jak poznać kształt rozgrywki:** nie po `CompetitionInfo.type` (dostawca nazywa Ligę Mistrzów
 `League`), tylko **po tym, które rynki przyszły w `R2`**. Backend policzył to sam z tabeli i typu

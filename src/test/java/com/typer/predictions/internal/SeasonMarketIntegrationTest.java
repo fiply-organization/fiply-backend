@@ -66,7 +66,7 @@ class SeasonMarketIntegrationTest {
     }
 
     @Test
-    void aLeagueWithATableOffersAllSevenMarketsAndTheDeadlineIsTheSeasonStart() {
+    void aLeagueWithATableOffersSixMarketsAndTheDeadlineIsTheSeasonStart() {
         signedIn();
 
         SeasonMarketView.Summary summary = marketService.markets(LEAGUE);
@@ -74,7 +74,10 @@ class SeasonMarketIntegrationTest {
         assertThat(summary.betsTotal())
                 .as("the provider labels a plain league's single table with the league name, so a table is "
                         + "one table when it carries one distinct label, not when it carries none")
-                .isEqualTo(7);
+                .isEqualTo(6);
+        assertThat(summary.markets()).extracting(SeasonMarketView::type)
+                .as("a league is won on points and has no final, so nobody comes second in one")
+                .doesNotContain(SeasonMarketType.RUNNER_UP);
         assertThat(summary.betsPlaced()).isZero();
         assertThat(summary.seasonYear()).isEqualTo(2026);
         assertThat(summary.deadline()).isNotNull();
@@ -271,7 +274,7 @@ class SeasonMarketIntegrationTest {
                 .findFirst()
                 .orElseThrow();
         assertThat(row.betsPlaced()).isEqualTo(1);
-        assertThat(row.betsTotal()).isEqualTo(7);
+        assertThat(row.betsTotal()).isEqualTo(6);
         assertThat(row.seasonYear()).isEqualTo(2026);
         assertThat(row.deadline()).as("picks close when the season starts").isNotNull();
     }

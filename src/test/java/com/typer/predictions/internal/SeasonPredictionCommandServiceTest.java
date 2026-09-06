@@ -106,7 +106,7 @@ class SeasonPredictionCommandServiceTest {
 
         verify(repository, org.mockito.Mockito.times(2)).save(any(UserPrediction.class));
         assertThat(summary.betsPlaced()).isEqualTo(2);
-        assertThat(summary.betsTotal()).isEqualTo(7);
+        assertThat(summary.betsTotal()).isEqualTo(6);
         assertThat(summary.seasonLabel()).isEqualTo("26/27");
     }
 
@@ -183,8 +183,21 @@ class SeasonPredictionCommandServiceTest {
     }
 
     @Test
-    void oneClubCannotBeBothTheWinnerAndTheRunnerUp() {
+    void aPlainLeagueDoesNotAskAboutSecondPlace() {
         league(false);
+
+        assertThatThrownBy(() -> service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.RUNNER_UP, 2001L)))))
+                .as("second place is a question about a final, and a league does not play one")
+                .isInstanceOf(InvalidPredictionException.class)
+                .hasMessageContaining("not offered");
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void oneClubCannotBeBothTheWinnerAndTheRunnerUp() {
+        cup();
 
         assertThatThrownBy(() -> service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
                 team(SeasonMarketType.COMPETITION_WINNER, 2001L),

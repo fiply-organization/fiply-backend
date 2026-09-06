@@ -165,10 +165,10 @@ dostaje nowy plik na końcu (tak powstało `V7` razem z modułem `ranks`).
 **`season_markets` NIE ISTNIEJE i nie powinno** (decyzja 2026-08-01). Rynek sezonowy nie ma
 własnego stanu do przechowania: *które* rynki istnieją mówi enum `SeasonMarketType`,
 *czy* są dostępne wynika z **kształtu sezonu** (`SeasonInfo`: `singleTable`, `relegationZone`,
-`knockout`, `decidedByFinal`) — 7 rynków w lidze, 6 w pucharze (finał wyłania zwycięzcę i drugie
-miejsce, ale nikogo nie degraduje), 4 w fazie grupowej (rank restartuje się w każdej grupie),
-8 w rozgrywce z fazą ligową (§11, 2026-09-06), *deadline* liczy się **per rynek** z tego samego
-kształtu, a *status* z deadline'u. Persystujemy
+`knockout`, `decidedByFinal`) — 6 rynków w lidze (mistrz i spadkowicz, **bez drugiego miejsca**),
+6 w pucharze (finał wyłania zwycięzcę i drugie miejsce, ale nikogo nie degraduje), 4 w fazie
+grupowej (rank restartuje się w każdej grupie), 8 w rozgrywce z fazą ligową (§11, 2026-09-06),
+*deadline* liczy się **per rynek** z tego samego kształtu, a *status* z deadline'u. Persystujemy
 wyłącznie **rozstrzygnięcie** — `season_market_results`. Tabela rynków byłaby stanem, który
 trzeba seedować i pilnować, żeby nie rozjechał się z enumem.
 
@@ -1036,6 +1036,9 @@ ucięty do 50 wierszy i typ sprzed miesiąca nie ma jak się w nim odnaleźć.
 
 ### Rozstrzygnięte 2026-09-05 (decyzja usera) — nie podważaj
 
+⚠️ **Akapit niżej o ofercie „liga 7" i o drugim miejscu w lidze jest NIEAKTUALNY** — zawężone
+2026-09-06 (decyzja usera), patrz niżej. `RUNNER_UP` zostaje, ale wyłącznie tam, gdzie decyduje finał.
+
 **Drugie miejsce wchodzi jako `RUNNER_UP` — siódmy rynek sezonowy.** To cofa cięcie z 2026-09-03,
 i cofa je czysto, bo rynek nazywa się **drugim miejscem, nie przegranym finalistą**. Poprzedni
 zarzut brzmiał „nie ma jak się rozstrzygać poza finałem" i właśnie dlatego upada: `RUNNER_UP`
@@ -1107,6 +1110,15 @@ w `ProblemDetail`), **409** to nick zajęty.
 2026-09-06 niżej.
 
 ### Rozstrzygnięte 2026-09-06 (decyzja usera) — nie podważaj
+
+**`RUNNER_UP` znika ze zwykłej ligi.** Rynek pyta o **przegranego finalistę**, a liga finału nie gra —
+„wicemistrz" to tylko drugi wiersz tabeli i jako pytanie brzmi jak nagroda pocieszenia. Oferowany
+jest wyłącznie tam, gdzie `decidedByFinal`: w pucharze i w LM/LE/LK. Oferta po zmianie: **liga 6,
+puchar 6, faza grupowa 4, rozgrywka z fazą ligową 8.**
+⚠️ To zamyka też pułapkę w rozliczaniu: `seasonRunnerUp` schodził przy braku finału na `table.get(1)`,
+czyli **drugi wiersz fazy ligowej Ligi Mistrzów** — zły zespół, dokładnie ten sam błąd, przed którym
+broni akapit z 2026-09-03 przy zwycięzcy. Dziś rozgrywka rozstrzygana finałem **nie ma fallbacku na
+tabelę** dla żadnego z tych dwóch rynków: brak finału to `null` i WARN, nie zmyślony wynik.
 
 **Puchar europejski gra dwie rozgrywki w jednym sezonie i dostaje dwa komplety rynków.**
 `LEAGUE_PHASE_WINNER` i `LEAGUE_PHASE_LAST` (pierwszy i ostatni wiersz tabeli fazy ligowej) wchodzą

@@ -10,10 +10,10 @@ import java.util.List;
 @Schema(description = "One season-long market of a competition, with the caller's pick and, once the season "
         + "is over, how it turned out. Markets that cannot be settled for a competition are not listed at "
         + "all, so this list is the only source of truth about what is on offer: a domestic league offers "
-        + "seven, a cup drops WORST_RELEGATED because it relegates nobody, a group stage drops "
-        + "COMPETITION_WINNER, RUNNER_UP and WORST_RELEGATED because rank restarts in every group, and a "
-        + "European competition adds LEAGUE_PHASE_WINNER and LEAGUE_PHASE_LAST on top, because it plays a "
-        + "table first and a bracket afterwards.")
+        + "six and drops RUNNER_UP because it plays no final, a cup drops WORST_RELEGATED because it "
+        + "relegates nobody, a group stage drops all three team markets because rank restarts in every "
+        + "group, and a European competition adds LEAGUE_PHASE_WINNER and LEAGUE_PHASE_LAST on top, "
+        + "because it plays a table first and a bracket afterwards.")
 public record SeasonMarketView(
         @Schema(description = "Competition apiId") long leagueApiId,
         @Schema(description = "Season the market belongs to") int seasonYear,
