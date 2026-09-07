@@ -35,6 +35,14 @@ public interface GroupRepository extends JpaRepository<Group, UUID> {
     Set<UUID> findMemberUserIds(@Param("groupId") UUID groupId);
 
     @Query("""
+            select new com.typer.groups.internal.domain.GroupMemberRow(gm.group.id, gm.userId)
+            from GroupMember gm
+            where gm.group.id in :groupIds
+            order by gm.joinedAt, gm.userId
+            """)
+    List<GroupMemberRow> findMembersByGroupIds(@Param("groupIds") Collection<UUID> groupIds);
+
+    @Query("""
             select count(gm) > 0 from GroupMember gm
             where gm.group.id = :groupId and gm.userId = :userId
             """)

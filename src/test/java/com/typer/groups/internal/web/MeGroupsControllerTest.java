@@ -1,6 +1,7 @@
 package com.typer.groups.internal.web;
 
 import com.typer.groups.GroupInfo;
+import com.typer.groups.GroupMemberPreview;
 import com.typer.groups.GroupsApi;
 import com.typer.groups.internal.port.CurrentUserPort;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,12 +44,17 @@ class MeGroupsControllerTest {
         UUID userId = UUID.randomUUID();
         UUID groupId = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
         when(currentUserPort.currentUserId()).thenReturn(userId);
-        when(groupsApi.userGroups(userId)).thenReturn(List.of(new GroupInfo(groupId, "Ekipa z pracy", List.of(1001L), true)));
+        when(groupsApi.userGroups(userId)).thenReturn(List.of(new GroupInfo(groupId, "Ekipa z pracy", List.of(1001L),
+                true, 6, List.of(new GroupMemberPreview(userId, "karol", null)), 1)));
 
         mockMvc.perform(get("/api/me/groups"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(groupId.toString()))
                 .andExpect(jsonPath("$[0].name").value("Ekipa z pracy"))
-                .andExpect(jsonPath("$[0].leagueApiIds[0]").value(1001));
+                .andExpect(jsonPath("$[0].leagueApiIds[0]").value(1001))
+                .andExpect(jsonPath("$[0].memberCount").value(6))
+                .andExpect(jsonPath("$[0].memberPreview[0].login").value("karol"))
+                .andExpect(jsonPath("$[0].memberPreview[0].avatar").doesNotExist())
+                .andExpect(jsonPath("$[0].myRank").value(1));
     }
 }

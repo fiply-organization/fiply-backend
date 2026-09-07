@@ -127,6 +127,14 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
   dostawcy. Mock ich nie emituje, więc mapowanie fraz („knockout", „play-off") to najlepsze odczytanie
   dokumentacji, nie zweryfikowany fakt. Nierozpoznane brzmienie schodzi na `ELIMINATED`, czyli psuje
   się widocznie i naprawia jedną linią — **sprawdź przy pierwszym prawdziwym sezonie europejskim**.
+- [x] ~~**Lista grup nie ma czym wypełnić karty**~~ — **weszło 2026-09-07.** `GroupInfo` niesie
+  `memberCount`, `memberPreview` (≤3, najstarsi stażem) i `myRank`; wcześniej narysowanie ekranu
+  z pięcioma grupami kosztowało jedenaście żądań. `myRank` liczy `leaderboard` przez interfejs
+  `GroupRankProvider` **publikowany przez `groups`** — odwrotna strzałka domykałaby cykl (`CLAUDE.md`
+  §11, 2026-09-07). ⚠️ Pozycja bierze się z **punktów globalnych**, tak samo jak
+  `GET /api/leaderboard?groupId=`, więc własna punktacja grupy (2026-08-30) **jeszcze nie wpływa na
+  tabelę grupy** — to ten sam dług co „materializacja punktów grupowych" niżej i domknie się razem
+  z nim, w jednym miejscu dla obu.
 - [ ] **Strzelec, asysta i kartki nie liczą się do `livePoints`** (2026-09-05). Nie jest to dług
   w kodzie, tylko konsekwencja limitu dostawcy: `fixture_events` dociągamy przy `FINISHED`, bo na
   żywo kosztowałyby zapytania z puli 100/dzień (`CLAUDE.md` §7c). Gdyby kiedyś wszedł płatny plan

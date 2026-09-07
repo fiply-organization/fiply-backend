@@ -13,6 +13,15 @@ public record GroupInfo(
                 + "\"competitions assigned to groups\" section of the catalog") List<Long> leagueApiIds,
         @Schema(description = "True when the signed-in player owns this group. An owner cannot simply walk "
                 + "away: they hand the group over or dissolve it, and the same holds before deleting the "
-                + "account") boolean owner
+                + "account") boolean owner,
+        @Schema(description = "How many players are in the group, counting the one asking") int memberCount,
+        @Schema(description = "The first few members by join date, oldest first, so the avatars on a card "
+                + "keep the same order between refreshes. Never more than three; memberCount is the whole "
+                + "group") List<GroupMemberPreview> memberPreview,
+        @Schema(description = "Where the signed-in player stands inside this group, 1-based, ordered the "
+                + "same way as GET /api/leaderboard?groupId= so the card and the standing never disagree. "
+                + "Null while nobody in the group has scored a single point: a group that has not started "
+                + "has no standing to show")
+        Integer myRank
 ) {
 }

@@ -77,10 +77,7 @@ public class LeaderboardQueryService {
         Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(members);
         List<LeaderboardStore.Entry> ordered = members.stream()
                 .map(member -> new LeaderboardStore.Entry(member, scores.getOrDefault(member, 0)))
-                .sorted(Comparator.comparingInt(LeaderboardStore.Entry::points).reversed()
-                        .thenComparing(entry -> login(profiles, entry.userId()),
-                                Comparator.nullsLast(Comparator.naturalOrder()))
-                        .thenComparing(LeaderboardStore.Entry::userId))
+                .sorted(GroupRanking.standingOrder(profiles))
                 .toList();
 
         int from = Math.min(offset, ordered.size());

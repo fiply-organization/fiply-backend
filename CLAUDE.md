@@ -1241,6 +1241,47 @@ Pisze przez `FixtureSyncWriter.upsertSchedule`, który jest celowo wąski:
 - **publikuje `FixtureRescheduledEvent`**, bo to on jako pierwszy widzi przesunięcie meczu odległego
   o miesiące, a `user_predictions.kickoff_at` musi za tym nadążyć (§6).
 
+### Rozstrzygnięte 2026-09-07 — nie podważaj
+
+**Karta grupy dostaje trzy pola, bo bez nich lista grup nie ma czym się narysować.** `GroupInfo`
+niesie odtąd `memberCount`, `memberPreview` (najwyżej trzech członków) i `myRank`. Dociąganie tego
+osobno znaczyło `GET /api/groups/{id}` **i** `GET /api/leaderboard?groupId=` na każdą kartę, czyli
+jedenaście żądań na ekran z pięcioma grupami. Podgląd idzie **po dacie dołączenia, potem po id**,
+więc awatary nie tańczą między odświeżeniami, a założyciel jest pierwszy; `memberCount` mówi o całej
+grupie, nie o podglądzie.
+
+**`myRank` nie mógł wejść drogą, którą podpowiada odruch.** Pozycja w grupie liczy się z punktów,
+a te są w `leaderboard` — który **już zależy od `groups`** (musi wiedzieć, kto jest członkiem).
+Sięgnięcie z `groups` po `LeaderboardApi` domknęłoby cykl i zapaliło `ModularityTests`; wzięcie
+punktów przez `UsersApi` łamie §2 („oddaje wyłącznie dane do wyświetlenia, **nigdy punktów**").
+Dlatego strzałka jest odwrócona tak samo jak przy `PersonalDataContributor` (§7f): `groups` publikuje
+interfejs `GroupRankProvider`, a implementuje go `leaderboard`. **Interfejs zostaje w `groups`, nie
+idzie do `shared`** — tam przenieśliśmy kontrybutor RODO dlatego, że kosztował implementujących
+zależność od `users`; tutaj jedyny implementujący i tak zależy od `groups`, więc przeniesienie nic by
+nie kupiło. Wstrzykiwany jest jako `Optional`, więc `groups` działa dalej, gdy rankingi wyjadą na
+własny serwis — karta pokaże wtedy kreskę zamiast pozycji.
+
+⚠️ **Odwrócenie zależności typów nie wystarczyło — cykl przeniósł się na beany.**
+`ModularityTests` patrzy na referencje typów i był zielony, a kontekst i tak nie wstawał:
+`GroupsApiImpl` → `GroupRankAdapter` → `LeaderboardQueryService` → `GroupsMembershipAdapter` →
+z powrotem `GroupsApiImpl`. Dlatego liczenie pozycji mieszka w osobnym `GroupRanking`, które zna
+**wyłącznie** sorted set i katalog graczy — o członkostwie nie wie nic, więc nie ma czym domknąć
+pętli. Dokładając dostawcę tą drogą, sprawdź nie tylko granice modułów, ale i to, czego wołany bean
+sam potrzebuje; bez Dockera nie zobaczysz tego wcale, bo łapie to dopiero ładowanie kontekstu.
+
+**Pozycja liczy się dokładnie tym porządkiem co `/api/leaderboard?groupId=`, jednym komparatorem.**
+Karta mówiąca „1. miejsce" i tabela tej samej grupy stawiająca gracza na drugim to błąd, którego
+nikt nie zgłosi jako błąd sortowania — będzie wyglądał na zepsute punkty. Stąd `standingOrder(...)`
+w jednym miejscu. Loginy (a te rozstrzygają **wyłącznie** remis punktowy) dociągamy tylko dla graczy
+remisujących ze mną, nie dla każdego członka każdej grupy.
+
+**`myRank` jest `null`, dopóki w grupie nikt nie zdobył ani punktu.** Pierwsze miejsce wśród samych
+zer to nie pozycja, tylko kolejność alfabetyczna udająca wynik.
+
+**`GroupsApi.isMember` powstał dlatego, że `userGroups` przestało być tanie.** `leaderboard`
+sprawdzał członkostwo, pobierając **całą** listę moich grup; dziś ta lista liczy członków, czyta
+profile i pyta Redisa o pozycje. Pytanie o jeden `boolean` nie ma prawa tego uruchamiać.
+
 ### Rozstrzygnięte 2026-08-02 — nie podważaj
 
 - **Właścicielem grupy jest `MemberRole.OWNER`, NIE `Group.ownerId`.** Jedno źródło prawdy;

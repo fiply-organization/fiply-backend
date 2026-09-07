@@ -110,11 +110,20 @@ zmiana jednej stałej, nie zmiana API. **Nie jest to blokada MVP.**
 ### `K2` — Podział listy na „Turnieje przypisane do grup" / „Reszta turniejów" 🔒 ✅
 
 ```
-GET /api/me/groups → List<GroupInfo>   { id, name, leagueApiIds }
+GET /api/me/groups → List<GroupInfo>
+    { id, name, leagueApiIds, owner, memberCount, memberPreview[≤3], myRank }
 ```
 
 Front sumuje `leagueApiIds` ze wszystkich moich grup i tym dzieli katalog z `K1`.
 Katalog zostaje publiczny i cache'owalny — świadomie, jeden request więcej zamiast nowej ścieżki.
+
+Cztery ostatnie pola należą do **karty grupy**, nie do tego podziału (dodane 2026-09-07):
+`memberCount` to całe „6 członków", `memberPreview` to najwyżej trzy awatary (najstarsi stażem,
+kolejność stabilna, `avatar` bywa `null` i wtedy karta robi inicjał z `login`), a `myRank` to
+„1. miejsce w grupie" — liczone **tym samym porządkiem** co `GET /api/leaderboard?groupId=`, więc
+karta i tabela grupy nie mogą się rozjechać. `myRank` jest `null`, dopóki w grupie nikt nie zdobył
+punktu; wtedy karta rysuje kreskę zamiast pozycji. Uzasadnienie kierunku zależności:
+`CLAUDE.md` §11, „Rozstrzygnięte 2026-09-07".
 
 ### `K3` — Licznik „4 mecze" przy rozgrywce 🔒 ✅
 

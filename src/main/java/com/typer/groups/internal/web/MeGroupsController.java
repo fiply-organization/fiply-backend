@@ -22,7 +22,9 @@ class MeGroupsController {
     private final GroupsApi groupsApi;
 
     @Operation(summary = "My groups",
-            description = "Groups the authenticated user belongs to, each flagged with whether they own it.")
+            description = "Groups the authenticated user belongs to, each flagged with whether they own it and "
+                    + "carrying everything a group card shows: how many players are in it, the first few of "
+                    + "them for the avatars, and where the caller stands inside it.")
     @GetMapping
     List<GroupInfo> myGroups() {
         return groupsApi.userGroups(currentUserPort.currentUserId());

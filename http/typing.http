@@ -134,7 +134,8 @@ Authorization: Bearer {{token}}
 DELETE {{host}}/api/groups/{{groupId}}
 Authorization: Bearer {{token}}
 
-### 3. My groups — leagueApiIds split the catalog into "assigned to groups" and "the rest"
+### 3. My groups — leagueApiIds split the catalog; memberCount, memberPreview and myRank draw the card
+### myRank is null until somebody in the group has scored, and it is ordered exactly like /api/leaderboard?groupId=
 GET {{host}}/api/me/groups
 Authorization: Bearer {{token}}
 

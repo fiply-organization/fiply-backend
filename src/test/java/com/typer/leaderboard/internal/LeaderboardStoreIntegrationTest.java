@@ -1,6 +1,7 @@
 package com.typer.leaderboard.internal;
 
 import com.typer.IntegrationTest;
+import com.typer.groups.GroupRankProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,6 +9,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -23,6 +25,9 @@ class LeaderboardStoreIntegrationTest {
 
     @Autowired
     StringRedisTemplate redis;
+
+    @Autowired
+    GroupRankProvider rankProvider;
 
     @BeforeEach
     void clearLeaderboard() {
@@ -154,6 +159,22 @@ class LeaderboardStoreIntegrationTest {
         assertThat(store.totalRanked())
                 .as("the count drives pagination, so a ghost pushes clients into an empty tail")
                 .isEqualTo(1);
+    }
+
+    @Test
+    void aGroupCardIsRankedByWhoeverOwnsTheStanding() {
+        UUID me = UUID.randomUUID();
+        UUID ahead = UUID.randomUUID();
+        UUID behind = UUID.randomUUID();
+        UUID group = UUID.randomUUID();
+        store.record(ahead, 42, NOON);
+        store.record(me, 17, NOON);
+        store.record(behind, 5, NOON);
+
+        assertThat(rankProvider.ranksOf(me, Map.of(group, List.of(me, ahead, behind))))
+                .as("groups publishes the interface and leaderboard fills it in, because the arrow the "
+                        + "other way round closes a cycle")
+                .containsEntry(group, 2);
     }
 
     @Test

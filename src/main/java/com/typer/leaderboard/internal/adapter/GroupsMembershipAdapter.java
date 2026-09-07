@@ -1,6 +1,5 @@
 package com.typer.leaderboard.internal.adapter;
 
-import com.typer.groups.GroupInfo;
 import com.typer.groups.GroupsApi;
 import com.typer.leaderboard.internal.port.GroupMembershipPort;
 import lombok.RequiredArgsConstructor;
@@ -17,9 +16,7 @@ class GroupsMembershipAdapter implements GroupMembershipPort {
 
     @Override
     public boolean isMember(UUID userId, UUID groupId) {
-        return groupsApi.userGroups(userId).stream()
-                .map(GroupInfo::id)
-                .anyMatch(groupId::equals);
+        return groupsApi.isMember(userId, groupId);
     }
 
     @Override

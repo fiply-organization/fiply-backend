@@ -1,6 +1,8 @@
 package com.typer.groups.internal;
 
 import com.typer.IntegrationTest;
+import com.typer.groups.GroupInfo;
+import com.typer.groups.GroupMemberPreview;
 import com.typer.groups.GroupsApi;
 import com.typer.groups.RulesetPoints;
 import com.typer.groups.internal.domain.MemberRole;
@@ -188,6 +190,27 @@ class GroupLifecycleIntegrationTest {
         joinWithTheCode(groupId);
         assertThat(queryService.detail(groupId).members()).hasSize(2);
         assertThat(queryService.detail(groupId).iAmOwner()).isFalse();
+    }
+
+    @Test
+    void aGroupCardKnowsHowManyPlayAndWhoToPutOnTheAvatars() {
+        UUID groupId = groupOwnedByOwner();
+        signedInAs(FRIEND);
+        joinWithTheCode(groupId);
+        signedInAs(OWNER);
+
+        GroupInfo card = groupsApi.userGroups(OWNER).stream()
+                .filter(group -> group.id().equals(groupId))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(card.memberCount()).isEqualTo(2);
+        assertThat(card.memberPreview()).extracting(GroupMemberPreview::login)
+                .as("oldest members first, so the avatars do not dance between refreshes")
+                .containsExactly("owner", "friend");
+        assertThat(card.myRank())
+                .as("nobody in a group this fresh has scored, and first place among zeros is not a position")
+                .isNull();
     }
 
     @Test
