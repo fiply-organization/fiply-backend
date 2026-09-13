@@ -1,6 +1,7 @@
 package com.typer.users.internal.web;
 
 import com.typer.shared.LogMasking;
+import com.typer.users.internal.EmailChangeRefusedException;
 import com.typer.users.internal.InvalidAccountUpdateException;
 import com.typer.users.internal.identity.exception.IdentityConflictException;
 import com.typer.users.internal.identity.TooManyCodeRequestsException;
@@ -49,6 +50,13 @@ class AuthExceptionHandler {
     @ExceptionHandler(IdentityConflictException.class)
     ProblemDetail handleConflict(IdentityConflictException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler(EmailChangeRefusedException.class)
+    ProblemDetail handleEmailChangeRefused(EmailChangeRefusedException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        problem.setProperty("reason", e.reason().name());
+        return problem;
     }
 
     @ExceptionHandler(IdentityProviderException.class)

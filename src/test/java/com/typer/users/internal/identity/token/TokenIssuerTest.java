@@ -63,7 +63,7 @@ class TokenIssuerTest {
 
     private AuthProperties properties() {
         return new AuthProperties(ISSUER, Duration.ofMinutes(15), Duration.ofDays(30),
-                Duration.ofMinutes(10), "no-reply@typer.test", null,
+                Duration.ofMinutes(10), Duration.ofMinutes(30), "no-reply@typer.test", null,
                 new AuthProperties.CodeSends(5, Duration.ofHours(1)), new AuthProperties.Cookie(true, "Strict"));
     }
 

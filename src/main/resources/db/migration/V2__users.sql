@@ -49,7 +49,7 @@ CREATE INDEX idx_refresh_tokens_user ON refresh_tokens (user_id);
 CREATE TABLE email_login_codes (
     id          UUID         NOT NULL,
     email       VARCHAR(255) NOT NULL,
-    purpose     VARCHAR(16)  NOT NULL,
+    purpose     VARCHAR(32)  NOT NULL,
     user_id     UUID,
     code_hash   VARCHAR(64)  NOT NULL,
     attempts    INTEGER      NOT NULL DEFAULT 0,
@@ -60,7 +60,8 @@ CREATE TABLE email_login_codes (
     CONSTRAINT fk_email_login_codes_user FOREIGN KEY (user_id) REFERENCES users (id),
     CONSTRAINT ck_email_login_codes_purpose CHECK (
         (purpose = 'LOGIN' AND user_id IS NULL) OR
-        (purpose = 'EMAIL_CHANGE' AND user_id IS NOT NULL)
+        (purpose = 'EMAIL_CHANGE' AND user_id IS NOT NULL) OR
+        (purpose = 'EMAIL_CHANGE_CURRENT' AND user_id IS NOT NULL)
     )
 );
 

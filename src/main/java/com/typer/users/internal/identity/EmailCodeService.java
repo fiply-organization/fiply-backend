@@ -57,6 +57,20 @@ public class EmailCodeService {
         send(email, "mail.emailChange", code, languageOfPlayer(userId));
     }
 
+    @Transactional
+    public void startCurrentEmailCheck(String email, UUID userId) {
+        sendBudget.spendOne(email, EmailCodePurpose.EMAIL_CHANGE_CURRENT);
+        budget.refill(email, EmailCodePurpose.EMAIL_CHANGE_CURRENT);
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        String code = replacePendingCode(email, EmailCodePurpose.EMAIL_CHANGE_CURRENT, now,
+                (hash, expiresAt) -> EmailLoginCode.issueForCurrentEmailCheck(email, userId, hash, now, expiresAt));
+        send(email, "mail.emailChangeCurrent", code, languageOfPlayer(userId));
+    }
+
+    public void confirmCurrentEmail(String email, String code, UUID userId) {
+        consume(email, code, EmailCodePurpose.EMAIL_CHANGE_CURRENT, userId);
+    }
+
     public VerifiedIdentity verify(String email, String code) {
         consume(email, code, EmailCodePurpose.LOGIN, null);
         return new VerifiedIdentity(Provider.EMAIL, email, email, true);

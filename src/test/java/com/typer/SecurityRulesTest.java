@@ -121,6 +121,12 @@ class SecurityRulesTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"new@example.com\",\"code\":\"123456\"}"))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/me/account/email/current/start"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/me/account/email/current/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"123456\"}"))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/groups/00000000-0000-0000-0000-000000000001")).andExpect(status().isUnauthorized());
         mockMvc.perform(delete("/api/groups/00000000-0000-0000-0000-000000000001/members/"
                         + "00000000-0000-0000-0000-000000000002"))

@@ -7,6 +7,7 @@ import com.typer.users.internal.AccountView;
 import com.typer.users.internal.web.dto.ChangeEmailStartRequest;
 import com.typer.users.internal.web.dto.ChangeEmailVerifyRequest;
 import com.typer.users.internal.web.dto.ChangeLoginRequest;
+import com.typer.users.internal.web.dto.ConfirmCurrentEmailRequest;
 import com.typer.users.internal.web.dto.DeleteAccountRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -87,12 +88,50 @@ class AccountController {
         return accountUpdateService.changeAvatar(body.avatar());
     }
 
-    @Operation(summary = "Request a code confirming a new email address",
+    @Operation(summary = "Step 1: request a code confirming the address already on the account",
+            description = "Changing the address starts by proving the current one still belongs to the player, "
+                    + "so a stolen session cannot walk the address away. The code goes to the address on the "
+                    + "account, which the client does not have to send. Only accounts that sign in by email "
+                    + "can do this at all.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Code sent to the current address"),
+            @ApiResponse(responseCode = "409",
+                    description = "This account signs in through a provider that owns the address; "
+                            + "\"reason\" is PROVIDER_OWNS_EMAIL"),
+            @ApiResponse(responseCode = "429", description = "Too many codes asked for this address")
+    })
+    @PostMapping("/email/current/start")
+    @ResponseStatus(HttpStatus.OK)
+    void startCurrentEmailCheck() {
+        accountUpdateService.startCurrentEmailCheck();
+    }
+
+    @Operation(summary = "Step 2: confirm the address already on the account",
+            description = "Unlocks the two steps below for a while (app.auth.email-change-ttl). Until this "
+                    + "succeeds they answer 409 with \"reason\": CURRENT_EMAIL_NOT_CONFIRMED, so the client "
+                    + "cannot skip a step by calling them directly.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Current address confirmed"),
+            @ApiResponse(responseCode = "401", description = "Code is invalid, expired or too many attempts"),
+            @ApiResponse(responseCode = "409",
+                    description = "This account signs in through a provider that owns the address; "
+                            + "\"reason\" is PROVIDER_OWNS_EMAIL")
+    })
+    @PostMapping("/email/current/verify")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void confirmCurrentEmail(@Valid @RequestBody ConfirmCurrentEmailRequest body) {
+        accountUpdateService.confirmCurrentEmail(body.code());
+    }
+
+    @Operation(summary = "Step 3: request a code confirming the new email address",
             description = "The code goes to the new address, since that is the one being proven. Responds 200 "
                     + "whether or not the address is free, so the endpoint cannot be used to discover who has "
-                    + "an account here.")
+                    + "an account here. Requires step 2 to have succeeded.")
     @ApiResponses({
-            @ApiResponse(responseCode = "409", description = "Address already on this account"),
+            @ApiResponse(responseCode = "200", description = "Request accepted"),
+            @ApiResponse(responseCode = "409",
+                    description = "Address already on this account, or \"reason\" says which step is missing: "
+                            + "CURRENT_EMAIL_NOT_CONFIRMED or PROVIDER_OWNS_EMAIL"),
             @ApiResponse(responseCode = "400", description = "Validation failed")
     })
     @PostMapping("/email/start")
@@ -101,12 +140,14 @@ class AccountController {
         accountUpdateService.startEmailChange(body.email());
     }
 
-    @Operation(summary = "Confirm the new email address",
-            description = "On success the address becomes the one the account signs in with, and the old one "
-                    + "stops working immediately.")
+    @Operation(summary = "Step 4: confirm the new email address",
+            description = "On success the address becomes the one the account signs in with, the old one stops "
+                    + "working immediately, and the confirmation from step 2 is spent.")
     @ApiResponses({
             @ApiResponse(responseCode = "401", description = "Code is invalid, expired or too many attempts"),
-            @ApiResponse(responseCode = "409", description = "Address was taken in the meantime"),
+            @ApiResponse(responseCode = "409",
+                    description = "Address was taken in the meantime, or \"reason\" says which step is missing: "
+                            + "CURRENT_EMAIL_NOT_CONFIRMED or PROVIDER_OWNS_EMAIL"),
             @ApiResponse(responseCode = "400", description = "Validation failed")
     })
     @PostMapping("/email/verify")

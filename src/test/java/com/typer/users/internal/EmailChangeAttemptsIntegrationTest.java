@@ -1,6 +1,7 @@
 package com.typer.users.internal;
 
 import com.typer.IntegrationTest;
+import com.typer.users.internal.identity.EmailChangeTicket;
 import com.typer.users.internal.identity.exception.InvalidCredentialsException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +23,7 @@ class EmailChangeAttemptsIntegrationTest {
 
     private static final UUID PLAYER = UUID.fromString("94e00000-0000-0000-0000-0000000000ff");
     private static final UUID CODE_ID = UUID.fromString("94c00000-0000-0000-0000-0000000000ff");
+    private static final UUID IDENTITY_ID = UUID.fromString("94d00000-0000-0000-0000-0000000000ff");
     private static final String NEW_EMAIL = "brand-new@example.com";
     private static final String CODE_HASH =
             "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92";
@@ -32,6 +34,9 @@ class EmailChangeAttemptsIntegrationTest {
     @Autowired
     JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    EmailChangeTicket emailChangeTicket;
+
     @BeforeEach
     void givenAPendingEmailChange() {
         jdbcTemplate.update("""
@@ -39,6 +44,11 @@ class EmailChangeAttemptsIntegrationTest {
                 values (?, 'changer', 'changer@example.com', 'USER', 'ACTIVE', 0, now(), now())
                 on conflict (id) do nothing
                 """, PLAYER);
+        jdbcTemplate.update("""
+                insert into user_identities (id, user_id, provider, subject, email, created_at)
+                values (?, ?, 'EMAIL', 'changer@example.com', 'changer@example.com', now())
+                on conflict (id) do nothing
+                """, IDENTITY_ID, PLAYER);
         jdbcTemplate.update("""
                 insert into email_login_codes (id, email, purpose, user_id, code_hash, attempts,
                                                created_at, expires_at)
@@ -53,12 +63,15 @@ class EmailChangeAttemptsIntegrationTest {
                 .expiresAt(Instant.now().plusSeconds(300))
                 .build();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
+        emailChangeTicket.grant(PLAYER);
     }
 
     @AfterEach
     void cleanUp() {
         SecurityContextHolder.clearContext();
+        emailChangeTicket.revoke(PLAYER);
         jdbcTemplate.update("delete from email_login_codes where id = ?", CODE_ID);
+        jdbcTemplate.update("delete from user_identities where id = ?", IDENTITY_ID);
         jdbcTemplate.update("delete from users where id = ?", PLAYER);
     }
 

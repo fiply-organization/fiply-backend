@@ -89,6 +89,7 @@ app:
     access-ttl: ${AUTH_ACCESS_TTL:15m}
     refresh-ttl: ${AUTH_REFRESH_TTL:30d}
     email-code-ttl: ${AUTH_EMAIL_CODE_TTL:10m}
+    email-change-ttl: ${AUTH_EMAIL_CHANGE_TTL:30m}
     mail-from: ${AUTH_MAIL_FROM:no-reply@typer.local}
     rsa-private-key: ${AUTH_RSA_PRIVATE_KEY:}
     rate-limit:

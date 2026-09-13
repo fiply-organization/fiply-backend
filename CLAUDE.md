@@ -472,9 +472,29 @@ maila woła go metoda `@Transactional`, której rollback po odrzuceniu kodu **ka
 z odmową** i bezpiecznik nigdy nie przepalał (poprawione 2026-08-23 po przeglądzie). Trzymaj tę własność przy każdej zmianie; do domknięcia zostaje
 ujednolicenie komunikatu konfliktu (anty-enumeracja, `todo.md` §6 K1).
 
-**Zmiana adresu e-mail (2026-08-22) — trzy rzeczy trzymają się razem, nie ruszaj jednej z osobna:**
+**Zmiana adresu e-mail to CZTERY kroki (rozszerzone 2026-09-13), nie dwa:** kod na **obecny** adres
+(`/email/current/start`, `/email/current/verify`), dopiero potem nowy adres i kod na niego
+(`/email/start`, `/email/verify`). Powód jest jeden i konkretny: bez pierwszej pary skradziona sesja
+wyprowadzała adres z konta bez dotykania skrzynki właściciela. Trzy rzeczy, które to trzymają:
 
-1. **Kod ma cel.** `email_login_codes` niesie `purpose` (`LOGIN`/`EMAIL_CHANGE`) i `user_id`.
+- **Kod potwierdzający obecny adres ma własny cel** — `EmailCodePurpose.EMAIL_CHANGE_CURRENT`.
+  Gdyby leciał jako `EMAIL_CHANGE`, dałby się podać w kroku 4 jako potwierdzenie „nowego" adresu
+  równego obecnemu; gdyby jako `LOGIN` — byłby kodem logowania. To ta sama zasada co niżej w pkt 1.
+- **Zgoda mieszka w Redisie i wygasa sama** (`EmailChangeTicket`, `app.auth.email-change-ttl`,
+  domyślnie 30 min), a krok 4 ją **zużywa**, więc druga zmiana zaczyna się od nowa. Lookup jest
+  **fail-closed**: przy niedostępnym Redisie zmiana adresu jest odmawiana, a nie przepuszczana —
+  to warunek autoryzacji, nie licznik (rate-limity fail-open, bo tam koszt błędu jest odwrotny).
+- **Konto społecznościowe nie zmienia adresu w ogóle.** Wszystkie cztery kroki wymagają tożsamości
+  `EMAIL`. Wcześniej konto z Google przepisywało `users.email`, a `repointEmailIdentity` po cichu
+  nie miał czego przepiąć — przy następnym logowaniu dostawca przysyłał **stary** adres i konto
+  rozjeżdżało się z providerem. Odmowa to **409 z polem `reason`** (`PROVIDER_OWNS_EMAIL` albo
+  `CURRENT_EMAIL_NOT_CONFIRMED`), żeby klient nie parsował `detail`; `AccountView.emailChangeable`
+  pozwala mu w ogóle nie pokazać przycisku.
+
+**Pozostałe trzy rzeczy z 2026-08-22 obowiązują bez zmian — nie ruszaj żadnej z osobna:**
+
+1. **Kod ma cel.** `email_login_codes` niesie `purpose` (`LOGIN`/`EMAIL_CHANGE`/`EMAIL_CHANGE_CURRENT`)
+   i `user_id`.
    Bez tego kod wysłany „na potwierdzenie nowego adresu" **byłby kodem logowania** na ten adres,
    a kod logowania pozwalałby przejąć cudzy adres. `EmailCodeService` weryfikuje oba pola.
 2. **Tożsamość idzie za adresem.** Dla providera `EMAIL` `user_identities.subject` **jest**
@@ -1378,10 +1398,13 @@ Pełne uzasadnienia w `todo.md` §7.
 - Po zmianach `./gradlew test` — pilnuje też granic modułów. Liczbę przejść czytaj
   z `build/test-results/test/*.xml`: Gradle drukuje podsumowanie **tylko przy porażce**, więc
   „BUILD SUCCESSFUL" nie mówi, ile testów faktycznie się wykonało.
-- **CI to `.github/workflows/ci.yml`** — dwa joby (`./gradlew test` na JDK 25 i `npm test` mocka),
-  na push do `master`, na PR i ręcznie. `concurrency` ubija poprzedni przebieg tej samej gałęzi,
-  bo prywatne repo płaci minutami. Liczba testów ląduje w podsumowaniu joba — z tego samego powodu
-  co wyżej: Gradle sam jej nie drukuje.
+- **CI to `.github/workflows/ci.yml`** — dwa joby (`./gradlew test` na JDK 25 i `npm test` mocka).
+  ⚠️ **Chodzi wyłącznie na żądanie** (`workflow_dispatch`, decyzja usera 2026-09-13): przed
+  wdrożeniem na produkcję odpala się je ręcznie — przyciskiem „Run workflow" albo
+  `gh workflow run ci.yml`. Wyzwalacze na push i PR są **zdjęte**, żeby prywatne repo nie płaciło
+  minutami za przebieg po każdym commicie; **do tego czasu jedynym automatem jest hook `pre-push`**
+  (niżej). Liczba testów ląduje w podsumowaniu joba — z tego samego powodu co wyżej: Gradle sam
+  jej nie drukuje.
 - **Hook `pre-push` leży w `.githooks/` i każdy klon musi go włączyć raz:**
   `git config core.hooksPath .githooks` (Git nie wersjonuje `.git/hooks`).
   ⚠️ **Gdy Docker nie działa, hook przepuszcza push** i tylko o tym mówi. Bez Dockera wywala się

@@ -7,6 +7,7 @@ import com.typer.users.internal.domain.User;
 import com.typer.users.internal.domain.UserIdentity;
 import com.typer.users.internal.domain.UserIdentityRepository;
 import com.typer.users.internal.domain.UserRepository;
+import com.typer.users.internal.identity.EmailChangeTicket;
 import com.typer.users.internal.identity.EmailCodeService;
 import com.typer.users.internal.identity.Provider;
 import com.typer.users.internal.identity.exception.IdentityConflictException;
@@ -30,6 +31,7 @@ public class AccountUpdateService {
     private final UserIdentityRepository identityRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final EmailCodeService emailCodeService;
+    private final EmailChangeTicket emailChangeTicket;
     private final CurrentUserPort currentUserPort;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
@@ -75,8 +77,23 @@ public class AccountUpdateService {
         return view(user);
     }
 
+    public void startCurrentEmailCheck() {
+        UUID userId = currentUserPort.currentUserId();
+        requireOwnEmailIdentity(userId);
+        emailCodeService.startCurrentEmailCheck(load(userId).getEmail(), userId);
+    }
+
+    public void confirmCurrentEmail(String code) {
+        UUID userId = currentUserPort.currentUserId();
+        requireOwnEmailIdentity(userId);
+        emailCodeService.confirmCurrentEmail(load(userId).getEmail(), code, userId);
+        emailChangeTicket.grant(userId);
+    }
+
     public void startEmailChange(String email) {
         UUID userId = currentUserPort.currentUserId();
+        requireOwnEmailIdentity(userId);
+        requireConfirmedCurrentEmail(userId);
         User user = load(userId);
         if (user.getEmail().equals(email)) {
             throw new IdentityConflictException("This is already the address on the account");
@@ -87,6 +104,8 @@ public class AccountUpdateService {
     @Transactional
     public AccountView confirmEmailChange(String email, String code) {
         UUID userId = currentUserPort.currentUserId();
+        requireOwnEmailIdentity(userId);
+        requireConfirmedCurrentEmail(userId);
         emailCodeService.confirmEmailChange(email, code, userId);
         if (userRepository.existsByEmail(email)) {
             throw new IdentityConflictException("Sign in with the method you used to create this account");
@@ -94,7 +113,22 @@ public class AccountUpdateService {
         User user = load(userId);
         user.changeEmail(email);
         repointEmailIdentity(userId, email);
+        emailChangeTicket.revoke(userId);
         return view(user);
+    }
+
+    private void requireOwnEmailIdentity(UUID userId) {
+        if (identityRepository.findByUserIdAndProvider(userId, Provider.EMAIL).isEmpty()) {
+            throw new EmailChangeRefusedException(EmailChangeRefusedException.Reason.PROVIDER_OWNS_EMAIL,
+                    "This account signs in through its provider, which owns the address");
+        }
+    }
+
+    private void requireConfirmedCurrentEmail(UUID userId) {
+        if (!emailChangeTicket.isGranted(userId)) {
+            throw new EmailChangeRefusedException(EmailChangeRefusedException.Reason.CURRENT_EMAIL_NOT_CONFIRMED,
+                    "Confirm the address currently on the account first");
+        }
     }
 
     @Transactional
@@ -130,8 +164,15 @@ public class AccountUpdateService {
                 .orElseThrow(() -> new IllegalStateException("Authenticated token points at a missing user"));
     }
 
-    private static AccountView view(User user) {
+    private AccountView view(User user) {
+        List<String> loginMethods = identityRepository.findByUserId(user.getId()).stream()
+                .map(identity -> identity.getProvider().name())
+                .distinct()
+                .sorted()
+                .toList();
         return new AccountView(user.getId(), user.getLogin(), user.isLoginGenerated(), user.getEmail(),
+                loginMethods,
+                loginMethods.contains(Provider.EMAIL.name()),
                 user.getAvatarUrl(),
                 user.getLanguage().name(),
                 user.getCreatedAt());

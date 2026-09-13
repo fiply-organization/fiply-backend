@@ -12,6 +12,7 @@ domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co 
 
 ⚠️ **Migracje `V2`–`V7` były edytowane w miejscu** → przed startem stacku deweloperskiego
 **`docker compose down -v`**, inaczej Flyway wywali się na checksumie. Ostatnie zmiany:
+`player_ranks.won_predictions` (2026-09-13, skuteczność w kafelku rangi), wcześniej
 `fixtures.penalty_home`/`penalty_away` (2026-09-05) i `fixtures.winner_side` — wcześniej
 `notification_settings.achievements`, `user_predictions.kickoff_at` (kolumna, CHECK i indeks
 historii), `user_predictions.fixture_league_api_id`, `users.language`,
@@ -30,8 +31,9 @@ jeśli `master` wyprzedza `origin/master`, robota z ostatniej sesji nie jest jes
 integracyjnych i **to nie jest błąd w kodzie** (§13 `CLAUDE.md`). Liczbę przejść czytaj
 z `build/test-results/test/*.xml`, bo Gradle drukuje podsumowanie tylko przy porażce.
 Mock ma **własne** testy, bez zależności: `npm test` w `mock-api-football/`.
-Oba zestawy chodzą w CI na push do `master` i na PR (`.github/workflows/ci.yml`); lokalny hook
-`pre-push` odpala backend, ale **przepuszcza push przy wyłączonym Dockerze** (`CLAUDE.md` §12).
+Oba zestawy chodzą w CI (`.github/workflows/ci.yml`), ale **tylko na żądanie** — do odpalenia
+przed wdrożeniem (`gh workflow run ci.yml`). Na co dzień pilnuje ich lokalny hook `pre-push`,
+który **przepuszcza push przy wyłączonym Dockerze** (`CLAUDE.md` §12).
 
 **Trzy pułapki, które kosztowały czas w tej sesji — nie powtarzaj ich:**
 

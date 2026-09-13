@@ -97,7 +97,7 @@ Makieta: odznaka, nazwa rangi, „64/100 Subtitle", pasek postępu, a pod tym tr
 
 ```
 GET /api/me/rank
-→ { tier, rating, progress: { current, target }, settledPredictions, changedAt }
+→ { tier, rating, progress: { current, target }, settledPredictions, accuracy, changedAt }
 
 GET /api/me/rank/history
 → [ { previousTier, tier, direction: FIRST|UP|DOWN, rating, changedAt } ]
@@ -105,6 +105,13 @@ GET /api/me/rank/history
 
 **Zrobione 2026-08-22** (decyzje usera, `D-11`). Drabinka ma **27 progów**: `UNRANKED`,
 Brąz/Srebro/Złoto/Platyna/Diament po pięć dywizji, `MASTER`.
+
+**`accuracy` weszło 2026-09-13** i domyka trzecią liczbę z kafla („51% Skuteczność"). Liczy się
+**z tego samego okna co `rating`**, więc trzy liczby obok siebie mówią o tym samym zbiorze typów —
+gdyby procent szedł z `P3` (dorobek życiowy), kafel zaprzeczałby sam sobie. Definicja jest ta sama
+co w `P3`: trafione / rozliczone, `VOID` poza mianownikiem (`D-8`), i **`null`**, dopóki w oknie nic
+nie jest rozliczone. Trzyma go `player_ranks.won_predictions`, zapisywane razem z `rating`
+i `settled_predictions` — jedno źródło, jeden moment, zero szans na rozjazd.
 
 **Rangę napędza okno ostatnich 50 rozliczonych typów, nie suma życiowa** — czyli forma, a nie
 staż. To pociąga za sobą dwie rzeczy: ranga **spada**, gdy słabe typy wypchną dobre z okna, i
@@ -122,7 +129,7 @@ nie zostawia wiersza — inaczej „historia" byłaby dziennikiem rozliczeń, a 
 **Dlaczego to osobny moduł `ranks`, a nie `users`:** okno typów należy do `predictions`, a `users`
 nie może o nie zapytać, bo `predictions` już zależy od `users` i strzałka z powrotem zamknęłaby
 cykl. `ranks` zależy od `predictions` acyklicznie i czyta jedną wąską metodę
-`PlayerFormApi.recentSettledPoints`. Przeliczenie wisi na istniejącym `UserPointsRecalculatedEvent`,
+`PlayerFormApi.recentSettledBets`. Przeliczenie wisi na istniejącym `UserPointsRecalculatedEvent`,
 a `UserDeletedEvent` kasuje rangę razem z kontem.
 
 ### `P3` — Statystyki (życiowe, per sport) 🔒 ✅
@@ -169,8 +176,13 @@ Osobny ekran, **makiety nie ma** — kontrakt z minimum tego, co widać w wejśc
 
 ```
 GET /api/me/predictions?limit=&cursor=
-→ { rows: [ CompetitionFixture ], nextCursor }
+→ { rows: [ CompetitionFixture ], total, nextCursor }
 ```
+
+**`total` weszło 2026-09-13** — to liczba w wierszu „Historia typów" na profilu. Liczy **mecze**
+(`count(distinct fixture_api_id)`), czyli dokładnie tyle wierszy, ile gracz zobaczy po wejściu;
+`ProfileStats.predictions` z `P3` liczy **zakłady** i jest z natury większe, więc nie nadaje się
+na tę pozycję. Wraca na każdej stronie, nie tylko pierwszej.
 
 **Zrobione 2026-08-22, sortowanie po dacie meczu** (decyzja usera, `D-9`).
 
@@ -224,8 +236,14 @@ sygnałem do rozmowy o nowym module. Zakres i lista osiągnięć — decyzja pro
 
 ```
 GET /api/me/account
-→ { id, login, loginGenerated, email, avatarUrl, language, createdAt }
+→ { id, login, loginGenerated, email, loginMethods, emailChangeable, avatarUrl, language, createdAt }
 ```
+
+**`loginMethods` i `emailChangeable` weszły 2026-09-13** — wiersz z adresem ma się narysować bez
+zgadywania. `loginMethods` to **lista** (`EMAIL`, `GOOGLE`, `APPLE`), a nie jedna wartość, bo konto
+założone mailem i później zalogowane dostawcą o tym samym zweryfikowanym adresie **ma obie**
+tożsamości i adres dalej wolno mu zmieniać. Warunek na przycisk „Zmień" to `emailChangeable`;
+`loginMethods` służy do napisania, czyje to konto („Konto założone przez Google").
 
 **Zrobione 2026-08-22.** Powód osobnego endpointu: front ma wprawdzie claimy
 `preferred_username`/`email` w access tokenie, ale token żyje 15 minut i **po zmianie nicku kłamie
@@ -258,14 +276,32 @@ wybrał. Można bezpiecznie prefillować pole wartością z `A1`.
 
 ### `A3` — Zmiana adresu e-mail 🔒 ✅
 
-Dwa kroki, dokładnie jak na makiecie:
+**Cztery kroki (rozszerzone 2026-09-13 na prośbę frontu), dokładnie jak na makiecie:**
 
 ```
-POST /api/me/account/email/start    { email }        → 200 (zawsze)
-POST /api/me/account/email/verify   { email, code }  → 200 AccountView | 401
+POST /api/me/account/email/current/start   {}               → 200 | 409 (reason)
+POST /api/me/account/email/current/verify  { code }         → 204 | 401 | 409 (reason)
+POST /api/me/account/email/start           { email }        → 200 (zawsze) | 409 (reason)
+POST /api/me/account/email/verify          { email, code }  → 200 AccountView | 401 | 409
 ```
 
-**Zrobione 2026-08-22. Kod leci na NOWY adres** — to on ma zostać potwierdzony. Trzy rzeczy,
+Kroki 1–2 dowodzą, że gracz **ma dostęp do obecnego adresu**, zanim wolno mu podać nowy: skradziona
+sesja nie może samodzielnie wyprowadzić adresu z konta. Potwierdzenie żyje `app.auth.email-change-ttl`
+(domyślnie 30 min) i jest **zużywane** przy kroku 4, więc kolejna zmiana zaczyna się od nowa.
+Kroki 3–4 wywołane bez tego dają **409 z polem `reason`**, żeby nie trzeba było czytać `detail`:
+
+| `reason` | Znaczenie |
+|---|---|
+| `CURRENT_EMAIL_NOT_CONFIRMED` | nie przeszedł krok 2 (albo potwierdzenie wygasło) |
+| `PROVIDER_OWNS_EMAIL` | konto loguje się wyłącznie przez Apple/Google — adresem włada dostawca |
+
+⚠️ **Konto społecznościowe nie zmieni adresu i to jest poprawka, nie ograniczenie.** Wcześniej
+`users.email` dawało się przepisać kontu z Google: `repointEmailIdentity` po cichu nic nie robił
+(nie ma czego przepinać), więc przy następnym logowaniu Google przysyłał **stary** adres i konto
+rozjeżdżało się z dostawcą. Dziś wszystkie cztery kroki sprawdzają, czy konto ma tożsamość `EMAIL`.
+Front nie musi tego trafiać po 409 — `A1` mówi to wprost (`emailChangeable`, `loginMethods`).
+
+**Kod z kroku 3 leci na NOWY adres** — to on ma zostać potwierdzony. Trzy rzeczy,
 które musiały wejść razem, inaczej robi się dziura w logowaniu:
 
 1. **Osobny cel kodu.** `email_login_codes` nie ma dziś kolumny `purpose` ani `user_id`, więc kod

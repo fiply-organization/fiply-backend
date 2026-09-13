@@ -7,6 +7,7 @@ import com.typer.users.internal.domain.User;
 import com.typer.users.internal.domain.UserIdentity;
 import com.typer.users.internal.domain.UserIdentityRepository;
 import com.typer.users.internal.domain.UserRepository;
+import com.typer.users.internal.identity.EmailChangeTicket;
 import com.typer.users.internal.identity.EmailCodeService;
 import com.typer.users.internal.identity.Provider;
 import com.typer.users.internal.identity.exception.IdentityConflictException;
@@ -54,6 +55,8 @@ class AccountUpdateServiceTest {
     @Mock
     EmailCodeService emailCodeService;
     @Mock
+    EmailChangeTicket emailChangeTicket;
+    @Mock
     CurrentUserPort currentUserPort;
     @Mock
     RefreshTokenRepository refreshTokenRepository;
@@ -69,13 +72,22 @@ class AccountUpdateServiceTest {
     @BeforeEach
     void setUp() {
         service = new AccountUpdateService(userRepository, identityRepository, refreshTokenRepository,
-                emailCodeService, currentUserPort, eventPublisher, clock);
+                emailCodeService, emailChangeTicket, currentUserPort, eventPublisher, clock);
         player = User.provision("patryk", CURRENT_EMAIL);
         lenient().when(currentUserPort.currentUserId()).thenReturn(PLAYER);
     }
 
     private void accountExists() {
         when(userRepository.findById(PLAYER)).thenReturn(Optional.of(player));
+    }
+
+    private void signsInByEmail() {
+        lenient().when(identityRepository.findByUserIdAndProvider(PLAYER, Provider.EMAIL))
+                .thenReturn(List.of(UserIdentity.link(PLAYER, Provider.EMAIL, CURRENT_EMAIL, CURRENT_EMAIL)));
+    }
+
+    private void currentAddressAlreadyProven() {
+        lenient().when(emailChangeTicket.isGranted(PLAYER)).thenReturn(true);
     }
 
     @Test
@@ -143,8 +155,109 @@ class AccountUpdateServiceTest {
     }
 
     @Test
+    void currentAccount_saysHowTheAccountSignsInAndWhetherTheAddressCanMove() {
+        accountExists();
+        when(identityRepository.findByUserId(player.getId())).thenReturn(List.of(
+                UserIdentity.link(PLAYER, Provider.GOOGLE, "google-subject", CURRENT_EMAIL),
+                UserIdentity.link(PLAYER, Provider.EMAIL, CURRENT_EMAIL, CURRENT_EMAIL)));
+
+        AccountView view = service.currentAccount();
+
+        assertThat(view.loginMethods())
+                .as("an account linked to both signs in both ways, so this cannot be a single value")
+                .containsExactly("EMAIL", "GOOGLE");
+        assertThat(view.emailChangeable()).isTrue();
+    }
+
+    @Test
+    void currentAccount_socialOnlyAccountCannotChangeItsAddress() {
+        accountExists();
+        when(identityRepository.findByUserId(player.getId())).thenReturn(List.of(
+                UserIdentity.link(PLAYER, Provider.GOOGLE, "google-subject", CURRENT_EMAIL)));
+
+        AccountView view = service.currentAccount();
+
+        assertThat(view.loginMethods()).containsExactly("GOOGLE");
+        assertThat(view.emailChangeable())
+                .as("the screen greys the row out instead of offering a button that cannot work")
+                .isFalse();
+    }
+
+    @Test
+    void startCurrentEmailCheck_sendsTheCodeToTheAddressOnTheAccount() {
+        accountExists();
+        signsInByEmail();
+
+        service.startCurrentEmailCheck();
+
+        verify(emailCodeService)
+                .startCurrentEmailCheck(CURRENT_EMAIL, PLAYER);
+    }
+
+    @Test
+    void startCurrentEmailCheck_socialOnlyAccount_isRefused() {
+        when(identityRepository.findByUserIdAndProvider(PLAYER, Provider.EMAIL)).thenReturn(List.of());
+
+        assertThatThrownBy(() -> service.startCurrentEmailCheck())
+                .isInstanceOf(EmailChangeRefusedException.class);
+
+        verifyNoInteractions(emailCodeService);
+    }
+
+    @Test
+    void confirmCurrentEmail_unlocksTheRestOfTheFlow() {
+        accountExists();
+        signsInByEmail();
+
+        service.confirmCurrentEmail("123456");
+
+        verify(emailCodeService).confirmCurrentEmail(CURRENT_EMAIL, "123456", PLAYER);
+        verify(emailChangeTicket).grant(PLAYER);
+    }
+
+    @Test
+    void confirmCurrentEmail_badCode_unlocksNothing() {
+        accountExists();
+        signsInByEmail();
+        doThrow(new InvalidCredentialsException("Invalid or expired code"))
+                .when(emailCodeService).confirmCurrentEmail(CURRENT_EMAIL, "000000", PLAYER);
+
+        assertThatThrownBy(() -> service.confirmCurrentEmail("000000"))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        verify(emailChangeTicket, never()).grant(PLAYER);
+    }
+
+    @Test
+    void startEmailChange_withoutProvingTheCurrentAddress_isRefused() {
+        signsInByEmail();
+        when(emailChangeTicket.isGranted(PLAYER)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.startEmailChange(NEW_EMAIL))
+                .isInstanceOf(EmailChangeRefusedException.class)
+                .extracting(refused -> ((EmailChangeRefusedException) refused).reason())
+                .as("a stolen session must not be able to walk the address away on its own")
+                .isEqualTo(EmailChangeRefusedException.Reason.CURRENT_EMAIL_NOT_CONFIRMED);
+
+        verifyNoInteractions(emailCodeService);
+    }
+
+    @Test
+    void confirmEmailChange_spendsTheConfirmationSoTheNextChangeStartsOver() {
+        accountExists();
+        signsInByEmail();
+        currentAddressAlreadyProven();
+
+        service.confirmEmailChange(NEW_EMAIL, "123456");
+
+        verify(emailChangeTicket).revoke(PLAYER);
+    }
+
+    @Test
     void startEmailChange_leavesTheTakenAddressDecisionToTheCodeServiceWhereTheCounterLives() {
         accountExists();
+        signsInByEmail();
+        currentAddressAlreadyProven();
 
         service.startEmailChange(NEW_EMAIL);
 
@@ -155,6 +268,8 @@ class AccountUpdateServiceTest {
     @Test
     void startEmailChange_addressAlreadyOnThisAccount_isRejected() {
         accountExists();
+        signsInByEmail();
+        currentAddressAlreadyProven();
 
         assertThatThrownBy(() -> service.startEmailChange(CURRENT_EMAIL))
                 .isInstanceOf(IdentityConflictException.class);
@@ -165,6 +280,7 @@ class AccountUpdateServiceTest {
     @Test
     void confirmEmailChange_movesTheSignInIdentityToTheNewAddress() {
         accountExists();
+        currentAddressAlreadyProven();
         UserIdentity previous = UserIdentity.link(PLAYER, Provider.EMAIL, CURRENT_EMAIL, CURRENT_EMAIL);
         when(identityRepository.findByUserIdAndProvider(PLAYER, Provider.EMAIL)).thenReturn(List.of(previous));
 
@@ -181,18 +297,24 @@ class AccountUpdateServiceTest {
     }
 
     @Test
-    void confirmEmailChange_socialOnlyAccount_hasNoIdentityToMove() {
-        accountExists();
+    void confirmEmailChange_socialOnlyAccount_isRefusedBecauseTheProviderOwnsTheAddress() {
         when(identityRepository.findByUserIdAndProvider(PLAYER, Provider.EMAIL)).thenReturn(List.of());
 
-        service.confirmEmailChange(NEW_EMAIL, "123456");
+        assertThatThrownBy(() -> service.confirmEmailChange(NEW_EMAIL, "123456"))
+                .isInstanceOf(EmailChangeRefusedException.class)
+                .extracting(refused -> ((EmailChangeRefusedException) refused).reason())
+                .isEqualTo(EmailChangeRefusedException.Reason.PROVIDER_OWNS_EMAIL);
 
-        assertThat(player.getEmail()).isEqualTo(NEW_EMAIL);
-        verify(identityRepository, never()).save(any(UserIdentity.class));
+        assertThat(player.getEmail())
+                .as("Google would send the old address at the next sign-in and the two would disagree")
+                .isEqualTo(CURRENT_EMAIL);
+        verifyNoInteractions(emailCodeService);
     }
 
     @Test
     void confirmEmailChange_badCode_changesNothing() {
+        signsInByEmail();
+        currentAddressAlreadyProven();
         doThrow(new InvalidCredentialsException("Invalid or expired code"))
                 .when(emailCodeService).confirmEmailChange(NEW_EMAIL, "000000", PLAYER);
 
@@ -200,7 +322,7 @@ class AccountUpdateServiceTest {
                 .isInstanceOf(InvalidCredentialsException.class);
 
         assertThat(player.getEmail()).isEqualTo(CURRENT_EMAIL);
-        verifyNoInteractions(identityRepository);
+        verify(identityRepository, never()).save(any(UserIdentity.class));
     }
 
     @Test
@@ -238,12 +360,14 @@ class AccountUpdateServiceTest {
 
     @Test
     void confirmEmailChange_addressTakenSinceTheCodeWasSent_isRejected() {
+        signsInByEmail();
+        currentAddressAlreadyProven();
         when(userRepository.existsByEmail(NEW_EMAIL)).thenReturn(true);
 
         assertThatThrownBy(() -> service.confirmEmailChange(NEW_EMAIL, "123456"))
                 .isInstanceOf(IdentityConflictException.class);
 
         assertThat(player.getEmail()).isEqualTo(CURRENT_EMAIL);
-        verifyNoInteractions(identityRepository);
+        verify(identityRepository, never()).save(any(UserIdentity.class));
     }
 }

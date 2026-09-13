@@ -21,7 +21,24 @@ Content-Type: application/json
   "login": "joki"
 }
 
-### 3. Change email — step 1: code goes to the NEW address (200 even when it is taken)
+### 3-pre. Change email — step 1: prove the address already on the account
+### No body: the server knows the address. 409 with "reason": PROVIDER_OWNS_EMAIL for an account
+### that signs in only through Apple or Google - there the provider owns the address.
+POST {{host}}/api/me/account/email/current/start
+Authorization: Bearer {{token}}
+
+### 3-pre-bis. Change email — step 2: confirm it with the code from Mailpit
+### Unlocks steps 3 and 4 for app.auth.email-change-ttl (30 minutes by default) and nothing longer.
+### Skipping this makes both of them answer 409 with "reason": CURRENT_EMAIL_NOT_CONFIRMED.
+POST {{host}}/api/me/account/email/current/verify
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "code": "123456"
+}
+
+### 3. Change email — step 3: code goes to the NEW address (200 even when it is taken)
 POST {{host}}/api/me/account/email/start
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -30,7 +47,7 @@ Content-Type: application/json
   "email": "dev-new@example.com"
 }
 
-### 4. Change email — step 2: confirm with the code from Mailpit
+### 4. Change email — step 4: confirm with the code from Mailpit
 ### A 401 carries two extra members: attemptsLeft counts down from 5, and codeExpired says whether
 ### to ask for a fresh code or just fix the digits. Both behave the same for an address that is
 ### already taken, which is the point: nothing here says whether an address exists.

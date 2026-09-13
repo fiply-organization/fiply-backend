@@ -10,6 +10,7 @@ public record AuthProperties(
         Duration accessTtl,
         Duration refreshTtl,
         Duration emailCodeTtl,
+        Duration emailChangeTtl,
         String mailFrom,
         String rsaPrivateKey,
         CodeSends codeSends,

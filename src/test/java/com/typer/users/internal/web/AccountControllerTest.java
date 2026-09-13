@@ -18,6 +18,7 @@ import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.anyString;
@@ -57,7 +58,7 @@ class AccountControllerTest {
     }
 
     private static AccountView account(String login, String email) {
-        return new AccountView(PLAYER, login, false, email, null, "EN",
+        return new AccountView(PLAYER, login, false, email, List.of("EMAIL"), true, null, "EN",
                 OffsetDateTime.of(2026, 1, 2, 3, 4, 5, 0, ZoneOffset.UTC));
     }
 

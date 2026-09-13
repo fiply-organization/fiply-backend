@@ -73,6 +73,12 @@ public class EmailLoginCode {
                 codeHash, createdAt, expiresAt);
     }
 
+    public static EmailLoginCode issueForCurrentEmailCheck(String email, UUID userId, String codeHash,
+                                                           OffsetDateTime createdAt, OffsetDateTime expiresAt) {
+        return new EmailLoginCode(UUID.randomUUID(), email, EmailCodePurpose.EMAIL_CHANGE_CURRENT, userId,
+                codeHash, createdAt, expiresAt);
+    }
+
     public boolean isUsable(OffsetDateTime now, int maxAttempts) {
         return consumedAt == null && expiresAt.isAfter(now) && attempts < maxAttempts;
     }
