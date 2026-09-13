@@ -77,13 +77,13 @@ class GroupController {
     }
 
     @Operation(summary = "Set what a hit is worth in this group",
-            description = "Owner only, and the whole set is replaced at once. Group standings are counted at "
-                    + "read time, so new numbers apply to matches already settled as well: the table the "
-                    + "group has been watching will shift. Global points and every other group are untouched.")
+            description = "Administrators only - a group owner cannot rewrite their own scoring. The whole set "
+                    + "is replaced at once. Group standings are counted at read time, so new numbers apply to "
+                    + "matches already settled as well. Global points and every other group are untouched.")
     @ApiResponses({
             @ApiResponse(responseCode = "400", description = "A missing or out of range value"),
-            @ApiResponse(responseCode = "403", description = "Only the owner may change the scoring"),
-            @ApiResponse(responseCode = "404", description = "No such group you belong to")
+            @ApiResponse(responseCode = "403", description = "Only an administrator may change the scoring"),
+            @ApiResponse(responseCode = "404", description = "No such group")
     })
     @PutMapping("/{groupId}/scoring-rules")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -93,11 +93,11 @@ class GroupController {
     }
 
     @Operation(summary = "Score by the default rules again",
-            description = "Owner only. Drops the group's own numbers; a group already on the default ruleset "
-                    + "is left as it is rather than told off.")
+            description = "Administrators only. Drops the group's own numbers; a group already on the default "
+                    + "ruleset is left as it is rather than told off.")
     @ApiResponses({
-            @ApiResponse(responseCode = "403", description = "Only the owner may change the scoring"),
-            @ApiResponse(responseCode = "404", description = "No such group you belong to")
+            @ApiResponse(responseCode = "403", description = "Only an administrator may change the scoring"),
+            @ApiResponse(responseCode = "404", description = "No such group")
     })
     @DeleteMapping("/{groupId}/scoring-rules")
     @ResponseStatus(HttpStatus.NO_CONTENT)

@@ -61,7 +61,7 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/groups/{{groupId}}/scoring-rules
 Authorization: Bearer {{token}}
 
-### 2b-quater. Give the group its own scoring — owner only, whole set at once, nothing negative.
+### 2b-quater. Give the group its own scoring — ADMIN only, whole set at once, nothing negative.
 ### Group standings are counted on read, so this also re-scores matches already settled.
 PUT {{host}}/api/groups/{{groupId}}/scoring-rules
 Authorization: Bearer {{token}}
@@ -76,7 +76,7 @@ Content-Type: application/json
   "seasonMarket": 20
 }
 
-### 2b-quinquies. Back to the default scoring — owner only, harmless when it is already default.
+### 2b-quinquies. Back to the default scoring — ADMIN only, harmless when it is already default.
 DELETE {{host}}/api/groups/{{groupId}}/scoring-rules
 Authorization: Bearer {{token}}
 

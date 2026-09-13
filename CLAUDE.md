@@ -401,9 +401,17 @@ głównie Springa; para serializacyjna bada dokładnie to, co możemy zepsuć sa
   tylko wtedy, gdy akurat chodził Mailpit ze stacku deweloperskiego. To zresztą powód, dla którego
   **compose pyta o grupę `readiness`, a nie o agregat**: gwiazdka SES-a nie ma prawa restartować
   aplikacji, która obsługuje ruch.
-- **Autoryzacja rolami: brak.** Nie ma endpointów admin ani `@PreAuthorize`; chronione
-  wymagają tylko *authenticated*. Role z claimu `roles` mapuje
-  `config/AppJwtAuthenticationConverter` (`roles` → `ROLE_<UPPER>`, principal = `sub`).
+- **Autoryzacja rolami: jedna reguła, w `SecurityConfig`.** `PUT` i `DELETE`
+  `/api/groups/*/scoring-rules` wymagają `ROLE_ADMIN` (2026-09-13); cała reszta chronionych
+  endpointów wymaga tylko *authenticated*. Role z claimu `roles` mapuje
+  `config/AppJwtAuthenticationConverter` (`roles` → `ROLE_<UPPER>`, principal = `sub`),
+  a claim wypełnia `TokenIssuer` z kolumny `users.role` (`UserGlobalRole`: `USER`/`ADMIN`).
+  **`@PreAuthorize` dalej nie ma i nie dokładaj go** — reguła dostępu ma stać tam, gdzie ją
+  widać obok pozostałych i gdzie sprawdza ją `SecurityRulesTest`.
+- ⚠️ **ADMIN-a nadaje się wyłącznie ręcznie w bazie** (`update users set role = 'ADMIN' where …`).
+  Rejestracja zawsze daje `USER`, endpointu nadawania roli nie ma. Konsekwencja jest celowa:
+  dopóki nikt nie podniesie sobie roli, **punktacji grupy nie zmieni nikt** — właściciel grupy
+  też nie.
 - **`users` NIE trzyma haseł ani `external_id`.** `sub` naszego JWT = `users.id` (UUID);
   federowane tożsamości w `user_identities`.
 - Hardening zrobiony: rate-limit `/api/auth/**` (`AuthRateLimitFilter`, Redis, fixed window
@@ -954,8 +962,8 @@ Pozostałe dwie (upload awatara, zgłaszanie graczy) zostają poza MVP.
 
 **Punktacja grupy nie jest osobnym bytem do zarządzania — jest własnością grupy.** Nie ma katalogu
 rulesetów, nie ma nazywania ich ani współdzielenia między grupami; są trzy operacje pod
-`/api/groups/{id}/scoring-rules`: odczyt (członek), zapis całego zestawu (właściciel), powrót do
-domyślnych (właściciel). Wiersz w `point_rulesets` powstaje leniwie przy pierwszym zapisie,
+`/api/groups/{id}/scoring-rules`: odczyt (członek), zapis całego zestawu (**ADMIN**, zmienione
+2026-09-13 — patrz niżej), powrót do domyślnych (**ADMIN**). Wiersz w `point_rulesets` powstaje leniwie przy pierwszym zapisie,
 potem jest **edytowany w miejscu**, a `groups.ruleset_id` nigdy nie jest przepinany — dzięki temu
 nie ma sierot i nie trzeba kolumny właściciela w `point_rulesets`. Ruleset ginie razem z grupą
 (rozwiązanie, `UserDeletedEvent`) i przy powrocie do domyślnych.
@@ -1290,6 +1298,15 @@ dołączenia nie dzieli dorobku na „przed" i „po" nigdzie indziej w modelu �
 grupy wymagałoby zapamiętania momentu wejścia i tłumaczenia w interfejsie, dlaczego suma na profilu
 nie zgadza się z sumą w grupie. **To jest dzisiejsze zachowanie**: tabela grupy bierze punkty globalne
 z Redisa i filtruje po członkostwie, więc decyzja niczego nie zmienia w kodzie — zamyka pytanie.
+
+**Punktację grupy przestawia wyłącznie ADMIN — właściciel grupy stracił do niej dostęp.**
+`PUT`/`DELETE` `/api/groups/*/scoring-rules` wymagają `ROLE_ADMIN` (reguła w `SecurityConfig`, §7),
+a `GroupCommandService` **przestał sprawdzać własność** przy tych dwóch operacjach: admin z definicji
+nie jest członkiem grup, które administruje, więc `ownedGroup(...)` odrzucałby go razem ze wszystkimi.
+Odczyt zostaje dla członków — gracz ma prawo wiedzieć, jak liczy się jego grupa.
+⚠️ Dopóki nikomu nie podniesiesz roli w bazie (§7), **te dwa endpointy są nieosiągalne dla wszystkich**
+i każda grupa gra domyślnymi stawkami. To jest zamierzone: przy zaparkowanej materializacji (niżej)
+własne stawki i tak byłyby kosmetyką na jednym ekranie.
 
 **Własna punktacja grupy zostaje zaparkowana i materializacji punktów grupowych NIE budujemy.**
 CRUD `/api/groups/{id}/scoring-rules` działa i zostaje, ale dopóki nikt go realnie nie używa, nie ma

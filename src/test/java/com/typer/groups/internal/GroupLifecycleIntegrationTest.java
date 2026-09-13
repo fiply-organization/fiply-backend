@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @IntegrationTest
@@ -99,7 +100,7 @@ class GroupLifecycleIntegrationTest {
     }
 
     @Test
-    void aGroupScoresByTheDefaultRulesUntilItsOwnerSaysOtherwise() {
+    void aGroupScoresByTheDefaultRulesUntilSomebodySaysOtherwise() {
         UUID groupId = groupOwnedByOwner();
 
         GroupScoringRules rules = queryService.scoringRules(groupId);
@@ -110,7 +111,7 @@ class GroupLifecycleIntegrationTest {
     }
 
     @Test
-    void theOwnerCanGiveTheGroupItsOwnScoringAndTakeItBack() {
+    void givingAGroupItsOwnScoringAndTakingItBackLeavesNoRulesetBehind() {
         UUID groupId = groupOwnedByOwner();
 
         commandService.saveScoringRules(groupId, new RulesetValues(10, 4, 2, 2, 1, 20));
@@ -151,14 +152,28 @@ class GroupLifecycleIntegrationTest {
     }
 
     @Test
-    void aMemberReadsTheScoringButOnlyTheOwnerRewritesIt() {
+    void aMemberReadsTheScoringAndNobodyInTheGroupDecidesIt() {
         UUID groupId = groupOwnedByOwner();
         signedInAs(FRIEND);
         joinWithTheCode(groupId);
 
         assertThat(queryService.scoringRules(groupId).custom()).isFalse();
-        assertThatThrownBy(() -> commandService.saveScoringRules(groupId, new RulesetValues(9, 9, 9, 9, 9, 9)))
-                .isInstanceOf(NotGroupOwnerException.class);
+        assertThatCode(() -> commandService.saveScoringRules(groupId, new RulesetValues(9, 9, 9, 9, 9, 9)))
+                .as("who may rewrite the scoring is the ADMIN rule in SecurityConfig, not group membership")
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void scoringCanBeRewrittenForAGroupTheCallerHasNothingToDoWith() {
+        UUID groupId = groupOwnedByOwner();
+        signedInAs(OUTSIDER);
+
+        commandService.saveScoringRules(groupId, new RulesetValues(10, 4, 2, 2, 1, 20));
+
+        signedInAs(OWNER);
+        assertThat(queryService.scoringRules(groupId).points().exactScore())
+                .as("an administrator is not a member of the groups they administer")
+                .isEqualTo(10);
     }
 
     @Test

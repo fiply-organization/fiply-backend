@@ -120,7 +120,7 @@ public class GroupCommandService {
 
     @Transactional
     public void saveScoringRules(UUID groupId, RulesetValues values) {
-        Group group = ownedGroup(groupId);
+        Group group = existingGroup(groupId);
         PointRuleset own = ownRulesetOf(group);
         if (own == null) {
             group.scoreBy(rulesetRepository.save(
@@ -132,7 +132,7 @@ public class GroupCommandService {
 
     @Transactional
     public void resetScoringRules(UUID groupId) {
-        Group group = ownedGroup(groupId);
+        Group group = existingGroup(groupId);
         PointRuleset own = ownRulesetOf(group);
         if (own == null) {
             return;
@@ -178,6 +178,10 @@ public class GroupCommandService {
         }
         groupRepository.flush();
         rulesetRepository.delete(ruleset);
+    }
+
+    private Group existingGroup(UUID groupId) {
+        return groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
     }
 
     private Group ownedGroup(UUID groupId) {
