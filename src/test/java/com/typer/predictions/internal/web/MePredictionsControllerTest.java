@@ -43,7 +43,7 @@ class MePredictionsControllerTest {
 
     @Test
     void history_returnsMatchCardsAndTheNextCursor() throws Exception {
-        when(predictionQueryService.history(null, null)).thenReturn(new PredictionHistory(List.of(card()), "1:903"));
+        when(predictionQueryService.history(null, null)).thenReturn(new PredictionHistory(List.of(card()), 128, "1:903"));
 
         mockMvc.perform(get("/api/me/predictions"))
                 .andExpect(status().isOk())
@@ -54,7 +54,7 @@ class MePredictionsControllerTest {
 
     @Test
     void history_passesLimitAndCursorThrough() throws Exception {
-        when(predictionQueryService.history(5, "1:903")).thenReturn(new PredictionHistory(List.of(), null));
+        when(predictionQueryService.history(5, "1:903")).thenReturn(new PredictionHistory(List.of(), 0, null));
 
         mockMvc.perform(get("/api/me/predictions").param("limit", "5").param("cursor", "1:903"))
                 .andExpect(status().isOk());

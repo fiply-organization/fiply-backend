@@ -1,6 +1,9 @@
 package com.typer.predictions.internal;
 
 import com.typer.predictions.PlayerFormApi;
+import com.typer.predictions.SettledBet;
+import com.typer.predictions.internal.domain.PredictionResult;
+import com.typer.predictions.internal.domain.SettledBetRow;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Limit;
@@ -18,10 +21,13 @@ class PlayerFormApiImpl implements PlayerFormApi {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Integer> recentSettledPoints(UUID userId, int limit) {
+    public List<SettledBet> recentSettledBets(UUID userId, int limit) {
         if (limit <= 0) {
             return List.of();
         }
-        return repository.findRecentSettledPoints(userId, Limit.of(limit));
+        return repository.findRecentSettledBets(userId, Limit.of(limit)).stream()
+                .map(row -> new SettledBet(row.points() == null ? 0 : row.points(),
+                        row.result() == PredictionResult.WON))
+                .toList();
     }
 }

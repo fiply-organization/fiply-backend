@@ -33,13 +33,15 @@ public class RankService {
 
     @Transactional
     public void recalculate(UUID userId) {
-        List<Integer> window = playerFormPort.recentSettledPoints(userId, ladder.windowSize());
-        RankLadder.Standing standing = ladder.standingFor(window.size(), window.stream().mapToInt(Integer::intValue).sum());
+        List<PlayerFormPort.SettledBet> window = playerFormPort.recentSettledBets(userId, ladder.windowSize());
+        int rating = window.stream().mapToInt(PlayerFormPort.SettledBet::points).sum();
+        int won = (int) window.stream().filter(PlayerFormPort.SettledBet::won).count();
+        RankLadder.Standing standing = ladder.standingFor(window.size(), rating);
         OffsetDateTime now = OffsetDateTime.now(clock);
 
         Optional<PlayerRank> current = rankRepository.findById(userId);
         if (current.isEmpty()) {
-            rankRepository.save(PlayerRank.first(userId, standing.tier(), standing.rating(), window.size(), now));
+            rankRepository.save(PlayerRank.first(userId, standing.tier(), standing.rating(), window.size(), won, now));
             if (standing.tier().isRanked()) {
                 changeRepository.save(RankChange.record(userId, null, standing.tier(), standing.rating(), now));
             }
@@ -50,7 +52,7 @@ public class RankService {
         if (!rank.isAt(standing.tier())) {
             changeRepository.save(RankChange.record(userId, previous, standing.tier(), standing.rating(), now));
         }
-        rank.update(standing.tier(), standing.rating(), window.size(), now);
+        rank.update(standing.tier(), standing.rating(), window.size(), won, now);
     }
 
     @Transactional(readOnly = true)
@@ -101,6 +103,14 @@ public class RankService {
                 standing.rating(),
                 new RankView.Progress(standing.progress(), standing.target()),
                 rank == null ? 0 : rank.getSettledPredictions(),
+                rank == null ? null : accuracy(rank),
                 rank == null ? null : rank.getChangedAt());
+    }
+
+    private static Double accuracy(PlayerRank rank) {
+        if (rank.getSettledPredictions() == 0) {
+            return null;
+        }
+        return (double) rank.getWonPredictions() / rank.getSettledPredictions();
     }
 }

@@ -15,6 +15,11 @@ public record RankView(
                 + "towards the minimum instead")
         Progress progress,
         @Schema(description = "Settled bets currently inside the window") int settledPredictions,
+        @Schema(description = "Share of the bets in the window that came in, 0..1. Null while nothing in the "
+                + "window is settled, because no bets is not the same as no hits. Counted per bet and over "
+                + "the same window the rating is read from, so the three numbers on the card agree",
+                example = "0.62")
+        Double accuracy,
         @Schema(description = "When the tier last changed, null for a player who never had one")
         OffsetDateTime changedAt
 ) {

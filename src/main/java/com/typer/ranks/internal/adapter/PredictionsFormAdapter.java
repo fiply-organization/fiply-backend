@@ -15,7 +15,9 @@ class PredictionsFormAdapter implements PlayerFormPort {
     private final PlayerFormApi playerFormApi;
 
     @Override
-    public List<Integer> recentSettledPoints(UUID userId, int limit) {
-        return playerFormApi.recentSettledPoints(userId, limit);
+    public List<SettledBet> recentSettledBets(UUID userId, int limit) {
+        return playerFormApi.recentSettledBets(userId, limit).stream()
+                .map(bet -> new SettledBet(bet.points(), bet.won()))
+                .toList();
     }
 }

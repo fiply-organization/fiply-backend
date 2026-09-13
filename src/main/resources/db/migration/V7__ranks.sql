@@ -3,6 +3,7 @@ CREATE TABLE player_ranks (
     tier                VARCHAR(16) NOT NULL,
     rating              INTEGER     NOT NULL,
     settled_predictions INTEGER     NOT NULL,
+    won_predictions     INTEGER     NOT NULL DEFAULT 0,
     changed_at          TIMESTAMPTZ NOT NULL,
     updated_at          TIMESTAMPTZ NOT NULL,
     CONSTRAINT pk_player_ranks PRIMARY KEY (user_id)

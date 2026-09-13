@@ -5,5 +5,8 @@ import java.util.UUID;
 
 public interface PlayerFormPort {
 
-    List<Integer> recentSettledPoints(UUID userId, int limit);
+    List<SettledBet> recentSettledBets(UUID userId, int limit);
+
+    record SettledBet(int points, boolean won) {
+    }
 }

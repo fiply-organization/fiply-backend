@@ -34,6 +34,9 @@ public class PlayerRank {
     @Column(name = "settled_predictions", nullable = false)
     private int settledPredictions;
 
+    @Column(name = "won_predictions", nullable = false)
+    private int wonPredictions;
+
     @Column(name = "changed_at", nullable = false)
     private OffsetDateTime changedAt;
 
@@ -41,12 +44,13 @@ public class PlayerRank {
     private OffsetDateTime updatedAt;
 
     public static PlayerRank first(UUID userId, RankTier tier, int rating, int settledPredictions,
-                                   OffsetDateTime now) {
+                                   int wonPredictions, OffsetDateTime now) {
         PlayerRank rank = new PlayerRank();
         rank.userId = userId;
         rank.tier = tier;
         rank.rating = rating;
         rank.settledPredictions = settledPredictions;
+        rank.wonPredictions = wonPredictions;
         rank.changedAt = now;
         rank.updatedAt = now;
         return rank;
@@ -56,13 +60,14 @@ public class PlayerRank {
         return tier == candidate;
     }
 
-    public void update(RankTier tier, int rating, int settledPredictions, OffsetDateTime now) {
+    public void update(RankTier tier, int rating, int settledPredictions, int wonPredictions, OffsetDateTime now) {
         if (this.tier != tier) {
             this.changedAt = now;
         }
         this.tier = tier;
         this.rating = rating;
         this.settledPredictions = settledPredictions;
+        this.wonPredictions = wonPredictions;
         this.updatedAt = now;
     }
 }

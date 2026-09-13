@@ -43,7 +43,7 @@ class RankControllerTest {
     @Test
     void rank_showsTheTierAndHowFarIntoItThePlayerIs() throws Exception {
         when(rankService.myRank()).thenReturn(new RankView(RankTier.GOLD_3, 64,
-                new RankView.Progress(4, 6), 50, WHEN));
+                new RankView.Progress(4, 6), 50, 0.62, WHEN));
 
         mockMvc.perform(get("/api/me/rank"))
                 .andExpect(status().isOk())
@@ -56,7 +56,7 @@ class RankControllerTest {
     @Test
     void rank_beforeTheTenthSettledBetTheBarCountsBets() throws Exception {
         when(rankService.myRank()).thenReturn(new RankView(RankTier.UNRANKED, 12,
-                new RankView.Progress(4, 10), 4, null));
+                new RankView.Progress(4, 10), 4, 0.25, null));
 
         mockMvc.perform(get("/api/me/rank"))
                 .andExpect(status().isOk())

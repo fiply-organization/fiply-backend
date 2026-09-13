@@ -5,5 +5,5 @@ import java.util.UUID;
 
 public interface PlayerFormApi {
 
-    List<Integer> recentSettledPoints(UUID userId, int limit);
+    List<SettledBet> recentSettledBets(UUID userId, int limit);
 }

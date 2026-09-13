@@ -86,8 +86,9 @@ public class PredictionQueryService {
         List<HistoryEntry> entries = position.kickoffAt() == null
                 ? repository.findHistoryPage(userId, page)
                 : repository.findHistoryPageBefore(userId, position.kickoffAt(), position.fixtureApiId(), page);
+        long total = repository.countHistoryMatches(userId);
         if (entries.isEmpty()) {
-            return new PredictionHistory(List.of(), null);
+            return new PredictionHistory(List.of(), total, null);
         }
 
         boolean more = entries.size() > pageSize;
@@ -105,7 +106,7 @@ public class PredictionQueryService {
                 .filter(Objects::nonNull)
                 .map(item -> toCard(item.leagueApiId(), item, summarize(predictionsByFixture.get(item.apiId()))))
                 .toList();
-        return new PredictionHistory(cards, more ? HistoryCursor.of(rows.getLast()) : null);
+        return new PredictionHistory(cards, total, more ? HistoryCursor.of(rows.getLast()) : null);
     }
 
     @Transactional(readOnly = true)

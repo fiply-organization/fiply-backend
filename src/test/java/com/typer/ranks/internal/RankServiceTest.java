@@ -56,12 +56,44 @@ class RankServiceTest {
     }
 
     private void windowOf(int settledBets, int pointsEach) {
-        when(playerFormPort.recentSettledPoints(PLAYER, 50))
-                .thenReturn(Collections.nCopies(settledBets, pointsEach));
+        when(playerFormPort.recentSettledBets(PLAYER, 50))
+                .thenReturn(Collections.nCopies(settledBets,
+                        new PlayerFormPort.SettledBet(pointsEach, pointsEach > 0)));
     }
 
     private PlayerRank existing(RankTier tier, int rating, int settled) {
-        return PlayerRank.first(PLAYER, tier, rating, settled, OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC));
+        return PlayerRank.first(PLAYER, tier, rating, settled, settled, OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC));
+    }
+
+    @Test
+    void accuracyIsCountedOverTheSameWindowTheRatingIsReadFrom() {
+        when(playerFormPort.recentSettledBets(PLAYER, 50)).thenReturn(List.of(
+                new PlayerFormPort.SettledBet(3, true),
+                new PlayerFormPort.SettledBet(1, true),
+                new PlayerFormPort.SettledBet(0, false),
+                new PlayerFormPort.SettledBet(0, false)));
+        when(rankRepository.findById(PLAYER)).thenReturn(Optional.empty());
+        ArgumentCaptor<PlayerRank> stored = ArgumentCaptor.forClass(PlayerRank.class);
+
+        service.recalculate(PLAYER);
+
+        verify(rankRepository).save(stored.capture());
+        assertThat(stored.getValue().getSettledPredictions()).isEqualTo(4);
+        assertThat(stored.getValue().getWonPredictions())
+                .as("points alone cannot tell a hit from a miss once a ruleset is allowed to pay zero")
+                .isEqualTo(2);
+        assertThat(stored.getValue().getRating()).isEqualTo(4);
+    }
+
+    @Test
+    void aPlayerWithNothingSettledHasNoAccuracyRatherThanZeroPercent() {
+        when(rankRepository.findById(PLAYER)).thenReturn(Optional.empty());
+
+        RankView view = service.rankOf(PLAYER);
+
+        assertThat(view.accuracy())
+                .as("no settled bets is not the same as no hits, and the card hides the number")
+                .isNull();
     }
 
     @Test
