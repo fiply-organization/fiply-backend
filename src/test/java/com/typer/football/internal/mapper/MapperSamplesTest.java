@@ -67,6 +67,35 @@ class MapperSamplesTest {
     }
 
     @Test
+    void seasonSample_carriesTheProviderCoverageInsteadOfDroppingIt() throws IOException {
+        ApiResponse<List<LeagueDto>> response = readSample("leagues.json", new TypeReference<>() {
+        });
+        LeagueDto dto = response.response().getFirst();
+        League league = leagueMapper.toEntity(dto);
+
+        Season current = seasonMapper.toEntity(league, dto.seasons().get(1));
+
+        assertThat(current.isCoversLineups()).isFalse();
+        assertThat(current.isCoversFixtureStatistics()).isTrue();
+        assertThat(current.isCoversStandings()).isTrue();
+        assertThat(current.isCoversPlayers()).isTrue();
+        assertThat(current.isCoversPredictions()).isTrue();
+    }
+
+    @Test
+    void seasonWithoutACoverageBlockIsAssumedCovered() throws IOException {
+        ApiResponse<List<LeagueDto>> response = readSample("leagues.json", new TypeReference<>() {
+        });
+        LeagueDto dto = response.response().getFirst();
+        League league = leagueMapper.toEntity(dto);
+
+        Season previous = seasonMapper.toEntity(league, dto.seasons().getFirst());
+
+        assertThat(previous.isCoversLineups()).isTrue();
+        assertThat(previous.isCoversStandings()).isTrue();
+    }
+
+    @Test
     void teamSample_parsesAndMapsToEntities() throws IOException {
         ApiResponse<List<TeamDto>> response = readSample("teams.json", new TypeReference<>() {
         });
@@ -135,11 +164,13 @@ class MapperSamplesTest {
                 .flatMap(Optional::stream)
                 .toList();
 
-        assertThat(events).hasSize(5);
+        assertThat(events).hasSize(6);
         assertThat(events.stream().filter(FixtureEvent::isScoringGoal))
+                .as("the own goal and the shootout conversion are both excluded")
                 .extracting(FixtureEvent::getPlayerApiId)
                 .containsExactlyInAnyOrder(4003L, 4102L);
         assertThat(events.stream().filter(FixtureEvent::isCard)).hasSize(1);
+        assertThat(events.stream().filter(FixtureEvent::isShootout)).hasSize(1);
 
         FixtureEvent firstGoal = events.getFirst();
         assertThat(firstGoal.getAssistPlayerApiId()).isEqualTo(4002L);

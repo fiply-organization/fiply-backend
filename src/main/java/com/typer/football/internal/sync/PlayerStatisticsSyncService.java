@@ -2,7 +2,7 @@ package com.typer.football.internal.sync;
 
 import com.typer.football.internal.client.dto.player.PlayerStatisticsDto;
 import com.typer.football.internal.client.exception.ApiFootballException;
-import com.typer.football.internal.client.exception.ApiFootballRateLimitException;
+import com.typer.football.internal.client.exception.ApiFootballBackoffException;
 import com.typer.football.internal.domain.Season;
 import com.typer.football.internal.domain.SeasonRepository;
 import com.typer.football.internal.gateway.PlayerStatisticsApiClient;
@@ -34,8 +34,8 @@ public class PlayerStatisticsSyncService {
         for (Long leagueApiId : properties.leagueApiIds()) {
             try {
                 syncLeague(leagueApiId);
-            } catch (ApiFootballRateLimitException e) {
-                log.warn("Player statistics sync aborted due to rate limit at league apiId={}", leagueApiId);
+            } catch (ApiFootballBackoffException e) {
+                log.warn("Player statistics sync aborted at league apiId={}: {}", leagueApiId, e.getMessage());
                 return;
             } catch (OptimisticLockingFailureException e) {
                 log.warn("Player statistics sync hit a concurrent update for league apiId={}, retrying on the next run", leagueApiId);
@@ -51,12 +51,16 @@ public class PlayerStatisticsSyncService {
             log.warn("League apiId={} has no current season, skipping player statistics sync", leagueApiId);
             return;
         }
+        if (!season.get().isCoversPlayers()) {
+            log.debug("League apiId={} declares no player coverage, skipping", leagueApiId);
+            return;
+        }
         List<PlayerStatisticsDto> players =
                 playerStatisticsApiClient.playersByLeagueSeason(leagueApiId, season.get().getYear());
         if (players.isEmpty()) {
             return;
         }
-        writer.upsertPlayerStatistics(season.get(), players);
+        writer.upsertPlayerStatistics(leagueApiId, season.get(), players);
         writer.recalculateCleanSheets(season.get());
         log.info("Player statistics sync completed for league apiId={} players={}", leagueApiId, players.size());
     }

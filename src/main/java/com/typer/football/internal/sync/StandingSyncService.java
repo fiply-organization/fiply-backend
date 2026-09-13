@@ -2,7 +2,7 @@ package com.typer.football.internal.sync;
 
 import com.typer.football.internal.client.dto.standing.StandingsResponseDto;
 import com.typer.football.internal.client.exception.ApiFootballException;
-import com.typer.football.internal.client.exception.ApiFootballRateLimitException;
+import com.typer.football.internal.client.exception.ApiFootballBackoffException;
 import com.typer.football.internal.domain.Season;
 import com.typer.football.internal.domain.SeasonRepository;
 import com.typer.football.internal.gateway.StandingApiClient;
@@ -34,8 +34,8 @@ public class StandingSyncService {
         for (Long leagueApiId : properties.leagueApiIds()) {
             try {
                 syncLeague(leagueApiId);
-            } catch (ApiFootballRateLimitException e) {
-                log.warn("Standings sync aborted due to rate limit at league apiId={}", leagueApiId);
+            } catch (ApiFootballBackoffException e) {
+                log.warn("Standings sync aborted at league apiId={}: {}", leagueApiId, e.getMessage());
                 return;
             } catch (OptimisticLockingFailureException e) {
                 log.warn("Standings sync hit a concurrent update for league apiId={}, retrying on the next run", leagueApiId);
@@ -49,6 +49,10 @@ public class StandingSyncService {
         Optional<Season> season = seasonRepository.findByLeague_ApiIdAndCurrentTrue(leagueApiId);
         if (season.isEmpty()) {
             log.warn("League apiId={} has no current season, skipping standings sync", leagueApiId);
+            return;
+        }
+        if (!season.get().isCoversStandings()) {
+            log.debug("League apiId={} declares no standings coverage, skipping", leagueApiId);
             return;
         }
         List<StandingsResponseDto.Standing> rows =

@@ -2,6 +2,7 @@ package com.typer.football.internal.client;
 
 import com.typer.football.internal.client.config.ApiFootballProperties;
 import com.typer.football.internal.client.dto.status.AccountStatus;
+import com.typer.football.internal.client.exception.ApiFootballAccessException;
 import com.typer.football.internal.client.exception.ApiFootballException;
 import com.typer.football.internal.client.exception.ApiFootballRateLimitException;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +17,9 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 @Slf4j
 @Component
@@ -24,6 +27,8 @@ import java.util.List;
 public class ApiFootballClient {
 
     private static final String PAGE_PARAM = "page";
+    private static final Set<String> QUOTA_ERROR_KEYS = Set.of("ratelimit", "requests");
+    private static final Set<String> ACCESS_ERROR_KEYS = Set.of("token", "plan", "subscription");
 
     private final RestClient apiFootballRestClient;
     private final ApiFootballProperties properties;
@@ -54,9 +59,21 @@ public class ApiFootballClient {
             throw new ApiFootballException("API-Football returned an empty body for " + path);
         }
         if (body.hasErrors()) {
-            throw new ApiFootballException("API-Football returned errors for " + path + ": " + body.errorsAsString());
+            throw envelopeFailure(path, body);
         }
         return body;
+    }
+
+    private static ApiFootballException envelopeFailure(String path, ApiResponse<?> body) {
+        String detail = "API-Football returned errors for " + path + ": " + body.errorsAsString();
+        Set<String> keys = body.errorKeys();
+        if (!Collections.disjoint(keys, QUOTA_ERROR_KEYS)) {
+            return new ApiFootballRateLimitException(detail);
+        }
+        if (!Collections.disjoint(keys, ACCESS_ERROR_KEYS)) {
+            return new ApiFootballAccessException(detail);
+        }
+        return new ApiFootballException(detail);
     }
 
     public <T> List<T> getAllPages(String path,

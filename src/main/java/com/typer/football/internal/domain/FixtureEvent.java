@@ -26,6 +26,7 @@ public class FixtureEvent {
     public static final String DETAIL_OWN_GOAL = "Own Goal";
     public static final String DETAIL_MISSED_PENALTY = "Missed Penalty";
     public static final Set<String> NON_SCORING_GOAL_DETAILS = Set.of(DETAIL_OWN_GOAL, DETAIL_MISSED_PENALTY);
+    public static final String SHOOTOUT_COMMENT = "Penalty Shootout";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -61,9 +62,11 @@ public class FixtureEvent {
 
     private String detail;
 
+    private String comments;
+
     private FixtureEvent(Fixture fixture, Integer minute, Integer extraMinute, Long teamApiId,
                          Long playerApiId, String playerName, Long assistPlayerApiId, String assistName,
-                         String type, String detail) {
+                         String type, String detail, String comments) {
         this.fixture = fixture;
         this.minute = minute;
         this.extraMinute = extraMinute;
@@ -74,17 +77,24 @@ public class FixtureEvent {
         this.assistName = assistName;
         this.type = type;
         this.detail = detail;
+        this.comments = comments;
     }
 
     public static FixtureEvent fromApi(Fixture fixture, Integer minute, Integer extraMinute, Long teamApiId,
                                        Long playerApiId, String playerName, Long assistPlayerApiId, String assistName,
-                                       String type, String detail) {
+                                       String type, String detail, String comments) {
         return new FixtureEvent(fixture, minute, extraMinute, teamApiId,
-                playerApiId, playerName, assistPlayerApiId, assistName, type, detail);
+                playerApiId, playerName, assistPlayerApiId, assistName, type, detail, comments);
     }
 
     public boolean isScoringGoal() {
-        return TYPE_GOAL.equals(type) && (detail == null || !NON_SCORING_GOAL_DETAILS.contains(detail));
+        return TYPE_GOAL.equals(type)
+                && !isShootout()
+                && (detail == null || !NON_SCORING_GOAL_DETAILS.contains(detail));
+    }
+
+    public boolean isShootout() {
+        return comments != null && comments.contains(SHOOTOUT_COMMENT);
     }
 
     public boolean isCard() {

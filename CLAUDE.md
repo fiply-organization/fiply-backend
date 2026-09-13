@@ -141,7 +141,7 @@ migracje `V1`–`V8`, 28 tabel (27 aplikacyjnych + `event_publication` Modulitha
 - **`V1`** — `event_publication` (Modulith).
 - **`V2` (users)** — `users` (z `points_calculated_at`), `user_identities`, `refresh_tokens`,
   `email_login_codes`.
-- **`V3` (football)** — `leagues`, `seasons`, `teams`, `players`, `fixtures`
+- **`V3` (football)** — `leagues`, `seasons` (+ pięć flag `covers_*`, §10), `teams`, `players`, `fixtures`
   (+ `version` = optimistic locking, `winner_side`, `penalty_home`/`penalty_away`),
   `fixture_events`, `standings`, `player_statistics`,
   `fixture_lineups`, `fixture_lineup_players`, `fixture_statistics`, `fixture_predictions`.
@@ -204,6 +204,20 @@ Kluczowe decyzje modelowe:
 - **Kartki (bucket):** `NONE` = 0 kartek, `UNDER_3` = 1–2, `OVER_3` = ≥3 (dokładnie 3 → `OVER_3`).
 - **Strzelec/asysta:** karny **się liczy**; gol samobójczy i niestrzelony karny **NIE**.
   AET/PEN rozliczane po wyniku z 90 minut (`score.fulltime` → `fulltime_home/away`).
+  ⚠️ **Karny z SERII rzutów karnych nie liczy się w ogóle** (2026-09-13). Karny w grze zmienia wynik,
+  a konwersja w serii rozstrzyga tylko awans — więc zaliczanie jej strzelcowi przeczyłoby zdaniu
+  wyżej: obstawiający dostawałby trafienie za gola, którego nie widać na tablicy, z której liczymy
+  zakład na wynik. Rozróżnia je **wyłącznie `fixture_events.comments`** (`"Penalty Shootout"`);
+  `detail` mówi w obu przypadkach `Penalty`, a minuta nie pomaga, bo gol w dogrywce **ma się liczyć**.
+  Regułę trzyma `FixtureEvent.isScoringGoal()` i **te same zapytania agregujące**
+  (`countSeasonGoals`/`countSeasonAssists` dostają `SHOOTOUT_COMMENT` parametrem, tak samo jak
+  `NON_SCORING_GOAL_DETAILS`) — trafienie tylko w jedną z tych dwóch ścieżek rozjeżdża kartę meczu
+  z koroną strzelców.
+  ⚠️ **Nie zweryfikowane na produkcyjnym API** — dokumentacja dostawcy jest za Cloudflare, a mock
+  serii karnych nie modeluje (`comments` zawsze `null`). Filtr jest celowo **fail-safe**: jeśli
+  dostawca tych zdarzeń nie wysyła albo nazywa je inaczej, nic nie odsiewa i zachowanie zostaje
+  dzisiejsze. Przy pierwszym finale po karnych warto zajrzeć w `fixture_events.comments`
+  i dopisać brzmienie, jeśli jest inne.
 - **Kursy = POST-MVP:** schema jest forward-compatible (`user_predictions.odd_snapshot
   NUMERIC NULL`, `point_rulesets.odd_multiplier NUMERIC NULL`, `odds_bookmaker_api_id NULL`).
   W MVP NIE liczymy punktów z kursów; przejście na `round(oddSnapshot * oddMultiplier)`
@@ -328,6 +342,12 @@ mają **własny enum i własną kolumnę `market_type`**, `BetType` zostaje mecz
   tylko liczymy ją sami ze składów (§3.10 `todo.md`), więc zero jest tu zmierzonym faktem.
   Ta sama zasada rozdziela dwa źródła `PlayerCandidate`: kandydaci z kadry meczu liczeni
   z **naszych** `fixture_events` mają realne zera, kandydaci ligowi z danych dostawcy mają `null`.
+  ⚠️ **Czyste konto liczy się z pełnego meczu (`goals`), NIE z 90 minut (`fulltime`) — i to jest
+  celowe** (sprawdzone 2026-09-13). `countCleanSheets` jest jedynym miejscem, które świadomie nie
+  stosuje reguły „90 minut" z §5, bo tamta reguła dotyczy **rozliczania zakładów**, a czyste konto
+  jest statystyką piłkarską: bramkarz, który wpuścił w dogrywce, nie zachował czystego konta
+  i żaden serwis wyników nie napisze inaczej. Przejście na `fulltime` rozjechałoby naszą koronę
+  czystych kont z całym światem. **Nie „ujednolicaj" tego z §5** — wygląda na niespójność, a nie jest.
 - `groups` to **poprawna** nazwa tabeli w Postgresie (`GROUP` jest zarezerwowane, `GROUPS` nie).
 
 **Cache odczytów katalogu (2026-08-30).** Publiczny katalog jest jedynym miejscem z cache'em:
@@ -850,8 +870,9 @@ DTO odwzorowuje brzydki kształt API (nullable, snake_case), encja to nasz czyst
 Nigdy nie używaj DTO jako encji.
 
 Struktura: `ApiFootballClient` + `ApiResponse<T>` + `Paging` w korzeniu; `config/`
-(`RestClient` na JDK `HttpClient`, nagłówek `x-apisports-key`, timeouty, interceptor
-logujący rate-limit — **NIGDY klucza**); `exception/`; `dto/<zasób>/` + `dto/common/`.
+(`RestClient` na JDK `HttpClient`, nagłówek `x-apisports-key`, timeouty,
+`ApiFootballRateLimitInterceptor` — dławi i loguje limity, **NIGDY klucza**);
+`exception/`; `dto/<zasób>/` + `dto/common/`.
 
 Reguły DTO (pod pułapki API i scoring §5/§6):
 - **`odd` zostaje `String`** w DTO → `BigDecimal` dopiero w mapperze.
@@ -862,29 +883,116 @@ Reguły DTO (pod pułapki API i scoring §5/§6):
   (nie jawny konstruktor — Sonar S6207). Daty: `OffsetDateTime`/`LocalDate`.
 - Każdy nowy zasób = nowy gateway, który zna swój `path` i woła
   `ApiFootballClient.get(...)` lub `getAllPages(...)`.
+- **DTO bez gatewaya nie trzymamy** (2026-09-13). Skasowane: `CoachDto`, `TeamStatisticsDto`,
+  `FixturePlayersDto`, `TransferDto`, `PlayerProfileDto`. To **nie** są braki dostawcy — te endpointy
+  istnieją; my ich nie wołamy, bo żaden widok o nie nie prosi, a mapowanie, którego nic nie
+  wykonuje, nikt nie sprawdzi z realną odpowiedzią i cicho się zestarzeje.
+  ⚠️ **Trenera mamy i to za darmo** — `/fixtures/lineups` niesie zagnieżdżone
+  `coach {id, name, photo}` (`LineupDto.Coach`, zapisywane w `fixture_lineups.coach_*`), więc
+  `CoachDto` był drugą, płatną drogą (1 zapytanie na trenera) po dane, których nikt nie chce:
+  wiek, wzrost, wagę i przebieg kariery. Nie odtwarzaj go „bo brakuje trenera".
+  Podobnie forma liczy się z **naszych** `fixtures`, nie z `/teams/statistics`.
+  **Oddsowa piątka zostaje** (`OddsDto`, `OddsLiveDto`, `OddsMappingDto`, `BetTypeDto`,
+  `BookmakerDto`) — tam „nieużywane" znaczy „przygotowane pod post-MVP" (§5), a nie „zapomniane".
 
 **Zasób listowy → ZAWSZE `getAllPages(...)`, nigdy `get(...)`.** API-Football paginuje, a rozmiar
 strony **różni się per endpoint**: `/players` co 20, `/odds` co 10, `/odds/mapping` co 100,
 `/players/profiles` co 250. `get` widzi tylko pierwszą stronę — braki wyglądają jak „liga ma mniej
 zawodników", nie jak błąd. `getAllPages` chodzi do `paging.total`, z limitem
-`apifootball.max-pages` (default 20) i WARN-em, gdy limit uciął dane. `get` zostaje wyłącznie
+`apifootball.max-pages` i WARN-em, gdy limit uciął dane. `get` zostaje wyłącznie
 dla zapytań z natury jednowynikowych (`?id=`, `?team=`, `?fixture=`, `/status`).
 
-**Limit planu darmowego to 100 requestów/dzień.** Dlatego statystyki zawodników chodzą
-**cronem dziennym**, nie fixed-delay (~25 requestów na ligę na przebieg).
+⚠️ **Default `max-pages` to 60, nie 20** (poprawione 2026-09-13). Realna liga to 20 klubów
+× ~28 zawodników **z występami**, czyli ~550 wierszy, czyli **28–35 stron** po 20. Przy limicie 20
+sync brał 400 z 550 i **cicho gubił resztę** — a `/players` nie deklaruje żadnego porządku, więc
+król strzelców potrafił siedzieć na stronie 27. Rozstrzygało to rynki `TOP_SCORER` i `TOP_ASSIST`
+(po 5 pkt) **na złym zawodniku**, a `/leaders` pokazywało niepełną ligę. WARN o obcięciu leciał
+od początku i nikt go nie czytał — dlatego limit ma być z zapasem, a nie „w sam raz".
 
-⚠️ **`ApiFootballRateLimitException` dziedziczy po `ApiFootballException`**, więc
-`catch (ApiFootballException | RestClientException)` **połyka 429** i pętla leci dalej, dokładając
-zapytań ponad limit — czyli robi dokładnie to, przed czym broni ten akapit. Każda pętla po meczach
-musi łapać limit **osobno i wcześniej** (albo go przepuścić do zewnętrznego handlera, który kończy
-przebieg). Poprawione 2026-08-23 w `FixtureWindowSyncService` i `LiveFixtureSyncService`.
+**Limit planu darmowego to 100 requestów/dzień.** Dlatego statystyki zawodników chodzą
+**cronem dziennym**, nie fixed-delay (~30 requestów na ligę na przebieg).
+
+⚠️ **Wpis `statistics` z `/players` zapisujemy tylko wtedy, gdy należy do pytanej rozgrywki**
+(2026-09-13). Pytamy `?league=X&season=Y`, ale odpowiedź nie jest kontraktowo zawężona do X, a wpis
+z innej rozgrywki zapisany przeciwko temu sezonowi psuje dokładnie to, przed czym broni reguła
+„dorobek to SUMA po klubach" (§5) — rynek `TOP_SCORER` (5 pkt) rozstrzygnąłby się na doliczonym
+dorobku z innych rozgrywek. `belongsToAnotherCompetition` odrzuca wyłącznie **jawną** niezgodność
+id ligi albo roku; brak bloku `league` przepuszczamy, bo odpowiedź na `?league=X` i tak jest o X,
+a fail-closed gubiłby tu realne wiersze.
+
+**Start aplikacji nie pobiera składów, które już mamy** (2026-09-13). `ReferenceSyncService` chodzi
+przy `ApplicationReadyEvent` **i** cronem, a squady to ~20 z ~22 zapytań na ligę — czyli każdy deploy
+kosztował tyle, co cała dobowa synchronizacja referencyjna. Przy starcie pomijamy drużynę, która ma
+już jakiegokolwiek zawodnika (`existsByTeam_ApiId`); świeże wdrożenie z pustą bazą pobiera wszystko
+normalnie, a transfery i tak dociąga **codzienny** przebieg, który squady odświeża zawsze.
+Cron jest konfigurowalny jak jego rodzeństwo (`football.sync.reference-cron`) i musi zostać
+**przed** 04:15/04:30, bo to on odświeża `covers_*` czytane przez późniejsze joby.
+
+⚠️ **Hierarchia wyjątków klienta jest trójstopniowa i nie wolno jej spłaszczyć:**
+
+```
+ApiFootballException              — jednorazowa wpadka, pętla leci dalej
+└─ ApiFootballBackoffException    — PRZERWIJ przebieg: kolejne żądania polegną tak samo
+   ├─ ApiFootballRateLimitException  (429 albo errors.rateLimit / errors.requests)
+   └─ ApiFootballAccessException     (errors.token / plan / subscription)
+```
+
+Wszystkie trzy dziedziczą po `ApiFootballException`, więc `catch (ApiFootballException |
+RestClientException)` **połyka je wszystkie** i pętla leci dalej, dokładając zapytań ponad limit —
+czyli robi dokładnie to, przed czym broni ten akapit. Każda pętla po meczach musi łapać
+`ApiFootballBackoffException` **osobno i wcześniej** (albo przepuścić go do zewnętrznego handlera,
+który kończy przebieg). **Łap nadtyp, nie `ApiFootballRateLimitException`** — inaczej martwy klucz
+znów przeleci przez cały przebieg.
+
+⚠️ **Nie każdy błąd przychodzi błędnym kodem HTTP — i to jest sedno tego akapitu** (poprawione
+2026-09-13). Przy nieważnym lub brakującym kluczu API-Football odpowiada **HTTP 200** z wypełnionym
+`errors.token`; nasz własny mock odwzorowuje to jeden do jednego (`MOCK_REQUIRE_KEY`). Dotąd taka
+odpowiedź stawała się gołym `ApiFootballException`, czyli „jednorazową wpadką" — a wygasły klucz
+nie jest wpadką jednorazową. Skutek: co 5 minut `LineupSyncService` i `FixtureStatisticsSyncService`
+przechodziły przez **wszystkie** mecze, paląc pulę na żądania, z których żadne nie miało prawa się
+udać, i waląc w odrzucający endpoint tysiące razy dziennie — czyli prosto w blokadę firewallem
+z akapitu niżej. Dlatego `ApiFootballClient` klasyfikuje **klucze mapy `errors`**, nie sam status.
+Dokładając rozpoznanie nowego błędu, dopisz klucz do `QUOTA_ERROR_KEYS` albo `ACCESS_ERROR_KEYS`
+i nigdzie indziej.
 
 **Drugi limit, groźniejszy: na minutę.** Poza pulą dzienną (`x-ratelimit-requests-*`) API ma
 limit minutowy (`X-RateLimit-Limit`/`X-RateLimit-Remaining`), a jego przekroczenie — ciągłe albo
 skokiem ruchu — dokumentacja opisuje jako **blokadę przez firewall, czasową lub trwałą, bez
 uprzedzenia**. Dzienne 100 nie chroni przed tym: sto requestów wystrzelonych w jednej minucie
-mieści się w dziennej puli i może wywalić dostęp. Nowy sync puszczaj **rozłożony w czasie**.
-**Wywołanie `/status` nie zużywa puli dziennej** — nadaje się na health-check.
+mieści się w dziennej puli i może wywalić dostęp.
+**Wywołanie `/status` nie zużywa puli dziennej** — i dlatego robimy nim **jedno** zapytanie przy
+starcie (`ApiFootballAccountProbe`): loguje plan, `active` i zużycie doby, a **odrzucony klucz
+krzyczy ERROR-em od razu**, zamiast objawić się dopiero o 04:00 serią nieudanych syncy.
+⚠️ **Nigdy nie loguj `account` z tej odpowiedzi** — niesie imię, nazwisko i adres e-mail
+właściciela konta, czyli PII z §8. Logujemy wyłącznie `subscription` i `requests`.
+
+**Stan puli w `/actuator/health` bierze się z nagłówków, nie z dodatkowych zapytań.**
+`ApiFootballRateLimitInterceptor` zapisuje ostatnio widziane `x-ratelimit-*` do `ApiFootballQuota`,
+a `ApiFootballHealthIndicator` je tylko odczytuje. Odpytywanie `/status` przy każdym sprawdzeniu
+zdrowia byłoby ruchem co 30 sekund po nic.
+⚠️ **Ten wskaźnik jest ZAWSZE `UP`**, nawet przy zerowej puli — celowo. §7 opisuje, dlaczego compose
+pyta o grupę `readiness`, a nie o agregat: wyczerpana pula u dostawcy **nie ma prawa restartować
+aplikacji**, która poprawnie obsługuje ruch z bazy. Wskaźnik ma informować, nie ubijać.
+Odpowiedź widać i tak tylko po autoryzacji (`show-details: when_authorized`).
+
+**Rozkładania w czasie NIE pilnuje już autor nowego syncu — pilnuje go interceptor**
+(2026-09-13). `ApiFootballRateLimitInterceptor` robi dwie rzeczy, obie przed pierwszym bajtem:
+
+- **Rezerwuje slot.** Każde żądanie dostaje własny moment startu odległy o
+  `apifootball.min-request-interval` (**250 ms**, czyli sufit ~240/min — pod limit planu PRO 300/min
+  z zapasem; na ULTRA można zejść do 133 ms). Rezerwacja idzie pod blokadą, **sen już nie** — inaczej
+  trzymalibyśmy lock przez cały round-trip do dostawcy.
+- **Cofa się o minutę, gdy `X-RateLimit-Remaining` spadnie do 3.** Nie śpi na miejscu, tylko
+  przesuwa wspólny „następny slot" na początek kolejnej minuty — więc ten sam mechanizm obsługuje
+  oba przypadki i nie ma drugiej ścieżki usypiania do zepsucia.
+
+Powód jest konkretny: blok cronów 04:00–04:30 strzelał sekwencyjnie ~52 zapytania **na ligę** bez
+żadnej przerwy, a przy 10 ligach i 100 ms latencji dostawcy to ~600/min — **dwukrotność limitu PRO**.
+Chroniła nas wyłącznie latencja API, czyli przypadek. Interceptor czytał `X-RateLimit-Remaining`
+od początku i tylko go **logował**; teraz z niego korzysta.
+⚠️ **Dławik jest na kliencie, nie na jobie** — nie dokładaj `Thread.sleep` do pętli syncu, bo
+opóźnienia się zsumują. Test sprawdza odstęp i arytmetykę granicy minuty
+(`ApiFootballRateLimitInterceptorTest`), bez Dockera.
 
 ### Czego API-Football nie da — nie szukaj
 
@@ -901,6 +1009,53 @@ mieści się w dziennej puli i może wywalić dostęp. Nowy sync puszczaj **roz�
 (zbieranych od 2026-07-28), forma z **naszych** `fixtures` (okno syncu −1/+7 dni). Pierwsze
 tygodnie będą niepełne i **to jest oczekiwane, nie bug**. Nie „naprawiaj" tego wołaniem API
 na odczycie.
+
+**Dostawca mówi, czego dla danego sezonu NIE MA — `seasons.covers_*`** (2026-09-13).
+`/leagues` oddaje przy każdym sezonie blok `coverage`; parsowaliśmy go od początku i **wyrzucali**,
+więc sync dobijał się o składy i statystyki do rozgrywek, których dostawca dla nich nie prowadzi.
+Pięć flag (`covers_lineups`, `covers_fixture_statistics`, `covers_players`, `covers_standings`,
+`covers_predictions`) uzupełnia `SeasonMapper` przy okazji `ReferenceSyncService` — **zero dodatkowych
+zapytań**, bo to ten sam payload.
+⚠️ **Brak bloku `coverage` znaczy „pokryte", nie „niepokryte"** (`covered(...)` odrzuca wyłącznie
+jawne `false`, kolumny mają `DEFAULT TRUE`). Fail-open jest tu celowy: kosztem pomyłki w jedną
+stronę jest jedno zmarnowane zapytanie, a w drugą — **trwale nieodebrane dane**, których nikt nie
+zauważy, dopóki nie rozstrzygnie się rynek sezonowy.
+
+**Wszystkie pięć flag jest wpiętych** (decyzja usera 2026-09-13) i każda odcina całą kategorię
+zapytań dla rozgrywki, o której dostawca sam mówi, że danych nie prowadzi:
+
+| flaga | kto czyta | ile oszczędza |
+|---|---|---|
+| `covers_lineups` | `LineupSyncService` (oba przebiegi) | ~13 zapytań na mecz + całe dociąganie wstecz |
+| `covers_fixture_statistics` | `findStatisticsCandidates` | **~48 zapytań na mecz** |
+| `covers_standings` | `StandingSyncService` | ~48 na ligę na dobę |
+| `covers_players` | `PlayerStatisticsSyncService` | ~30 na ligę na dobę |
+| `covers_predictions` | `findPredictionCandidates` | 1 na mecz |
+
+Bramka stoi **w zapytaniu** tam, gdzie job bierze kandydatów listą `apiId` (statystyki, składy,
+predykcje), i **w serwisie** tam, gdzie sezon i tak jest wczytany (tabela, statystyki zawodników).
+Nie przenoś tego do pętli — filtr w SQL-u jest jedynym miejscem, w którym mecz nie zdąży wygenerować
+żądania.
+
+**Fałszywe `false` nie jest trwałe i dlatego to się opłaca.** Flagi odświeża `ReferenceSyncService`
+**codziennie o 04:00 i przy każdym starcie aplikacji** — czyli zanim o 04:15 i 04:30 ruszą joby,
+które je czytają. Dostawca dokładający pokrycie w trakcie sezonu jest podłapany następnego ranka,
+bez wdrożenia. Gdy `/leagues` tego dnia nie przejdzie, zostają **stare** flagi, nie domyślne.
+⚠️ **Widoczność jest w `ReferenceSyncWriter`, nie przy pominięciu** — jeden WARN na dobę na ligę,
+wyliczający czego nie zbieramy. Kuszące jest logowanie przy każdym pominięciu, ale sama tabela
+schodzi co 30 minut, więc byłoby to ~48 rutynowych WARN-ów dziennie na rozgrywkę i nauczyłoby
+wszystkich ignorować ten poziom. Same miejsca pominięcia logują `DEBUG`.
+
+**Składy mają dociąganie wstecz i to nie jest luksus** (2026-09-13). `syncLineups` pyta wyłącznie
+o okno **±1 h wokół gwizdka**, więc restart aplikacji w złej minucie albo skład opublikowany późno
+zostawiał mecz **na zawsze** bez składu — a czyste konta liczymy właśnie z `fixture_lineup_players`,
+czyli rynki `MOST_CLEAN_SHEETS_GK`/`_DEF` (po 5 pkt) dostawały trwałą dziurę, o której nic nie
+krzyczało. `/fixtures/lineups` **zostaje dostępne po meczu**, więc `backfillMissedLineups` co 6 h
+bierze mecze FINISHED bez ani jednego wiersza składu z ostatnich `lineup-backfill-window` (3 dni),
+najwyżej `lineup-backfill-batch` (20) na przebieg. Trzy rzeczy trzymają koszt w ryzach:
+okno jest krótkie, paczka mała, a kandydatów zawęża `covers_lineups` — bez tej flagi rozgrywka,
+której dostawca nigdy nie da składów, kosztowałaby 12 zapytań **na każdy mecz**, w kółko.
+Przy zdrowym syncu zapytanie nie zwraca nic i przebieg kosztuje **zero**.
 
 ---
 
@@ -1429,6 +1584,9 @@ Pełne uzasadnienia w `todo.md` §7.
   tranzytywnie). W testach MockMvc używaj `JacksonJsonHttpMessageConverter`, nie przestarzałego
   `MappingJackson2…`. Jackson 3 domyślnie serializuje daty jako ISO-8601 — nie trzeba wyłączać
   timestampów.
+- **Boot 4 przeniósł health z actuatora do własnego artefaktu.** `HealthIndicator` i `Health`
+  mieszkają w `org.springframework.boot.health.contributor` (jar `spring-boot-health`), **nie**
+  w `org.springframework.boot.actuate.health`. Import z tutoriali pod Boot 3 się nie skompiluje.
 - **Spring 7 deprecations.** `HttpStatus.UNPROCESSABLE_ENTITY` → `UNPROCESSABLE_CONTENT`,
   `status().isUnprocessableEntity()` → `isUnprocessableContent()` (RFC 9110).
 - **`@ControllerAdvice` bez `@Order` ma `LOWEST_PRECEDENCE` — tyle samo co globalny catch-all.**

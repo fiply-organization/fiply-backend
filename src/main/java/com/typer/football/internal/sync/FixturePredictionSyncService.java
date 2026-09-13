@@ -2,7 +2,7 @@ package com.typer.football.internal.sync;
 
 import com.typer.football.FixtureStatus;
 import com.typer.football.internal.client.exception.ApiFootballException;
-import com.typer.football.internal.client.exception.ApiFootballRateLimitException;
+import com.typer.football.internal.client.exception.ApiFootballBackoffException;
 import com.typer.football.internal.domain.FixturePredictionRepository;
 import com.typer.football.internal.domain.FixtureRepository;
 import com.typer.football.internal.gateway.PredictionApiClient;
@@ -39,7 +39,7 @@ public class FixturePredictionSyncService {
             return;
         }
         OffsetDateTime now = OffsetDateTime.now();
-        List<Long> candidates = fixtureRepository.findApiIdsKickingOffBetween(now, now.plus(LOOKAHEAD), PENDING_STATUSES);
+        List<Long> candidates = fixtureRepository.findPredictionCandidates(now, now.plus(LOOKAHEAD), PENDING_STATUSES);
         if (candidates.isEmpty()) {
             return;
         }
@@ -51,8 +51,8 @@ public class FixturePredictionSyncService {
             try {
                 predictionApiClient.predictionByFixture(fixtureApiId)
                         .ifPresent(dto -> writer.upsertPrediction(fixtureApiId, dto));
-            } catch (ApiFootballRateLimitException e) {
-                log.warn("Prediction sync aborted due to rate limit at fixture apiId={}", fixtureApiId);
+            } catch (ApiFootballBackoffException e) {
+                log.warn("Prediction sync aborted at fixture apiId={}: {}", fixtureApiId, e.getMessage());
                 return;
             } catch (OptimisticLockingFailureException e) {
                 log.warn("Prediction sync hit a concurrent update for fixture apiId={}, retrying on the next run", fixtureApiId);

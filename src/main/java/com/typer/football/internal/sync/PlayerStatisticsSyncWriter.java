@@ -1,6 +1,7 @@
 package com.typer.football.internal.sync;
 
 import com.typer.football.FixtureStatus;
+import com.typer.football.internal.client.dto.common.LeagueRef;
 import com.typer.football.internal.client.dto.player.PlayerStatisticsDto;
 import com.typer.football.internal.domain.FixtureLineupRepository;
 import com.typer.football.internal.domain.PlayerCleanSheetRow;
@@ -33,15 +34,33 @@ class PlayerStatisticsSyncWriter {
     private final FixtureLineupRepository lineupRepository;
 
     @Transactional
-    public void upsertPlayerStatistics(Season season, List<PlayerStatisticsDto> dtos) {
+    public void upsertPlayerStatistics(long leagueApiId, Season season, List<PlayerStatisticsDto> dtos) {
         for (PlayerStatisticsDto dto : dtos) {
             if (dto.player() == null || dto.player().id() == null || dto.statistics() == null) {
                 continue;
             }
             for (PlayerStatisticsDto.Statistics statistics : dto.statistics()) {
+                if (belongsToAnotherCompetition(statistics, leagueApiId, season.getYear())) {
+                    log.debug("Player statistics row for player apiId={} skipped, it belongs to league apiId={} season={}",
+                            dto.player().id(),
+                            statistics.league() == null ? null : statistics.league().id(),
+                            statistics.league() == null ? null : statistics.league().season());
+                    continue;
+                }
                 upsertRow(season, dto.player(), statistics);
             }
         }
+    }
+
+    private static boolean belongsToAnotherCompetition(PlayerStatisticsDto.Statistics statistics,
+                                                       long leagueApiId, Integer seasonYear) {
+        LeagueRef league = statistics == null ? null : statistics.league();
+        if (league == null) {
+            return false;
+        }
+        boolean otherLeague = league.id() != null && league.id() != leagueApiId;
+        boolean otherSeason = league.season() != null && !league.season().equals(seasonYear);
+        return otherLeague || otherSeason;
     }
 
     @Transactional

@@ -22,13 +22,15 @@ public interface FixtureEventRepository extends JpaRepository<FixtureEvent, Long
             where e.fixture.season = :season
               and e.type = :goalType
               and (e.detail is null or e.detail not in :nonScoring)
+              and (e.comments is null or e.comments not like concat('%', :shootout, '%'))
               and e.playerApiId in :playerApiIds
             group by e.playerApiId
             """)
     List<PlayerEventCount> countSeasonGoals(@Param("season") Season season,
                                             @Param("playerApiIds") Collection<Long> playerApiIds,
                                             @Param("goalType") String goalType,
-                                            @Param("nonScoring") Collection<String> nonScoring);
+                                            @Param("nonScoring") Collection<String> nonScoring,
+                                            @Param("shootout") String shootout);
 
     @Query("""
             select new com.typer.football.internal.domain.PlayerEventCount(e.assistPlayerApiId, count(e))
@@ -36,23 +38,27 @@ public interface FixtureEventRepository extends JpaRepository<FixtureEvent, Long
             where e.fixture.season = :season
               and e.type = :goalType
               and (e.detail is null or e.detail not in :nonScoring)
+              and (e.comments is null or e.comments not like concat('%', :shootout, '%'))
               and e.assistPlayerApiId in :playerApiIds
             group by e.assistPlayerApiId
             """)
     List<PlayerEventCount> countSeasonAssists(@Param("season") Season season,
                                               @Param("playerApiIds") Collection<Long> playerApiIds,
                                               @Param("goalType") String goalType,
-                                              @Param("nonScoring") Collection<String> nonScoring);
+                                              @Param("nonScoring") Collection<String> nonScoring,
+                                              @Param("shootout") String shootout);
 
     default List<PlayerEventCount> countSeasonGoalsByPlayer(Season season, Collection<Long> playerApiIds) {
         return playerApiIds.isEmpty()
                 ? List.of()
-                : countSeasonGoals(season, playerApiIds, FixtureEvent.TYPE_GOAL, FixtureEvent.NON_SCORING_GOAL_DETAILS);
+                : countSeasonGoals(season, playerApiIds, FixtureEvent.TYPE_GOAL,
+                FixtureEvent.NON_SCORING_GOAL_DETAILS, FixtureEvent.SHOOTOUT_COMMENT);
     }
 
     default List<PlayerEventCount> countSeasonAssistsByPlayer(Season season, Collection<Long> playerApiIds) {
         return playerApiIds.isEmpty()
                 ? List.of()
-                : countSeasonAssists(season, playerApiIds, FixtureEvent.TYPE_GOAL, FixtureEvent.NON_SCORING_GOAL_DETAILS);
+                : countSeasonAssists(season, playerApiIds, FixtureEvent.TYPE_GOAL,
+                FixtureEvent.NON_SCORING_GOAL_DETAILS, FixtureEvent.SHOOTOUT_COMMENT);
     }
 }

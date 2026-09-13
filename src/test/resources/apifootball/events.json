@@ -2,7 +2,7 @@
   "get": "fixtures/events",
   "parameters": { "fixture": "9001" },
   "errors": [],
-  "results": 5,
+  "results": 6,
   "paging": { "current": 1, "total": 1 },
   "response": [
     {
@@ -49,6 +49,15 @@
       "type": "subst",
       "detail": "Substitution 1",
       "comments": null
+    },
+    {
+      "time": { "elapsed": 120, "extra": null },
+      "team": { "id": 2002, "name": "Mock City", "logo": "https://mock/teams/2002.png" },
+      "player": { "id": 4102, "name": "City Forward" },
+      "assist": { "id": null, "name": null },
+      "type": "Goal",
+      "detail": "Penalty",
+      "comments": "Penalty Shootout"
     }
   ]
 }

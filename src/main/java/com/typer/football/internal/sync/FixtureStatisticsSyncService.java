@@ -3,7 +3,7 @@ package com.typer.football.internal.sync;
 import com.typer.football.FixtureStatus;
 import com.typer.football.internal.client.dto.fixture.FixtureStatisticsDto;
 import com.typer.football.internal.client.exception.ApiFootballException;
-import com.typer.football.internal.client.exception.ApiFootballRateLimitException;
+import com.typer.football.internal.client.exception.ApiFootballBackoffException;
 import com.typer.football.internal.domain.FixtureRepository;
 import com.typer.football.internal.gateway.FixtureStatisticsApiClient;
 import lombok.RequiredArgsConstructor;
@@ -41,8 +41,8 @@ public class FixtureStatisticsSyncService {
         for (Long fixtureApiId : candidates) {
             try {
                 syncFixture(fixtureApiId);
-            } catch (ApiFootballRateLimitException e) {
-                log.warn("Statistics sync aborted due to rate limit at fixture apiId={}", fixtureApiId);
+            } catch (ApiFootballBackoffException e) {
+                log.warn("Statistics sync aborted at fixture apiId={}: {}", fixtureApiId, e.getMessage());
                 return;
             } catch (OptimisticLockingFailureException e) {
                 log.warn("Statistics sync hit a concurrent update for fixture apiId={}, retrying on the next run", fixtureApiId);

@@ -1,6 +1,8 @@
 package com.typer.football.internal.client;
 
 import com.typer.football.internal.client.config.ApiFootballProperties;
+import com.typer.football.internal.client.exception.ApiFootballAccessException;
+import com.typer.football.internal.client.exception.ApiFootballBackoffException;
 import com.typer.football.internal.client.exception.ApiFootballException;
 import com.typer.football.internal.client.exception.ApiFootballRateLimitException;
 import org.junit.jupiter.api.Test;
@@ -12,6 +14,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
+import java.time.Duration;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,7 +33,8 @@ class ApiFootballClientTest {
     private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
 
     private ApiFootballClient client(int maxPages) {
-        ApiFootballProperties properties = new ApiFootballProperties("key", "https://api.test", null, null, maxPages);
+        ApiFootballProperties properties =
+                new ApiFootballProperties("key", "https://api.test", null, null, maxPages, Duration.ZERO);
         return new ApiFootballClient(builder.build(), properties);
     }
 
@@ -131,14 +135,62 @@ class ApiFootballClientTest {
                 .isNotInstanceOf(ApiFootballRateLimitException.class);
     }
 
+    private static String errorEnvelope(String key, String message) {
+        return """
+                {"get":"teams","errors":{"%s":"%s"},"results":0,"response":[]}
+                """.formatted(key, message);
+    }
+
     @Test
-    void get_errorsInBody_throwsApiFootballException() {
+    void get_badKeyArrivesAsHttp200_andStopsTheRunInsteadOfBeingRetried() {
         server.expect(requestTo("https://api.test/teams?league=1001"))
-                .andRespond(withSuccess("{\"get\":\"teams\",\"errors\":{\"token\":\"invalid\"},\"response\":[]}",
+                .andRespond(withSuccess(errorEnvelope("token", "Error/Missing application key."),
+                        MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> client(20).get("/teams", query(), LIST_TYPE))
+                .isInstanceOf(ApiFootballAccessException.class)
+                .isInstanceOf(ApiFootballBackoffException.class)
+                .hasMessageContaining("Error/Missing application key.");
+    }
+
+    @Test
+    void get_quotaErrorInBody_isTreatedAsARateLimitNotAGenericFailure() {
+        server.expect(requestTo("https://api.test/teams?league=1001"))
+                .andRespond(withSuccess(errorEnvelope("requests", "You have reached the request limit for the day"),
+                        MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> client(20).get("/teams", query(), LIST_TYPE))
+                .isInstanceOf(ApiFootballRateLimitException.class);
+    }
+
+    @Test
+    void get_rateLimitKeyIsMatchedRegardlessOfCase() {
+        server.expect(requestTo("https://api.test/teams?league=1001"))
+                .andRespond(withSuccess(errorEnvelope("rateLimit", "Too many requests."),
+                        MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> client(20).get("/teams", query(), LIST_TYPE))
+                .isInstanceOf(ApiFootballRateLimitException.class);
+    }
+
+    @Test
+    void get_unrelatedErrorStaysGenericSoTheRunKeepsGoing() {
+        server.expect(requestTo("https://api.test/teams?league=1001"))
+                .andRespond(withSuccess(errorEnvelope("endpoint", "This endpoint does not exist."),
                         MediaType.APPLICATION_JSON));
 
         assertThatThrownBy(() -> client(20).get("/teams", query(), LIST_TYPE))
                 .isInstanceOf(ApiFootballException.class)
-                .hasMessageContaining("invalid");
+                .isNotInstanceOf(ApiFootballBackoffException.class);
+    }
+
+    @Test
+    void get_emptyErrorsArrayIsNotAFailure() {
+        server.expect(requestTo("https://api.test/teams?league=1001"))
+                .andRespond(withSuccess("{\"get\":\"teams\",\"errors\":[],\"results\":1,\"response\":[\"a\"]}",
+                        MediaType.APPLICATION_JSON));
+
+        assertThat(client(20).get("/teams", query(), LIST_TYPE).response()).containsExactly("a");
+        server.verify();
     }
 }

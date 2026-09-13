@@ -164,8 +164,9 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
 
     @Query("""
             select f.apiId from Fixture f
-            where (f.status = :live and f.kickoffAt >= :notBefore)
-               or (f.status = :finished and f.finishedAnnouncedAt >= :since)
+            where f.season.coversFixtureStatistics = true
+              and ((f.status = :live and f.kickoffAt >= :notBefore)
+                or (f.status = :finished and f.finishedAnnouncedAt >= :since))
             """)
     List<Long> findStatisticsCandidates(@Param("live") FixtureStatus live,
                                         @Param("finished") FixtureStatus finished,
@@ -181,6 +182,40 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
     List<Long> findApiIdsKickingOffBetween(@Param("from") OffsetDateTime from,
                                            @Param("to") OffsetDateTime to,
                                            @Param("statuses") Collection<FixtureStatus> statuses);
+
+    @Query("""
+            select f.apiId from Fixture f
+            where f.kickoffAt >= :from and f.kickoffAt < :to
+              and f.status in (:statuses)
+              and f.season.coversLineups = true
+            order by f.kickoffAt
+            """)
+    List<Long> findLineupCandidates(@Param("from") OffsetDateTime from,
+                                    @Param("to") OffsetDateTime to,
+                                    @Param("statuses") Collection<FixtureStatus> statuses);
+
+    @Query("""
+            select f.apiId from Fixture f
+            where f.kickoffAt >= :from and f.kickoffAt < :to
+              and f.status in (:statuses)
+              and f.season.coversPredictions = true
+            order by f.kickoffAt
+            """)
+    List<Long> findPredictionCandidates(@Param("from") OffsetDateTime from,
+                                        @Param("to") OffsetDateTime to,
+                                        @Param("statuses") Collection<FixtureStatus> statuses);
+
+    @Query("""
+            select f.apiId from Fixture f
+            where f.status = :finished
+              and f.kickoffAt >= :notBefore
+              and f.season.coversLineups = true
+              and not exists (select 1 from FixtureLineup l where l.fixture = f)
+            order by f.kickoffAt desc
+            """)
+    List<Long> findFinishedWithoutLineups(@Param("finished") FixtureStatus finished,
+                                          @Param("notBefore") OffsetDateTime notBefore,
+                                          Limit limit);
 
 
     @Query("""

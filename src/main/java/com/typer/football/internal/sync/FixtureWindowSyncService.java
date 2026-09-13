@@ -3,7 +3,7 @@ package com.typer.football.internal.sync;
 import com.typer.football.FixtureStatus;
 import com.typer.football.internal.client.dto.fixture.FixtureDto;
 import com.typer.football.internal.client.exception.ApiFootballException;
-import com.typer.football.internal.client.exception.ApiFootballRateLimitException;
+import com.typer.football.internal.client.exception.ApiFootballBackoffException;
 import com.typer.football.internal.domain.Fixture;
 import com.typer.football.internal.domain.FixtureRepository;
 import com.typer.football.internal.domain.Season;
@@ -49,8 +49,8 @@ public class FixtureWindowSyncService {
         for (Long leagueApiId : properties.leagueApiIds()) {
             try {
                 fetched.putAll(fetchLeagueWindow(leagueApiId, now));
-            } catch (ApiFootballRateLimitException e) {
-                log.warn("Fixture window sync aborted due to rate limit at league apiId={}", leagueApiId);
+            } catch (ApiFootballBackoffException e) {
+                log.warn("Fixture window sync aborted at league apiId={}: {}", leagueApiId, e.getMessage());
                 return;
             } catch (ApiFootballException | RestClientException e) {
                 log.error("Fixture window sync failed for league apiId={}", leagueApiId, e);
@@ -59,8 +59,8 @@ public class FixtureWindowSyncService {
         try {
             Set<Long> finishedProcessed = applyWindow(fetched.values(), now);
             sweepCorrections(fetched, finishedProcessed, now);
-        } catch (ApiFootballRateLimitException e) {
-            log.warn("Fixture window sync aborted due to rate limit while applying fixtures");
+        } catch (ApiFootballBackoffException e) {
+            log.warn("Fixture window sync aborted while applying fixtures: {}", e.getMessage());
         }
     }
 
@@ -105,7 +105,7 @@ public class FixtureWindowSyncService {
                 }
             } catch (OptimisticLockingFailureException e) {
                 log.warn("Fixture window apply hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
-            } catch (ApiFootballRateLimitException e) {
+            } catch (ApiFootballBackoffException e) {
                 throw e;
             } catch (ApiFootballException | RestClientException e) {
                 log.error("Fixture window apply failed for fixture apiId={}", apiId, e);
@@ -128,7 +128,7 @@ public class FixtureWindowSyncService {
                 writer.applyFinished(dto, fixtureApiClient.eventsByFixture(apiId), now);
             } catch (OptimisticLockingFailureException e) {
                 log.warn("Correction sweep hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
-            } catch (ApiFootballRateLimitException e) {
+            } catch (ApiFootballBackoffException e) {
                 throw e;
             } catch (ApiFootballException | RestClientException e) {
                 log.error("Correction sweep failed for fixture apiId={}", apiId, e);

@@ -17,7 +17,7 @@ class ApiFootballClientConfig {
     private static final String API_KEY_HEADER = "x-apisports-key";
 
     @Bean
-    RestClient apiFootballRestClient(ApiFootballProperties properties) {
+    RestClient apiFootballRestClient(ApiFootballProperties properties, ApiFootballQuota quota) {
         if (!properties.hasKey()) {
             log.warn("API-Football key is blank — every call will be rejected. Set API_FOOTBALL_KEY.");
         }
@@ -32,7 +32,7 @@ class ApiFootballClientConfig {
                 .baseUrl(properties.baseUrl())
                 .defaultHeader(API_KEY_HEADER, properties.key() == null ? "" : properties.key())
                 .requestFactory(requestFactory)
-                .requestInterceptor(new ApiFootballLoggingInterceptor())
+                .requestInterceptor(new ApiFootballRateLimitInterceptor(properties.minRequestInterval(), quota))
                 .build();
     }
 }

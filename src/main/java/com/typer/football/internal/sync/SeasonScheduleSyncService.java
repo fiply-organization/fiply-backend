@@ -2,7 +2,7 @@ package com.typer.football.internal.sync;
 
 import com.typer.football.internal.client.dto.fixture.FixtureDto;
 import com.typer.football.internal.client.exception.ApiFootballException;
-import com.typer.football.internal.client.exception.ApiFootballRateLimitException;
+import com.typer.football.internal.client.exception.ApiFootballBackoffException;
 import com.typer.football.internal.domain.Season;
 import com.typer.football.internal.domain.SeasonRepository;
 import com.typer.football.internal.gateway.FixtureApiClient;
@@ -34,8 +34,8 @@ public class SeasonScheduleSyncService {
         for (Long leagueApiId : properties.leagueApiIds()) {
             try {
                 syncLeague(leagueApiId);
-            } catch (ApiFootballRateLimitException e) {
-                log.warn("Season schedule sync aborted due to rate limit at league apiId={}", leagueApiId);
+            } catch (ApiFootballBackoffException e) {
+                log.warn("Season schedule sync aborted at league apiId={}: {}", leagueApiId, e.getMessage());
                 return;
             } catch (ApiFootballException | RestClientException e) {
                 log.error("Season schedule sync failed for league apiId={}", leagueApiId, e);

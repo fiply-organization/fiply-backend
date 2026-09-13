@@ -62,7 +62,8 @@ apifootball:
   base-url: ${API_FOOTBALL_BASE_URL:https://v3.football.api-sports.io}
   connect-timeout: 5s
   read-timeout: 15s
-  max-pages: ${API_FOOTBALL_MAX_PAGES:20}
+  max-pages: ${API_FOOTBALL_MAX_PAGES:60}
+  min-request-interval: ${API_FOOTBALL_MIN_REQUEST_INTERVAL:250ms}
 
 football:
   sync:
@@ -73,8 +74,12 @@ football:
     stale-sweep-interval: ${FOOTBALL_SYNC_STALE_SWEEP_INTERVAL:PT6H}
     standings-interval: ${FOOTBALL_SYNC_STANDINGS_INTERVAL:PT30M}
     lineups-interval: ${FOOTBALL_SYNC_LINEUPS_INTERVAL:PT5M}
+    lineup-backfill-interval: ${FOOTBALL_SYNC_LINEUP_BACKFILL_INTERVAL:PT6H}
+    lineup-backfill-window: ${FOOTBALL_SYNC_LINEUP_BACKFILL_WINDOW:P3D}
+    lineup-backfill-batch: ${FOOTBALL_SYNC_LINEUP_BACKFILL_BATCH:20}
     statistics-interval: ${FOOTBALL_SYNC_STATISTICS_INTERVAL:PT5M}
     predictions-interval: ${FOOTBALL_SYNC_PREDICTIONS_INTERVAL:PT30M}
+    reference-cron: ${FOOTBALL_SYNC_REFERENCE_CRON:0 0 4 * * *}
     player-statistics-cron: ${FOOTBALL_SYNC_PLAYER_STATS_CRON:0 30 4 * * *}
     season-schedule-cron: ${FOOTBALL_SYNC_SEASON_SCHEDULE_CRON:0 15 4 * * *}
 

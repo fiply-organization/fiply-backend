@@ -10,7 +10,28 @@
       "country": { "name": "Mockland", "code": "ML", "flag": "https://mock/flags/ml.svg" },
       "seasons": [
         { "year": 2025, "start": "2025-01-01", "end": "2025-12-31", "current": false },
-        { "year": 2026, "start": "2026-01-01", "end": "2026-12-31", "current": true }
+        {
+          "year": 2026,
+          "start": "2026-01-01",
+          "end": "2026-12-31",
+          "current": true,
+          "coverage": {
+            "fixtures": {
+              "events": true,
+              "lineups": false,
+              "statistics_fixtures": true,
+              "statistics_players": false
+            },
+            "standings": true,
+            "players": true,
+            "top_scorers": true,
+            "top_assists": true,
+            "top_cards": true,
+            "injuries": false,
+            "predictions": true,
+            "odds": false
+          }
+        }
       ]
     }
   ]

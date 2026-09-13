@@ -1,6 +1,7 @@
 package com.typer.football.internal.sync;
 
 import com.typer.football.FixtureStatus;
+import com.typer.football.internal.client.dto.common.LeagueRef;
 import com.typer.football.internal.client.dto.common.TeamRef;
 import com.typer.football.internal.client.dto.player.PlayerStatisticsDto;
 import com.typer.football.internal.domain.FixtureLineupRepository;
@@ -32,6 +33,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class PlayerStatisticsSyncWriterTest {
 
+    private static final long LEAGUE_API_ID = 1001L;
+
     @Mock
     PlayerStatisticRepository statisticRepository;
 
@@ -52,7 +55,7 @@ class PlayerStatisticsSyncWriterTest {
     @BeforeEach
     void setUp() {
         writer = new PlayerStatisticsSyncWriter(statisticRepository, playerRepository, teamRepository, lineupRepository);
-        League league = League.fromApi(1001L, "Mock League", "League", null, "Mockland", "MK", null);
+        League league = League.fromApi(LEAGUE_API_ID, "Mock League", "League", null, "Mockland", "MK", null);
         season = Season.fromApi(league, 2026, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"), true);
         team = Team.fromApi(2001L, "Mock United", "MUN", null);
         player = Player.fromApi(7001L, "R. Lewandowski", "Attacker", 9, "photo", team);
@@ -84,7 +87,7 @@ class PlayerStatisticsSyncWriterTest {
         when(statisticRepository.findBySeasonAndTeamAndPlayer(season, team, player)).thenReturn(Optional.empty());
         when(statisticRepository.save(any(PlayerStatistic.class))).thenReturn(created);
 
-        writer.upsertPlayerStatistics(season, List.of(dto(statistics(26, 7))));
+        writer.upsertPlayerStatistics(LEAGUE_API_ID, season, List.of(dto(statistics(26, 7))));
 
         assertThat(created.getGoals()).isEqualTo(26);
         assertThat(created.getAssists()).isEqualTo(7);
@@ -104,7 +107,7 @@ class PlayerStatisticsSyncWriterTest {
         when(statisticRepository.save(any(PlayerStatistic.class)))
                 .thenReturn(PlayerStatistic.fromApi(season, team, player));
 
-        writer.upsertPlayerStatistics(season, List.of(dto(statistics(3, 1))));
+        writer.upsertPlayerStatistics(LEAGUE_API_ID, season, List.of(dto(statistics(3, 1))));
 
         verify(playerRepository).save(any(Player.class));
     }
@@ -117,7 +120,7 @@ class PlayerStatisticsSyncWriterTest {
         when(statisticRepository.findBySeasonAndTeamAndPlayer(season, team, player)).thenReturn(Optional.empty());
         when(statisticRepository.save(any(PlayerStatistic.class))).thenReturn(created);
 
-        writer.upsertPlayerStatistics(season, List.of(dto(statistics(null, null))));
+        writer.upsertPlayerStatistics(LEAGUE_API_ID, season, List.of(dto(statistics(null, null))));
 
         assertThat(created.getGoals())
                 .as("a zero here would read on the profile as a measured zero, which is a different claim")
@@ -163,15 +166,49 @@ class PlayerStatisticsSyncWriterTest {
     void upsertPlayerStatistics_skipsRowsForUnsyncedTeams() {
         when(teamRepository.findByApiId(2001L)).thenReturn(Optional.empty());
 
-        writer.upsertPlayerStatistics(season, List.of(dto(statistics(5, 5))));
+        writer.upsertPlayerStatistics(LEAGUE_API_ID, season, List.of(dto(statistics(5, 5))));
 
         verify(statisticRepository, never()).save(any());
         verify(playerRepository, never()).save(any());
     }
 
+    private static PlayerStatisticsDto.Statistics inCompetition(Long leagueApiId, Integer seasonYear) {
+        PlayerStatisticsDto.Statistics base = statistics(12, 4);
+        return new PlayerStatisticsDto.Statistics(
+                base.team(),
+                new LeagueRef(leagueApiId, "Some competition", "Mockland", null, null, seasonYear, null),
+                base.games(), null, null, base.goals(), null, null, null, null, null, base.cards(), null);
+    }
+
+    @Test
+    void upsertPlayerStatistics_doesNotBookAnotherCompetitionsGoalsAgainstThisSeason() {
+        writer.upsertPlayerStatistics(LEAGUE_API_ID, season, List.of(dto(inCompetition(9999L, 2026))));
+
+        verify(statisticRepository, never()).save(any(PlayerStatistic.class));
+    }
+
+    @Test
+    void upsertPlayerStatistics_doesNotBookAnotherSeasonAgainstThisOne() {
+        writer.upsertPlayerStatistics(LEAGUE_API_ID, season, List.of(dto(inCompetition(LEAGUE_API_ID, 2025))));
+
+        verify(statisticRepository, never()).save(any(PlayerStatistic.class));
+    }
+
+    @Test
+    void upsertPlayerStatistics_keepsRowsThatDoNotSayWhichCompetitionTheyAreFrom() {
+        when(teamRepository.findByApiId(2001L)).thenReturn(Optional.of(team));
+        when(playerRepository.findByApiId(7001L)).thenReturn(Optional.of(player));
+        when(statisticRepository.findBySeasonAndTeamAndPlayer(season, team, player)).thenReturn(Optional.empty());
+        when(statisticRepository.save(any(PlayerStatistic.class))).thenAnswer(call -> call.getArgument(0));
+
+        writer.upsertPlayerStatistics(LEAGUE_API_ID, season, List.of(dto(inCompetition(null, null))));
+
+        verify(statisticRepository).save(any(PlayerStatistic.class));
+    }
+
     @Test
     void upsertPlayerStatistics_ignoresPlayersWithoutStatistics() {
-        writer.upsertPlayerStatistics(season, List.of(dto(null)));
+        writer.upsertPlayerStatistics(LEAGUE_API_ID, season, List.of(dto(null)));
 
         verify(statisticRepository, never()).save(any());
     }

@@ -41,6 +41,21 @@ public class Season {
     @Column(nullable = false)
     private boolean current;
 
+    @Column(name = "covers_lineups", nullable = false)
+    private boolean coversLineups = true;
+
+    @Column(name = "covers_fixture_statistics", nullable = false)
+    private boolean coversFixtureStatistics = true;
+
+    @Column(name = "covers_players", nullable = false)
+    private boolean coversPlayers = true;
+
+    @Column(name = "covers_standings", nullable = false)
+    private boolean coversStandings = true;
+
+    @Column(name = "covers_predictions", nullable = false)
+    private boolean coversPredictions = true;
+
     private Season(League league, Integer year, LocalDate startDate, LocalDate endDate, boolean current) {
         this.league = league;
         this.year = year;
@@ -57,5 +72,18 @@ public class Season {
         this.startDate = startDate;
         this.endDate = endDate;
         this.current = current;
+    }
+
+    public void updateCoverage(Boolean lineups, Boolean fixtureStatistics,
+                               Boolean players, Boolean standings, Boolean predictions) {
+        this.coversLineups = covered(lineups);
+        this.coversFixtureStatistics = covered(fixtureStatistics);
+        this.coversPlayers = covered(players);
+        this.coversStandings = covered(standings);
+        this.coversPredictions = covered(predictions);
+    }
+
+    private static boolean covered(Boolean declared) {
+        return !Boolean.FALSE.equals(declared);
     }
 }

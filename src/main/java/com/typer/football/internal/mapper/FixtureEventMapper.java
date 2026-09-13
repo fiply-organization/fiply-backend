@@ -25,7 +25,8 @@ public class FixtureEventMapper {
                 dto.assist() != null ? dto.assist().id() : null,
                 dto.assist() != null ? dto.assist().name() : null,
                 dto.type(),
-                dto.detail()
+                dto.detail(),
+                dto.comments()
         ));
     }
 }

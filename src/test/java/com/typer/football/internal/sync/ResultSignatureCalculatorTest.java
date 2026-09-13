@@ -27,12 +27,17 @@ class ResultSignatureCalculatorTest {
 
     private FixtureEvent goal(long playerApiId, Long assistApiId) {
         return FixtureEvent.fromApi(fixture, 10, null, 2001L, playerApiId, "Player",
-                assistApiId, assistApiId != null ? "Assist" : null, "Goal", "Normal Goal");
+                assistApiId, assistApiId != null ? "Assist" : null, "Goal", "Normal Goal", null);
+    }
+
+    private FixtureEvent shootoutGoal(long playerApiId) {
+        return FixtureEvent.fromApi(fixture, 120, null, 2001L, playerApiId, "Player",
+                null, null, "Goal", "Penalty", "Penalty Shootout");
     }
 
     private FixtureEvent card(long playerApiId) {
         return FixtureEvent.fromApi(fixture, 30, null, 2001L, playerApiId, "Player",
-                null, null, "Card", "Yellow Card");
+                null, null, "Card", "Yellow Card", null);
     }
 
     @Test
@@ -69,10 +74,17 @@ class ResultSignatureCalculatorTest {
     @Test
     void ownGoal_doesNotAffectScorerPart() {
         FixtureEvent ownGoal = FixtureEvent.fromApi(fixture, 50, null, 2001L, 4002L, "Player",
-                null, null, "Goal", "Own Goal");
+                null, null, "Goal", "Own Goal", null);
 
         assertThat(calculator.compute(1, 0, List.of(goal(4003L, null), ownGoal)))
                 .isEqualTo(calculator.compute(1, 0, List.of(goal(4003L, null))));
+    }
+
+    @Test
+    void shootoutConversions_doNotAffectTheSignature() {
+        assertThat(calculator.compute(1, 1, List.of(goal(4003L, null), shootoutGoal(4004L), shootoutGoal(4005L))))
+                .as("the shootout decides who advances, not the 1:1 the bets are settled against")
+                .isEqualTo(calculator.compute(1, 1, List.of(goal(4003L, null))));
     }
 
     @Test

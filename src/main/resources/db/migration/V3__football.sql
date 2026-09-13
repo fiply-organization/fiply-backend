@@ -12,12 +12,17 @@ CREATE TABLE leagues (
 );
 
 CREATE TABLE seasons (
-    id          BIGINT GENERATED ALWAYS AS IDENTITY,
-    league_id   BIGINT  NOT NULL,
-    year        INTEGER NOT NULL,
-    start_date  DATE,
-    end_date    DATE,
-    current     BOOLEAN NOT NULL DEFAULT FALSE,
+    id                         BIGINT GENERATED ALWAYS AS IDENTITY,
+    league_id                  BIGINT  NOT NULL,
+    year                       INTEGER NOT NULL,
+    start_date                 DATE,
+    end_date                   DATE,
+    current                    BOOLEAN NOT NULL DEFAULT FALSE,
+    covers_lineups             BOOLEAN NOT NULL DEFAULT TRUE,
+    covers_fixture_statistics  BOOLEAN NOT NULL DEFAULT TRUE,
+    covers_players             BOOLEAN NOT NULL DEFAULT TRUE,
+    covers_standings           BOOLEAN NOT NULL DEFAULT TRUE,
+    covers_predictions         BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT pk_seasons PRIMARY KEY (id),
     CONSTRAINT fk_seasons_league FOREIGN KEY (league_id) REFERENCES leagues (id),
     CONSTRAINT uq_seasons_league_year UNIQUE (league_id, year)
@@ -98,6 +103,7 @@ CREATE TABLE fixture_events (
     assist_name           VARCHAR(120),
     type                  VARCHAR(20) NOT NULL,
     detail                VARCHAR(60),
+    comments              VARCHAR(200),
     CONSTRAINT pk_fixture_events PRIMARY KEY (id),
     CONSTRAINT fk_fixture_events_fixture FOREIGN KEY (fixture_id) REFERENCES fixtures (id)
 );

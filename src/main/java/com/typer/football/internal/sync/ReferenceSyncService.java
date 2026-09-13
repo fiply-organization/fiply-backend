@@ -3,8 +3,9 @@ package com.typer.football.internal.sync;
 import com.typer.football.internal.client.dto.league.LeagueDto;
 import com.typer.football.internal.client.dto.league.SeasonDto;
 import com.typer.football.internal.client.dto.team.TeamDto;
+import com.typer.football.internal.domain.PlayerRepository;
 import com.typer.football.internal.client.exception.ApiFootballException;
-import com.typer.football.internal.client.exception.ApiFootballRateLimitException;
+import com.typer.football.internal.client.exception.ApiFootballBackoffException;
 import com.typer.football.internal.gateway.LeagueApiClient;
 import com.typer.football.internal.gateway.SquadApiClient;
 import com.typer.football.internal.gateway.TeamApiClient;
@@ -31,28 +32,33 @@ public class ReferenceSyncService {
     private final LeagueApiClient leagueApiClient;
     private final TeamApiClient teamApiClient;
     private final SquadApiClient squadApiClient;
+    private final PlayerRepository playerRepository;
     private final ReferenceSyncWriter writer;
 
     @Async
     @EventListener(ApplicationReadyEvent.class)
     public void onApplicationReady() {
-        syncAll();
+        syncLeagues(false);
     }
 
-    @Scheduled(cron = "0 0 4 * * *")
+    @Scheduled(cron = "${football.sync.reference-cron:0 0 4 * * *}")
     public void scheduledSync() {
         syncAll();
     }
 
     public void syncAll() {
+        syncLeagues(true);
+    }
+
+    private void syncLeagues(boolean refreshKnownSquads) {
         if (!properties.isEnabled()) {
             return;
         }
         for (Long leagueApiId : properties.leagueApiIds()) {
             try {
-                syncLeague(leagueApiId);
-            } catch (ApiFootballRateLimitException e) {
-                log.warn("Reference sync aborted due to rate limit at league apiId={}", leagueApiId);
+                syncLeague(leagueApiId, refreshKnownSquads);
+            } catch (ApiFootballBackoffException e) {
+                log.warn("Reference sync aborted at league apiId={}: {}", leagueApiId, e.getMessage());
                 return;
             } catch (ApiFootballException | RestClientException e) {
                 log.error("Reference sync failed for league apiId={}", leagueApiId, e);
@@ -60,7 +66,7 @@ public class ReferenceSyncService {
         }
     }
 
-    private void syncLeague(long leagueApiId) {
+    private void syncLeague(long leagueApiId, boolean refreshKnownSquads) {
         Optional<LeagueDto> leagueDto = leagueApiClient.leagueById(leagueApiId);
         if (leagueDto.isEmpty()) {
             log.warn("League apiId={} not found in API-Football", leagueApiId);
@@ -74,13 +80,19 @@ public class ReferenceSyncService {
         }
         List<TeamDto> teams = teamApiClient.teamsByLeagueSeason(leagueApiId, seasonYear.get());
         writer.upsertTeams(teams);
+        int squadsFetched = 0;
         for (TeamDto team : teams) {
             if (team.team() == null || team.team().id() == null) {
                 continue;
             }
+            if (!refreshKnownSquads && playerRepository.existsByTeam_ApiId(team.team().id())) {
+                continue;
+            }
             squadApiClient.squadByTeam(team.team().id()).ifPresent(writer::upsertSquad);
+            squadsFetched++;
         }
-        log.info("Reference sync completed for league apiId={} season={}", leagueApiId, seasonYear.get());
+        log.info("Reference sync completed for league apiId={} season={} squads={}",
+                leagueApiId, seasonYear.get(), squadsFetched);
     }
 
     private Optional<Integer> currentSeasonYear(LeagueDto dto) {

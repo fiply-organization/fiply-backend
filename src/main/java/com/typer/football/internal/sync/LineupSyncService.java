@@ -2,14 +2,15 @@ package com.typer.football.internal.sync;
 
 import com.typer.football.FixtureStatus;
 import com.typer.football.internal.client.dto.fixture.LineupDto;
+import com.typer.football.internal.client.exception.ApiFootballBackoffException;
 import com.typer.football.internal.client.exception.ApiFootballException;
-import com.typer.football.internal.client.exception.ApiFootballRateLimitException;
 import com.typer.football.internal.domain.FixtureLineupRepository;
 import com.typer.football.internal.domain.FixtureRepository;
 import com.typer.football.internal.gateway.LineupApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
@@ -41,20 +42,37 @@ public class LineupSyncService {
             return;
         }
         OffsetDateTime now = OffsetDateTime.now();
-        List<Long> candidates = fixtureRepository.findApiIdsKickingOffBetween(
+        List<Long> candidates = fixtureRepository.findLineupCandidates(
                 now.minus(AVAILABLE_BEFORE_KICKOFF), now.plus(AVAILABLE_BEFORE_KICKOFF), PENDING_STATUSES);
         if (candidates.isEmpty()) {
             return;
         }
         Set<Long> alreadySynced = new HashSet<>(lineupRepository.findSyncedFixtureApiIds(candidates));
-        for (Long fixtureApiId : candidates) {
-            if (alreadySynced.contains(fixtureApiId)) {
-                continue;
-            }
+        sync(candidates.stream().filter(apiId -> !alreadySynced.contains(apiId)).toList());
+    }
+
+    @Scheduled(fixedDelayString = "${football.sync.lineup-backfill-interval:PT6H}", initialDelayString = "PT4M")
+    public void backfillMissedLineups() {
+        if (!properties.isEnabled()) {
+            return;
+        }
+        List<Long> missed = fixtureRepository.findFinishedWithoutLineups(
+                FixtureStatus.FINISHED,
+                OffsetDateTime.now().minus(properties.lineupBackfillWindow()),
+                Limit.of(properties.lineupBackfillBatch()));
+        if (missed.isEmpty()) {
+            return;
+        }
+        log.info("Backfilling line-ups for {} finished fixtures that never got one", missed.size());
+        sync(missed);
+    }
+
+    private void sync(List<Long> fixtureApiIds) {
+        for (Long fixtureApiId : fixtureApiIds) {
             try {
                 syncFixture(fixtureApiId);
-            } catch (ApiFootballRateLimitException e) {
-                log.warn("Lineup sync aborted due to rate limit at fixture apiId={}", fixtureApiId);
+            } catch (ApiFootballBackoffException e) {
+                log.warn("Lineup sync aborted at fixture apiId={}: {}", fixtureApiId, e.getMessage());
                 return;
             } catch (OptimisticLockingFailureException e) {
                 log.warn("Lineup sync hit a concurrent update for fixture apiId={}, retrying on the next run", fixtureApiId);

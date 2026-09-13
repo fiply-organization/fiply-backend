@@ -8,6 +8,7 @@ import com.typer.football.internal.domain.League;
 import com.typer.football.internal.domain.LeagueRepository;
 import com.typer.football.internal.domain.Player;
 import com.typer.football.internal.domain.PlayerRepository;
+import com.typer.football.internal.domain.Season;
 import com.typer.football.internal.domain.SeasonRepository;
 import com.typer.football.internal.domain.Team;
 import com.typer.football.internal.domain.TeamRepository;
@@ -20,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Component
@@ -49,12 +51,41 @@ class ReferenceSyncWriter {
             if (seasonDto.year() == null) {
                 continue;
             }
-            seasonRepository.findByLeagueAndYear(league, seasonDto.year())
-                    .ifPresentOrElse(
-                            existing -> seasonMapper.update(existing, seasonDto),
-                            () -> seasonRepository.save(seasonMapper.toEntity(league, seasonDto))
-                    );
+            Season season = seasonRepository.findByLeagueAndYear(league, seasonDto.year())
+                    .map(existing -> {
+                        seasonMapper.update(existing, seasonDto);
+                        return existing;
+                    })
+                    .orElseGet(() -> seasonRepository.save(seasonMapper.toEntity(league, seasonDto)));
+            if (season.isCurrent()) {
+                reportCoverageGaps(league, season);
+            }
         }
+    }
+
+    private void reportCoverageGaps(League league, Season season) {
+        List<String> missing = new ArrayList<>();
+        if (!season.isCoversLineups()) {
+            missing.add("line-ups");
+        }
+        if (!season.isCoversFixtureStatistics()) {
+            missing.add("fixture statistics");
+        }
+        if (!season.isCoversPlayers()) {
+            missing.add("player statistics");
+        }
+        if (!season.isCoversStandings()) {
+            missing.add("standings");
+        }
+        if (!season.isCoversPredictions()) {
+            missing.add("predictions");
+        }
+        if (missing.isEmpty()) {
+            return;
+        }
+        log.warn("API-Football declares no coverage of [{}] for league apiId={} season={} — those syncs are skipped "
+                        + "until the provider says otherwise",
+                String.join(", ", missing), league.getApiId(), season.getYear());
     }
 
     @Transactional

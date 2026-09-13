@@ -3,7 +3,7 @@ package com.typer.football.internal.sync;
 import com.typer.football.FixtureStatus;
 import com.typer.football.internal.client.dto.fixture.FixtureDto;
 import com.typer.football.internal.client.exception.ApiFootballException;
-import com.typer.football.internal.client.exception.ApiFootballRateLimitException;
+import com.typer.football.internal.client.exception.ApiFootballBackoffException;
 import com.typer.football.internal.domain.Fixture;
 import com.typer.football.internal.domain.FixtureRepository;
 import com.typer.football.internal.gateway.FixtureApiClient;
@@ -66,8 +66,8 @@ public class LiveFixtureSyncService {
             List<Long> batch = candidateApiIds.subList(start, Math.min(start + IDS_BATCH_SIZE, candidateApiIds.size()));
             try {
                 applyBatch(fixtureApiClient.fixturesByIds(batch), now);
-            } catch (ApiFootballRateLimitException e) {
-                log.warn("Live fixture sync aborted due to rate limit");
+            } catch (ApiFootballBackoffException e) {
+                log.warn("Live fixture sync aborted: {}", e.getMessage());
                 return;
             } catch (ApiFootballException | RestClientException e) {
                 log.error("Live fixture sync failed for batch starting at index {}", start, e);
@@ -91,7 +91,7 @@ public class LiveFixtureSyncService {
                 }
             } catch (OptimisticLockingFailureException e) {
                 log.warn("Live fixture apply hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
-            } catch (ApiFootballRateLimitException e) {
+            } catch (ApiFootballBackoffException e) {
                 throw e;
             } catch (ApiFootballException | RestClientException e) {
                 log.error("Live fixture apply failed for fixture apiId={}", apiId, e);

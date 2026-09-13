@@ -10,7 +10,9 @@ public record FootballSyncProperties(
         Boolean enabled,
         List<Long> leagueApiIds,
         Duration correctionWindow,
-        Duration livePollWindow
+        Duration livePollWindow,
+        Duration lineupBackfillWindow,
+        Integer lineupBackfillBatch
 ) {
 
     public FootballSyncProperties {
@@ -23,6 +25,12 @@ public record FootballSyncProperties(
         }
         if (livePollWindow == null) {
             livePollWindow = Duration.ofHours(6);
+        }
+        if (lineupBackfillWindow == null || lineupBackfillWindow.isNegative()) {
+            lineupBackfillWindow = Duration.ofDays(3);
+        }
+        if (lineupBackfillBatch == null || lineupBackfillBatch < 1) {
+            lineupBackfillBatch = 20;
         }
     }
 
