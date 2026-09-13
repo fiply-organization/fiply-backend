@@ -1,6 +1,7 @@
 package com.typer.groups.internal.domain;
 
 import java.security.SecureRandom;
+import java.util.Locale;
 
 public final class InviteCode {
 
@@ -16,7 +17,19 @@ public final class InviteCode {
     }
 
     public static String normalize(String code) {
-        return code == null ? null : code.trim().toUpperCase(java.util.Locale.ROOT);
+        if (code == null) {
+            return null;
+        }
+        StringBuilder cleaned = new StringBuilder(HALF * 2);
+        for (char character : code.toUpperCase(Locale.ROOT).toCharArray()) {
+            if (ALPHABET.indexOf(character) >= 0) {
+                cleaned.append(character);
+            }
+        }
+        if (cleaned.length() != HALF * 2) {
+            return cleaned.toString();
+        }
+        return cleaned.substring(0, HALF) + "-" + cleaned.substring(HALF);
     }
 
     private static String block() {

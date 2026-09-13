@@ -247,14 +247,39 @@ class GroupLifecycleIntegrationTest {
     }
 
     @Test
-    void theCodeIsCaseAndSpaceForgiving() {
+    void theCodeIsForgivingAboutEverythingThatIsNotACharacterOfIt() {
+        UUID groupId = groupOwnedByOwner();
+        String code = inviteCodeOf(groupId);
+        String lowercase = code.toLowerCase(java.util.Locale.ROOT);
+        signedInAs(FRIEND);
+
+        List<String> asPeopleTypeIt = List.of(
+                code,
+                lowercase,
+                "  " + lowercase + " ",
+                code.replace("-", " "),
+                code.replace("-", ""),
+                lowercase.replace("-", ""));
+
+        for (String typed : asPeopleTypeIt) {
+            commandService.joinByCode(typed);
+        }
+
+        assertThat(queryService.detail(groupId).members())
+                .as("the hyphen is decoration; the code is the eight characters")
+                .hasSize(2);
+    }
+
+    @Test
+    void aCodeOfTheWrongLengthStillFindsNothing() {
         UUID groupId = groupOwnedByOwner();
         String code = inviteCodeOf(groupId);
         signedInAs(FRIEND);
 
-        commandService.joinByCode("  " + code.toLowerCase(java.util.Locale.ROOT) + " ");
-
-        assertThat(queryService.detail(groupId).members()).hasSize(2);
+        assertThatThrownBy(() -> commandService.joinByCode(code.replace("-", "") + "X"))
+                .isInstanceOf(InvalidInviteCodeException.class);
+        assertThatThrownBy(() -> commandService.joinByCode(code.substring(0, 6)))
+                .isInstanceOf(InvalidInviteCodeException.class);
     }
 
     @Test

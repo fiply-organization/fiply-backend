@@ -1282,6 +1282,23 @@ zer to nie pozycja, tylko kolejność alfabetyczna udająca wynik.
 sprawdzał członkostwo, pobierając **całą** listę moich grup; dziś ta lista liczy członków, czyta
 profile i pyta Redisa o pozycje. Pytanie o jeden `boolean` nie ma prawa tego uruchamiać.
 
+### Rozstrzygnięte 2026-09-13 (decyzja usera) — nie podważaj
+
+**Do rankingu grupy liczy się cały dorobek gracza, także sprzed dołączenia do niej.** Ktoś, kto wchodzi
+w grudniu, wnosi wrzesień i listopad. Typ jest jeden i wspólny dla wszystkich grup (§5), więc data
+dołączenia nie dzieli dorobku na „przed" i „po" nigdzie indziej w modelu — ucinanie go akurat w tabeli
+grupy wymagałoby zapamiętania momentu wejścia i tłumaczenia w interfejsie, dlaczego suma na profilu
+nie zgadza się z sumą w grupie. **To jest dzisiejsze zachowanie**: tabela grupy bierze punkty globalne
+z Redisa i filtruje po członkostwie, więc decyzja niczego nie zmienia w kodzie — zamyka pytanie.
+
+**Własna punktacja grupy zostaje zaparkowana i materializacji punktów grupowych NIE budujemy.**
+CRUD `/api/groups/{id}/scoring-rules` działa i zostaje, ale dopóki nikt go realnie nie używa, nie ma
+czego materializować. **Świadoma konsekwencja, o której trzeba wiedzieć:** grupa, która ustawi sobie
+własne stawki, zobaczy je na ekranie meczu (punkty grupowe liczone na odczyt, §5), ale **nie w tabeli
+grupy ani w `myRank`** — tam dalej idą punkty globalne z domyślnego rulesetu. Dwa miejsca na jednym
+ekranie mogą więc mówić co innego. Gdy punktacja grupowa wejdzie do produktu naprawdę, wraca pytanie
+odłożone razem z nią: co się dzieje z meczami rozliczonymi przed zmianą stawek.
+
 ### Rozstrzygnięte 2026-08-02 — nie podważaj
 
 - **Właścicielem grupy jest `MemberRole.OWNER`, NIE `Group.ownerId`.** Jedno źródło prawdy;
@@ -1295,7 +1312,11 @@ profile i pyta Redisa o pozycje. Pytanie o jeden `boolean` nie ma prawa tego uru
   gdyby istniał, id nadal byłoby zaproszeniem i rotacja niczego by nie unieważniała. Kod rotuje
   właściciel (`POST /api/groups/{id}/invite-code`) **i rotuje się sam przy usunięciu członka**: to
   jedyna droga, żeby wyrzucony nie wrócił tym samym linkiem. Listy wykluczonych nie budujemy.
-  Alfabet kodu jest bez znaków mylących (`0/O/1/I/L`), a wejście normalizuje wielkość liter i spacje.
+  Alfabet kodu jest bez znaków mylących (`0/O/1/I/L`), a wejście **odsiewa wszystko, co nie jest znakiem
+  kodu** — wielkość liter, spacje i myślnik (poprawione 2026-09-13). Myślnik jest ozdobą, więc `twng2ycd`
+  wchodzi tak samo jak `TWNG-2YCD`; dotąd normalizacja robiła sam `trim().toUpperCase()` i spacja
+  w miejscu myślnika kończyła się „nie ma takiej grupy" na jedynej drodze wejścia nowego gracza.
+  Ciąg o długości innej niż osiem znaków alfabetu **nie jest naprawiany** — nie ma się z czym zrównać.
 - **Właściciel nie może wyjść z grupy.** Najpierw przekazuje własność albo rozwiązuje grupę
   (`PUT /api/groups/{id}/owner` lub `DELETE /api/groups/{id}`). Partial unique broni przed
   dwoma właścicielami, ale nie przed zerem — dlatego bronimy tego regułą, nie automatyczną
