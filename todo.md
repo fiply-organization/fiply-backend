@@ -103,8 +103,9 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
   `application/json`, nie `*/*`. Zostaje to, czego my nie sprawdzimy — czy wygenerowany klient
   faktycznie odwzorowuje kontrakty ekranów z `api-widoki*.md`. Do naniesienia po drodze:
   `PUT /api/me/notification-settings` wymaga teraz **trzeciego** pola `achievements`, a ekran
-  „Odznaki" (`GET /api/me/achievements`) i punktacja grupy
-  (`GET|PUT|DELETE /api/groups/{id}/scoring-rules`) nie mają jeszcze makiet.
+  „Odznaki" (`GET /api/me/achievements`) nie ma jeszcze makiety. Punktacja grupy **makiety już nie
+  potrzebuje**: od 2026-09-13 zapis wymaga `ROLE_ADMIN`, więc aplikacja rysuje wyłącznie odczyt
+  (`GET /api/groups/{id}/scoring-rules`) — „jak liczy się moja grupa", bez żadnej edycji.
 - [ ] **Typ na rynku, który znika z oferty, zostaje `PENDING` na zawsze.** Kształt sezonu przed
   pierwszą kolejką bierze się z typu rozgrywki u dostawcy, a `standings` koryguje go później
   (`CLAUDE.md` §11, „Rozstrzygnięte 2026-09-03"). Jedyny realny przypadek: Liga Mistrzów, którą
@@ -133,18 +134,22 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
   `memberCount`, `memberPreview` (≤3, najstarsi stażem) i `myRank`; wcześniej narysowanie ekranu
   z pięcioma grupami kosztowało jedenaście żądań. `myRank` liczy `leaderboard` przez interfejs
   `GroupRankProvider` **publikowany przez `groups`** — odwrotna strzałka domykałaby cykl (`CLAUDE.md`
-  §11, 2026-09-07). ⚠️ Pozycja bierze się z **punktów globalnych**, tak samo jak
-  `GET /api/leaderboard?groupId=`, więc własna punktacja grupy (2026-08-30) **jeszcze nie wpływa na
-  tabelę grupy** — to ten sam dług co „materializacja punktów grupowych" niżej i domknie się razem
-  z nim, w jednym miejscu dla obu.
+  §11, 2026-09-07). Pozycja bierze się z **punktów globalnych**, tak samo jak
+  `GET /api/leaderboard?groupId=` — czyli liczy się **cały dorobek gracza, także sprzed dołączenia
+  do grupy** (decyzja usera 2026-09-13, `CLAUDE.md` §11). Własna punktacja grupy na tę tabelę nie
+  wpływa i na razie nie ma wpływać — patrz zaparkowana materializacja niżej.
 - [ ] **Strzelec, asysta i kartki nie liczą się do `livePoints`** (2026-09-05). Nie jest to dług
   w kodzie, tylko konsekwencja limitu dostawcy: `fixture_events` dociągamy przy `FINISHED`, bo na
   żywo kosztowałyby zapytania z puli 100/dzień (`CLAUDE.md` §7c). Gdyby kiedyś wszedł płatny plan
   albo webhook, te trzy rynki dołączą do `livePoints` **bez zmiany kontraktu** — pole już jest.
-- [ ] **Materializacja punktów grupowych** — dziś liczone na odczyt (`CLAUDE.md` §5). Odblokowane
-  2026-08-30 razem z własną punktacją grupy: dopóki wszyscy grali domyślnym rulesetem, nie było
-  czego materializować. Uwaga: materializacja **odbiera** dzisiejszą własność, że zmiana reguł
-  przelicza też mecze już rozliczone — trzeba będzie zdecydować, co się dzieje ze starymi.
+- [ ] **Materializacja punktów grupowych — ZAPARKOWANA decyzją usera 2026-09-13.** Nie zaczynaj tego
+  bez nowej decyzji: dopóki nikt realnie nie ustawia własnych stawek, nie ma czego materializować.
+  Tego samego dnia zapis stawek zszedł do `ROLE_ADMIN`, a roli nie nadaje żaden endpoint, więc
+  dziś **żadna grupa nie ma jak zejść z domyślnego rulesetu** — parkowanie jest domknięte od strony
+  dostępu, nie tylko od strony braku ekranu.
+  Cena parkowania jest znana i zaakceptowana: grupa z własnym rulesetem widzi swoje stawki na ekranie
+  meczu, ale tabela grupy i `myRank` idą z punktów globalnych (`CLAUDE.md` §11, 2026-09-13). Razem
+  z tą pozycją wraca wtedy pytanie o mecze rozliczone przed zmianą stawek.
 
 ---
 

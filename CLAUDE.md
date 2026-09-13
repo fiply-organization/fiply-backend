@@ -401,9 +401,17 @@ głównie Springa; para serializacyjna bada dokładnie to, co możemy zepsuć sa
   tylko wtedy, gdy akurat chodził Mailpit ze stacku deweloperskiego. To zresztą powód, dla którego
   **compose pyta o grupę `readiness`, a nie o agregat**: gwiazdka SES-a nie ma prawa restartować
   aplikacji, która obsługuje ruch.
-- **Autoryzacja rolami: brak.** Nie ma endpointów admin ani `@PreAuthorize`; chronione
-  wymagają tylko *authenticated*. Role z claimu `roles` mapuje
-  `config/AppJwtAuthenticationConverter` (`roles` → `ROLE_<UPPER>`, principal = `sub`).
+- **Autoryzacja rolami: jedna reguła, w `SecurityConfig`.** `PUT` i `DELETE`
+  `/api/groups/*/scoring-rules` wymagają `ROLE_ADMIN` (2026-09-13); cała reszta chronionych
+  endpointów wymaga tylko *authenticated*. Role z claimu `roles` mapuje
+  `config/AppJwtAuthenticationConverter` (`roles` → `ROLE_<UPPER>`, principal = `sub`),
+  a claim wypełnia `TokenIssuer` z kolumny `users.role` (`UserGlobalRole`: `USER`/`ADMIN`).
+  **`@PreAuthorize` dalej nie ma i nie dokładaj go** — reguła dostępu ma stać tam, gdzie ją
+  widać obok pozostałych i gdzie sprawdza ją `SecurityRulesTest`.
+- ⚠️ **ADMIN-a nadaje się wyłącznie ręcznie w bazie** (`update users set role = 'ADMIN' where …`).
+  Rejestracja zawsze daje `USER`, endpointu nadawania roli nie ma. Konsekwencja jest celowa:
+  dopóki nikt nie podniesie sobie roli, **punktacji grupy nie zmieni nikt** — właściciel grupy
+  też nie.
 - **`users` NIE trzyma haseł ani `external_id`.** `sub` naszego JWT = `users.id` (UUID);
   federowane tożsamości w `user_identities`.
 - Hardening zrobiony: rate-limit `/api/auth/**` (`AuthRateLimitFilter`, Redis, fixed window
@@ -954,8 +962,8 @@ Pozostałe dwie (upload awatara, zgłaszanie graczy) zostają poza MVP.
 
 **Punktacja grupy nie jest osobnym bytem do zarządzania — jest własnością grupy.** Nie ma katalogu
 rulesetów, nie ma nazywania ich ani współdzielenia między grupami; są trzy operacje pod
-`/api/groups/{id}/scoring-rules`: odczyt (członek), zapis całego zestawu (właściciel), powrót do
-domyślnych (właściciel). Wiersz w `point_rulesets` powstaje leniwie przy pierwszym zapisie,
+`/api/groups/{id}/scoring-rules`: odczyt (członek), zapis całego zestawu (**ADMIN**, zmienione
+2026-09-13 — patrz niżej), powrót do domyślnych (**ADMIN**). Wiersz w `point_rulesets` powstaje leniwie przy pierwszym zapisie,
 potem jest **edytowany w miejscu**, a `groups.ruleset_id` nigdy nie jest przepinany — dzięki temu
 nie ma sierot i nie trzeba kolumny właściciela w `point_rulesets`. Ruleset ginie razem z grupą
 (rozwiązanie, `UserDeletedEvent`) i przy powrocie do domyślnych.
@@ -1282,6 +1290,32 @@ zer to nie pozycja, tylko kolejność alfabetyczna udająca wynik.
 sprawdzał członkostwo, pobierając **całą** listę moich grup; dziś ta lista liczy członków, czyta
 profile i pyta Redisa o pozycje. Pytanie o jeden `boolean` nie ma prawa tego uruchamiać.
 
+### Rozstrzygnięte 2026-09-13 (decyzja usera) — nie podważaj
+
+**Do rankingu grupy liczy się cały dorobek gracza, także sprzed dołączenia do niej.** Ktoś, kto wchodzi
+w grudniu, wnosi wrzesień i listopad. Typ jest jeden i wspólny dla wszystkich grup (§5), więc data
+dołączenia nie dzieli dorobku na „przed" i „po" nigdzie indziej w modelu — ucinanie go akurat w tabeli
+grupy wymagałoby zapamiętania momentu wejścia i tłumaczenia w interfejsie, dlaczego suma na profilu
+nie zgadza się z sumą w grupie. **To jest dzisiejsze zachowanie**: tabela grupy bierze punkty globalne
+z Redisa i filtruje po członkostwie, więc decyzja niczego nie zmienia w kodzie — zamyka pytanie.
+
+**Punktację grupy przestawia wyłącznie ADMIN — właściciel grupy stracił do niej dostęp.**
+`PUT`/`DELETE` `/api/groups/*/scoring-rules` wymagają `ROLE_ADMIN` (reguła w `SecurityConfig`, §7),
+a `GroupCommandService` **przestał sprawdzać własność** przy tych dwóch operacjach: admin z definicji
+nie jest członkiem grup, które administruje, więc `ownedGroup(...)` odrzucałby go razem ze wszystkimi.
+Odczyt zostaje dla członków — gracz ma prawo wiedzieć, jak liczy się jego grupa.
+⚠️ Dopóki nikomu nie podniesiesz roli w bazie (§7), **te dwa endpointy są nieosiągalne dla wszystkich**
+i każda grupa gra domyślnymi stawkami. To jest zamierzone: przy zaparkowanej materializacji (niżej)
+własne stawki i tak byłyby kosmetyką na jednym ekranie.
+
+**Własna punktacja grupy zostaje zaparkowana i materializacji punktów grupowych NIE budujemy.**
+CRUD `/api/groups/{id}/scoring-rules` działa i zostaje, ale dopóki nikt go realnie nie używa, nie ma
+czego materializować. **Świadoma konsekwencja, o której trzeba wiedzieć:** grupa, która ustawi sobie
+własne stawki, zobaczy je na ekranie meczu (punkty grupowe liczone na odczyt, §5), ale **nie w tabeli
+grupy ani w `myRank`** — tam dalej idą punkty globalne z domyślnego rulesetu. Dwa miejsca na jednym
+ekranie mogą więc mówić co innego. Gdy punktacja grupowa wejdzie do produktu naprawdę, wraca pytanie
+odłożone razem z nią: co się dzieje z meczami rozliczonymi przed zmianą stawek.
+
 ### Rozstrzygnięte 2026-08-02 — nie podważaj
 
 - **Właścicielem grupy jest `MemberRole.OWNER`, NIE `Group.ownerId`.** Jedno źródło prawdy;
@@ -1295,7 +1329,11 @@ profile i pyta Redisa o pozycje. Pytanie o jeden `boolean` nie ma prawa tego uru
   gdyby istniał, id nadal byłoby zaproszeniem i rotacja niczego by nie unieważniała. Kod rotuje
   właściciel (`POST /api/groups/{id}/invite-code`) **i rotuje się sam przy usunięciu członka**: to
   jedyna droga, żeby wyrzucony nie wrócił tym samym linkiem. Listy wykluczonych nie budujemy.
-  Alfabet kodu jest bez znaków mylących (`0/O/1/I/L`), a wejście normalizuje wielkość liter i spacje.
+  Alfabet kodu jest bez znaków mylących (`0/O/1/I/L`), a wejście **odsiewa wszystko, co nie jest znakiem
+  kodu** — wielkość liter, spacje i myślnik (poprawione 2026-09-13). Myślnik jest ozdobą, więc `twng2ycd`
+  wchodzi tak samo jak `TWNG-2YCD`; dotąd normalizacja robiła sam `trim().toUpperCase()` i spacja
+  w miejscu myślnika kończyła się „nie ma takiej grupy" na jedynej drodze wejścia nowego gracza.
+  Ciąg o długości innej niż osiem znaków alfabetu **nie jest naprawiany** — nie ma się z czym zrównać.
 - **Właściciel nie może wyjść z grupy.** Najpierw przekazuje własność albo rozwiązuje grupę
   (`PUT /api/groups/{id}/owner` lub `DELETE /api/groups/{id}`). Partial unique broni przed
   dwoma właścicielami, ale nie przed zerem — dlatego bronimy tego regułą, nie automatyczną
