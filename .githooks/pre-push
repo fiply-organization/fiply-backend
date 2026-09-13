@@ -1,0 +1,27 @@
+#!/bin/sh
+
+pushing_commits=0
+
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+	case "$local_sha" in
+		*[!0]*) pushing_commits=1 ;;
+	esac
+done
+
+if [ "$pushing_commits" -eq 0 ]; then
+	exit 0
+fi
+
+if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
+	printf 'pre-push: Docker is not running, skipping tests - CI will run the full suite\n' >&2
+	exit 0
+fi
+
+printf 'pre-push: running ./gradlew test\n' >&2
+
+if ./gradlew test --console=plain -q; then
+	exit 0
+fi
+
+printf 'pre-push: tests failed, push aborted - "git push --no-verify" overrides this\n' >&2
+exit 1

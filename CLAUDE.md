@@ -1340,6 +1340,15 @@ Pełne uzasadnienia w `todo.md` §7.
 - Po zmianach `./gradlew test` — pilnuje też granic modułów. Liczbę przejść czytaj
   z `build/test-results/test/*.xml`: Gradle drukuje podsumowanie **tylko przy porażce**, więc
   „BUILD SUCCESSFUL" nie mówi, ile testów faktycznie się wykonało.
+- **CI to `.github/workflows/ci.yml`** — dwa joby (`./gradlew test` na JDK 25 i `npm test` mocka),
+  na push do `master`, na PR i ręcznie. `concurrency` ubija poprzedni przebieg tej samej gałęzi,
+  bo prywatne repo płaci minutami. Liczba testów ląduje w podsumowaniu joba — z tego samego powodu
+  co wyżej: Gradle sam jej nie drukuje.
+- **Hook `pre-push` leży w `.githooks/` i każdy klon musi go włączyć raz:**
+  `git config core.hooksPath .githooks` (Git nie wersjonuje `.git/hooks`).
+  ⚠️ **Gdy Docker nie działa, hook przepuszcza push** i tylko o tym mówi. Bez Dockera wywala się
+  ~76 testów integracyjnych, co nie jest błędem w kodzie (§13), więc blokowanie pushu karałoby
+  za wyłączony Docker Desktop. Zielony push nie znaczy zielonych testów — ostatnie słowo ma CI.
 - ⚠️ **Pliki mają CRLF. Skryptowana podmiana bez asercji cicho nie trafia.** Wieloliniowy
   wzorzec z `\n` nie dopasuje się do `\r\n`, a `str.replace` nie protestuje — zmiana
   „przechodzi", build jest zielony i nic nie jest zrobione. Zdarzyło się to kilka razy, raz zostawiając

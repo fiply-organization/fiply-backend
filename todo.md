@@ -30,6 +30,8 @@ jeśli `master` wyprzedza `origin/master`, robota z ostatniej sesji nie jest jes
 integracyjnych i **to nie jest błąd w kodzie** (§13 `CLAUDE.md`). Liczbę przejść czytaj
 z `build/test-results/test/*.xml`, bo Gradle drukuje podsumowanie tylko przy porażce.
 Mock ma **własne** testy, bez zależności: `npm test` w `mock-api-football/`.
+Oba zestawy chodzą w CI na push do `master` i na PR (`.github/workflows/ci.yml`); lokalny hook
+`pre-push` odpala backend, ale **przepuszcza push przy wyłączonym Dockerze** (`CLAUDE.md` §12).
 
 **Trzy pułapki, które kosztowały czas w tej sesji — nie powtarzaj ich:**
 
