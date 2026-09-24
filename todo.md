@@ -12,7 +12,7 @@ domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co 
 
 ⚠️ **Migracje `V2`–`V7` były edytowane w miejscu** → przed startem stacku deweloperskiego
 **`docker compose down -v`**, inaczej Flyway wywali się na checksumie. Ostatnie zmiany:
-unikat `users.email` i tożsamości `EMAIL` na `lower(...)` (2026-09-24, normalizacja adresu),
+unikat `users.email`, `users.login` i tożsamości `EMAIL` na `lower(...)` (2026-09-24),
 `player_ranks.won_predictions` (2026-09-13, skuteczność w kafelku rangi), wcześniej
 `fixtures.penalty_home`/`penalty_away` (2026-09-05) i `fixtures.winner_side` — wcześniej
 `notification_settings.achievements`, `user_predictions.kickoff_at` (kolumna, CHECK i indeks

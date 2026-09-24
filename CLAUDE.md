@@ -1478,6 +1478,10 @@ znaków, bez spacji na brzegach. Osobnego `displayName` **nie ma i nie potrzeba*
 identyfikatorem nigdzie — zaproszenia idą kodem (2026-08-02), a wyszukiwanie graczy po nicku nie
 istnieje. Rozróżnialność błędów była już w kodzie i zostaje: **400** to złe znaki (z listą `errors`
 w `ProblemDetail`), **409** to nick zajęty.
+**Zajętość nicku nie zależy od wielkości liter** (decyzja produktowa z 2026-09-24): `Paweł` i `PAWEŁ`
+to ten sam nick, bo w rankingu wyglądałyby jak podszywanie się. Unikat w bazie to indeks na
+`lower(login)`, a `existsByLogin` porównuje `lower` po obu stronach. Zapis, który zmienia **tylko
+wielkość liter własnego** nicku, przechodzi — inaczej gracz zderzałby się sam ze sobą.
 ⚠️ Nick **generowany** przy zakładaniu konta musi przechodzić przez ten sam wzorzec — patrz
 2026-09-06 niżej.
 

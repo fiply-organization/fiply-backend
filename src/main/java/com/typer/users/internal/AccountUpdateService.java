@@ -47,7 +47,7 @@ public class AccountUpdateService {
         if (user.getLogin().equals(login)) {
             return view(user);
         }
-        if (userRepository.existsByLogin(login)) {
+        if (!user.getLogin().equalsIgnoreCase(login) && userRepository.existsByLogin(login)) {
             throw new IdentityConflictException("Nickname is already taken");
         }
         user.changeLogin(login);

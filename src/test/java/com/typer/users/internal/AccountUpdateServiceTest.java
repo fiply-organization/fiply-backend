@@ -155,6 +155,16 @@ class AccountUpdateServiceTest {
     }
 
     @Test
+    void changeLogin_onlyTheCapitalsOfMyOwnNickname_isNotTakenByMe() {
+        accountExists();
+
+        AccountView view = service.changeLogin("Patryk");
+
+        assertThat(view.login()).isEqualTo("Patryk");
+        verify(userRepository, never()).existsByLogin(anyString());
+    }
+
+    @Test
     void currentAccount_saysHowTheAccountSignsInAndWhetherTheAddressCanMove() {
         accountExists();
         when(identityRepository.findByUserId(player.getId())).thenReturn(List.of(

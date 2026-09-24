@@ -11,10 +11,10 @@ CREATE TABLE users (
     points_calculated_at TIMESTAMPTZ,
     created_at    TIMESTAMPTZ  NOT NULL,
     updated_at    TIMESTAMPTZ  NOT NULL,
-    CONSTRAINT pk_users PRIMARY KEY (id),
-    CONSTRAINT uq_users_login       UNIQUE (login)
+    CONSTRAINT pk_users PRIMARY KEY (id)
 );
 
+CREATE UNIQUE INDEX uq_users_login ON users (lower(login));
 CREATE UNIQUE INDEX uq_users_email ON users (lower(email));
 
 CREATE TABLE user_identities (
