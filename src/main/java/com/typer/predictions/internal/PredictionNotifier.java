@@ -14,6 +14,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -32,14 +34,19 @@ class PredictionNotifier {
     private static final String SETTLED_LOST_BODY_KEY = "push.settled.lost.body";
     private static final String SETTLED_VOID_TITLE_KEY = "push.settled.void.title";
     private static final String SETTLED_VOID_BODY_KEY = "push.settled.void.body";
+    private static final Duration GOAL_PUSH_DEADLINE = Duration.ofMinutes(3);
 
     private final UserPredictionRepository repository;
     private final FixturePort fixturePort;
     private final NotificationsApi notifications;
     private final ApplicationEventPublisher eventPublisher;
+    private final Clock clock;
 
     @ApplicationModuleListener
     void onScoreChanged(FixtureScoreChangedEvent event) {
+        if (event.occurredAt().plus(GOAL_PUSH_DEADLINE).isBefore(clock.instant())) {
+            return;
+        }
         long fixtureApiId = event.fixtureApiId();
         Set<UUID> bettors = bettorsOf(fixtureApiId);
         if (bettors.isEmpty()) {

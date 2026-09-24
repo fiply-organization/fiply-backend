@@ -119,6 +119,32 @@ Moduł jest gotowy, gdy spełnia wszystkie poniższe:
 6. **Brak współdzielonego stanu w pamięci** (statyki, wspólny cache) z innym modułem.
 7. **Granice zielone w teście.**
 
+### 2b. Ponawianie zdarzeń (2026-09-24)
+
+Punkt 4 wyżej przestał być teorią w dniu, w którym listener zaczął być **ponawiany naprawdę**.
+Wcześniej upadły listener zostawiał publikację niedokończoną i nic jej nie podnosiło — a mecz już
+ogłoszony jako `FINISHED` nie wraca do rozliczenia inną drogą, więc zostawał nierozliczony na zawsze.
+Cztery rzeczy trzymają to dziś razem:
+
+- **Do rejestru trafiają wyłącznie `@ApplicationModuleListener`**
+  (`spring.modulith.events.registry-trigger-annotation`). Wysyłki pushy (`@TransactionalEventListener`
+  w fazie `AFTER_COMMIT`, §7c) są **poza rejestrem celowo**: push jest *at-most-once*, bo spóźniony
+  albo podwójny „GOL!" jest gorszy niż żaden, a zdarzenia `FixtureSettled`/`FixtureGoalDetected`
+  z pełną listą graczy przestały puchnąć w tabeli.
+- **Upadłą publikację ponawia `config/EventPublicationResubmitter`** co `app.events.resubmit-interval`
+  (5 min), gdy jest starsza niż `resubmit-min-age`. Publikację osieroconą przez ubity proces
+  (`PUBLISHED`/`PROCESSING`/`RESUBMITTED` dłużej niż `EVENTS_STALE_AFTER`, 15 min) Modulith sam
+  przestawia na `FAILED`, więc ten sam job podnosi też to, co przerwał restart —
+  `republish-outstanding-events-on-restart` jest **wyłączone**, żeby nie robić tego dwiema drogami.
+  Limitu prób **nie ma** celowo: nierozliczony mecz jest gorszy niż powtarzający się ERROR w logu.
+- **Zakończona publikacja jest kasowana** (`completion-mode: delete`), więc `event_publication`
+  trzyma wyłącznie to, co jeszcze czeka albo padło.
+- ⚠️ **Listener ze skutkiem zewnętrznym musi być idempotentny albo odrzucić spóźnione wejście.**
+  Jedyny taki w rejestrze to `PredictionNotifier.onScoreChanged` — sam nie wysyła, ale wyzwala push
+  o golu, więc zdarzenie starsze niż 3 minuty pomija (ponowienie przychodzi najwcześniej po 5).
+  Dokładając `@ApplicationModuleListener`, który wysyła maila, push albo cokolwiek poza naszą bazą,
+  **zdecyduj to samo**; ponowienie przyjdzie na pewno, pytanie tylko kiedy.
+
 ---
 
 ## 3. Stack

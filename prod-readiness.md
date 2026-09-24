@@ -132,7 +132,7 @@ Obowiązuje całe `CLAUDE.md`. Przy tych zadaniach najczęściej wypadają z pam
 
 ### P0-3 · Zdarzenia Modulitha nie są ponawiane ani sprzątane
 
-- [ ] zrobione
+- [x] zrobione
 
 **Gdzie:** `application.yaml` (brak jakiejkolwiek konfiguracji `spring.modulith.events.*`); nowy komponent w `config`.
 

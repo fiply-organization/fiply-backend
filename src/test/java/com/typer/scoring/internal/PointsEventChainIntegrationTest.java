@@ -2,6 +2,7 @@ package com.typer.scoring.internal;
 
 import com.typer.IntegrationTest;
 import org.awaitility.Awaitility;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -29,6 +30,14 @@ class PointsEventChainIntegrationTest {
     @Autowired
     StringRedisTemplate redis;
 
+    @BeforeEach
+    void startFromAnUnsettledMatch() {
+        jdbcTemplate.update("""
+                update user_predictions set result = 'PENDING', outcome = null, global_points = 0, settled_at = null
+                where user_id = ?
+                """, SCORER);
+    }
+
     @Test
     void settlingAMatchReachesBothThePlayerTotalAndTheLeaderboard() {
         redis.delete(java.util.List.of("leaderboard:global", "leaderboard:calculated-at"));
@@ -49,6 +58,18 @@ class PointsEventChainIntegrationTest {
                     .isNotNull();
             assertThat(ranked.intValue()).isEqualTo(4);
         });
+    }
+
+    @Test
+    void settlingAMatchLeavesNoEventPublicationBehind() {
+        scoringService.rescore(FIXTURE);
+
+        Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                assertThat(jdbcTemplate.queryForObject(
+                        "select count(*) from event_publication where serialized_event like ?",
+                        Integer.class, "%" + SCORER + "%"))
+                        .as("completed publications are deleted, so the table does not grow with every match")
+                        .isZero());
     }
 
     @Test

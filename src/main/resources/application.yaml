@@ -33,6 +33,15 @@ spring:
     redis:
       host: ${SPRING_DATA_REDIS_HOST:localhost}
       port: ${SPRING_DATA_REDIS_PORT:6379}
+  modulith:
+    events:
+      completion-mode: delete
+      registry-trigger-annotation: org.springframework.modulith.events.ApplicationModuleListener
+      staleness:
+        published: ${EVENTS_STALE_AFTER:15m}
+        processing: ${EVENTS_STALE_AFTER:15m}
+        resubmitted: ${EVENTS_STALE_AFTER:15m}
+        check-intervall: 1m
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
@@ -85,6 +94,9 @@ football:
 
 app:
   display-zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}
+  events:
+    resubmit-interval: ${EVENTS_RESUBMIT_INTERVAL:5m}
+    resubmit-min-age: ${EVENTS_RESUBMIT_MIN_AGE:5m}
   cache:
     catalog-ttl: ${APP_CACHE_CATALOG_TTL:60s}
   football:
@@ -147,3 +159,4 @@ logging:
     root: INFO
     com.typer: ${LOG_LEVEL_APP:INFO}
     org.springframework.modulith: INFO
+    org.springframework.modulith.events.core.DefaultEventPublicationRegistry: WARN

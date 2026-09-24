@@ -14,7 +14,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +51,8 @@ class PredictionNotifierTest {
     ApplicationEventPublisher eventPublisher;
 
     private PredictionNotifier notifier() {
-        return new PredictionNotifier(repository, fixturePort, notifications, eventPublisher);
+        return new PredictionNotifier(repository, fixturePort, notifications, eventPublisher,
+                Clock.fixed(NOW.plusSeconds(5), ZoneOffset.UTC));
     }
 
     private void goalIsDetectedAndDelivered() {
@@ -70,6 +73,14 @@ class PredictionNotifierTest {
         ArgumentCaptor<Collection<PushMessage>> captor = ArgumentCaptor.forClass(Collection.class);
         verify(notifications).send(captor.capture());
         return List.copyOf(captor.getValue());
+    }
+
+    @Test
+    void aGoalRetriedMinutesLaterIsNotPushed() {
+        notifier().onScoreChanged(new FixtureScoreChangedEvent(FIXTURE, NOW.minusSeconds(600)));
+
+        verify(eventPublisher, never()).publishEvent(any());
+        verify(notifications, never()).send(any());
     }
 
     @Test
