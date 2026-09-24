@@ -16,7 +16,7 @@ public record PlayerComparison(
             UUID userId,
             @Schema(description = "Public nickname") String login,
             @Schema(description = "Avatar, null when the player has none") String avatar,
-            @Schema(description = "Bets placed, settled or not") long predictions,
+            @Schema(description = "Settled bets, counted the way the profile counts them") long predictions,
             @Schema(description = "Share of settled bets that came in, 0..1. Cancelled matches are left out "
                     + "and the field is null until something is settled")
             Double accuracy,

@@ -49,8 +49,8 @@ class PlayerComparisonServiceTest {
     void putsBothPlayersSideBySide() {
         signedIn();
         when(groupContextPort.groupPeers(ME)).thenReturn(Set.of(ME, PEER));
-        when(repository.tallyByUser(ME)).thenReturn(new PredictionTally(10L, 8L, 6L, 42L));
-        when(repository.tallyByUser(PEER)).thenReturn(new PredictionTally(4L, 0L, 0L, 0L));
+        when(repository.tallyByUser(ME)).thenReturn(new PredictionTally(8L, 6L, 42L));
+        when(repository.tallyByUser(PEER)).thenReturn(new PredictionTally(0L, 0L, 0L));
         when(userDirectoryPort.profiles(anyCollection())).thenReturn(Map.of(
                 ME, new UserDirectoryPort.PlayerProfile(ME, "karol", null),
                 PEER, new UserDirectoryPort.PlayerProfile(PEER, "patryk", "fox.svg")));
@@ -58,7 +58,7 @@ class PlayerComparisonServiceTest {
         PlayerComparison comparison = service().compare(PEER);
 
         assertThat(comparison.me().login()).isEqualTo("karol");
-        assertThat(comparison.me().predictions()).isEqualTo(10);
+        assertThat(comparison.me().predictions()).isEqualTo(8);
         assertThat(comparison.me().points()).isEqualTo(42);
         assertThat(comparison.me().accuracy()).isEqualTo(0.75);
         assertThat(comparison.them().login()).isEqualTo("patryk");

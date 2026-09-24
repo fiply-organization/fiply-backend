@@ -137,7 +137,6 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
 
     @Query("""
             select new com.typer.predictions.internal.domain.PredictionTally(
-                count(p),
                 coalesce(sum(case when p.result in (com.typer.predictions.internal.domain.PredictionResult.WON,
                                                     com.typer.predictions.internal.domain.PredictionResult.LOST)
                                   then 1L else 0L end), 0L),

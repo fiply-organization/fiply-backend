@@ -301,6 +301,9 @@ Kluczowe decyzje modelowe:
   Trafione = `result = WON` (czyli `EXACT_HIT`, `WINNER_HIT` i `HIT` razem) / rozliczone
   (`WON` + `LOST`). Mecz odwołany nie jest błędem gracza, więc nie może obniżać wyniku;
   typ nierozliczony też się nie liczy. Brak rozliczonych typów = `accuracy` **`null`**, nie `0`.
+  **Liczba typów na profilu (`ProfileStats.predictions`) ma tę samą podstawę** — tylko rozliczone,
+  `WON` + `LOST` (decyzja produktowa 2026-09-24). Wcześniej liczyła każdy postawiony typ, a wiersze
+  per rozgrywki tylko rozliczone, więc karta „Liczba typów" nie sumowała się do „Wytypowano łącznie".
 - **Dorobek zawodnika w sezonie to SUMA po klubach, nie pojedynczy wiersz** (poprawione 2026-08-30).
   `player_statistics` ma wiersz na `(sezon, klub, zawodnik)`, więc transfer w obrębie jednej ligi
   rozbija dorobek na dwa: bez `group by` 12 + 10 przegrywało z 15 i rynek `TOP_SCORER` (5 pkt)

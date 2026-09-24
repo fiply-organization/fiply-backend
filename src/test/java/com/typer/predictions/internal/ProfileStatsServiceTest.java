@@ -49,18 +49,18 @@ class ProfileStatsServiceTest {
 
     @Test
     void stats_countHitsAgainstSettledBetsOnly() {
-        when(repository.tallyByUser(PLAYER)).thenReturn(new PredictionTally(156L, 100L, 57L, 2340L));
+        when(repository.tallyByUser(PLAYER)).thenReturn(new PredictionTally(100L, 57L, 2340L));
 
         ProfileStats stats = service.stats();
 
-        assertThat(stats.predictions()).as("every bet placed, settled or not").isEqualTo(156);
+        assertThat(stats.predictions()).as("settled bets only, the same base as the accuracy").isEqualTo(100);
         assertThat(stats.accuracy()).isEqualTo(0.57);
         assertThat(stats.points()).isEqualTo(2340);
     }
 
     @Test
     void stats_withNothingSettled_leavesAccuracyNull() {
-        when(repository.tallyByUser(PLAYER)).thenReturn(new PredictionTally(4L, 0L, 0L, 0L));
+        when(repository.tallyByUser(PLAYER)).thenReturn(new PredictionTally(0L, 0L, 0L));
 
         ProfileStats stats = service.stats();
 
@@ -71,7 +71,7 @@ class ProfileStatsServiceTest {
 
     @Test
     void stats_cancelledMatchesAreOutsideTheDenominator() {
-        when(repository.tallyByUser(PLAYER)).thenReturn(new PredictionTally(10L, 4L, 2L, 6L));
+        when(repository.tallyByUser(PLAYER)).thenReturn(new PredictionTally(4L, 2L, 6L));
 
         assertThat(service.stats().accuracy())
                 .as("six VOID bets neither help nor hurt")

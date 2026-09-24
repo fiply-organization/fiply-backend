@@ -29,7 +29,7 @@ public class ProfileStatsService {
     @Transactional(readOnly = true)
     public ProfileStats stats() {
         PredictionTally tally = repository.tallyByUser(currentUserPort.currentUserId());
-        return new ProfileStats(tally.placed(), accuracy(tally.won(), tally.settled()), tally.points());
+        return new ProfileStats(tally.settled(), accuracy(tally.won(), tally.settled()), tally.points());
     }
 
     @Transactional(readOnly = true)

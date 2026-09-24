@@ -48,10 +48,11 @@ class ProfileStatsIntegrationTest {
     }
 
     @Test
-    void statsCountEveryBetButScoreOnlyTheSettledOnes() {
+    void statsCountAndScoreOnlyTheSettledBets() {
         ProfileStats stats = profileStatsService.stats();
 
-        assertThat(stats.predictions()).as("seven bets placed in total").isEqualTo(7);
+        assertThat(stats.predictions()).as("five of the seven bets are settled; the VOID and the PENDING one are not")
+                .isEqualTo(5);
         assertThat(stats.points()).isEqualTo(9);
         assertThat(stats.accuracy())
                 .as("three hits out of five settled bets; the VOID and the PENDING one are out of it")
