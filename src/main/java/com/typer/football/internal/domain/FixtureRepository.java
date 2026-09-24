@@ -117,6 +117,14 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
     List<Fixture> findByStatusAndFinishedAnnouncedAtAfter(FixtureStatus status, OffsetDateTime after);
 
     @Query("""
+            select case when count(f) > 0 then true else false end from Fixture f
+            where f.season = :season
+              and (f.status = com.typer.football.FixtureStatus.LIVE
+                   or (f.status = com.typer.football.FixtureStatus.FINISHED and f.finishedAnnouncedAt > :since))
+            """)
+    boolean hasMatchMovingTheTable(@Param("season") Season season, @Param("since") OffsetDateTime since);
+
+    @Query("""
             select f from Fixture f
             join fetch f.homeTeam
             join fetch f.awayTeam

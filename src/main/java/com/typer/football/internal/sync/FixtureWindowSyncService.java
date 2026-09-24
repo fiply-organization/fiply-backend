@@ -1,6 +1,7 @@
 package com.typer.football.internal.sync;
 
 import com.typer.football.FixtureStatus;
+import com.typer.football.internal.client.dto.common.GoalsDto;
 import com.typer.football.internal.client.dto.fixture.FixtureDto;
 import com.typer.football.internal.client.exception.ApiFootballException;
 import com.typer.football.internal.client.exception.ApiFootballBackoffException;
@@ -16,12 +17,14 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -32,12 +35,14 @@ public class FixtureWindowSyncService {
 
     private static final int WINDOW_DAYS_BACK = 1;
     private static final int WINDOW_DAYS_AHEAD = 7;
+    private static final Duration SWEEP_INTERVAL = Duration.ofMinutes(15);
 
     private final FootballSyncProperties properties;
     private final FixtureApiClient fixtureApiClient;
     private final SeasonRepository seasonRepository;
     private final FixtureRepository fixtureRepository;
     private final FixtureSyncWriter writer;
+    private OffsetDateTime previousSweep;
 
     @Scheduled(fixedDelayString = "PT15M", initialDelayString = "PT30S")
     public void syncWindow() {
@@ -116,12 +121,14 @@ public class FixtureWindowSyncService {
 
     private void sweepCorrections(Map<Long, FixtureDto> fetched, Set<Long> finishedProcessed, OffsetDateTime now) {
         OffsetDateTime threshold = now.minus(properties.correctionWindow());
+        OffsetDateTime since = previousSweep != null ? previousSweep : now.minus(SWEEP_INTERVAL);
+        previousSweep = now;
         List<Fixture> candidates = fixtureRepository
                 .findByStatusAndFinishedAnnouncedAtAfter(FixtureStatus.FINISHED, threshold);
         for (Fixture candidate : candidates) {
             long apiId = candidate.getApiId();
             FixtureDto dto = fetched.get(apiId);
-            if (dto == null || finishedProcessed.contains(apiId)) {
+            if (dto == null || finishedProcessed.contains(apiId) || !worthLookingAgain(candidate, dto, since, now)) {
                 continue;
             }
             try {
@@ -134,6 +141,26 @@ public class FixtureWindowSyncService {
                 log.error("Correction sweep failed for fixture apiId={}", apiId, e);
             }
         }
+    }
+
+    private boolean worthLookingAgain(Fixture fixture, FixtureDto dto, OffsetDateTime since, OffsetDateTime now) {
+        OffsetDateTime halfway = fixture.getFinishedAnnouncedAt().plus(properties.correctionWindow().dividedBy(2));
+        boolean lastLook = halfway.isAfter(since) && !halfway.isAfter(now);
+        return lastLook || scoreMoved(fixture, dto);
+    }
+
+    private static boolean scoreMoved(Fixture fixture, FixtureDto dto) {
+        GoalsDto goals = dto.goals();
+        GoalsDto fulltime = dto.score() != null ? dto.score().fulltime() : null;
+        GoalsDto penalty = dto.score() != null ? dto.score().penalty() : null;
+        return differs(fixture.getGoalsHome(), fixture.getGoalsAway(), goals)
+                || differs(fixture.getFulltimeHome(), fixture.getFulltimeAway(), fulltime)
+                || differs(fixture.getPenaltyHome(), fixture.getPenaltyAway(), penalty);
+    }
+
+    private static boolean differs(Integer home, Integer away, GoalsDto reported) {
+        return !Objects.equals(home, reported != null ? reported.home() : null)
+                || !Objects.equals(away, reported != null ? reported.away() : null);
     }
 
     private static boolean unusable(FixtureDto dto) {

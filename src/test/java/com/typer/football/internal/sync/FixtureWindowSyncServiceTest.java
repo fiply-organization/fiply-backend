@@ -241,6 +241,56 @@ class FixtureWindowSyncServiceTest {
         verify(writer).applyFinished(any(), anyList(), any());
     }
 
+    private Fixture announcedWithTheReportedScore(long apiId, Duration ago) {
+        Fixture fixture = fixture(apiId);
+        fixture.updateFromApi(fixture.getKickoffAt(), fixture.getRound(), "FT", FixtureStatus.FINISHED, 90,
+                1, 0, 1, 0, null, null, null);
+        fixture.announceFinished("signature", OffsetDateTime.now().minus(ago));
+        when(fixtureRepository.findByApiId(apiId)).thenReturn(Optional.of(fixture));
+        when(properties.correctionWindow()).thenReturn(Duration.ofHours(2));
+        when(fixtureRepository.findByStatusAndFinishedAnnouncedAtAfter(eq(FixtureStatus.FINISHED), any()))
+                .thenReturn(List.of(fixture));
+        return fixture;
+    }
+
+    @Test
+    void anUnchangedResultIsNotAskedForItsEventsOnEverySweep() {
+        enabledFor(LEAGUE);
+        windowReturns(LEAGUE, List.of(dto(9001L, "FT")));
+        announcedWithTheReportedScore(9001L, Duration.ofMinutes(10));
+
+        service().syncWindow();
+
+        verify(fixtureApiClient, never()).eventsByFixture(anyLong());
+        verify(writer, never()).applyFinished(any(), anyList(), any());
+    }
+
+    @Test
+    void everyFinishedMatchGetsOneLastLookHalfwayThroughTheCorrectionWindow() {
+        enabledFor(LEAGUE);
+        windowReturns(LEAGUE, List.of(dto(9001L, "FT")));
+        announcedWithTheReportedScore(9001L, Duration.ofMinutes(65));
+        when(fixtureApiClient.eventsByFixture(9001L)).thenReturn(List.of());
+
+        service().syncWindow();
+
+        verify(writer).applyFinished(any(), anyList(), any());
+    }
+
+    @Test
+    void aScoreThatMovedAfterTheWhistleIsLookedAtStraightAway() {
+        enabledFor(LEAGUE);
+        windowReturns(LEAGUE, List.of(dto(9001L, "FT")));
+        Fixture fixture = announcedWithTheReportedScore(9001L, Duration.ofMinutes(10));
+        fixture.updateFromApi(fixture.getKickoffAt(), fixture.getRound(), "FT", FixtureStatus.FINISHED, 90,
+                0, 0, 0, 0, null, null, null);
+        when(fixtureApiClient.eventsByFixture(9001L)).thenReturn(List.of());
+
+        service().syncWindow();
+
+        verify(writer).applyFinished(any(), anyList(), any());
+    }
+
     @Test
     void aFixtureJustAnnouncedInThisRunIsNotReprocessedBySweep() {
         enabledFor(LEAGUE);

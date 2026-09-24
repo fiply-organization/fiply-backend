@@ -1,5 +1,6 @@
 package com.typer.football.internal.sync;
 
+import com.typer.football.internal.domain.FixtureRepository;
 import com.typer.football.internal.domain.League;
 import com.typer.football.internal.domain.Season;
 import com.typer.football.internal.domain.SeasonRepository;
@@ -14,9 +15,11 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -27,6 +30,9 @@ class CoverageGatingTest {
 
     @Mock
     SeasonRepository seasonRepository;
+
+    @Mock
+    FixtureRepository fixtureRepository;
 
     @Mock
     StandingApiClient standingApiClient;
@@ -57,7 +63,8 @@ class CoverageGatingTest {
     }
 
     private StandingSyncService standings() {
-        return new StandingSyncService(properties(), seasonRepository, standingApiClient, standingWriter);
+        return new StandingSyncService(properties(), seasonRepository, fixtureRepository, standingApiClient,
+                standingWriter);
     }
 
     private PlayerStatisticsSyncService playerStatistics() {
@@ -82,6 +89,22 @@ class CoverageGatingTest {
         standings().syncStandings();
 
         verify(standingApiClient).standingsByLeagueSeason(LEAGUE_API_ID, 2026);
+    }
+
+    @Test
+    void aTableIsNotAskedForAgainUntilAMatchCouldHaveMovedIt() {
+        Season season = season(true, true);
+        givenSeason(season);
+        when(standingApiClient.standingsByLeagueSeason(LEAGUE_API_ID, 2026)).thenReturn(List.of());
+        StandingSyncService service = standings();
+
+        service.syncStandings();
+        when(fixtureRepository.hasMatchMovingTheTable(any(), any())).thenReturn(false);
+        service.syncStandings();
+        when(fixtureRepository.hasMatchMovingTheTable(any(), any())).thenReturn(true);
+        service.syncStandings();
+
+        verify(standingApiClient, times(2)).standingsByLeagueSeason(LEAGUE_API_ID, 2026);
     }
 
     @Test

@@ -356,7 +356,7 @@ Maskowanie z §8 obowiązuje, bo komunikat Postgresa cytuje wartości. Dodaj tes
 
 ### P2-2 · Tańsze przemiatanie korekt i tabel
 
-- [ ] zrobione
+- [x] zrobione
 
 - `FixtureWindowSyncService.sweepCorrections` pobiera zdarzenia każdego meczu co 15 min przez 2 h, czyli ~8 razy.
   Wystarczy porównać wynik z okna z utrwalonym i dociągać zdarzenia tylko wtedy albo rzadziej. Po P2-1 temat znika.

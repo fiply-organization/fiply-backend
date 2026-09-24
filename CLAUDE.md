@@ -1208,6 +1208,22 @@ wyliczający czego nie zbieramy. Kuszące jest logowanie przy każdym pominięci
 schodzi co 30 minut, więc byłoby to ~48 rutynowych WARN-ów dziennie na rozgrywkę i nauczyłoby
 wszystkich ignorować ten poziom. Same miejsca pominięcia logują `DEBUG`.
 
+**Korekty i tabele pytają dostawcę tylko wtedy, gdy mają o co** (2026-09-24). Dwa joby płaciły
+z puli za nic:
+
+- **Przemiatanie korekt** pobierało zdarzenia każdego meczu co 15 minut przez całe okno korekt
+  (2 h), czyli ~8 zapytań na mecz. Dziś `FixtureWindowSyncService` dociąga je tylko, gdy wynik
+  z okna (`goals`, `fulltime`, karne) **różni się od utrwalonego**, plus **raz w połowie okna** —
+  to jedno spojrzenie łapie poprawki strzelców, asyst i kartek, których wynik nie zdradza. Połowę
+  okna liczymy względem poprzedniego przebiegu (pole w jobie), więc przebieg opóźniony przez dławik
+  niczego nie przeskoczy; restart najwyżej powtórzy jedno spojrzenie. Po P2-1 z `prod-readiness.md`
+  (zdarzenia z `/fixtures?ids=`) temat znika całkiem.
+- **Tabela** schodziła co 30 minut także w dni bez meczów (~48 zapytań na ligę na dobę). Dziś
+  `StandingSyncService` pyta o nią, gdy w sezonie trwa mecz **albo** jakiś skończył się w ciągu
+  ostatnich **3 godzin** (dostawca przelicza tabelę z opóźnieniem, więc jedno zapytanie tuż po gwizdku
+  mogłoby złapać stary stan), a poza tym **raz na dobę** i przy pierwszym przebiegu po starcie — na
+  zmiany spoza boiska, jak odjęte punkty.
+
 **Składy mają dociąganie wstecz i to nie jest luksus** (2026-09-13). `syncLineups` pyta wyłącznie
 o okno **±1 h wokół gwizdka**, więc restart aplikacji w złej minucie albo skład opublikowany późno
 zostawiał mecz **na zawsze** bez składu — a czyste konta liczymy właśnie z `fixture_lineup_players`,
