@@ -95,10 +95,10 @@ class PredictionController {
     }
 
     @Operation(summary = "Save (upsert) a match prediction",
-            description = "Full-replace of the user's bets for the fixture. All four bets are independent, "
-                    + "so a scorer without a score is a valid save; a bet left out of the body is removed. "
-                    + "The two score fields travel together, at least one bet has to be present, and an empty "
-                    + "body is refused rather than treated as \"delete everything\". Editable until kickoff.")
+            description = "Places or changes the user's bets for the fixture. All four bets are independent, "
+                    + "so a scorer without a score is a valid save. A bet left out of the body stays as it "
+                    + "was: a bet can be changed until kickoff but never withdrawn. The two score fields "
+                    + "travel together and at least one bet has to be present.")
     @ApiResponses({
             @ApiResponse(responseCode = "404", description = "Fixture not found"),
             @ApiResponse(responseCode = "409", description = "Fixture is locked (started/finished) or a concurrent update conflict"),

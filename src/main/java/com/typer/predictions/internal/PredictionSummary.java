@@ -1,6 +1,10 @@
 package com.typer.predictions.internal;
 
+import com.typer.predictions.internal.domain.UserPrediction;
+import com.typer.shared.game.BetType;
 import io.swagger.v3.oas.annotations.media.Schema;
+
+import java.util.Map;
 
 @Schema(description = "Compact prediction summary shown on a match card.")
 public record PredictionSummary(
@@ -12,12 +16,9 @@ public record PredictionSummary(
         @Schema(description = "Points earned, null until settled") Integer points
 ) {
 
-    static PredictionSummary of(long fixtureId, SavePredictionCommand command) {
-        int betsPlaced = (command.hasExactScore() ? 1 : 0)
-                + (command.scorerPlayerId() != null ? 1 : 0)
-                + (command.assistPlayerId() != null ? 1 : 0)
-                + (command.cardsBucket() != null ? 1 : 0);
-        String label = command.hasExactScore() ? command.homeGoals() + ":" + command.awayGoals() : null;
-        return new PredictionSummary(fixtureId, betsPlaced, MatchBets.TOTAL, label, false, null);
+    static PredictionSummary of(long fixtureId, Map<BetType, UserPrediction> placed) {
+        UserPrediction exact = placed.get(BetType.EXACT_SCORE);
+        String label = exact == null ? null : exact.getPredictedHomeGoals() + ":" + exact.getPredictedAwayGoals();
+        return new PredictionSummary(fixtureId, placed.size(), MatchBets.TOTAL, label, false, null);
     }
 }

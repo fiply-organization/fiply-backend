@@ -131,7 +131,7 @@ class PredictionCommandServiceTest {
     }
 
     @Test
-    void savePrediction_omittedScore_removesItAndKeepsTheOtherBets() {
+    void savePrediction_omittedScore_keepsItBecauseABetCanBeChangedButNotWithdrawn() {
         UserPrediction exact = UserPrediction.exactScore(USER_ID, FIXTURE, 2, 1);
         UserPrediction cards = UserPrediction.cards(USER_ID, FIXTURE, CardsBucket.NONE);
         when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
@@ -141,14 +141,15 @@ class PredictionCommandServiceTest {
         SavePredictionCommand command = new SavePredictionCommand(null, null, null, null, CardsBucket.OVER_3);
         PredictionSummary summary = service().savePrediction(FIXTURE, command);
 
-        verify(repository).delete(exact);
-        verify(repository, never()).delete(cards);
+        verify(repository, never()).delete(any());
+        assertThat(exact.getPredictedHomeGoals()).isEqualTo(2);
         assertThat(cards.getPredictedCardsBucket()).isEqualTo(CardsBucket.OVER_3);
-        assertThat(summary.betsPlaced()).isEqualTo(1);
+        assertThat(summary.betsPlaced()).as("the summary counts what is stored, not what was sent").isEqualTo(2);
+        assertThat(summary.exactScoreLabel()).isEqualTo("2:1");
     }
 
     @Test
-    void savePrediction_fullReplace_updatesExactScoreAndRemovesOmittedBonus() {
+    void savePrediction_updatesWhatIsSentAndKeepsWhatIsNot() {
         UserPrediction exact = UserPrediction.exactScore(USER_ID, FIXTURE, 0, 0);
         UserPrediction scorer = UserPrediction.scorer(USER_ID, FIXTURE, 4001L);
         when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
@@ -160,10 +161,11 @@ class PredictionCommandServiceTest {
 
         assertThat(exact.getPredictedHomeGoals()).isEqualTo(3);
         assertThat(exact.getPredictedAwayGoals()).isEqualTo(1);
-        verify(repository).delete(scorer);
+        verify(repository, never()).delete(any());
+        assertThat(scorer.getPredictedPlayerApiId()).isEqualTo(4001L);
         ArgumentCaptor<UserPrediction> saved = ArgumentCaptor.forClass(UserPrediction.class);
         verify(repository).save(saved.capture());
         assertThat(saved.getValue().getPredictedCardsBucket()).isEqualTo(CardsBucket.OVER_3);
-        assertThat(summary.betsPlaced()).isEqualTo(2);
+        assertThat(summary.betsPlaced()).isEqualTo(3);
     }
 }

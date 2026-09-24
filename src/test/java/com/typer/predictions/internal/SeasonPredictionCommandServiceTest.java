@@ -324,20 +324,49 @@ class SeasonPredictionCommandServiceTest {
     }
 
     @Test
-    void aMarketLeftOutOfTheRequestIsRemoved() {
+    void aMarketLeftOutOfTheRequestKeepsItsPick() {
         league(false);
         teamsExist();
         when(currentUserPort.currentUserId()).thenReturn(USER);
-        UserPrediction dropped = UserPrediction.seasonPlayerPick(
+        UserPrediction kept = UserPrediction.seasonPlayerPick(
                 USER, LEAGUE, 2026, SeasonMarketType.TOP_ASSISTS, 7001L);
-        when(repository.findByUserIdAndLeagueApiIdAndSeasonYear(USER, LEAGUE, 2026)).thenReturn(List.of(dropped));
+        when(repository.findByUserIdAndLeagueApiIdAndSeasonYear(USER, LEAGUE, 2026)).thenReturn(List.of(kept));
+
+        SeasonPicksSummary summary = service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, 2001L))));
+
+        verify(repository, never()).delete(any());
+        assertThat(summary.betsPlaced()).as("both picks are on the card").isEqualTo(2);
+    }
+
+    @Test
+    void savingTheFinalsMarketsLaterLeavesThePicksOnMarketsThatAlreadyClosed() {
+        OffsetDateTime knockout = NOW.plusDays(30);
+        europeanLeaguePhase(true, knockout);
+        teamsExist();
+        when(currentUserPort.currentUserId()).thenReturn(USER);
+        UserPrediction august = UserPrediction.seasonTeamPick(
+                USER, LEAGUE, 2026, SeasonMarketType.LEAGUE_PHASE_WINNER, 2001L);
+        when(repository.findByUserIdAndLeagueApiIdAndSeasonYear(USER, LEAGUE, 2026)).thenReturn(List.of(august));
 
         service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
                 team(SeasonMarketType.COMPETITION_WINNER, 2001L))));
 
-        ArgumentCaptor<UserPrediction> deleted = ArgumentCaptor.forClass(UserPrediction.class);
-        verify(repository).delete(deleted.capture());
-        assertThat(deleted.getValue().getMarketType()).isEqualTo(SeasonMarketType.TOP_ASSISTS);
+        verify(repository, never()).delete(any());
+    }
+
+    @Test
+    void aPickKeptFromAnEarlierSaveStillCountsAgainstAContradiction() {
+        league(false);
+        when(currentUserPort.currentUserId()).thenReturn(USER);
+        UserPrediction winner = UserPrediction.seasonTeamPick(
+                USER, LEAGUE, 2026, SeasonMarketType.COMPETITION_WINNER, 2001L);
+        when(repository.findByUserIdAndLeagueApiIdAndSeasonYear(USER, LEAGUE, 2026)).thenReturn(List.of(winner));
+
+        assertThatThrownBy(() -> service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.WORST_RELEGATED, 2001L)))))
+                .as("the champion from yesterday's save cannot be relegated in today's")
+                .isInstanceOf(InvalidPredictionException.class);
     }
 
     @Test

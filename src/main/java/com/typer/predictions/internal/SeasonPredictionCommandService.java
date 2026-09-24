@@ -49,21 +49,29 @@ public class SeasonPredictionCommandService {
         for (SaveSeasonPicksCommand.Pick pick : command.picks()) {
             validate(pick, offered, seen, season);
         }
-        validateNoContradiction(command.picks());
-        validateCandidates(leagueApiId, command.picks());
-
         UUID userId = currentUserPort.currentUserId();
         Map<SeasonMarketType, UserPrediction> existing = new EnumMap<>(SeasonMarketType.class);
         repository.findByUserIdAndLeagueApiIdAndSeasonYear(userId, leagueApiId, season.year())
                 .forEach(prediction -> existing.put(prediction.getMarketType(), prediction));
+        validateNoContradiction(afterSaving(existing, command.picks()));
+        validateCandidates(leagueApiId, command.picks());
 
         for (SaveSeasonPicksCommand.Pick pick : command.picks()) {
             upsert(existing, userId, leagueApiId, season.year(), pick);
         }
-        removeOmitted(existing, seen);
 
-        return new SeasonPicksSummary(leagueApiId, season.year(), season.label(), seen.size(),
-                countableTotal(leagueApiId, season, offered, seen));
+        Set<SeasonMarketType> picked = EnumSet.copyOf(existing.keySet());
+        return new SeasonPicksSummary(leagueApiId, season.year(), season.label(), picked.size(),
+                countableTotal(leagueApiId, season, offered, picked));
+    }
+
+    private static List<SaveSeasonPicksCommand.Pick> afterSaving(Map<SeasonMarketType, UserPrediction> existing,
+                                                                 List<SaveSeasonPicksCommand.Pick> picks) {
+        Map<SeasonMarketType, SaveSeasonPicksCommand.Pick> merged = new EnumMap<>(SeasonMarketType.class);
+        existing.forEach((type, prediction) -> merged.put(type, new SaveSeasonPicksCommand.Pick(
+                type, prediction.getPredictedTeamApiId(), prediction.getPredictedPlayerApiId())));
+        picks.forEach(pick -> merged.put(pick.type(), pick));
+        return List.copyOf(merged.values());
     }
 
     private int countableTotal(long leagueApiId, CompetitionPort.SeasonView season,
@@ -147,9 +155,9 @@ public class SeasonPredictionCommandService {
         UserPrediction current = existing.get(pick.type());
         boolean team = pick.type().candidate() == SeasonMarketType.Candidate.TEAM;
         if (current == null) {
-            repository.save(team
+            existing.put(pick.type(), repository.save(team
                     ? UserPrediction.seasonTeamPick(userId, leagueApiId, seasonYear, pick.type(), pick.teamApiId())
-                    : UserPrediction.seasonPlayerPick(userId, leagueApiId, seasonYear, pick.type(), pick.playerApiId()));
+                    : UserPrediction.seasonPlayerPick(userId, leagueApiId, seasonYear, pick.type(), pick.playerApiId())));
             return;
         }
         if (team) {
@@ -159,10 +167,4 @@ public class SeasonPredictionCommandService {
         }
     }
 
-    private void removeOmitted(Map<SeasonMarketType, UserPrediction> existing, Set<SeasonMarketType> seen) {
-        existing.entrySet().stream()
-                .filter(entry -> !seen.contains(entry.getKey()))
-                .map(Map.Entry::getValue)
-                .forEach(repository::delete);
-    }
 }

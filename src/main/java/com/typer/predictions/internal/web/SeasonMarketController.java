@@ -53,9 +53,10 @@ class SeasonMarketController {
 
     @Operation(summary = "Save season picks",
             description = "One request per competition, matching the single save button on the screen. Sending "
-                    + "a market removes any previous pick for it and stores the new one; leaving a market out "
-                    + "removes it. The whole request is rejected if any single pick is invalid, so nobody ends "
-                    + "up with half their picks stored.")
+                    + "a market replaces the previous pick for it; a market left out keeps its pick, because a "
+                    + "pick can be changed while its market is open but never withdrawn, and a closed market "
+                    + "could not be sent at all. The whole request is rejected if any single pick is invalid, "
+                    + "so nobody ends up with half their picks stored.")
     @ApiResponses({
             @ApiResponse(responseCode = "404", description = "Competition unknown or without a current season"),
             @ApiResponse(responseCode = "409", description = "The season has already started, so picks are closed"),

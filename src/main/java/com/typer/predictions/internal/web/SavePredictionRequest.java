@@ -7,8 +7,9 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.PositiveOrZero;
 
-@Schema(description = "Match prediction to save. All four bets are independent: send the ones you want, "
-        + "omit a field to remove that bet. Both score fields go together, and at least one bet is required.")
+@Schema(description = "Match prediction to save. All four bets are independent: send the ones you want to "
+        + "place or change; a field left out keeps the bet it had. Both score fields go together, and at least "
+        + "one bet is required.")
 record SavePredictionRequest(
         @Schema(description = "Predicted goals for the home team, together with awayGoals", example = "2")
         @PositiveOrZero @Max(value = MAX_GOALS, message = "goals must not exceed " + MAX_GOALS) Integer homeGoals,

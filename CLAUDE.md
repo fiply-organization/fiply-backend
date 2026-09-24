@@ -278,7 +278,13 @@ Kluczowe decyzje modelowe:
 - **4 zakłady meczowe są NIEZALEŻNE** (decyzja 2026-07-28). Wynik nie jest obowiązkowy;
   „tylko strzelec" to poprawny zapis. Kontrakt zapisu: `homeGoals`/`awayGoals` **oba naraz
   albo żadne** (400), **min. jeden z 4 zakładów** (400). Pusty `{}` **NIE kasuje typu** —
-  żeby zgubione ciało requestu nie wyczyściło 4/4. Świadome kasowanie = przyszły `DELETE`.
+  żeby zgubione ciało requestu nie wyczyściło 4/4.
+- **Typ można zmienić, ale nie wycofać** (decyzja produktowa 2026-09-24). Pole pominięte w zapisie
+  **zostawia zakład, jaki był** — dotyczy i meczu, i rynków sezonowych; `DELETE` typu nie powstanie.
+  Przy rynkach sezonowych to nie kosmetyka: od kiedy terminy są per rynek (§11, 2026-09-06), zapis
+  rynków finału w lutym nie może zawierać rynków zamkniętych w sierpniu, więc dawne „pominięty =
+  usunięty" kasowało graczowi sierpniowe typy. Z tego samego powodu reguła „jeden klub nie może być
+  naraz…" sprawdza **stan po zapisie** (zachowane typy plus nowe), a nie samą treść requestu.
 - **Dual scoring:**
   - `globalPoints` — wg domyślnego rulesetu; scoring zapisuje granularny `outcome`
     (`EXACT_HIT`/`WINNER_HIT`/`HIT`/`MISS`/`VOID`) + `globalPoints` na predykcji; suma

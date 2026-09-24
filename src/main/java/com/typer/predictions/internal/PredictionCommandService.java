@@ -37,12 +37,12 @@ public class PredictionCommandService {
         repository.findByUserIdAndFixtureApiId(userId, fixtureApiId)
                 .forEach(prediction -> existing.put(prediction.getBetType(), prediction));
 
-        upsertOrRemoveExactScore(existing, userId, fixture, command);
-        upsertOrRemovePlayer(existing, BetType.SCORER, userId, fixture, command.scorerPlayerId());
-        upsertOrRemovePlayer(existing, BetType.ASSIST, userId, fixture, command.assistPlayerId());
-        upsertOrRemoveCards(existing, userId, fixture, command);
+        upsertExactScore(existing, userId, fixture, command);
+        upsertPlayer(existing, BetType.SCORER, userId, fixture, command.scorerPlayerId());
+        upsertPlayer(existing, BetType.ASSIST, userId, fixture, command.assistPlayerId());
+        upsertCards(existing, userId, fixture, command);
 
-        return PredictionSummary.of(fixtureApiId, command);
+        return PredictionSummary.of(fixtureApiId, existing);
     }
 
     private void validatePlayers(long fixtureApiId, SavePredictionCommand command) {
@@ -60,59 +60,53 @@ public class PredictionCommandService {
         }
     }
 
-    private void upsertOrRemoveExactScore(Map<BetType, UserPrediction> existing, UUID userId,
-                                          FixturePort.FixtureView fixture, SavePredictionCommand command) {
-        UserPrediction current = existing.get(BetType.EXACT_SCORE);
+    private void upsertExactScore(Map<BetType, UserPrediction> existing, UUID userId,
+                                  FixturePort.FixtureView fixture, SavePredictionCommand command) {
         if (!command.hasExactScore()) {
-            if (current != null) {
-                repository.delete(current);
-            }
             return;
         }
+        UserPrediction current = existing.get(BetType.EXACT_SCORE);
         if (current == null) {
-            save(UserPrediction.exactScore(userId, fixture.apiId(), command.homeGoals(), command.awayGoals()), fixture);
+            existing.put(BetType.EXACT_SCORE, save(UserPrediction.exactScore(
+                    userId, fixture.apiId(), command.homeGoals(), command.awayGoals()), fixture));
         } else {
             current.updateScore(command.homeGoals(), command.awayGoals());
         }
     }
 
-    private void upsertOrRemovePlayer(Map<BetType, UserPrediction> existing, BetType type, UUID userId,
-                                      FixturePort.FixtureView fixture, Long playerApiId) {
-        UserPrediction current = existing.get(type);
+    private void upsertPlayer(Map<BetType, UserPrediction> existing, BetType type, UUID userId,
+                              FixturePort.FixtureView fixture, Long playerApiId) {
         if (playerApiId == null) {
-            if (current != null) {
-                repository.delete(current);
-            }
             return;
         }
+        UserPrediction current = existing.get(type);
         if (current == null) {
-            save(type == BetType.SCORER
+            existing.put(type, save(type == BetType.SCORER
                     ? UserPrediction.scorer(userId, fixture.apiId(), playerApiId)
-                    : UserPrediction.assist(userId, fixture.apiId(), playerApiId), fixture);
+                    : UserPrediction.assist(userId, fixture.apiId(), playerApiId), fixture));
         } else {
             current.updatePlayer(playerApiId);
         }
     }
 
-    private void upsertOrRemoveCards(Map<BetType, UserPrediction> existing, UUID userId,
-                                     FixturePort.FixtureView fixture, SavePredictionCommand command) {
-        UserPrediction current = existing.get(BetType.CARDS);
+    private void upsertCards(Map<BetType, UserPrediction> existing, UUID userId,
+                             FixturePort.FixtureView fixture, SavePredictionCommand command) {
         if (command.cardsBucket() == null) {
-            if (current != null) {
-                repository.delete(current);
-            }
             return;
         }
+        UserPrediction current = existing.get(BetType.CARDS);
         if (current == null) {
-            save(UserPrediction.cards(userId, fixture.apiId(), command.cardsBucket()), fixture);
+            existing.put(BetType.CARDS, save(UserPrediction.cards(userId, fixture.apiId(), command.cardsBucket()), fixture));
         } else {
             current.updateCards(command.cardsBucket());
         }
     }
 
-    private void save(UserPrediction prediction, FixturePort.FixtureView fixture) {
-        repository.save(prediction
+    private UserPrediction save(UserPrediction prediction, FixturePort.FixtureView fixture) {
+        UserPrediction placed = prediction
                 .inCompetition(fixture.leagueApiId())
-                .kickingOffAt(fixture.kickoffAt()));
+                .kickingOffAt(fixture.kickoffAt());
+        repository.save(placed);
+        return placed;
     }
 }
