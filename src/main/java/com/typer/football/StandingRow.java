@@ -6,7 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record StandingRow(
         @Schema(description = "Position in the table, 1-based") int rank,
         TeamInfo team,
-        @Schema(description = "Group name for competitions played in groups, null for single-table leagues")
+        @Schema(description = "The provider's name for the table the row belongs to: \"Group A\" in a group stage, the competition's own name in a single-table league. Never null in practice, so count the distinct values rather than testing for null")
         String groupLabel,
         int played,
         int win,
