@@ -10,7 +10,8 @@ import java.lang.annotation.Target;
 
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest(properties = {"football.sync.enabled=false", "spring.cache.type=none"})
+@SpringBootTest(properties = {"football.sync.enabled=false", "spring.cache.type=none",
+        "app.auth.code-sends.spacing=0s"})
 @Import(TestcontainersConfiguration.class)
 public @interface IntegrationTest {
 }

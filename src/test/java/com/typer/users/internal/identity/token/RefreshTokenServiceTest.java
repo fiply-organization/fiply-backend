@@ -37,7 +37,7 @@ class RefreshTokenServiceTest {
 
     private final AuthProperties properties = new AuthProperties("iss", Duration.ofMinutes(15),
             Duration.ofDays(30), Duration.ofMinutes(10), Duration.ofMinutes(30), "from", null,
-            new AuthProperties.CodeSends(5, Duration.ofHours(1)), new AuthProperties.Cookie(true, "Strict"));
+            new AuthProperties.CodeSends(5, Duration.ofHours(1), Duration.ofSeconds(60)), new AuthProperties.Cookie(true, "Strict"));
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
     private RefreshTokenService service() {

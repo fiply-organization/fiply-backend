@@ -16,14 +16,22 @@ import java.util.List;
 class EmailCodeSendBudget {
 
     private static final String KEY_PREFIX = "auth:codesends:";
+    private static final String SPACING_KEY_PREFIX = "auth:codespacing:";
 
     private static final RedisScript<Long> SPEND_IN_WINDOW = new DefaultRedisScript<>("""
+            local waiting = redis.call('PTTL', KEYS[2])
+            if waiting > 0 then
+              return waiting
+            end
             local used = redis.call('INCR', KEYS[1])
             if used == 1 then
               redis.call('PEXPIRE', KEYS[1], ARGV[1])
             end
             if used > tonumber(ARGV[2]) then
               return redis.call('PTTL', KEYS[1])
+            end
+            if tonumber(ARGV[3]) > 0 then
+              redis.call('SET', KEYS[2], '1', 'PX', ARGV[3])
             end
             return 0
             """, Long.class);
@@ -44,8 +52,9 @@ class EmailCodeSendBudget {
 
     private long blockedForMillis(String email, EmailCodePurpose purpose, AuthProperties.CodeSends limit) {
         try {
-            Long blocked = redis.execute(SPEND_IN_WINDOW, List.of(key(email, purpose)),
-                    String.valueOf(limit.window().toMillis()), String.valueOf(limit.max()));
+            Long blocked = redis.execute(SPEND_IN_WINDOW, List.of(key(email, purpose), spacingKey(email, purpose)),
+                    String.valueOf(limit.window().toMillis()), String.valueOf(limit.max()),
+                    String.valueOf(limit.spacing() == null ? 0 : limit.spacing().toMillis()));
             return blocked == null ? 0 : blocked;
         } catch (RuntimeException e) {
             log.warn("Email code send budget check failed, allowing request (fail-open): {}", e.getMessage());
@@ -55,5 +64,9 @@ class EmailCodeSendBudget {
 
     private static String key(String email, EmailCodePurpose purpose) {
         return KEY_PREFIX + purpose.name() + ":" + Tokens.sha256Hex(email);
+    }
+
+    private static String spacingKey(String email, EmailCodePurpose purpose) {
+        return SPACING_KEY_PREFIX + purpose.name() + ":" + Tokens.sha256Hex(email);
     }
 }

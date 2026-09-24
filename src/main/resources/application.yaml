@@ -124,6 +124,7 @@ app:
     code-sends:
       max: ${AUTH_CODE_SENDS_MAX:5}
       window: ${AUTH_CODE_SENDS_WINDOW:1h}
+      spacing: ${AUTH_CODE_SENDS_SPACING:60s}
     cookie:
       secure: ${AUTH_COOKIE_SECURE:true}
       same-site: ${AUTH_COOKIE_SAME_SITE:Strict}

@@ -17,7 +17,7 @@ public record AuthProperties(
         Cookie cookie
 ) {
 
-    public record CodeSends(int max, Duration window) {
+    public record CodeSends(int max, Duration window, Duration spacing) {
     }
 
     public record Cookie(boolean secure, String sameSite) {

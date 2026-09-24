@@ -1572,6 +1572,11 @@ więc jednym adresem dało się zasypać czyjąś skrzynkę, rozkładając wysy�
 `EmailCodeSendBudget` (Redis, `app.auth.code-sends`, domyślnie 5/godzinę) liczy **per adres,
 niezależnie od tego, czy konto istnieje** — inaczej sam limit zdradzałby istnienie konta.
 Sprawdzany jest **przed** `budget.refill`, bo odwrotna kolejność dawałaby darmowy reset licznika prób.
+Do tego **najwyżej jeden kod na minutę na adres** (`app.auth.code-sends.spacing`, decyzja produktowa
+2026-09-24) — ten sam skrypt Lua, drugi klucz, więc sprawdzenie i zapis są atomowe; odmowa to 429
+z `Retry-After`, a aplikacja odlicza tę samą minutę. W testach integracyjnych odstęp jest wyłączony
+(`@IntegrationTest`), bo wiele z nich prosi o kod dwa razy pod rząd; pilnuje go osobny
+`CodeSpacingIntegrationTest` z własnym kontekstem.
 
 **Kod wygasły odróżnia się od błędnego wszędzie, a nie tylko przy logowaniu** (decyzja usera).
 `codeExpired` w `ProblemDetail` mówi, czy prosić o nowy kod, czy poprawić cyfry. Żeby to nie
