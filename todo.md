@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-09-07:** `638 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-09-24:** `740 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów, rangi, eksport RODO i kody zaproszeń — zrobione. **Przegląd całego kodu
 domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co niżej.
@@ -72,8 +72,10 @@ każdy o warstwę wyżej. **Wszystkie PR-y (#2–#12) zamknięte bez merge'a** �
 a pusta baza `main` jest celowa; merge wsypałby do historii pusty katalog. Zweryfikowane przed
 zamknięciem: żaden plik nie istnieje w `rev/9-dev-tools`, a nie na `master`.
 
-**Dziewięć gałęzi `rev/*` zostaje na originie.** To jedyny sposób, żeby wrócić do przeglądu jednej
-warstwy, a nic nie kosztują.
+**Gałęzie `rev/*` i pusta `main` zostały usunięte 2026-09-24** (decyzja usera: na originie zostaje
+wyłącznie `master`). Nic nie przepadło: końcówki `rev/1`…`rev/9` są identyczne z `refs/pull/4/head`…
+`refs/pull/12/head`, a GitHub trzyma te refy dla zamkniętych PR-ów. Warstwę przywraca się
+`git fetch origin pull/<N>/head:review-<N>` albo przyciskiem „Restore branch" na stronie PR-a.
 
 ### Jak odpalić przegląd, żeby czytał to, co trzeba
 
@@ -84,13 +86,16 @@ zmiany plus `@{upstream}...HEAD`. Numer PR-a bierze **wyłącznie `ultra`** (pł
 Sposób bez kredytów — zrób z diffu PR-a swój working diff:
 
 ```
-git checkout -b review-N <gałąź PR-a>
-git branch --set-upstream-to=origin/<gałąź bazowa PR-a> review-N
+git fetch origin pull/<N>/head:review-N pull/<N-1>/head:review-base
+git checkout review-N
+git branch --set-upstream-to=review-base review-N
 /code-review xhigh          # bez numeru
 ```
 
 Przed odpaleniem sprawdź, że `git diff --stat @{upstream}...HEAD` zgadza się z `gh pr diff <N>` co do
-liczby plików. Potem `git checkout master` i `git branch -D review-N`; na gałęzi roboczej **niczego
+liczby plików. Dla PR-a #4 (pierwsza warstwa) bazą jest pusta `main`, której już nie ma — jej jedyny commit to rodzic
+`refs/pull/4/head`, więc upstreamem jest `review-N~1`. Potem `git checkout master` i
+`git branch -D review-N review-base`; na gałęzi roboczej **niczego
 nie buduj ani nie commituj**, bo to stary wycinek stosu.
 
 ⚠️ **Stos gubi pliki, które na `master` są.** `rebuild_prs.py` (w katalogu roboczym sesji) weryfikuje,
