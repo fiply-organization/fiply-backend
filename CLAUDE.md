@@ -893,6 +893,19 @@ drogi są poprawne. Groźne jest co innego: **gołe `docker compose up -d` na se
 w `.env` został `dev`** — wtedy mock i Mailpit wracają, i to bez żadnego ostrzeżenia. Dlatego na
 produkcji do `.env` wpisuje się `COMPOSE_PROFILES=proxy`; wtedy nawet komenda bez flagi jest dobra.
 
+**Profil `prod` odmawia startu z konfiguracją deweloperską** (2026-09-24). Wzorem `.env` na serwer jest
+**`.env.production.example`**, nie `.env.example` — ten drugi ma `AUTH_COOKIE_SECURE=false`
+i `COMPOSE_PROFILES=dev`, a kopiuje się go odruchowo. `SPRING_PROFILES_ACTIVE=prod` włącza
+`application-prod.yaml` (Swagger wyłączony, ciastko `Secure`) i `config/ProductionConfigurationCheck`,
+który przerywa start **jednym błędem z pełną listą**, gdy: pusty klucz RSA, issuer `.local`, poczta na
+Mailpicie albo `localhost`, pusty klucz API-Football, URL albo ligi mocka (`1001`/`1002`), brak
+jakiegokolwiek client id Google/Apple, Swagger włączony albo ciastko bez `Secure`. Dotąd każda z tych
+rzeczy kończyła się po cichu: WARN i tymczasowy klucz, kody logowania wysyłane w próżnię, pusta baza.
+⚠️ **Zmienna środowiskowa wygrywa z `application-prod.yaml`** — compose przekazuje
+`SPRINGDOC_*_ENABLED` i `AUTH_COOKIE_SECURE` z domyślnymi wartościami, więc sam plik profilu ich nie
+wymusi. Dlatego walidator sprawdza **wartości efektywne**, a nie ufa plikowi. Dokładając zmienną, bez
+której produkcja działa „prawie", dopisz ją do walidatora i do wzoru.
+
 **Porty hosta są konfigurowalne i domyślnie związane do `127.0.0.1`** (`DOCKER_BIND_HOST`,
 `POSTGRES_HOST_PORT` itd.). Wiązanie do pętli zwrotnej trzyma bazę poza internetem na maszynie
 z publicznym IP. Jeśli kontener staje w stanie **`Created`** i `docker compose start` mówi

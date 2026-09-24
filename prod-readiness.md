@@ -226,7 +226,7 @@ Obowiązuje całe `CLAUDE.md`. Przy tych zadaniach najczęściej wypadają z pam
 
 ### P0-6 · Profil `prod`: odmowa startu przy brakującej konfiguracji
 
-- [ ] zrobione
+- [x] zrobione
 
 **Dlaczego:**
 - Dziś brakujący klucz RSA daje tylko WARN i klucz tymczasowy.

@@ -71,6 +71,7 @@ services:
     mem_limit: ${APP_MEM_LIMIT:-2g}
     stop_grace_period: 45s
     environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-typer}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-typer}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set up}
