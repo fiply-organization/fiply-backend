@@ -8,8 +8,8 @@ VALUES ('00000000-0000-0000-0000-000000000002', 'Double points', FALSE, 6, 2, 2,
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO groups (id, name, invite_code, ruleset_id, created_at) VALUES
-    ('00000000-0000-0000-0000-0000000000a1', 'Ekipa z pracy', 'DEV1-WORK', NULL, now()),
-    ('00000000-0000-0000-0000-0000000000a2', 'Studia', 'DEV2-UNIV', '00000000-0000-0000-0000-000000000002', now())
+    ('00000000-0000-0000-0000-0000000000a1', 'Ekipa z pracy', 'DEVWRKAA', NULL, now()),
+    ('00000000-0000-0000-0000-0000000000a2', 'Studia', 'DEVUNVBB', '00000000-0000-0000-0000-000000000002', now())
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO group_leagues (group_id, league_api_id) VALUES

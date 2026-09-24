@@ -272,16 +272,16 @@ class GroupLifecycleIntegrationTest {
                 code,
                 lowercase,
                 "  " + lowercase + " ",
-                code.replace("-", " "),
-                code.replace("-", ""),
-                lowercase.replace("-", ""));
+                code.substring(0, 4) + " " + code.substring(4),
+                code.substring(0, 4) + "-" + code.substring(4),
+                lowercase.substring(0, 4) + "–" + lowercase.substring(4));
 
         for (String typed : asPeopleTypeIt) {
             commandService.joinByCode(typed);
         }
 
         assertThat(queryService.detail(groupId).members())
-                .as("the hyphen is decoration; the code is the eight characters")
+                .as("the code is the eight characters; spaces and a dash from an old invitation are ignored")
                 .hasSize(2);
     }
 
@@ -291,7 +291,7 @@ class GroupLifecycleIntegrationTest {
         String code = inviteCodeOf(groupId);
         signedInAs(FRIEND);
 
-        assertThatThrownBy(() -> commandService.joinByCode(code.replace("-", "") + "X"))
+        assertThatThrownBy(() -> commandService.joinByCode(code + "X"))
                 .isInstanceOf(InvalidInviteCodeException.class);
         assertThatThrownBy(() -> commandService.joinByCode(code.substring(0, 6)))
                 .isInstanceOf(InvalidInviteCodeException.class);

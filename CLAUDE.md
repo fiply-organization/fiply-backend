@@ -1711,9 +1711,11 @@ odłożone razem z nią: co się dzieje z meczami rozliczonymi przed zmianą sta
   właściciel (`POST /api/groups/{id}/invite-code`) **i rotuje się sam przy usunięciu członka**: to
   jedyna droga, żeby wyrzucony nie wrócił tym samym linkiem. Listy wykluczonych nie budujemy.
   Alfabet kodu jest bez znaków mylących (`0/O/1/I/L`), a wejście **odsiewa wszystko, co nie jest znakiem
-  kodu** — wielkość liter, spacje i myślnik (poprawione 2026-09-13). Myślnik jest ozdobą, więc `twng2ycd`
-  wchodzi tak samo jak `TWNG-2YCD`; dotąd normalizacja robiła sam `trim().toUpperCase()` i spacja
+  kodu** — wielkość liter, spacje i myślnik (poprawione 2026-09-13), więc `twng2ycd`, `TWNG 2YCD`
+  i `TWNG-2YCD` wchodzą tak samo; dotąd normalizacja robiła sam `trim().toUpperCase()` i spacja
   w miejscu myślnika kończyła się „nie ma takiej grupy" na jedynej drodze wejścia nowego gracza.
+  **Kod to osiem znaków bez separatora** (`7X3K9QMF`, decyzja produktowa z 2026-09-24): generator nie
+  wstawia już myślnika, a odsiewanie na wejściu zostaje, bo kod przepisany z czatu przychodzi różnie.
   Ciąg o długości innej niż osiem znaków alfabetu **nie jest naprawiany** — nie ma się z czym zrównać.
 - **Właściciel nie może wyjść z grupy.** Najpierw przekazuje własność albo rozwiązuje grupę
   (`PUT /api/groups/{id}/owner` lub `DELETE /api/groups/{id}`). Partial unique broni przed
