@@ -47,6 +47,13 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
     @Query(value = "select 1 from pg_advisory_xact_lock(hashtext('points-settlement'))", nativeQuery = true)
     int lockPointsSettlement();
 
+    @Query("""
+            select distinct p.userId from UserPrediction p
+            where p.settledAt is not null and p.userId > :after
+            order by p.userId
+            """)
+    List<UUID> findSettledPlayersAfter(@Param("after") UUID after, Limit limit);
+
     @Query("select coalesce(sum(p.globalPoints), 0) from UserPrediction p where p.userId = :userId")
     int sumGlobalPointsByUserId(@Param("userId") UUID userId);
 

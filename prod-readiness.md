@@ -87,7 +87,7 @@ Obowiązuje całe `CLAUDE.md`. Przy tych zadaniach najczęściej wypadają z pam
 ### P0-2 · Punkty giną przy równoległym rozliczaniu meczów
 
 - [x] (a) serializacja rozliczeń
-- [ ] (b) ⚖️ nocne uzgadnianie i odbudowa rankingu
+- [x] (b) ⚖️ nocne uzgadnianie i odbudowa rankingu — decyzja: pełny nocny przebieg (2026-09-24)
 
 **Gdzie:**
 - `predictions/internal/PredictionScoringApiImpl.applyOutcomes` (suma w tej samej transakcji, ok. linii 78–79);

@@ -334,6 +334,16 @@ inaczej dwa pierwsze przeliczenia kolidowały na PK `player_ranks`, a późniejs
 nieaktualnym oknem. **Każdy nowy kod, który publikuje `UserPointsRecalculatedEvent`, liczy sumę pod
 tą samą blokadą**; pilnuje tego `ConcurrentSettlementIntegrationTest`.
 
+**Co noc wszystkie sumy są publikowane od nowa** (decyzja usera 2026-09-24, `PointsReconciliation`,
+`predictions.points-reconciliation.cron`, domyślnie 04:45). Blokada zamyka przyczynę rozjazdu, ale
+nie naprawia rozjazdu już powstałego, a ranking w Redisie nie miał żadnej ścieżki odbudowy: pusty
+Redis znaczył pusty ranking aż do następnego rozliczenia **każdego** gracza z osobna. Job idzie
+paczkami po 200 graczy z rozliczonymi typami (klucz `user_id`, bez `OFFSET`), każdą paczkę liczy pod
+tą samą blokadą i publikuje `UserPointsRecalculatedEvent` z bieżącym `calculatedAt`. Źródłem jest
+`predictions`, nie `users`, bo `UsersApi` punktów nie oddaje (§2). Wszyscy odbiorcy są idempotentni,
+a odznaki i rangi reagują wyłącznie na zmianę, więc przebieg nie wysyła nikomu pusha — kosztuje za to
+kilka zapisów na gracza, stąd pora nocna i ograniczona pula listenerów (§2b).
+
 **Rozliczenie tylko na `FINISHED`.** Jeśli potrzebujesz „co jest prawdą w trakcie meczu"
 (marker live), użyj `FootballApi.resultSnapshot(...)` w warstwie odczytu — **nie ruszaj
 `ScoringService`**.
