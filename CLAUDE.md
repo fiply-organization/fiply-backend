@@ -500,6 +500,12 @@ głównie Springa; para serializacyjna bada dokładnie to, co możemy zepsuć sa
   federowane tożsamości w `user_identities`.
 - Hardening zrobiony: rate-limit `/api/auth/**` (`AuthRateLimitFilter`, Redis, fixed window
   per IP) + CORS (`SecurityConfig.corsConfigurationSource`, whitelist `CORS_ALLOWED_ORIGINS`).
+  ⚠️ **`/api/auth/refresh` jest z limitu per IP wyjęty** (decyzja usera 2026-09-24,
+  `RateLimitedPaths.EXEMPT`). Sieci komórkowe trzymają tysiące telefonów za jednym adresem (CGNAT),
+  a każdy odświeża token co 15 minut — przy starcie część graczy dostawałaby 429 i wypadała z sesji.
+  Zgadywanie niczego tu nie daje: refresh wymaga ważnego tokenu, a rotacja z wykrywaniem powtórzeń
+  (§7a) unieważnia całą rodzinę przy pierwszym użyciu zużytego. Ta sama lista zasila deklarację 429
+  w OpenAPI, więc dokument nie obiecuje odmowy, której serwer nie wyśle.
 - ⚠️ **`forward-headers-strategy: native`, nie `framework`** (2026-08-23). Przy `framework`
   `ForwardedHeaderFilter` bierze **pierwszy** wpis `X-Forwarded-For`, a Caddy do tego nagłówka
   **dopisuje**, więc wartość podana przez klienta zostaje pierwsza — `getRemoteAddr()` stawał się

@@ -288,8 +288,8 @@ Obowiązuje całe `CLAUDE.md`. Przy tych zadaniach najczęściej wypadają z pam
 
 ### P1-3 · ⚖️ Rate-limit per IP obejmuje `/api/auth/refresh`
 
-- [ ] decyzja
-- [ ] zrobione
+- [x] decyzja: wariant A (2026-09-24)
+- [x] zrobione
 
 **Dlaczego:**
 - Dziś to 20 żądań na minutę na IP dla całego `/api/auth/`.

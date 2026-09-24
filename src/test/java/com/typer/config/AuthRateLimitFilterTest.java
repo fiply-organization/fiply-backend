@@ -22,6 +22,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -119,6 +120,19 @@ class AuthRateLimitFilterTest {
         assertThat(response.getStatus())
                 .as("a browser sends one before every POST; counting it would halve the real budget")
                 .isEqualTo(200);
+    }
+
+    @Test
+    void refreshIsNotLimitedPerAddressBecauseCarrierNatPutsWholeCitiesBehindOne() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/auth/refresh");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = mock(FilterChain.class);
+
+        filter().doFilter(request, response, chain);
+
+        verify(chain).doFilter(any(), any());
+        verifyNoInteractions(redis);
+        assertThat(response.getStatus()).isEqualTo(200);
     }
 
     @Test

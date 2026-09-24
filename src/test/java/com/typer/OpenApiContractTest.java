@@ -152,7 +152,8 @@ class OpenApiContractTest {
 
         List<String> undeclared = new ArrayList<>();
         paths.properties().forEach(path -> {
-            if (!path.getKey().startsWith("/api/auth/") && !path.getKey().startsWith("/api/me/account/email/")) {
+            if (!path.getKey().startsWith("/api/auth/") && !path.getKey().startsWith("/api/me/account/email/")
+                    || path.getKey().equals("/api/auth/refresh")) {
                 return;
             }
             path.getValue().properties().forEach(operation -> {
@@ -165,6 +166,10 @@ class OpenApiContractTest {
                 .as("the rate-limit filter answers 429 on every one of these, and the list it reads is the "
                         + "same one the document reads")
                 .isEmpty();
+
+        assertThat(paths.get("/api/auth/refresh").get("post").get("responses").has("429"))
+                .as("refresh is left out of the per-address limit, so the document must not promise a 429")
+                .isFalse();
 
         assertThat(paths.get("/api/auth/social").get("post").get("responses").has("502"))
                 .as("a provider outage is the one failure a client should retry rather than show as a bad "
