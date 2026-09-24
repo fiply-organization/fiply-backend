@@ -165,6 +165,34 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
 
 ---
 
+## 2a. Potrzeby aplikacji mobilnej — `API-GAPS.md` i `BACKEND-NEEDS.md` (od 2026-09-24)
+
+Dwa dokumenty od autora aplikacji (leżą w katalogu repo). **Ich kontrakt to migawka z 2026-09-06**,
+więc część luk była zamknięta, zanim do nas dotarły: 21, 22, 23, 24, 25, 27, 39, 40, 44, 45, 16
+i pasma LM z 17, 63, połowa 67, K54, K59. Zrobione 2026-09-24 (po commicie na pozycję): kod
+zaproszenia bez myślnika (K60), typowane odpowiedzi tworzenia i dołączania do grupy z `alreadyMember`
+(luki 28, 30), nick unikalny bez względu na wielkość liter (K5), termin rynków = pierwszy gwizdek
+(K56), pominięty rynek nie kasuje typu (K57), `ProfileStats.predictions` tylko rozliczone (K69),
+minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylogowuje inne urządzenia
+(K71), okres gry i seria karnych na osi czasu (luka 65), forma sprzed meczu (K11).
+
+- [ ] **Czeka na decyzję usera — sprzeczne z decyzjami w `CLAUDE.md`.** Nie zaczynaj bez niej:
+  punktacja 4/2/1/1/1 i bez punktacji per grupa (K62); ranking grupy z aktywnych sezonów, zamrożone
+  tabele zakończonych sezonów, grupa śledzi sezony (K61, K63, luki 35, 62, 64); wspólne miejsca 1, 1, 3
+  (K64); znajomi jako relacja i zgłaszanie graczy (K66, luki 56, 60); ranga z paska skuteczności
+  i skuteczność = punkty/maksimum (K43, K68, K70, K77); sezony rang (luki 48–50, 53, 58, 61); grup nie
+  da się rozwiązać, usunięcie konta blokowane przy grupach (K65, K72); pushe bez przełączników (K74);
+  mecz przełożony = `VOID` (K8 — przeczy decyzji z 2026-09-24 o `PST`); eksport mailem (K41);
+  kartki na drużynę (K49).
+- [ ] **Średnie, zgodne z modelem:** rozliczone typy innego gracza (luka 36); punkty per rozgrywki,
+  profil i ranga innego gracza (51, 52); postęp sezonu i odmowa usunięcia członka w trakcie rozgrywek
+  (32, 55, K35, K36); rynek „jeszcze nieotwarty" z `opensAt`, rynki finału LM od baraży do 1/8, rynki
+  fazy ligowej od pierwszego gwizdka fazy ligowej zamiast eliminacji (26, K51, K58, K76); każdy
+  spadkowicz i remis liderów trafiają (K24, K25); strefy fazy grupowej, reguły tie-breaku per rozgrywki
+  (17 — przeczy §10, więc też decyzja), etykieta turnieju „25/26" (K75).
+- [ ] **Brak źródła danych:** ranking FIFA i UEFA (K19, K52), liczby zawodników turnieju z sezonu
+  klubowego (K20), liczby z poprzedniego sezonu przy kandydatach (K13–K18).
+
 ## 3. Świadomie poza MVP — nie zaczynaj bez nowej decyzji
 
 Wycięte 2026-08-29, powody i konsekwencje w **`CLAUDE.md` §11, „Rozstrzygnięte 2026-08-29"**.
