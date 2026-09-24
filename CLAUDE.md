@@ -761,6 +761,16 @@ siedem `@RestControllerAdvice` plus catch-all. Handler zwraca **`ProblemDetail` 
 `ResponseEntity<...>`: `ProblemDetail.forStatusAndDetail(status, e.getMessage())`. Dodatkowe pola
 (np. lista błędów walidacji) idą przez `setProperty(...)`, bo to mechanizm rozszerzeń z RFC.
 
+**Naruszenie unikatu to 409, każde inne naruszenie integralności to 500** (2026-09-24,
+`GlobalExceptionHandler.handleIntegrityViolation`). Dwa równoległe requesty tego samego gracza
+(podwójne kliknięcie) kończą się na unikalnym indeksie, a to wyścig do ponowienia, nie błąd serwera.
+Rozpoznajemy go po `DuplicateKeyException` albo SQLState `23505` w łańcuchu przyczyn — **nie** po
+samym `DataIntegrityViolationException`, bo pod tym typem jest też brakujący klucz obcy i `NULL`
+w wymaganej kolumnie, czyli nasze błędy, które 409 zamaskowałby jako winę klienta. `detail` jest
+ogólny, a log idzie przez `LogMasking`, bo komunikat Postgresa cytuje wartość, która złamała unikat.
+Moduły z własną obsługą (`predictions`, `ConflictRetry` w `groups`/`notifications`, zmiana nicku)
+zostają przy swojej — globalny handler jest siatką na te, o których nikt nie pomyślał.
+
 **Błędy walidacji obsługuje wyłącznie `config/GlobalExceptionHandler`** (`handleMethodArgumentNotValid`,
 2026-08-23): jedna implementacja dla wszystkich modułów, `detail = "Validation failed"` + lista
 `errors`. Liczy `getAllErrors()`, **nie same `getFieldErrors()`** — inaczej znikają naruszenia

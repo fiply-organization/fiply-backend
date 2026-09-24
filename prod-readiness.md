@@ -319,7 +319,7 @@ Pamiętaj, że `RateLimitedPaths` zasila też dokumentację 429 w OpenAPI (§11,
 
 ### P1-5 · Podwójne kliknięcie „zapisz typ” daje 500
 
-- [ ] zrobione
+- [x] zrobione
 
 `DataIntegrityViolationException` (np. dwa równoległe `PUT /prediction` tego samego gracza) wpada w catch-all jako 500.
 Zamień to na 409 `ProblemDetail`: w handlerze `predictions` albo globalnie, jeśli ma sens dla wszystkich modułów.

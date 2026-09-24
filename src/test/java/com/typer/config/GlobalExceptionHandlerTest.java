@@ -1,0 +1,45 @@
+package com.typer.config;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.ProblemDetail;
+import org.springframework.mock.web.MockHttpServletRequest;
+
+import java.sql.SQLException;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class GlobalExceptionHandlerTest {
+
+    private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
+    private final MockHttpServletRequest request = new MockHttpServletRequest("PUT", "/api/me/devices");
+
+    @Test
+    void aUniqueViolationFromTwoRequestsRacingIsAConflictThatDoesNotQuoteTheDatabase() {
+        DataIntegrityViolationException raced = new DataIntegrityViolationException("could not execute statement",
+                new SQLException("duplicate key value violates unique constraint \"uq_users_email\" "
+                        + "Detail: Key (lower(email))=(jan@example.com) already exists.", "23505"));
+
+        ProblemDetail problem = handler.handleIntegrityViolation(raced, request);
+
+        assertThat(problem.getStatus()).isEqualTo(409);
+        assertThat(problem.getDetail()).doesNotContain("jan@example.com").doesNotContain("uq_users_email");
+    }
+
+    @Test
+    void aTranslatedDuplicateKeyIsAConflictToo() {
+        assertThat(handler.handleIntegrityViolation(new DuplicateKeyException("duplicate"), request).getStatus())
+                .isEqualTo(409);
+    }
+
+    @Test
+    void anyOtherIntegrityViolationIsABugAndStaysA500() {
+        DataIntegrityViolationException bug = new DataIntegrityViolationException("could not execute statement",
+                new SQLException("insert or update violates foreign key constraint", "23503"));
+
+        assertThat(handler.handleIntegrityViolation(bug, request).getStatus())
+                .as("a missing parent row or a null in a required column is our fault, not a retryable race")
+                .isEqualTo(500);
+    }
+}
