@@ -81,15 +81,11 @@ public class ApiFootballClient {
                                    ParameterizedTypeReference<ApiResponse<List<T>>> type) {
         List<T> collected = new ArrayList<>();
         int page = 1;
-        int totalPages;
-        do {
-            ApiResponse<List<T>> body = get(path, withPage(query, page), type);
-            if (body.response() != null) {
-                collected.addAll(body.response());
-            }
-            totalPages = pageCount(body.paging());
+        int totalPages = collect(collected, get(path, query, type));
+        while (page < totalPages && page < properties.maxPages()) {
             page++;
-        } while (page <= totalPages && page <= properties.maxPages());
+            totalPages = collect(collected, get(path, withPage(query, page), type));
+        }
 
         if (totalPages > properties.maxPages()) {
             log.warn("API-Football reported {} pages for {} but only {} were fetched, data is incomplete — raise apifootball.max-pages",
@@ -102,6 +98,13 @@ public class ApiFootballClient {
         ApiResponse<AccountStatus> response = get("/status", null, new ParameterizedTypeReference<>() {
         });
         return response.response();
+    }
+
+    private <T> int collect(List<T> collected, ApiResponse<List<T>> body) {
+        if (body.response() != null) {
+            collected.addAll(body.response());
+        }
+        return pageCount(body.paging());
     }
 
     private MultiValueMap<String, String> withPage(MultiValueMap<String, String> query, int page) {

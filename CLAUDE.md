@@ -903,6 +903,15 @@ zawodników", nie jak błąd. `getAllPages` chodzi do `paging.total`, z limitem
 `apifootball.max-pages` i WARN-em, gdy limit uciął dane. `get` zostaje wyłącznie
 dla zapytań z natury jednowynikowych (`?id=`, `?team=`, `?fixture=`, `/status`).
 
+⚠️ **Pierwsza strona nigdy nie niesie `page`** (poprawione 2026-09-24). `/fixtures` i `/leagues`
+u dostawcy nie paginują i na `page=1` odpowiadają **HTTP 200** z `errors: {"page": "The Page field
+do not exist."}`, a `getAllPages` doklejał `page` do każdego żądania — produkcja wstałaby bez meczów,
+bez pollingu na żywo i bez drużyn, przy zielonych testach, bo mock przyjmował `page` wszędzie.
+Dziś pierwsze żądanie idzie z gołym zapytaniem, a `page=N` dokładamy wyłącznie od N = 2 i tylko
+wtedy, gdy `paging.total` poprzedniej odpowiedzi to przewiduje. Mock odrzuca `page` na `/fixtures`
+i `/leagues` tak samo jak dostawca; na pozostałych endpointach brzmienia nie znamy, więc go tam
+nie zmyślamy.
+
 ⚠️ **Default `max-pages` to 60, nie 20** (poprawione 2026-09-13). Realna liga to 20 klubów
 × ~28 zawodników **z występami**, czyli ~550 wierszy, czyli **28–35 stron** po 20. Przy limicie 20
 sync brał 400 z 550 i **cicho gubił resztę** — a `/players` nie deklaruje żadnego porządku, więc

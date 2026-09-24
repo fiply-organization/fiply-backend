@@ -50,7 +50,7 @@ Obowiązuje całe `CLAUDE.md`. Przy tych zadaniach najczęściej wypadają z pam
 
 ### P0-1 · `page=1` psuje `/fixtures` na prawdziwym API
 
-- [ ] zrobione
+- [x] zrobione
 
 **Gdzie:**
 - `football/internal/client/ApiFootballClient.java` (`getAllPages`, `withPage`);

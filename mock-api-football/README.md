@@ -125,3 +125,5 @@ Wszystkie odpowiedzi w kopercie `{get, parameters, errors, results, paging, resp
 - składy wyjściowe są stałe per drużyna (zmienne są zmiany w trakcie meczu),
 - brak paginacji tam, gdzie realne API jej nie wymusza; paginowane: `/players` (20),
   `/players/profiles` (50), `/odds` (10), `/odds/mapping` (100).
+  `/fixtures` i `/leagues` z parametrem `page` odpowiadają jak dostawca: HTTP 200
+  z `errors: {"page": "The Page field do not exist."}` i pustą listą.

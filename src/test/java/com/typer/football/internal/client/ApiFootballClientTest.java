@@ -53,7 +53,7 @@ class ApiFootballClientTest {
 
     @Test
     void getAllPages_followsEveryPageAndKeepsTheOriginalQuery() {
-        server.expect(requestTo("https://api.test/teams?league=1001&page=1"))
+        server.expect(requestTo("https://api.test/teams?league=1001"))
                 .andRespond(withSuccess(page(1, 3, "a", "b"), MediaType.APPLICATION_JSON));
         server.expect(requestTo("https://api.test/teams?league=1001&page=2"))
                 .andRespond(withSuccess(page(2, 3, "c"), MediaType.APPLICATION_JSON));
@@ -80,7 +80,7 @@ class ApiFootballClientTest {
 
     @Test
     void getAllPages_noContentYieldsAnEmptyListWithoutFollowingPages() {
-        server.expect(requestTo("https://api.test/teams?league=1001&page=1"))
+        server.expect(requestTo("https://api.test/teams?league=1001"))
                 .andRespond(withStatus(HttpStatus.NO_CONTENT));
 
         assertThat(client(20).getAllPages("/teams", query(), LIST_TYPE)).isEmpty();
@@ -89,7 +89,7 @@ class ApiFootballClientTest {
 
     @Test
     void getAllPages_singlePage_callsTheApiOnce() {
-        server.expect(requestTo("https://api.test/teams?league=1001&page=1"))
+        server.expect(requestTo("https://api.test/teams?league=1001"))
                 .andRespond(withSuccess(page(1, 1, "a"), MediaType.APPLICATION_JSON));
 
         assertThat(client(20).getAllPages("/teams", query(), LIST_TYPE)).containsExactly("a");
@@ -97,8 +97,19 @@ class ApiFootballClientTest {
     }
 
     @Test
+    void getAllPages_firstRequestCarriesNoPageParameterBecauseFixturesRejectsIt() {
+        server.expect(requestTo("https://api.test/fixtures"))
+                .andRespond(withSuccess(page(1, 2, "a"), MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://api.test/fixtures?page=2"))
+                .andRespond(withSuccess(page(2, 2, "b"), MediaType.APPLICATION_JSON));
+
+        assertThat(client(20).getAllPages("/fixtures", null, LIST_TYPE)).containsExactly("a", "b");
+        server.verify();
+    }
+
+    @Test
     void getAllPages_stopsAtMaxPages() {
-        server.expect(requestTo("https://api.test/teams?league=1001&page=1"))
+        server.expect(requestTo("https://api.test/teams?league=1001"))
                 .andRespond(withSuccess(page(1, 99, "a"), MediaType.APPLICATION_JSON));
         server.expect(requestTo("https://api.test/teams?league=1001&page=2"))
                 .andRespond(withSuccess(page(2, 99, "b"), MediaType.APPLICATION_JSON));
@@ -109,7 +120,7 @@ class ApiFootballClientTest {
 
     @Test
     void getAllPages_missingPagingBlock_doesNotLoop() {
-        server.expect(requestTo("https://api.test/teams?league=1001&page=1"))
+        server.expect(requestTo("https://api.test/teams?league=1001"))
                 .andRespond(withSuccess("{\"get\":\"teams\",\"response\":[\"a\"]}", MediaType.APPLICATION_JSON));
 
         assertThat(client(20).getAllPages("/teams", query(), LIST_TYPE)).containsExactly("a");

@@ -71,6 +71,10 @@ function requireParams(get, params, names) {
   return null;
 }
 
+function rejectPage(get, params) {
+  return params.page === undefined ? null : failure(get, params, { page: 'The Page field do not exist.' });
+}
+
 function paginate(items, params, perPage) {
   const requested = Math.max(1, Number(params.page ?? '1') || 1);
   const total = Math.max(1, Math.ceil(items.length / perPage));
@@ -478,6 +482,10 @@ export const routes = {
   },
 
   '/leagues': (params, nowMs) => {
+    const pageRejected = rejectPage('leagues', params);
+    if (pageRejected) {
+      return pageRejected;
+    }
     let leagues = world.leagues;
     if (params.id) {
       leagues = leagues.filter(league => league.id === int(params.id));
@@ -596,6 +604,10 @@ export const routes = {
   },
 
   '/fixtures': (params, nowMs) => {
+    const pageRejected = rejectPage('fixtures', params);
+    if (pageRejected) {
+      return pageRejected;
+    }
     if (Object.keys(params).length === 0) {
       return failure('fixtures', params, { required: 'At least one parameter is required.' });
     }
