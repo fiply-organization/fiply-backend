@@ -852,6 +852,26 @@ która ma wysyłać kody logowania przez SES. Zajmowały grosze pamięci, ale to
 narzędzia deweloperskie nie mają czego szukać obok produkcyjnej bazy. Sprawdzisz to bez wdrażania:
 `docker compose config --services` wypisuje dokładnie to, co ruszy.
 
+**Compose jest gotowy na serwer, i każda z czterech rzeczy ma powód** (2026-09-24):
+
+- **`restart: unless-stopped`** na `postgres`, `redis`, `app` i `caddy`. Po restarcie hosta albo
+  OOM-kill aplikacja wstaje sama; `unless-stopped`, nie `always`, żeby ręczne `docker compose stop`
+  zostało zatrzymaniem.
+- **Limity pamięci.** `app` ma `APP_MEM_LIMIT` (2 GB), a JVM bierze **65%** z limitu kontenera, nie
+  z hosta — bez limitu `MaxRAMPercentage` liczył się od 8 GB CX33, czyli ~6 GB sterty obok Postgresa.
+  65, nie 75, bo przy 2 GB reszta (metaspace, code cache, bufory) potrzebuje ~0,5 GB i przy 75%
+  kontener dostawałby OOM-kill od jądra zamiast `OutOfMemoryError` od JVM. `redis` ma `REDIS_MEM_LIMIT`
+  (768 MB) i `--maxmemory` 512 MB z **`noeviction`**: ranking to sorted set bez kopii w bazie (§2),
+  więc przy pełnej pamięci Redis ma **odmówić zapisu**, a nie po cichu wyrzucić czyjś wynik.
+- **Rotacja logów** — kotwica `x-logging` (`json-file`, 5 × 20 MB) na każdej usłudze. Bez niej logi
+  Dockera rosną do zapełnienia dysku.
+- **Czas zamykania.** `stop_grace_period: 45s` dla `app`, bo Docker domyślnie daje 10 s, a asynchroniczne
+  listenery ginęły w pół kroku. W środku mieści się: łagodne zamknięcie HTTP
+  (`spring.lifecycle.timeout-per-shutdown-phase`, 20 s) i dokończenie zadań executora
+  (`spring.task.execution.shutdown.await-termination-period`, 20 s). **Zmieniając którąkolwiek z tych
+  trzech liczb, sprawdź, czy suma dalej mieści się w `stop_grace_period`**; co nie zdąży, podniesie
+  ponawianie publikacji (§2b), ale kosztem kilkunastu minut opóźnienia.
+
 **Wszystkie porty są związane do `127.0.0.1`** — na maszynie z publicznym IP `5432:5432`
 wystawiłoby Postgresa całemu internetowi. Dev działa bez zmian (`localhost:8080` itd.),
 bo pętla zwrotna jest osiągalna z hosta; z zewnątrz nie ma nic.

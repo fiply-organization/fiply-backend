@@ -203,7 +203,7 @@ Obowiązuje całe `CLAUDE.md`. Przy tych zadaniach najczęściej wypadają z pam
 
 ### P0-5 · Compose nie jest gotowy na serwer
 
-- [ ] zrobione
+- [x] zrobione
 
 **Gdzie:** `docker-compose.yml`, `Dockerfile`.
 

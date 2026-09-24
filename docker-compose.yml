@@ -1,7 +1,15 @@
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
 services:
   postgres:
     image: postgres:16-alpine
     container_name: typer-postgres
+    restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-typer}
       POSTGRES_USER: ${POSTGRES_USER:-typer}
@@ -19,7 +27,10 @@ services:
   redis:
     image: redis:7-alpine
     container_name: typer-redis
-    command: ["redis-server", "--appendonly", "yes"]
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: ${REDIS_MEM_LIMIT:-768m}
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "${REDIS_MAXMEMORY:-512mb}", "--maxmemory-policy", "noeviction"]
     ports:
       - "${DOCKER_BIND_HOST:-127.0.0.1}:${REDIS_HOST_PORT:-6379}:6379"
     volumes:
@@ -34,6 +45,7 @@ services:
     profiles: ["dev"]
     build: ./mock-api-football
     container_name: typer-api-football-mock
+    logging: *logging
     environment:
       MOCK_SEED: ${MOCK_API_FOOTBALL_SEED:-42}
       MOCK_CYCLE_MINUTES: ${MOCK_API_FOOTBALL_CYCLE_MINUTES:-120}
@@ -44,6 +56,7 @@ services:
     profiles: ["dev"]
     image: axllent/mailpit:latest
     container_name: typer-mailpit
+    logging: *logging
     environment:
       MP_MAX_MESSAGES: 500
     ports:
@@ -53,6 +66,10 @@ services:
   app:
     build: .
     container_name: typer-app
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: ${APP_MEM_LIMIT:-2g}
+    stop_grace_period: 45s
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-typer}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-typer}
@@ -128,6 +145,7 @@ services:
     container_name: typer-caddy
     profiles: ["proxy"]
     restart: unless-stopped
+    logging: *logging
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
     ports:

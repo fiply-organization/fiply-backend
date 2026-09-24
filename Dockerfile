@@ -25,4 +25,4 @@ COPY --from=build --chown=spring:spring /workspace/extracted/snapshot-dependenci
 COPY --from=build --chown=spring:spring /workspace/extracted/application/ ./
 
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "application.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=65.0", "-jar", "application.jar"]
