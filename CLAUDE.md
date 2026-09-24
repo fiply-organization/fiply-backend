@@ -1107,6 +1107,18 @@ Powód jest konkretny: blok cronów 04:00–04:30 strzelał sekwencyjnie ~52 zap
 żadnej przerwy, a przy 10 ligach i 100 ms latencji dostawcy to ~600/min — **dwukrotność limitu PRO**.
 Chroniła nas wyłącznie latencja API, czyli przypadek. Interceptor czytał `X-RateLimit-Remaining`
 od początku i tylko go **logował**; teraz z niego korzysta.
+**Polling na żywo ma własny scheduler** (2026-09-24). Przy wątkach wirtualnych Spring używa
+`SimpleAsyncTaskScheduler`, który joby `fixedDelay` wykonuje **na jednym wątku**, jeden po drugim —
+więc sprawdzanie wyników co 60 s czekało za statystykami, składami, tabelami i oknem meczów, a dławik
+potrafi uśpić ten wątek nawet na 75 s. Push „GOL!" przychodził wtedy z opóźnieniem liczonym w minutach.
+Dziś `syncLiveFixtures` idzie przez `@Scheduled(scheduler = "livePollScheduler")`: dalej `fixedDelay`,
+więc dwa przebiegi pollingu nigdy się nie nakładają, ale kolejka pozostałych jobów go nie dotyczy.
+Tempo zapytań trzyma dalej wyłącznie dławik, wspólny dla obu schedulerów.
+⚠️ **Drugi bean `TaskScheduler` wyłącza domyślny scheduler Boota** (`@ConditionalOnMissingBean`),
+a wtedy **wszystkie** joby przenoszą się na wątek pollingu. Dlatego `config/SchedulingConfig` buduje
+`taskScheduler` jawnie tym samym builderem (z `spring.task.scheduling.*`), a
+`LivePollSchedulerIntegrationTest` sprawdza, że oba istnieją osobno.
+
 ⚠️ **Dławik jest na kliencie, nie na jobie** — nie dokładaj `Thread.sleep` do pętli syncu, bo
 opóźnienia się zsumują. Test sprawdza odstęp i arytmetykę granicy minuty
 (`ApiFootballRateLimitInterceptorTest`), bez Dockera.

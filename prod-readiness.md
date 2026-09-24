@@ -272,7 +272,7 @@ Obowiązuje całe `CLAUDE.md`. Przy tych zadaniach najczęściej wypadają z pam
 
 ### P1-2 · Wszystkie joby `fixedDelay` idą na jednym wątku
 
-- [ ] zrobione
+- [x] zrobione
 
 **Dlaczego:**
 - Przy `spring.threads.virtual.enabled=true` Spring używa `SimpleAsyncTaskScheduler`. Jego dokumentacja mówi wprost:

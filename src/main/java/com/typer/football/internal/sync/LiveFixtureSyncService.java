@@ -30,7 +30,8 @@ public class LiveFixtureSyncService {
     private final FixtureRepository fixtureRepository;
     private final FixtureSyncWriter writer;
 
-    @Scheduled(fixedDelayString = "PT60S", initialDelayString = "PT20S")
+    @Scheduled(fixedDelayString = "PT60S", initialDelayString = "PT20S",
+            scheduler = FootballSyncConfig.LIVE_POLL_SCHEDULER)
     public void syncLiveFixtures() {
         if (!properties.isEnabled()) {
             return;
