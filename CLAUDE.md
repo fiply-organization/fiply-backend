@@ -1064,6 +1064,10 @@ Reguły DTO (pod pułapki API i scoring §5/§6):
   `CoachDto` był drugą, płatną drogą (1 zapytanie na trenera) po dane, których nikt nie chce:
   wiek, wzrost, wagę i przebieg kariery. Nie odtwarzaj go „bo brakuje trenera".
   Podobnie forma liczy się z **naszych** `fixtures`, nie z `/teams/statistics`.
+  **Forma i mecze bezpośrednie to stan sprzed oglądanego meczu** (decyzja produktowa 2026-09-24): zapytania
+  biorą mecze rozegrane przed jego gwizdkiem, więc karta meczu sprzed miesięcy pokazuje formę, z jaką
+  drużyny do niego przystępowały, a nie dzisiejszą — łącznie z tym, że sam mecz nie wlicza się do swojej
+  formy. „Potencjał" (`fixture_predictions`) i tak jest przedmeczowy, bo dostawca liczy go per mecz.
   **Oddsowa piątka zostaje** (`OddsDto`, `OddsLiveDto`, `OddsMappingDto`, `BetTypeDto`,
   `BookmakerDto`) — tam „nieużywane" znaczy „przygotowane pod post-MVP" (§5), a nie „zapomniane".
 

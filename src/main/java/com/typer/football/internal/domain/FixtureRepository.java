@@ -134,10 +134,12 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
             join fetch s.league
             where f.status = :finished
               and (f.homeTeam = :team or f.awayTeam = :team)
+              and f.kickoffAt < :before
             order by f.kickoffAt desc
             """)
     List<Fixture> findRecentByTeam(@Param("team") Team team,
                                    @Param("finished") FixtureStatus finished,
+                                   @Param("before") OffsetDateTime before,
                                    Limit limit);
 
     @Query("""
@@ -149,11 +151,13 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
             where f.status = :finished
               and (f.homeTeam = :team or f.awayTeam = :team)
               and l.apiId = :leagueApiId
+              and f.kickoffAt < :before
             order by f.kickoffAt desc
             """)
     List<Fixture> findRecentByTeamAndLeague(@Param("team") Team team,
                                             @Param("leagueApiId") long leagueApiId,
                                             @Param("finished") FixtureStatus finished,
+                                            @Param("before") OffsetDateTime before,
                                             Limit limit);
 
     @Query("""
@@ -165,11 +169,13 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
             where f.status = :finished
               and ((f.homeTeam = :one and f.awayTeam = :other)
                 or (f.homeTeam = :other and f.awayTeam = :one))
+              and f.kickoffAt < :before
             order by f.kickoffAt desc
             """)
     List<Fixture> findHeadToHead(@Param("one") Team one,
                                  @Param("other") Team other,
                                  @Param("finished") FixtureStatus finished,
+                                 @Param("before") OffsetDateTime before,
                                  Limit limit);
 
     @Query("""

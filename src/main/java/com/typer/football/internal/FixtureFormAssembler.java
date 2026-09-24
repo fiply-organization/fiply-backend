@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
 
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -40,16 +41,17 @@ class FixtureFormAssembler {
     FixtureForm assemble(Fixture fixture, Long competitionApiId) {
         return new FixtureForm(
                 fixture.getApiId(),
-                teamForm(fixture.getHomeTeam(), competitionApiId),
-                teamForm(fixture.getAwayTeam(), competitionApiId),
-                headToHead(fixture.getHomeTeam(), fixture.getAwayTeam()),
+                teamForm(fixture.getHomeTeam(), competitionApiId, fixture.getKickoffAt()),
+                teamForm(fixture.getAwayTeam(), competitionApiId, fixture.getKickoffAt()),
+                headToHead(fixture.getHomeTeam(), fixture.getAwayTeam(), fixture.getKickoffAt()),
                 potential(fixture.getApiId()),
                 availableCompetitions(fixture));
     }
 
     private List<FixtureForm.CompetitionRef> availableCompetitions(Fixture fixture) {
         return Stream.of(fixture.getHomeTeam(), fixture.getAwayTeam())
-                .flatMap(team -> fixtureRepository.findRecentByTeam(team, FixtureStatus.FINISHED, RECENT_MATCHES).stream())
+                .flatMap(team -> fixtureRepository.findRecentByTeam(
+                        team, FixtureStatus.FINISHED, fixture.getKickoffAt(), RECENT_MATCHES).stream())
                 .map(match -> match.getSeason().getLeague())
                 .collect(Collectors.toMap(
                         League::getApiId,
@@ -60,10 +62,11 @@ class FixtureFormAssembler {
                 .toList();
     }
 
-    private FixtureForm.TeamForm teamForm(Team team, Long competitionApiId) {
+    private FixtureForm.TeamForm teamForm(Team team, Long competitionApiId, OffsetDateTime before) {
         List<Fixture> recent = competitionApiId == null
-                ? fixtureRepository.findRecentByTeam(team, FixtureStatus.FINISHED, RECENT_MATCHES)
-                : fixtureRepository.findRecentByTeamAndLeague(team, competitionApiId, FixtureStatus.FINISHED, RECENT_MATCHES);
+                ? fixtureRepository.findRecentByTeam(team, FixtureStatus.FINISHED, before, RECENT_MATCHES)
+                : fixtureRepository.findRecentByTeamAndLeague(
+                        team, competitionApiId, FixtureStatus.FINISHED, before, RECENT_MATCHES);
 
         List<FixtureForm.RecentMatch> matches = recent.stream()
                 .map(match -> toRecentMatch(match, team))
@@ -82,8 +85,9 @@ class FixtureFormAssembler {
                 matches);
     }
 
-    private FixtureForm.HeadToHead headToHead(Team home, Team away) {
-        List<Fixture> matches = fixtureRepository.findHeadToHead(home, away, FixtureStatus.FINISHED, HEAD_TO_HEAD_MATCHES);
+    private FixtureForm.HeadToHead headToHead(Team home, Team away, OffsetDateTime before) {
+        List<Fixture> matches = fixtureRepository.findHeadToHead(
+                home, away, FixtureStatus.FINISHED, before, HEAD_TO_HEAD_MATCHES);
         List<FixtureForm.RecentMatch> fromHomeSide = matches.stream()
                 .map(match -> toRecentMatch(match, home))
                 .toList();

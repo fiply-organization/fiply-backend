@@ -63,15 +63,25 @@ class FixtureFormAssemblerTest {
     }
 
     @Test
+    void everythingIsCountedAsItStoodBeforeThisMatchKickedOff() {
+        assembler.assemble(upcoming, null);
+
+        verify(fixtureRepository, org.mockito.Mockito.atLeastOnce())
+                .findRecentByTeam(eq(home), eq(FixtureStatus.FINISHED), eq(KICKOFF), any(Limit.class));
+        verify(fixtureRepository)
+                .findHeadToHead(eq(home), eq(away), eq(FixtureStatus.FINISHED), eq(KICKOFF), any(Limit.class));
+    }
+
+    @Test
     void assemble_buildsFormStringOldestFirstAndCountsStreaks() {
-        when(fixtureRepository.findRecentByTeam(eq(home), eq(FixtureStatus.FINISHED), any(Limit.class)))
+        when(fixtureRepository.findRecentByTeam(eq(home), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
                 .thenReturn(List.of(
                         played(1L, home, away, 2, 0, "2026-07-01"),
                         played(2L, away, home, 0, 1, "2026-06-24"),
                         played(3L, home, away, 1, 1, "2026-06-17")));
-        when(fixtureRepository.findRecentByTeam(eq(away), eq(FixtureStatus.FINISHED), any(Limit.class)))
+        when(fixtureRepository.findRecentByTeam(eq(away), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
                 .thenReturn(List.of());
-        when(fixtureRepository.findHeadToHead(eq(home), eq(away), eq(FixtureStatus.FINISHED), any(Limit.class)))
+        when(fixtureRepository.findHeadToHead(eq(home), eq(away), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
                 .thenReturn(List.of());
         when(predictionRepository.findByFixtureApiId(9001L)).thenReturn(Optional.empty());
 
@@ -95,14 +105,14 @@ class FixtureFormAssemblerTest {
 
     @Test
     void assemble_matchWithoutAKnownScoreShowsAsADashAndBreaksTheStreaks() {
-        when(fixtureRepository.findRecentByTeam(eq(home), eq(FixtureStatus.FINISHED), any(Limit.class)))
+        when(fixtureRepository.findRecentByTeam(eq(home), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
                 .thenReturn(List.of(
                         finishedWithoutScore(1L, home, away, "2026-07-01"),
                         played(2L, home, away, 2, 0, "2026-06-24"),
                         played(3L, away, home, 0, 1, "2026-06-17")));
-        when(fixtureRepository.findRecentByTeam(eq(away), eq(FixtureStatus.FINISHED), any(Limit.class)))
+        when(fixtureRepository.findRecentByTeam(eq(away), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
                 .thenReturn(List.of());
-        when(fixtureRepository.findHeadToHead(eq(home), eq(away), eq(FixtureStatus.FINISHED), any(Limit.class)))
+        when(fixtureRepository.findHeadToHead(eq(home), eq(away), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
                 .thenReturn(List.of());
         when(predictionRepository.findByFixtureApiId(9001L)).thenReturn(Optional.empty());
 
@@ -120,11 +130,11 @@ class FixtureFormAssemblerTest {
 
     @Test
     void assemble_reportsResultsFromTheListedTeamPointOfView() {
-        when(fixtureRepository.findRecentByTeam(eq(home), eq(FixtureStatus.FINISHED), any(Limit.class)))
+        when(fixtureRepository.findRecentByTeam(eq(home), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
                 .thenReturn(List.of(played(2L, away, home, 3, 1, "2026-06-24")));
-        when(fixtureRepository.findRecentByTeam(eq(away), eq(FixtureStatus.FINISHED), any(Limit.class)))
+        when(fixtureRepository.findRecentByTeam(eq(away), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
                 .thenReturn(List.of());
-        when(fixtureRepository.findHeadToHead(eq(home), eq(away), eq(FixtureStatus.FINISHED), any(Limit.class)))
+        when(fixtureRepository.findHeadToHead(eq(home), eq(away), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
                 .thenReturn(List.of());
         when(predictionRepository.findByFixtureApiId(9001L)).thenReturn(Optional.empty());
 
@@ -140,9 +150,9 @@ class FixtureFormAssemblerTest {
 
     @Test
     void assemble_headToHeadCountsFromTheHomeSide() {
-        when(fixtureRepository.findRecentByTeam(any(Team.class), eq(FixtureStatus.FINISHED), any(Limit.class)))
+        when(fixtureRepository.findRecentByTeam(any(Team.class), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
                 .thenReturn(List.of());
-        when(fixtureRepository.findHeadToHead(eq(home), eq(away), eq(FixtureStatus.FINISHED), any(Limit.class)))
+        when(fixtureRepository.findHeadToHead(eq(home), eq(away), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
                 .thenReturn(List.of(
                         played(1L, home, away, 2, 1, "2026-03-12"),
                         played(2L, away, home, 4, 0, "2025-10-26"),
@@ -159,27 +169,27 @@ class FixtureFormAssemblerTest {
 
     @Test
     void assemble_competitionFilterUsesTheNarrowedQueryForTheForm() {
-        when(fixtureRepository.findRecentByTeamAndLeague(any(Team.class), eq(1001L), eq(FixtureStatus.FINISHED), any(Limit.class)))
+        when(fixtureRepository.findRecentByTeamAndLeague(any(Team.class), eq(1001L), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
                 .thenReturn(List.of());
-        when(fixtureRepository.findHeadToHead(eq(home), eq(away), eq(FixtureStatus.FINISHED), any(Limit.class)))
+        when(fixtureRepository.findHeadToHead(eq(home), eq(away), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
                 .thenReturn(List.of());
         when(predictionRepository.findByFixtureApiId(9001L)).thenReturn(Optional.empty());
 
         FixtureForm form = assembler.assemble(upcoming, 1001L);
 
         assertThat(form.home().recentMatches()).isEmpty();
-        verify(fixtureRepository).findRecentByTeamAndLeague(eq(home), anyLong(), any(FixtureStatus.class), any(Limit.class));
+        verify(fixtureRepository).findRecentByTeamAndLeague(eq(home), anyLong(), any(FixtureStatus.class), any(OffsetDateTime.class), any(Limit.class));
     }
 
     @Test
     void assemble_competitionChipsStayUnfilteredWhileTheFormNarrows() {
-        when(fixtureRepository.findRecentByTeamAndLeague(any(Team.class), eq(1001L), eq(FixtureStatus.FINISHED), any(Limit.class)))
+        when(fixtureRepository.findRecentByTeamAndLeague(any(Team.class), eq(1001L), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
                 .thenReturn(List.of());
-        when(fixtureRepository.findRecentByTeam(eq(home), eq(FixtureStatus.FINISHED), any(Limit.class)))
+        when(fixtureRepository.findRecentByTeam(eq(home), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
                 .thenReturn(List.of(played(1L, home, away, 2, 1, "2026-03-12")));
-        when(fixtureRepository.findRecentByTeam(eq(away), eq(FixtureStatus.FINISHED), any(Limit.class)))
+        when(fixtureRepository.findRecentByTeam(eq(away), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
                 .thenReturn(List.of());
-        when(fixtureRepository.findHeadToHead(eq(home), eq(away), eq(FixtureStatus.FINISHED), any(Limit.class)))
+        when(fixtureRepository.findHeadToHead(eq(home), eq(away), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
                 .thenReturn(List.of());
         when(predictionRepository.findByFixtureApiId(9001L)).thenReturn(Optional.empty());
 
