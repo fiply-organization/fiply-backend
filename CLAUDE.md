@@ -145,6 +145,30 @@ Cztery rzeczy trzymają to dziś razem:
   Dokładając `@ApplicationModuleListener`, który wysyła maila, push albo cokolwiek poza naszą bazą,
   **zdecyduj to samo**; ponowienie przyjdzie na pewno, pytanie tylko kiedy.
 
+**Listenery asynchroniczne chodzą na ograniczonej puli z kolejką, nie na wątkach wirtualnych**
+(2026-09-24). Rozliczenie meczu publikuje `UserPointsRecalculatedEvent` **na gracza**, a słuchają go
+cztery moduły — przy kilku tysiącach graczy to tysiące transakcji naraz. Na nieograniczonym executorze
+każda brała osobny wątek i czekała na połączenie z puli Hikari, więc listenery padały na timeout
+dokładnie wtedy, gdy wszyscy otwierają aplikację po gwizdku (test z 500 graczami: 1968 czekających,
+dociera 22). Dziś `config/AsyncConfig` wystawia `ThreadPoolTaskExecutor` z
+`spring.task.execution.pool.core-size` (`ASYNC_POOL_SIZE`, 8) i **nieograniczoną kolejką**, a Hikari ma
+`DB_POOL_SIZE` (20), żeby dla requestów zostało miejsce obok listenerów. Trzy rzeczy, o których trzeba
+wiedzieć:
+
+- ⚠️ **Nie zastępuj tego `spring.task.execution.simple.concurrency-limit`.** Tamten limit **blokuje
+  wątek zlecający**, a rozliczenie zleca tysiące zadań z wnętrza własnego slotu (po commicie, w tym
+  samym wątku). Kilka meczów kończących się naraz zajmuje wszystkie sloty rozliczeniami, które czekają
+  na wolny slot — zakleszczenie. Kolejka nie blokuje nikogo.
+- ⚠️ **Bean musi się nazywać także `taskExecutor`.** Gdy definiujemy własny executor, Boot wycofuje
+  swój razem z konfiguratorem `@Async`, a Spring szuka wtedy **unikalnego** `TaskExecutor` albo beana
+  `taskExecutor`. Unikalnego nie ma (scheduler też jest executorem), więc bez nazwy `@Async` **po cichu
+  tworzy nieograniczony `SimpleAsyncTaskExecutor`** — dokładnie ten, przed którym uciekamy. Pilnuje
+  tego `SettlementFanOutIntegrationTest`, licząc zadania wykonane na naszej puli.
+- Właściwości `spring.task.execution.pool.*` są w dokumentacji Boota opisane jako ignorowane przy
+  wątkach wirtualnych — **u nas działają**, bo pulę budujemy jawnie z `ThreadPoolTaskExecutorBuilder`.
+  Startowe `@Async` (`ReferenceSyncService`, `ApiFootballAccountProbe`) zajmują na ten czas jeden z ośmiu
+  wątków; reszta obsługuje listenery.
+
 ---
 
 ## 3. Stack

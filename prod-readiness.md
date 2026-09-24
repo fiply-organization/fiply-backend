@@ -253,7 +253,7 @@ Obowiązuje całe `CLAUDE.md`. Przy tych zadaniach najczęściej wypadają z pam
 
 ### P1-1 · Rozliczenie jednego meczu odpala tysiące listenerów naraz
 
-- [ ] zrobione
+- [x] zrobione
 
 **Dlaczego:**
 - `applyOutcomes` publikuje `UserPointsRecalculatedEvent` **na gracza**, a nasłuchują go cztery moduły (users, leaderboard, ranks, achievements).

@@ -11,6 +11,9 @@ spring:
     timeout-per-shutdown-phase: 20s
   task:
     execution:
+      thread-name-prefix: async-
+      pool:
+        core-size: ${ASYNC_POOL_SIZE:8}
       shutdown:
         await-termination: true
         await-termination-period: 20s
@@ -23,7 +26,7 @@ spring:
     password: ${SPRING_DATASOURCE_PASSWORD}
     hikari:
       pool-name: typer-pool
-      maximum-pool-size: 10
+      maximum-pool-size: ${DB_POOL_SIZE:20}
       minimum-idle: 2
   jpa:
     hibernate:
