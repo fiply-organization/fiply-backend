@@ -98,7 +98,7 @@ class MatchRankingServiceTest {
         when(fixturePort.matchTruth(FIXTURE)).thenReturn(Optional.of(new FixturePort.MatchTruth(
                 1, 0, Set.of(7001L), Set.of(), CardsBucket.NONE)));
         when(groupContextPort.defaultRuleset()).thenReturn(
-                new RulesetPoints(3, 1, 1, 1, 1, 5, null));
+                new RulesetPoints(3, 1, 1, 1, 1, null));
 
         MatchRanking ranking = service().ranking(FIXTURE, null, null);
 
@@ -125,7 +125,7 @@ class MatchRankingServiceTest {
         when(fixturePort.matchTruth(FIXTURE)).thenReturn(Optional.of(new FixturePort.MatchTruth(
                 1, 0, Set.of(7001L), Set.of(), CardsBucket.NONE)));
         when(groupContextPort.defaultRuleset()).thenReturn(
-                new RulesetPoints(3, 1, 1, 1, 1, 5, null));
+                new RulesetPoints(3, 1, 1, 1, 1, null));
 
         MatchRanking ranking = service().ranking(FIXTURE, null, null);
 

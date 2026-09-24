@@ -50,13 +50,13 @@ class PointsEventChainIntegrationTest {
                     "select points from users where id = ?", Integer.class, SCORER);
             assertThat(stored)
                     .as("users listens to the points event and stores the absolute total")
-                    .isEqualTo(4);
+                    .isEqualTo(6);
 
             Double ranked = redis.opsForZSet().score("leaderboard:global", SCORER.toString());
             assertThat(ranked)
                     .as("leaderboard listens to the same event, so one publication feeds both")
                     .isNotNull();
-            assertThat(ranked.intValue()).isEqualTo(4);
+            assertThat(ranked.intValue()).isEqualTo(6);
         });
     }
 
@@ -77,16 +77,16 @@ class PointsEventChainIntegrationTest {
         scoringService.rescore(FIXTURE);
         Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
                 assertThat(jdbcTemplate.queryForObject("select points from users where id = ?", Integer.class, SCORER))
-                        .isEqualTo(4));
+                        .isEqualTo(6));
 
         scoringService.rescore(FIXTURE);
 
         Awaitility.await().during(Duration.ofSeconds(2)).atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
             assertThat(jdbcTemplate.queryForObject("select points from users where id = ?", Integer.class, SCORER))
                     .as("the event carries a total, so a replay converges instead of accumulating")
-                    .isEqualTo(4);
+                    .isEqualTo(6);
             assertThat(redis.opsForZSet().score("leaderboard:global", SCORER.toString()).intValue())
-                    .isEqualTo(4);
+                    .isEqualTo(6);
         });
     }
 }

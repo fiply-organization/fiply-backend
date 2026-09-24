@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class RulesetPointsTest {
 
-    private final RulesetPoints ruleset = new RulesetPoints(3, 1, 1, 1, 1, 5, null);
+    private final RulesetPoints ruleset = new RulesetPoints(3, 1, 1, 1, 1, null);
 
     @ParameterizedTest
     @CsvSource({

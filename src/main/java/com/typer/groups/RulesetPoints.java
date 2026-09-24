@@ -11,7 +11,6 @@ public record RulesetPoints(
         int scorer,
         int assist,
         int cards,
-        int seasonMarket,
         BigDecimal oddMultiplier
 ) {
 

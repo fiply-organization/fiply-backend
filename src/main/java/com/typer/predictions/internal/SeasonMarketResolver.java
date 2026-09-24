@@ -67,7 +67,7 @@ public class SeasonMarketResolver {
             }
         });
 
-        int seasonMarketPoints = groupContextPort.defaultSeasonMarketPoints();
+        boolean decidedByFinal = outcome.get().decidedByFinal();
         Set<UUID> affectedUsers = new LinkedHashSet<>();
         int settled = 0;
         for (UserPrediction prediction : predictionRepository.findByLeagueApiIdAndSeasonYear(leagueApiId, seasonYear)) {
@@ -83,7 +83,7 @@ public class SeasonMarketResolver {
             prediction.applyScoring(
                     hit ? PredictionOutcome.HIT : PredictionOutcome.MISS,
                     hit ? PredictionResult.WON : PredictionResult.LOST,
-                    hit ? seasonMarketPoints : 0,
+                    hit ? groupContextPort.seasonMarketPoints(prediction.getMarketType(), decidedByFinal) : 0,
                     resolvedAt);
             affectedUsers.add(prediction.getUserId());
             settled++;

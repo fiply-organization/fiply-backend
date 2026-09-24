@@ -67,12 +67,11 @@ class SeasonMarketResolverTest {
 
     private void seasonEndedWithChampion() {
         when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
-                new CompetitionPort.SeasonOutcomeView(
-                        Map.of(SeasonMarketType.COMPETITION_WINNER, CHAMPION))));
+                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, CHAMPION), false)));
     }
 
-    private void fivePointsPerMarket() {
-        when(groupContextPort.defaultSeasonMarketPoints()).thenReturn(5);
+    private void aLeagueTitlePaysThirty() {
+        when(groupContextPort.seasonMarketPoints(SeasonMarketType.COMPETITION_WINNER, false)).thenReturn(30);
     }
 
     private static UserPrediction pick(UUID userId, long teamApiId) {
@@ -92,7 +91,7 @@ class SeasonMarketResolverTest {
     @Test
     void hitsScoreTheRulesetPointsAndMissesScoreNothing() {
         seasonEndedWithChampion();
-        fivePointsPerMarket();
+        aLeagueTitlePaysThirty();
         UserPrediction hit = pick(WINNER_USER, CHAMPION);
         UserPrediction miss = pick(LOSER_USER, 2002L);
         when(predictionRepository.findByLeagueApiIdAndSeasonYear(LEAGUE, YEAR)).thenReturn(List.of(hit, miss));
@@ -103,16 +102,31 @@ class SeasonMarketResolverTest {
 
         assertThat(hit.getOutcome()).isEqualTo(PredictionOutcome.HIT);
         assertThat(hit.getResult()).isEqualTo(PredictionResult.WON);
-        assertThat(hit.getGlobalPoints()).isEqualTo(5);
+        assertThat(hit.getGlobalPoints()).isEqualTo(30);
         assertThat(miss.getOutcome()).isEqualTo(PredictionOutcome.MISS);
         assertThat(miss.getResult()).isEqualTo(PredictionResult.LOST);
         assertThat(miss.getGlobalPoints()).isZero();
     }
 
     @Test
+    void aCompetitionAFinalDecidesPaysTheFinalsPrice() {
+        when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
+                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, CHAMPION), true)));
+        when(groupContextPort.seasonMarketPoints(SeasonMarketType.COMPETITION_WINNER, true)).thenReturn(20);
+        UserPrediction hit = pick(WINNER_USER, CHAMPION);
+        when(predictionRepository.findByLeagueApiIdAndSeasonYear(LEAGUE, YEAR)).thenReturn(List.of(hit));
+        when(resultRepository.findByLeagueApiIdAndSeasonYearAndMarketType(
+                LEAGUE, YEAR, SeasonMarketType.COMPETITION_WINNER)).thenReturn(Optional.empty());
+
+        resolver().resolveSeason(LEAGUE, YEAR);
+
+        assertThat(hit.getGlobalPoints()).isEqualTo(20);
+    }
+
+    @Test
     void everyAffectedPlayerGetsAnAbsoluteTotalPublished() {
         seasonEndedWithChampion();
-        fivePointsPerMarket();
+        aLeagueTitlePaysThirty();
         when(predictionRepository.findByLeagueApiIdAndSeasonYear(LEAGUE, YEAR))
                 .thenReturn(List.of(pick(WINNER_USER, CHAMPION)));
         when(resultRepository.findByLeagueApiIdAndSeasonYearAndMarketType(
@@ -133,7 +147,7 @@ class SeasonMarketResolverTest {
     @Test
     void runningTwiceUpdatesTheStoredResultInsteadOfAddingASecondOne() {
         seasonEndedWithChampion();
-        fivePointsPerMarket();
+        aLeagueTitlePaysThirty();
         UserPrediction hit = pick(WINNER_USER, CHAMPION);
         when(predictionRepository.findByLeagueApiIdAndSeasonYear(LEAGUE, YEAR)).thenReturn(List.of(hit));
         SeasonMarketResult stored = SeasonMarketResult.team(
@@ -147,14 +161,14 @@ class SeasonMarketResolverTest {
         assertThat(stored.getWinningTeamApiId())
                 .as("a corrected outcome overwrites the old one rather than piling up")
                 .isEqualTo(CHAMPION);
-        assertThat(hit.getGlobalPoints()).isEqualTo(5);
+        assertThat(hit.getGlobalPoints()).isEqualTo(30);
     }
 
     @Test
     void aMarketWithoutDataIsSkippedWhileTheRestSettle() {
         when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
-                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, CHAMPION))));
-        fivePointsPerMarket();
+                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, CHAMPION), false)));
+        aLeagueTitlePaysThirty();
         UserPrediction settled = pick(WINNER_USER, CHAMPION);
         UserPrediction noData = UserPrediction.seasonPlayerPick(
                 LOSER_USER, LEAGUE, YEAR, SeasonMarketType.MOST_CLEAN_SHEETS_GK, 7001L);
@@ -173,7 +187,7 @@ class SeasonMarketResolverTest {
     @Test
     void aSeasonThatStaysPartlySettledIsNotScoredAgainOnTheNextTick() {
         when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
-                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, CHAMPION))));
+                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, CHAMPION), false)));
         UserPrediction alreadySettled = pick(WINNER_USER, CHAMPION);
         alreadySettled.applyScoring(PredictionOutcome.HIT, PredictionResult.WON, 5, SETTLED_AT);
         UserPrediction stillWaiting = UserPrediction.seasonPlayerPick(
@@ -198,8 +212,8 @@ class SeasonMarketResolverTest {
     @Test
     void aCorrectedWinnerStillRescoresTheAlreadySettledPicks() {
         when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
-                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, CHAMPION))));
-        fivePointsPerMarket();
+                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, CHAMPION), false)));
+        aLeagueTitlePaysThirty();
         UserPrediction settledAgainstTheOldWinner = pick(WINNER_USER, CHAMPION);
         settledAgainstTheOldWinner.applyScoring(PredictionOutcome.MISS, PredictionResult.LOST, 0, SETTLED_AT);
         when(predictionRepository.findByLeagueApiIdAndSeasonYear(LEAGUE, YEAR))
@@ -220,7 +234,7 @@ class SeasonMarketResolverTest {
     @Test
     void aFinishedSeasonWithNoDataAtAllSettlesNothing() {
         when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR))
-                .thenReturn(Optional.of(new CompetitionPort.SeasonOutcomeView(Map.of())));
+                .thenReturn(Optional.of(new CompetitionPort.SeasonOutcomeView(Map.of(), false)));
 
         assertThat(resolver().resolveSeason(LEAGUE, YEAR)).isZero();
 

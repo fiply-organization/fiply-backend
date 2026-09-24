@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class ResolutionEngineTest {
 
-    private static final RulesetPoints RULESET = new RulesetPoints(3, 1, 1, 1, 1, 5, null);
+    private static final RulesetPoints RULESET = new RulesetPoints(3, 1, 1, 1, 1, null);
     private static final UUID USER = UUID.randomUUID();
 
     private final ResolutionEngine engine = new ResolutionEngine();

@@ -43,9 +43,6 @@ public class PointRuleset {
     @Column(name = "cards_points", nullable = false)
     private int cardsPoints;
 
-    @Column(name = "season_market_points", nullable = false)
-    private int seasonMarketPoints;
-
     @Column(name = "odd_multiplier", precision = 10, scale = 2)
     private BigDecimal oddMultiplier;
 
@@ -71,11 +68,10 @@ public class PointRuleset {
         this.scorerPoints = values.scorer();
         this.assistPoints = values.assist();
         this.cardsPoints = values.cards();
-        this.seasonMarketPoints = values.seasonMarket();
     }
 
     public RulesetPoints points() {
         return new RulesetPoints(exactScorePoints, winnerPoints, scorerPoints, assistPoints,
-                cardsPoints, seasonMarketPoints, oddMultiplier);
+                cardsPoints, oddMultiplier);
     }
 }

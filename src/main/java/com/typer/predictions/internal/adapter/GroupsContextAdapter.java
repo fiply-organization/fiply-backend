@@ -2,7 +2,9 @@ package com.typer.predictions.internal.adapter;
 
 import com.typer.groups.GroupsApi;
 import com.typer.groups.RulesetPoints;
+import com.typer.groups.SeasonMarketScoring;
 import com.typer.predictions.internal.port.GroupContextPort;
+import com.typer.shared.game.SeasonMarketType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -37,8 +39,8 @@ class GroupsContextAdapter implements GroupContextPort {
     }
 
     @Override
-    public int defaultSeasonMarketPoints() {
-        return groupsApi.defaultRuleset().seasonMarket();
+    public int seasonMarketPoints(SeasonMarketType type, boolean decidedByFinal) {
+        return SeasonMarketScoring.pointsFor(type, decidedByFinal);
     }
 
     @Override

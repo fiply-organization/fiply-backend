@@ -79,8 +79,8 @@ class PredictionResultQueryTest {
         UUID groupA = UUID.randomUUID();
         UUID groupB = UUID.randomUUID();
         when(groupContextPort.scoringGroups(USER, LEAGUE)).thenReturn(List.of(
-                new GroupContextPort.ScoringGroup(groupA, "Ekipa z pracy", new RulesetPoints(3, 1, 1, 1, 1, 5, null)),
-                new GroupContextPort.ScoringGroup(groupB, "Studia", new RulesetPoints(6, 2, 2, 2, 2, 10, null))));
+                new GroupContextPort.ScoringGroup(groupA, "Ekipa z pracy", new RulesetPoints(3, 1, 1, 1, 1, null)),
+                new GroupContextPort.ScoringGroup(groupB, "Studia", new RulesetPoints(6, 2, 2, 2, 2, null))));
 
         PredictionResultView result = service().predictionResult(FIXTURE);
 
@@ -105,7 +105,7 @@ class PredictionResultQueryTest {
         when(fixturePort.playerNames(FIXTURE, Set.of(7001L))).thenReturn(Map.of(7001L, "R. Lewandowski"));
         UUID group = UUID.randomUUID();
         when(groupContextPort.scoringGroups(USER, LEAGUE)).thenReturn(List.of(
-                new GroupContextPort.ScoringGroup(group, "Studia", new RulesetPoints(6, 2, 2, 2, 2, 10, null))));
+                new GroupContextPort.ScoringGroup(group, "Studia", new RulesetPoints(6, 2, 2, 2, 2, null))));
 
         PredictionResultView result = service().predictionResult(FIXTURE);
 

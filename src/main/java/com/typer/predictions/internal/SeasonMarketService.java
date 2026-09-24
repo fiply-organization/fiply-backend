@@ -8,6 +8,7 @@ import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.CompetitionPort;
 import com.typer.predictions.internal.port.CurrentUserPort;
+import com.typer.predictions.internal.port.GroupContextPort;
 import com.typer.shared.game.SeasonMarketType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -37,6 +38,7 @@ public class SeasonMarketService {
     private final SeasonMarketResultRepository resultRepository;
     private final CompetitionPort competitionPort;
     private final CurrentUserPort currentUserPort;
+    private final GroupContextPort groupContextPort;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -230,6 +232,7 @@ public class SeasonMarketService {
                 toPick(type, myPickId, refs),
                 toPick(type, winnerApiId, refs),
                 settled ? pick.getOutcome() : null,
+                groupContextPort.seasonMarketPoints(type, season.decidedByFinal()),
                 settled ? pick.getGlobalPoints() : null,
                 toDistribution(type, tally, refs, myPickId, winnerApiId));
     }

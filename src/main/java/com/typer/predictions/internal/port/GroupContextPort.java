@@ -1,6 +1,7 @@
 package com.typer.predictions.internal.port;
 
 import com.typer.groups.RulesetPoints;
+import com.typer.shared.game.SeasonMarketType;
 
 import java.util.List;
 import java.util.Optional;
@@ -17,7 +18,7 @@ public interface GroupContextPort {
 
     Set<UUID> groupPeers(UUID userId);
 
-    int defaultSeasonMarketPoints();
+    int seasonMarketPoints(SeasonMarketType type, boolean decidedByFinal);
 
     RulesetPoints defaultRuleset();
 

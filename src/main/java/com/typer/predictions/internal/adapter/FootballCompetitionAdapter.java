@@ -89,7 +89,7 @@ class FootballCompetitionAdapter implements CompetitionPort {
         putIfPresent(winners, SeasonMarketType.TOP_ASSISTS, outcome.topAssistsApiId());
         putIfPresent(winners, SeasonMarketType.MOST_CLEAN_SHEETS_GK, outcome.mostCleanSheetsGoalkeeperApiId());
         putIfPresent(winners, SeasonMarketType.MOST_CLEAN_SHEETS_DEF, outcome.mostCleanSheetsDefenderApiId());
-        return new SeasonOutcomeView(winners);
+        return new SeasonOutcomeView(winners, outcome.decidedByFinal());
     }
 
     private static void putIfPresent(Map<SeasonMarketType, Long> winners, SeasonMarketType type, Long candidateApiId) {

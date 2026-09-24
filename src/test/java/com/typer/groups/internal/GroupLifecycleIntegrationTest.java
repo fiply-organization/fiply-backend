@@ -106,15 +106,18 @@ class GroupLifecycleIntegrationTest {
         GroupScoringRules rules = queryService.scoringRules(groupId);
 
         assertThat(rules.custom()).isFalse();
-        assertThat(rules.points().exactScore()).isEqualTo(3);
-        assertThat(rules.points().seasonMarket()).isEqualTo(5);
+        assertThat(rules.points().exactScore()).isEqualTo(4);
+        assertThat(rules.points().winner()).isEqualTo(2);
+        assertThat(rules.points().scorer()).isEqualTo(2);
+        assertThat(rules.points().assist()).isEqualTo(2);
+        assertThat(rules.points().cards()).isEqualTo(1);
     }
 
     @Test
     void givingAGroupItsOwnScoringAndTakingItBackLeavesNoRulesetBehind() {
         UUID groupId = groupOwnedByOwner();
 
-        commandService.saveScoringRules(groupId, new RulesetValues(10, 4, 2, 2, 1, 20));
+        commandService.saveScoringRules(groupId, new RulesetValues(10, 4, 2, 2, 1));
 
         assertThat(queryService.scoringRules(groupId).custom()).isTrue();
         assertThat(queryService.scoringRules(groupId).points().exactScore()).isEqualTo(10);
@@ -122,7 +125,7 @@ class GroupLifecycleIntegrationTest {
         commandService.resetScoringRules(groupId);
 
         assertThat(queryService.scoringRules(groupId).custom()).isFalse();
-        assertThat(queryService.scoringRules(groupId).points().exactScore()).isEqualTo(3);
+        assertThat(queryService.scoringRules(groupId).points().exactScore()).isEqualTo(4);
         assertThat(customRulesetCount()).as("the abandoned ruleset goes with it").isZero();
     }
 
@@ -130,8 +133,8 @@ class GroupLifecycleIntegrationTest {
     void savingTwiceEditsTheOneRulesetInsteadOfLeavingAnotherBehind() {
         UUID groupId = groupOwnedByOwner();
 
-        commandService.saveScoringRules(groupId, new RulesetValues(10, 4, 2, 2, 1, 20));
-        commandService.saveScoringRules(groupId, new RulesetValues(5, 2, 1, 1, 1, 8));
+        commandService.saveScoringRules(groupId, new RulesetValues(10, 4, 2, 2, 1));
+        commandService.saveScoringRules(groupId, new RulesetValues(5, 2, 1, 1, 1));
 
         assertThat(customRulesetCount()).isEqualTo(1);
         assertThat(queryService.scoringRules(groupId).points().exactScore()).isEqualTo(5);
@@ -140,7 +143,7 @@ class GroupLifecycleIntegrationTest {
     @Test
     void scoringReadsTheGroupsOwnNumbersRatherThanTheDefaultOnes() {
         UUID groupId = groupOwnedByOwner();
-        commandService.saveScoringRules(groupId, new RulesetValues(10, 4, 2, 2, 1, 20));
+        commandService.saveScoringRules(groupId, new RulesetValues(10, 4, 2, 2, 1));
 
         RulesetPoints points = groupsApi.groupsForUserAndLeague(OWNER, 1001L).stream()
                 .filter(group -> group.id().equals(groupId))
@@ -158,7 +161,7 @@ class GroupLifecycleIntegrationTest {
         joinWithTheCode(groupId);
 
         assertThat(queryService.scoringRules(groupId).custom()).isFalse();
-        assertThatCode(() -> commandService.saveScoringRules(groupId, new RulesetValues(9, 9, 9, 9, 9, 9)))
+        assertThatCode(() -> commandService.saveScoringRules(groupId, new RulesetValues(9, 9, 9, 9, 9)))
                 .as("who may rewrite the scoring is the ADMIN rule in SecurityConfig, not group membership")
                 .doesNotThrowAnyException();
     }
@@ -168,7 +171,7 @@ class GroupLifecycleIntegrationTest {
         UUID groupId = groupOwnedByOwner();
         signedInAs(OUTSIDER);
 
-        commandService.saveScoringRules(groupId, new RulesetValues(10, 4, 2, 2, 1, 20));
+        commandService.saveScoringRules(groupId, new RulesetValues(10, 4, 2, 2, 1));
 
         signedInAs(OWNER);
         assertThat(queryService.scoringRules(groupId).points().exactScore())
@@ -188,7 +191,7 @@ class GroupLifecycleIntegrationTest {
     @Test
     void dissolvingAGroupTakesItsScoringWithIt() {
         UUID groupId = groupOwnedByOwner();
-        commandService.saveScoringRules(groupId, new RulesetValues(10, 4, 2, 2, 1, 20));
+        commandService.saveScoringRules(groupId, new RulesetValues(10, 4, 2, 2, 1));
 
         commandService.dissolve(groupId);
 

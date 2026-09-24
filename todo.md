@@ -12,6 +12,7 @@ domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co 
 
 ⚠️ **Migracje `V2`–`V7` były edytowane w miejscu** → przed startem stacku deweloperskiego
 **`docker compose down -v`**, inaczej Flyway wywali się na checksumie. Ostatnie zmiany:
+nowa punktacja w seedzie `V4` i zniknięcie `point_rulesets.season_market_points` (2026-09-25),
 unikat `users.email`, `users.login` i tożsamości `EMAIL` na `lower(...)` oraz `users.login_changed_at` (2026-09-24),
 `player_ranks.won_predictions` (2026-09-13, skuteczność w kafelku rangi), wcześniej
 `fixtures.penalty_home`/`penalty_away` (2026-09-05) i `fixtures.winner_side` — wcześniej
@@ -184,8 +185,8 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
   dopiero po przekazaniu grup (K65, K72); przełącznik per rodzaj pusha (K74).
 - [ ] **Zdecydowane 2026-09-24, do zrobienia — mniejsze:** mecz przełożony = `VOID` (K8); eksport mailem
   (K41); kartki 0 / 1–4 / 5+ na mecz (K49).
-- [ ] **Czeka na potwierdzenie usera:** punktacja — propozycja w `ODPOWIEDZI-BACKEND.md` §3 (K62, K21–K23).
-  Otwarte też u niego: K15, K17, K18, K29, K30, K33, K34 i push o odznace.
+- [x] ~~Punktacja~~ — **zrobione 2026-09-25** (decyzja usera): 4 / 2 / 2 / 2 / 1 i tabela rynków sezonowych
+  (`CLAUDE.md` §5). Otwarte u autora aplikacji: K15, K17, K18, K29, K30, K33, K34 i push o odznace.
 - [ ] **Średnie, zgodne z modelem:** rozliczone typy innego gracza (luka 36); punkty per rozgrywki,
   profil i ranga innego gracza (51, 52); postęp sezonu i odmowa usunięcia członka w trakcie rozgrywek
   (32, 55, K35, K36); rynek „jeszcze nieotwarty" z `opensAt`, rynki finału LM od baraży do 1/8, rynki

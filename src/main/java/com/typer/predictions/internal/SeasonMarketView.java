@@ -35,6 +35,8 @@ public record SeasonMarketView(
         @Schema(description = "What the caller picked, null when nothing is picked") Pick myPick,
         @Schema(description = "The actual winner, null until the market is resolved") Pick result,
         @Schema(description = "Granular outcome of the caller's pick, null until resolved") PredictionOutcome outcome,
+        @Schema(description = "What a hit on this market pays in this competition, the same for everyone")
+        int pointsForHit,
         @Schema(description = "Points the caller's pick earned, null until resolved") Integer points,
         @Schema(description = "How everyone picked this market, null while it is still OPEN: before the "
                 + "deadline a popularity bar would just be a copying aid, the same rule that hides other "

@@ -330,7 +330,8 @@ public class FootballApiImpl implements FootballApi {
                             first(playerStatisticRepository.findSeasonTopScorer(season, Limit.of(1))),
                             first(playerStatisticRepository.findSeasonTopAssists(season, Limit.of(1))),
                             first(playerStatisticRepository.findSeasonTopCleanSheets(season, GOALKEEPER_POSITION, Limit.of(1))),
-                            first(playerStatisticRepository.findSeasonTopCleanSheets(season, DEFENDER_POSITION, Limit.of(1))));
+                            first(playerStatisticRepository.findSeasonTopCleanSheets(season, DEFENDER_POSITION, Limit.of(1))),
+                            decidedByFinal);
                 });
     }
 

@@ -5,7 +5,6 @@ public record RulesetValues(
         int winner,
         int scorer,
         int assist,
-        int cards,
-        int seasonMarket
+        int cards
 ) {
 }

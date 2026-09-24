@@ -72,8 +72,7 @@ Content-Type: application/json
   "winner": 4,
   "scorer": 2,
   "assist": 2,
-  "cards": 1,
-  "seasonMarket": 20
+  "cards": 1
 }
 
 ### 2b-quinquies. Back to the default scoring — ADMIN only, harmless when it is already default.

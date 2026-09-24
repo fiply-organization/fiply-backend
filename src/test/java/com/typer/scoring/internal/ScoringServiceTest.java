@@ -56,7 +56,7 @@ class ScoringServiceTest {
         PredictionToScore prediction = exact(2, 1);
         when(footballResultsPort.result(FIXTURE)).thenReturn(Optional.of(new MatchResult(true, 2, 1, Set.of(), Set.of(), 0)));
         when(predictionsPort.findMatchPredictions(FIXTURE)).thenReturn(List.of(prediction));
-        when(rulesetPort.defaultRuleset()).thenReturn(new RulesetPoints(3, 1, 1, 1, 1, 5, null));
+        when(rulesetPort.defaultRuleset()).thenReturn(new RulesetPoints(3, 1, 1, 1, 1, null));
 
         service().rescore(FIXTURE);
 

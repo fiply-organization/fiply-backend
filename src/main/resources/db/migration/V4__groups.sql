@@ -7,7 +7,6 @@ CREATE TABLE point_rulesets (
     scorer_points          INTEGER       NOT NULL,
     assist_points          INTEGER       NOT NULL,
     cards_points           INTEGER       NOT NULL,
-    season_market_points   INTEGER       NOT NULL,
     odd_multiplier         NUMERIC(10,2),
     odds_bookmaker_api_id  BIGINT,
     created_at             TIMESTAMPTZ   NOT NULL,
@@ -55,5 +54,5 @@ CREATE TABLE group_leagues (
 
 CREATE INDEX idx_group_leagues_group ON group_leagues (group_id);
 
-INSERT INTO point_rulesets (id, name, is_default, exact_score_points, winner_points, scorer_points, assist_points, cards_points, season_market_points, odd_multiplier, odds_bookmaker_api_id, created_at)
-VALUES ('00000000-0000-0000-0000-000000000001', 'Default', TRUE, 3, 1, 1, 1, 1, 5, NULL, NULL, now());
+INSERT INTO point_rulesets (id, name, is_default, exact_score_points, winner_points, scorer_points, assist_points, cards_points, odd_multiplier, odds_bookmaker_api_id, created_at)
+VALUES ('00000000-0000-0000-0000-000000000001', 'Default', TRUE, 4, 2, 2, 2, 1, NULL, NULL, now());

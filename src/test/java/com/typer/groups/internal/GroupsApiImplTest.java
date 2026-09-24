@@ -160,7 +160,7 @@ class GroupsApiImplTest {
 
     @Test
     void groupsForUserAndLeague_usesGroupOwnRuleset_whenPresent() {
-        PointRuleset ownRuleset = ruleset(6, 2, 2, 2, 2, 10);
+        PointRuleset ownRuleset = ruleset(6, 2, 2, 2, 2);
         Group group = groupWithRuleset("Studia", ownRuleset);
         when(groupRepository.findGroupsByMemberAndLeague(USER_ID, 1001L)).thenReturn(List.of(group));
 
@@ -168,13 +168,12 @@ class GroupsApiImplTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).ruleset().exactScore()).isEqualTo(6);
-        assertThat(result.get(0).ruleset().seasonMarket()).isEqualTo(10);
         verify(pointRulesetRepository, never()).findDefault();
     }
 
     @Test
     void groupsForUserAndLeague_fallsBackToDefault_whenGroupRulesetNull() {
-        PointRuleset defaultRuleset = ruleset(3, 1, 1, 1, 1, 5);
+        PointRuleset defaultRuleset = ruleset(3, 1, 1, 1, 1);
         Group group = groupWithRuleset("Ekipa z pracy", null);
         when(groupRepository.findGroupsByMemberAndLeague(USER_ID, 1001L)).thenReturn(List.of(group));
         when(pointRulesetRepository.findDefault()).thenReturn(Optional.of(defaultRuleset));
@@ -201,9 +200,9 @@ class GroupsApiImplTest {
         return group;
     }
 
-    private static PointRuleset ruleset(int exact, int winner, int scorer, int assist, int cards, int season) {
+    private static PointRuleset ruleset(int exact, int winner, int scorer, int assist, int cards) {
         return PointRuleset.custom("Test",
-                new RulesetValues(exact, winner, scorer, assist, cards, season),
+                new RulesetValues(exact, winner, scorer, assist, cards),
                 OffsetDateTime.parse("2026-08-30T12:00:00Z"));
     }
 }

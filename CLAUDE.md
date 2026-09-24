@@ -248,10 +248,27 @@ Kluczowe decyzje modelowe:
 
 **DECYZJA (2026-07-05): MVP = punktacja STAŁA; kursy wracają POST-MVP.**
 
-- **Punktacja stała z `PointRuleset`** (domyślny `isDefault = true`, seed w `V4`):
-  dokładny wynik = **3 pkt**; sam poprawny zwycięzca/remis = **1 pkt**; każdy bonus
-  (strzelec / asysta / kartki) = **1 pkt**; rynek sezonowy = **5 pkt**.
-  Pudło = 0, **nigdy ujemne**.
+- **Punktacja stała** (decyzja usera 2026-09-25). Zakłady meczowe z `PointRuleset` (domyślny
+  `isDefault = true`, seed w `V4`): dokładny wynik = **4 pkt**; sam poprawny rezultat (zwycięzca/remis)
+  = **2 pkt** (nigdy oba naraz); strzelec = **2**; asysta = **2**; kartki = **1**. Pudło = 0, **nigdy ujemne**.
+- **Rynki sezonowe mają własną tabelę, niezależną od rulesetu** — `groups.SeasonMarketScoring`,
+  `switch` bez `default`, więc nowy rynek bez ceny się nie skompiluje. Cena zależy od rynku i od tego,
+  czy rozgrywki rozstrzyga finał (`decidedByFinal`):
+
+  | rynek | liga (np. La Liga) | rozgrywki z finałem (puchar, LM/LE/LK) |
+  |---|---|---|
+  | `COMPETITION_WINNER` | 30 | 20 (zwycięzca finału) |
+  | `RUNNER_UP` | — | 10 (przegrany finalista) |
+  | `WORST_RELEGATED` | 15 | — |
+  | `LEAGUE_PHASE_WINNER` / `LEAGUE_PHASE_LAST` | — | 30 / 15 (jak mistrz i spadkowicz ligi) |
+  | `TOP_SCORER` | 20 | 20 |
+  | `TOP_ASSISTS`, `MOST_CLEAN_SHEETS_GK`, `MOST_CLEAN_SHEETS_DEF` | 10 | 10 |
+
+  Tabeli **nie ma w rulesecie grupy** (kolumna `season_market_points` wypadła): ruleset grupy dotyczy
+  wyłącznie zakładów meczowych, a rynek płaci wszędzie tyle samo. `/api/scoring-rules` pokazuje tabelę
+  (`seasonMarkets`), a karta rynku niesie `pointsForHit` policzone dla swoich rozgrywek — aplikacja nie
+  składa ceny sama z `decidedByFinal`, bo reguła gry ma jedną implementację (ta sama zasada co przy
+  `livePoints`, §11).
 - **Kartki (bucket):** `NONE` = 0 kartek, `UNDER_3` = 1–2, `OVER_3` = ≥3 (dokładnie 3 → `OVER_3`).
 - **Strzelec/asysta:** karny **się liczy**; gol samobójczy i niestrzelony karny **NIE**.
   AET/PEN rozliczane po wyniku z 90 minut (`score.fulltime` → `fulltime_home/away`).
@@ -311,7 +328,7 @@ Kluczowe decyzje modelowe:
   per rozgrywki tylko rozliczone, więc karta „Liczba typów" nie sumowała się do „Wytypowano łącznie".
 - **Dorobek zawodnika w sezonie to SUMA po klubach, nie pojedynczy wiersz** (poprawione 2026-08-30).
   `player_statistics` ma wiersz na `(sezon, klub, zawodnik)`, więc transfer w obrębie jednej ligi
-  rozbija dorobek na dwa: bez `group by` 12 + 10 przegrywało z 15 i rynek `TOP_SCORER` (5 pkt)
+  rozbija dorobek na dwa: bez `group by` 12 + 10 przegrywało z 15 i rynek `TOP_SCORER` (20 pkt)
   rozstrzygał się **na złego zawodnika**, a `/leaders` pokazywało go dwa razy. Każde pytanie
   o sezonowy dorobek grupuje po zawodniku i sumuje. **Transfer między ligami jest już rozdzielony
   z samego modelu** — sezon należy do ligi, więc obie korony liczą się niezależnie i można wygrać
@@ -1091,7 +1108,7 @@ nie zmyślamy.
 × ~28 zawodników **z występami**, czyli ~550 wierszy, czyli **28–35 stron** po 20. Przy limicie 20
 sync brał 400 z 550 i **cicho gubił resztę** — a `/players` nie deklaruje żadnego porządku, więc
 król strzelców potrafił siedzieć na stronie 27. Rozstrzygało to rynki `TOP_SCORER` i `TOP_ASSIST`
-(po 5 pkt) **na złym zawodniku**, a `/leaders` pokazywało niepełną ligę. WARN o obcięciu leciał
+(20 i 10 pkt) **na złym zawodniku**, a `/leaders` pokazywało niepełną ligę. WARN o obcięciu leciał
 od początku i nikt go nie czytał — dlatego limit ma być z zapasem, a nie „w sam raz".
 
 **Limit planu darmowego to 100 requestów/dzień.** Dlatego statystyki zawodników chodzą
@@ -1100,7 +1117,7 @@ od początku i nikt go nie czytał — dlatego limit ma być z zapasem, a nie �
 ⚠️ **Wpis `statistics` z `/players` zapisujemy tylko wtedy, gdy należy do pytanej rozgrywki**
 (2026-09-13). Pytamy `?league=X&season=Y`, ale odpowiedź nie jest kontraktowo zawężona do X, a wpis
 z innej rozgrywki zapisany przeciwko temu sezonowi psuje dokładnie to, przed czym broni reguła
-„dorobek to SUMA po klubach" (§5) — rynek `TOP_SCORER` (5 pkt) rozstrzygnąłby się na doliczonym
+„dorobek to SUMA po klubach" (§5) — rynek `TOP_SCORER` (20 pkt) rozstrzygnąłby się na doliczonym
 dorobku z innych rozgrywek. `belongsToAnotherCompetition` odrzuca wyłącznie **jawną** niezgodność
 id ligi albo roku; brak bloku `league` przepuszczamy, bo odpowiedź na `?league=X` i tak jest o X,
 a fail-closed gubiłby tu realne wiersze.
@@ -1262,7 +1279,7 @@ z puli za nic:
 **Składy mają dociąganie wstecz i to nie jest luksus** (2026-09-13). `syncLineups` pyta wyłącznie
 o okno **±1 h wokół gwizdka**, więc restart aplikacji w złej minucie albo skład opublikowany późno
 zostawiał mecz **na zawsze** bez składu — a czyste konta liczymy właśnie z `fixture_lineup_players`,
-czyli rynki `MOST_CLEAN_SHEETS_GK`/`_DEF` (po 5 pkt) dostawały trwałą dziurę, o której nic nie
+czyli rynki `MOST_CLEAN_SHEETS_GK`/`_DEF` (po 10 pkt) dostawały trwałą dziurę, o której nic nie
 krzyczało. `/fixtures/lineups` **zostaje dostępne po meczu**, więc `backfillMissedLineups` co 6 h
 bierze mecze FINISHED bez ani jednego wiersza składu z ostatnich `lineup-backfill-window` (3 dni),
 najwyżej `lineup-backfill-batch` (20) na przebieg. Trzy rzeczy trzymają koszt w ryzach:
@@ -1721,9 +1738,9 @@ w `todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi wyże
 - **Eksport danych mailem, jako link do pliku JSON.** Zastępuje 2026-08-29 (synchroniczny JSON).
 - **Kartki na cały mecz, progi 0 / 1–4 / 5+.** Zastępuje progi 0 / 1–2 / 3+ z §5.
 
-**Punktacja jest nadal otwarta**: user poprosił o propozycję analityczną (dokładny 4, różnica bramek 3,
-rezultat 2, strzelec 2, asysta 2, kartki 1, rynek sezonowy 10 i poza rangą — opisana w `ODPOWIEDZI-BACKEND.md`).
-Do potwierdzenia obowiązuje §5.
+**Punktacja rozstrzygnięta 2026-09-25 i zaimplementowana** — §5 (dokładny 4, rezultat 2, strzelec 2, asysta 2,
+kartki 1, bez progu za różnicę bramek; rynki sezonowe z własnej tabeli). Czy punkty z rynków sezonowych
+wchodzą do rangi (K23), rozstrzygnie projekt nowej rangi.
 
 ### Rozstrzygnięte 2026-09-24 (decyzja usera, przegląd przed wdrożeniem) — nie podważaj
 

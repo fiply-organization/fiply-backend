@@ -25,7 +25,7 @@ class ScoringIntegrationTest {
         Integer total = jdbcTemplate.queryForObject(
                 "select coalesce(sum(global_points), 0) from user_predictions where fixture_api_id = 980001",
                 Integer.class);
-        assertThat(total).isEqualTo(4);
+        assertThat(total).as("exact score 4 plus scorer 2 from the default ruleset").isEqualTo(6);
         assertThat(betColumn("EXACT_SCORE", "result")).isEqualTo("WON");
         assertThat(betColumn("EXACT_SCORE", "outcome")).isEqualTo("EXACT_HIT");
         assertThat(betColumn("SCORER", "result")).isEqualTo("WON");

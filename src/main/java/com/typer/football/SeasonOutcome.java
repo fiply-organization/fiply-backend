@@ -16,6 +16,7 @@ public record SeasonOutcome(
         Long topScorerApiId,
         Long topAssistsApiId,
         Long mostCleanSheetsGoalkeeperApiId,
-        Long mostCleanSheetsDefenderApiId
+        Long mostCleanSheetsDefenderApiId,
+        boolean decidedByFinal
 ) {
 }
