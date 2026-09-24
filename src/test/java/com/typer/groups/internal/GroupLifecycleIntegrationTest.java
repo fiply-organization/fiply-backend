@@ -298,14 +298,18 @@ class GroupLifecycleIntegrationTest {
     }
 
     @Test
-    void joiningTwiceChangesNothing() {
+    void joiningTwiceChangesNothingAndSaysSo() {
         UUID groupId = groupOwnedByOwner();
         signedInAs(FRIEND);
-        joinWithTheCode(groupId);
+        JoinOutcome first = commandService.joinByCode(inviteCodeOf(groupId));
 
-        joinWithTheCode(groupId);
+        JoinOutcome second = commandService.joinByCode(inviteCodeOf(groupId));
 
         assertThat(queryService.detail(groupId).members()).hasSize(2);
+        assertThat(first).isEqualTo(new JoinOutcome(groupId, false));
+        assertThat(second)
+                .as("the app shows 'you are already in this group' instead of welcoming them again")
+                .isEqualTo(new JoinOutcome(groupId, true));
     }
 
     @Test

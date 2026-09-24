@@ -64,14 +64,15 @@ public class GroupCommandService {
     }
 
     @Transactional
-    public UUID joinByCode(String code) {
+    public JoinOutcome joinByCode(String code) {
         Group group = groupRepository.findByInviteCode(InviteCode.normalize(code))
                 .orElseThrow(() -> new InvalidInviteCodeException(code));
         UUID userId = currentUserPort.currentUserId();
-        if (memberRepository.findByGroupAndUserId(group, userId).isEmpty()) {
-            memberRepository.save(GroupMember.join(group, userId, MemberRole.MEMBER, OffsetDateTime.now(clock)));
+        if (memberRepository.findByGroupAndUserId(group, userId).isPresent()) {
+            return new JoinOutcome(group.getId(), true);
         }
-        return group.getId();
+        memberRepository.save(GroupMember.join(group, userId, MemberRole.MEMBER, OffsetDateTime.now(clock)));
+        return new JoinOutcome(group.getId(), false);
     }
 
     @Transactional

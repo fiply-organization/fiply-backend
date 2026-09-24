@@ -4,6 +4,7 @@ import com.typer.groups.internal.ConflictRetry;
 import com.typer.groups.internal.GroupCommandService;
 import com.typer.groups.internal.GroupDetail;
 import com.typer.groups.internal.GroupQueryService;
+import com.typer.groups.internal.JoinOutcome;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -22,7 +23,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
 import java.util.UUID;
 
 @Tag(name = "Groups", description = "Creating groups, joining them and managing the one you own.")
@@ -35,12 +35,14 @@ class GroupController {
     private final GroupQueryService queryService;
 
     @Operation(summary = "Create a group",
-            description = "The caller becomes its owner. Competitions are optional and can be changed later.")
+            description = "The caller becomes its owner. Competitions are optional and can be changed later. "
+                    + "Answers with the whole group, invite code included, so the app can show the code "
+                    + "straight away without asking again.")
     @ApiResponse(responseCode = "400", description = "Missing name")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    Map<String, UUID> create(@Valid @RequestBody SaveGroupRequest request) {
-        return Map.of("id", commandService.createGroup(request.name(), request.leagueApiIds()));
+    GroupDetail create(@Valid @RequestBody SaveGroupRequest request) {
+        return queryService.detail(commandService.createGroup(request.name(), request.leagueApiIds()));
     }
 
     @Operation(summary = "Group details",
@@ -107,11 +109,13 @@ class GroupController {
 
     @Operation(summary = "Join a group with an invite code",
             description = "The code is the invitation, not the group id: a code can be rotated and a group "
-                    + "id cannot, which is what makes removing somebody stick. Joining twice is harmless.")
+                    + "id cannot, which is what makes removing somebody stick. Joining twice is harmless: "
+                    + "the answer says so in alreadyMember and changes nothing.")
     @ApiResponse(responseCode = "404", description = "No group answers to that code")
     @PostMapping("/join")
-    Map<String, UUID> join(@Valid @RequestBody JoinGroupRequest request) {
-        return Map.of("id", ConflictRetry.call(() -> commandService.joinByCode(request.code())));
+    GroupJoinView join(@Valid @RequestBody JoinGroupRequest request) {
+        JoinOutcome outcome = ConflictRetry.call(() -> commandService.joinByCode(request.code()));
+        return new GroupJoinView(outcome.alreadyMember(), queryService.detail(outcome.groupId()));
     }
 
     @Operation(summary = "Issue a new invite code",
@@ -122,8 +126,8 @@ class GroupController {
             @ApiResponse(responseCode = "404", description = "No such group you belong to")
     })
     @PostMapping("/{groupId}/invite-code")
-    Map<String, String> rotateInviteCode(@Parameter(description = "Group id") @PathVariable UUID groupId) {
-        return Map.of("inviteCode", commandService.rotateInviteCode(groupId));
+    InviteCodeView rotateInviteCode(@Parameter(description = "Group id") @PathVariable UUID groupId) {
+        return new InviteCodeView(commandService.rotateInviteCode(groupId));
     }
 
     @Operation(summary = "Leave a group",

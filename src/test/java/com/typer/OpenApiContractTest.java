@@ -142,6 +142,19 @@ class OpenApiContractTest {
     }
 
     @Test
+    void creatingAndJoiningAGroupAnswerWithTheGroupRatherThanAnAnonymousMap() {
+        assertThat(paths.get("/api/groups").get("post").get("responses").get("201").get("content")
+                .get("application/json").get("schema").get("$ref").asText())
+                .endsWith("/GroupDetail");
+        assertThat(paths.get("/api/groups/join").get("post").get("responses").get("200").get("content")
+                .get("application/json").get("schema").get("$ref").asText())
+                .endsWith("/GroupJoinView");
+        assertThat(paths.get("/api/groups/{groupId}/invite-code").get("post").get("responses").get("200")
+                .get("content").get("application/json").get("schema").get("$ref").asText())
+                .endsWith("/InviteCodeView");
+    }
+
+    @Test
     void everyResponseTheServerCanActuallySendIsInTheDocument() {
         JsonNode problem = document.get("components").get("schemas").get("ProblemDetail").get("properties");
         assertThat(problem.has("attemptsLeft"))
