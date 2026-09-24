@@ -19,13 +19,16 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -74,6 +77,41 @@ class FootballApiImplCompetitionsTest {
 
     private static League league(long apiId, String name) {
         return League.fromApi(apiId, name, "League", "logo", "Hiszpania", "ES", "flag");
+    }
+
+    @Test
+    void seasonMarketsCloseAtTheFirstWhistleNotAtMidnightOfTheStartDate() {
+        League league = league(140L, "La liga");
+        Season season = Season.fromApi(league, 2026, LocalDate.parse("2026-08-15"), LocalDate.parse("2027-05-25"), true);
+        OffsetDateTime firstWhistle = OffsetDateTime.parse("2026-08-15T19:00:00+02:00");
+        when(seasonRepository.findByLeague_ApiIdAndCurrentTrue(140L)).thenReturn(Optional.of(season));
+        when(fixtureRepository.findEarliestKickoff(season)).thenReturn(Optional.of(firstWhistle));
+
+        assertThat(api().currentSeason(140L).orElseThrow().startsAt()).isEqualTo(firstWhistle);
+    }
+
+    @Test
+    void aKickoffOnAnotherDayIsNotTheFirstWhistleSoTheStartDateStandsIn() {
+        League league = league(140L, "La liga");
+        Season season = Season.fromApi(league, 2026, LocalDate.parse("2026-08-15"), LocalDate.parse("2027-05-25"), true);
+        when(seasonRepository.findByLeague_ApiIdAndCurrentTrue(140L)).thenReturn(Optional.of(season));
+        when(fixtureRepository.findEarliestKickoff(season))
+                .thenReturn(Optional.of(OffsetDateTime.parse("2026-09-20T19:00:00+02:00")));
+
+        assertThat(api().currentSeason(140L).orElseThrow().startsAt())
+                .as("the sync began mid-season, so the oldest match we hold is not the first one")
+                .isEqualTo(OffsetDateTime.parse("2026-08-15T00:00:00+02:00"));
+    }
+
+    @Test
+    void withNoFixtureSyncedYetTheStartDateStandsIn() {
+        League league = league(140L, "La liga");
+        Season season = Season.fromApi(league, 2026, LocalDate.parse("2026-08-15"), LocalDate.parse("2027-05-25"), true);
+        when(seasonRepository.findByLeague_ApiIdAndCurrentTrue(140L)).thenReturn(Optional.of(season));
+        when(fixtureRepository.findEarliestKickoff(any())).thenReturn(Optional.empty());
+
+        assertThat(api().currentSeason(140L).orElseThrow().startsAt())
+                .isEqualTo(OffsetDateTime.parse("2026-08-15T00:00:00+02:00"));
     }
 
     @Test

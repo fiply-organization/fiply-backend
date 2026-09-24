@@ -1510,6 +1510,10 @@ mieliśmy o co zapytać w rozgrywce, która właśnie trwała. Dziś rynki tabel
 sezonu, a **dwa rynki, które rozstrzyga finał, zamykają się pierwszym gwizdkiem fazy pucharowej**
 (`SeasonInfo.knockoutStartsAt`, `null` do losowania — a `null` znaczy **otwarty**, nie zamknięty).
 Wiersz rozgrywki niesie **najbliższy otwarty** termin.
+**Start sezonu to pierwszy gwizdek, nie północ** (poprawione 2026-09-24): termin to najwcześniejszy mecz
+sezonu, **o ile wypada w dniu startu z `/leagues`**; w przeciwnym razie północ tego dnia. Warunek dnia
+jest celowy: mecz z innego dnia znaczy, że sync zaczął się w trakcie sezonu albo pierwszego meczu jeszcze
+nie mamy, i wtedy „najstarszy znany mecz" otworzyłby rynki sezonu, który już trwa.
 
 **`betsPlaced`/`betsTotal` liczą tylko to, co gracz może jeszcze zrobić**, plus rozstrzygnięte
 i już obstawione. Rynek, którego termin minął nieobstawiony, wypada z **obu** liczb — inaczej

@@ -22,8 +22,9 @@ public record SeasonMarketView(
         @Schema(description = "TEAM markets open the team picker, PLAYER markets the player picker")
         SeasonMarketType.Candidate candidate,
         @Schema(description = "When picks on this market close, which is per market and not per competition. "
-                + "Almost everything closes at the season's start: midnight of the season's start date, or "
-                + "the earliest kickoff we have synced when the provider carries no start date. The two "
+                + "Almost everything closes at the season's first whistle: the earliest kickoff we have, "
+                + "provided it falls on the season's start date, and midnight of that date while it does not "
+                + "(a fixture on another day is not the first one). The two "
                 + "markets a final settles are the exception in a competition that plays a league phase "
                 + "first: they close at the first knockout kickoff, so the bracket can be picked once its "
                 + "participants are known. Null when the date is not known yet, in which case the market "

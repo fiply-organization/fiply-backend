@@ -414,10 +414,13 @@ public class FootballApiImpl implements FootballApi {
     }
 
     private OffsetDateTime seasonStart(Season season) {
-        if (season.getStartDate() != null) {
-            return dayStart(season.getStartDate());
+        Optional<OffsetDateTime> earliestKickoff = fixtureRepository.findEarliestKickoff(season);
+        if (season.getStartDate() == null) {
+            return earliestKickoff.orElse(null);
         }
-        return fixtureRepository.findEarliestKickoff(season).orElse(null);
+        return earliestKickoff
+                .filter(kickoff -> kickoff.atZoneSameInstant(displayZone).toLocalDate().equals(season.getStartDate()))
+                .orElseGet(() -> dayStart(season.getStartDate()));
     }
 
     private boolean hasEnded(Season season) {

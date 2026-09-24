@@ -109,7 +109,8 @@ class SeasonMarketIntegrationTest {
         SeasonMarketView.Summary summary = marketService.markets(LEAGUE);
 
         assertThat(summary.deadline().toLocalTime())
-                .as("a season start is a date, so the deadline lands on midnight rather than on some kickoff")
+                .as("the only fixture we hold is not on the season's start date, so it is not the first "
+                        + "whistle and the date stands in for it")
                 .isEqualTo(java.time.LocalTime.MIDNIGHT);
         assertThat(summary.deadline())
                 .as("the seeded season starts in ten days while its only fixture kicks off in seven, so a "
