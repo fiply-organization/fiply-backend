@@ -47,6 +47,10 @@ który **przepuszcza push przy wyłączonym Dockerze** (`CLAUDE.md` §12).
    modyfikuje zaseedowany wiersz, musi po sobie posprzątać w `@AfterEach` — inaczej wywróci
    **inne** testy w tej samej klasie.
 
+⚠️ **Przed pierwszym wdrożeniem pierwszeństwo ma `prod-readiness.md`** (przegląd z 2026-09-24):
+blokery startu, które wyszły poza mockiem — m.in. `page=1` odrzucane przez `/fixtures` prawdziwego API
+i utrata punktów przy równoległym rozliczaniu. Dopóki ma nieodhaczone pozycje, akapit niżej go nie dotyczy.
+
 **Co robić dalej.** Nie ma już listy „weź od góry": wszystko, co dało się zrobić bez pytania,
 zostało zrobione, a dług czekający na decyzje domknęły odpowiedzi z 2026-08-30 (snapshot
 `kickoff_at` ze zdarzeniem zamiast nieograniczonego `IN`, myślnik w `form`, `Cache-Control`
