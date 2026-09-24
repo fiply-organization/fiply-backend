@@ -52,6 +52,7 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
     @Override
     @Transactional
     public void applyOutcomes(long fixtureApiId, List<BetOutcome> outcomes) {
+        repository.lockPointsSettlement();
         Map<UUID, BetOutcome> byPredictionId = outcomes.stream()
                 .collect(Collectors.toMap(BetOutcome::predictionId, Function.identity()));
         Set<UUID> changedUsers = new LinkedHashSet<>();

@@ -271,6 +271,19 @@ Nie „upraszczaj" tego z powrotem do `int` z domyślnym zerem; to jest ta sama 
 gdy `calculatedAt` z eventu jest **ściśle nowszy** niż `points_calculated_at` (wartownik
 przeciw zdarzeniom nie po kolei).
 
+⚠️ **Suma, którą niesie event, powstaje pod blokadą doradczą** (2026-09-24). Wartownik chroni
+odbiorcę, ale nie naprawi sumy, która była nieaktualna już u źródła: dwa mecze kończące się w tej
+samej minucie rozliczały się równolegle, każde liczyło sumę **przed commitem drugiego** (READ
+COMMITTED), a wartownik przepuszczał późniejszą, czyli tę bez pierwszego meczu. Punkty ginęły do
+następnego rozliczenia gracza, a po ostatniej kolejce na zawsze. Dziś `applyOutcomes` bierze
+`pg_advisory_xact_lock(hashtext('points-settlement'))` **pierwszą instrukcją**, a `SeasonMarketResolver`
+tę samą blokadę przed `publishPoints`, więc następne rozliczenie czyta sumę z poprzednim w środku,
+a `calculatedAt` powstaje dopiero po jej uzyskaniu. Blokada jest globalna, bo rozliczeń jest
+kilkadziesiąt na dobę. `RankService.recalculate` bierze osobną, **per gracz**, zanim przeczyta okno —
+inaczej dwa pierwsze przeliczenia kolidowały na PK `player_ranks`, a późniejsze nadpisywały się
+nieaktualnym oknem. **Każdy nowy kod, który publikuje `UserPointsRecalculatedEvent`, liczy sumę pod
+tą samą blokadą**; pilnuje tego `ConcurrentSettlementIntegrationTest`.
+
 **Rozliczenie tylko na `FINISHED`.** Jeśli potrzebujesz „co jest prawdą w trakcie meczu"
 (marker live), użyj `FootballApi.resultSnapshot(...)` w warstwie odczytu — **nie ruszaj
 `ScoringService`**.

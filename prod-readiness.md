@@ -86,7 +86,7 @@ Obowiązuje całe `CLAUDE.md`. Przy tych zadaniach najczęściej wypadają z pam
 
 ### P0-2 · Punkty giną przy równoległym rozliczaniu meczów
 
-- [ ] (a) serializacja rozliczeń
+- [x] (a) serializacja rozliczeń
 - [ ] (b) ⚖️ nocne uzgadnianie i odbudowa rankingu
 
 **Gdzie:**

@@ -33,6 +33,7 @@ public class RankService {
 
     @Transactional
     public void recalculate(UUID userId) {
+        rankRepository.lockPlayer(userId);
         List<PlayerFormPort.SettledBet> window = playerFormPort.recentSettledBets(userId, ladder.windowSize());
         int rating = window.stream().mapToInt(PlayerFormPort.SettledBet::points).sum();
         int won = (int) window.stream().filter(PlayerFormPort.SettledBet::won).count();

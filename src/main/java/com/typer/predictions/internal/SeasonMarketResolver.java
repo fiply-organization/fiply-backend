@@ -112,6 +112,10 @@ public class SeasonMarketResolver {
     }
 
     private void publishPoints(Set<UUID> affectedUsers) {
+        if (affectedUsers.isEmpty()) {
+            return;
+        }
+        predictionRepository.lockPointsSettlement();
         Instant calculatedAt = Instant.now(clock);
         for (UUID userId : affectedUsers) {
             eventPublisher.publishEvent(new UserPointsRecalculatedEvent(
