@@ -22,11 +22,12 @@ class RefreshTokenService {
     private final Clock clock;
 
     @Transactional
-    String issue(UUID userId) {
+    Issued issue(UUID userId) {
         String raw = Tokens.random();
         OffsetDateTime now = OffsetDateTime.now(clock);
-        repository.save(RefreshToken.issue(userId, Tokens.sha256Hex(raw), now, now.plus(properties.refreshTtl())));
-        return raw;
+        RefreshToken token = RefreshToken.issue(userId, Tokens.sha256Hex(raw), now, now.plus(properties.refreshTtl()));
+        repository.save(token);
+        return new Issued(token.getId(), raw);
     }
 
     @Transactional(noRollbackFor = InvalidCredentialsException.class)
@@ -47,7 +48,7 @@ class RefreshTokenService {
         RefreshToken successor = RefreshToken.issue(current.getUserId(), Tokens.sha256Hex(newRaw), now, now.plus(properties.refreshTtl()));
         repository.save(successor);
         current.rotateTo(successor.getId(), now);
-        return new Rotation(current.getUserId(), newRaw);
+        return new Rotation(current.getUserId(), newRaw, successor.getId());
     }
 
     @Transactional
@@ -60,6 +61,9 @@ class RefreshTokenService {
         repository.findByUserIdAndRevokedAtIsNull(userId).forEach(token -> token.revoke(now));
     }
 
-    record Rotation(UUID userId, String refreshToken) {
+    record Issued(UUID id, String raw) {
+    }
+
+    record Rotation(UUID userId, String refreshToken, UUID sessionId) {
     }
 }

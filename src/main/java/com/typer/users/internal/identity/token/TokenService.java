@@ -20,16 +20,15 @@ public class TokenService {
     private final UserRepository userRepository;
 
     public AuthTokens issueFor(User user) {
-        String access = tokenIssuer.issueAccessToken(user);
-        String refresh = refreshTokenService.issue(user.getId());
-        return toAuthTokens(access, refresh);
+        RefreshTokenService.Issued refresh = refreshTokenService.issue(user.getId());
+        return toAuthTokens(tokenIssuer.issueAccessToken(user, refresh.id()), refresh.raw());
     }
 
     public AuthTokens refresh(String refreshToken) {
         RefreshTokenService.Rotation rotation = refreshTokenService.rotate(refreshToken);
         User user = userRepository.findById(rotation.userId())
                 .orElseThrow(() -> new InvalidCredentialsException("Unknown user"));
-        String access = tokenIssuer.issueAccessToken(user);
+        String access = tokenIssuer.issueAccessToken(user, rotation.sessionId());
         return toAuthTokens(access, rotation.refreshToken());
     }
 

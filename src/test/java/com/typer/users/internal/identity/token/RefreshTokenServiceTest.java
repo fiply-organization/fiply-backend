@@ -48,7 +48,7 @@ class RefreshTokenServiceTest {
     void issue_persistsHashedTokenAndReturnsRaw() {
         when(repository.save(any(RefreshToken.class))).thenAnswer(i -> i.getArgument(0));
 
-        String raw = service().issue(USER_ID);
+        String raw = service().issue(USER_ID).raw();
 
         ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
         verify(repository).save(captor.capture());

@@ -628,6 +628,12 @@ wyprowadzała adres z konta bez dotykania skrzynki właściciela. Trzy rzeczy, k
   rozjeżdżało się z providerem. Odmowa to **409 z polem `reason`** (`PROVIDER_OWNS_EMAIL` albo
   `CURRENT_EMAIL_NOT_CONFIRMED`), żeby klient nie parsował `detail`; `AccountView.emailChangeable`
   pozwala mu w ogóle nie pokazać przycisku.
+- **Zmiana adresu wylogowuje pozostałe urządzenia, ale nie to, które ją zrobiło** (decyzja produktowa
+  2026-09-24). Access token niesie claim **`sid`** — id refresh tokenu wydanego razem z nim, przenoszony
+  przez każdą rotację — a krok 4 rewokuje wszystkie aktywne refresh tokeny gracza poza tym jednym. Bez
+  `sid` nie dałoby się odróżnić „tego telefonu" od reszty, bo zmiana adresu przychodzi z samym Bearerem.
+  Token wydany przed wprowadzeniem claimu go nie ma i wtedy wylogowane są wszystkie sesje. Ta sama
+  świadoma luka co przy usunięciu konta (§7e): cudze access tokeny żyją jeszcze do 15 minut.
 
 **Pozostałe trzy rzeczy z 2026-08-22 obowiązują bez zmian — nie ruszaj żadnej z osobna:**
 

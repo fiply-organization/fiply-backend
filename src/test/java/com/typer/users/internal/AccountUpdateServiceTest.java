@@ -295,6 +295,23 @@ class AccountUpdateServiceTest {
     }
 
     @Test
+    void confirmEmailChange_signsOutEveryOtherDeviceButKeepsThisOne() {
+        accountExists();
+        signsInByEmail();
+        currentAddressAlreadyProven();
+        OffsetDateTime issued = OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC).minusDays(1);
+        RefreshToken thisPhone = RefreshToken.issue(PLAYER, "this", issued, issued.plusDays(30));
+        RefreshToken otherPhone = RefreshToken.issue(PLAYER, "other", issued, issued.plusDays(30));
+        when(currentUserPort.currentSessionId()).thenReturn(Optional.of(thisPhone.getId()));
+        when(refreshTokenRepository.findByUserIdAndRevokedAtIsNull(PLAYER)).thenReturn(List.of(thisPhone, otherPhone));
+
+        service.confirmEmailChange(NEW_EMAIL, "123456");
+
+        assertThat(otherPhone.isRevoked()).as("whoever else holds a session must sign in with the new address").isTrue();
+        assertThat(thisPhone.isRevoked()).as("the device that made the change stays signed in").isFalse();
+    }
+
+    @Test
     void startEmailChange_leavesTheTakenAddressDecisionToTheCodeServiceWhereTheCounterLives() {
         accountExists();
         signsInByEmail();

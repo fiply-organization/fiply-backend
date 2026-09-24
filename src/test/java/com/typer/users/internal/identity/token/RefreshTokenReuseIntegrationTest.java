@@ -48,7 +48,7 @@ class RefreshTokenReuseIntegrationTest {
 
     @Test
     void reusingARotatedTokenRevokesTheWholeFamilyForReal() {
-        String stolen = refreshTokenService.issue(PLAYER);
+        String stolen = refreshTokenService.issue(PLAYER).raw();
         refreshTokenService.rotate(stolen);
         assertThat(activeTokens()).as("rotation leaves exactly the successor alive").isEqualTo(1);
 
@@ -63,7 +63,7 @@ class RefreshTokenReuseIntegrationTest {
 
     @Test
     void anHonestRotationStillLeavesTheSuccessorUsable() {
-        String first = refreshTokenService.issue(PLAYER);
+        String first = refreshTokenService.issue(PLAYER).raw();
 
         RefreshTokenService.Rotation rotation = refreshTokenService.rotate(first);
         RefreshTokenService.Rotation second = refreshTokenService.rotate(rotation.refreshToken());

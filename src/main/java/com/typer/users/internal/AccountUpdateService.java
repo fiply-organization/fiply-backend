@@ -120,7 +120,15 @@ public class AccountUpdateService {
         user.changeEmail(email);
         repointEmailIdentity(userId, email);
         emailChangeTicket.revoke(userId);
+        signOutOtherDevices(userId, currentUserPort.currentSessionId().orElse(null));
         return view(user);
+    }
+
+    private void signOutOtherDevices(UUID userId, UUID keep) {
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        refreshTokenRepository.findByUserIdAndRevokedAtIsNull(userId).stream()
+                .filter(token -> !token.getId().equals(keep))
+                .forEach(token -> token.revoke(now));
     }
 
     private void requireOwnEmailIdentity(UUID userId) {

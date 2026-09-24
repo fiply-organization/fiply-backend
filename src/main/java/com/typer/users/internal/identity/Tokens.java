@@ -8,6 +8,8 @@ import java.util.HexFormat;
 
 public final class Tokens {
 
+    public static final String SESSION_CLAIM = "sid";
+
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final int TOKEN_BYTES = 32;
 

@@ -21,6 +21,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -43,12 +44,16 @@ class TokenIssuerTest {
     void issueAccessToken_carriesIdentityClaims() {
         User user = User.provision("jan", "jan@example.com");
 
-        Jwt jwt = decoder.decode(issuer.issueAccessToken(user));
+        UUID session = UUID.randomUUID();
+        Jwt jwt = decoder.decode(issuer.issueAccessToken(user, session));
 
         assertThat(jwt.getSubject()).isEqualTo(user.getId().toString());
         assertThat(jwt.getClaimAsString("preferred_username")).isEqualTo("jan");
         assertThat(jwt.getClaimAsString("email")).isEqualTo("jan@example.com");
         assertThat(jwt.getClaimAsStringList("roles")).containsExactly("USER");
+        assertThat(jwt.getClaimAsString("sid"))
+                .as("the refresh token issued with it, so an email change can keep this session and end the rest")
+                .isEqualTo(session.toString());
         assertThat(jwt.getIssuer().toString()).isEqualTo(ISSUER);
         assertThat(jwt.getExpiresAt()).isEqualTo(NOW.plus(Duration.ofMinutes(15)));
     }

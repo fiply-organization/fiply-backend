@@ -2,6 +2,7 @@ package com.typer.users.internal.identity.token;
 
 import com.typer.users.internal.domain.User;
 import com.typer.users.internal.identity.AuthProperties;
+import com.typer.users.internal.identity.Tokens;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -24,7 +26,7 @@ class TokenIssuer {
     private final AuthProperties properties;
     private final Clock clock;
 
-    String issueAccessToken(User user) {
+    String issueAccessToken(User user, UUID sessionId) {
         Instant now = clock.instant();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(properties.issuer())
@@ -34,6 +36,7 @@ class TokenIssuer {
                 .claim(PREFERRED_USERNAME, user.getLogin())
                 .claim(EMAIL, user.getEmail())
                 .claim(ROLES, List.of(user.getRole().name()))
+                .claim(Tokens.SESSION_CLAIM, sessionId.toString())
                 .build();
         return jwtEncoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
     }
