@@ -11,7 +11,7 @@ import org.springframework.context.MessageSource;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -33,8 +33,8 @@ public class EmailCodeService {
     private final UserRepository userRepository;
     private final MessageSource messages;
     private final Clock clock;
+    private final TransactionOperations transactions;
 
-    @Transactional
     public void start(String email) {
         sendBudget.spendOne(email, EmailCodePurpose.LOGIN);
         budget.refill(email, EmailCodePurpose.LOGIN);
@@ -44,7 +44,6 @@ public class EmailCodeService {
         send(email, "mail.login", code, languageOfAddress(email));
     }
 
-    @Transactional
     public void startEmailChange(String email, UUID userId) {
         sendBudget.spendOne(email, EmailCodePurpose.EMAIL_CHANGE);
         budget.refill(email, EmailCodePurpose.EMAIL_CHANGE);
@@ -57,7 +56,6 @@ public class EmailCodeService {
         send(email, "mail.emailChange", code, languageOfPlayer(userId));
     }
 
-    @Transactional
     public void startCurrentEmailCheck(String email, UUID userId) {
         sendBudget.spendOne(email, EmailCodePurpose.EMAIL_CHANGE_CURRENT);
         budget.refill(email, EmailCodePurpose.EMAIL_CHANGE_CURRENT);
@@ -82,9 +80,11 @@ public class EmailCodeService {
 
     private String replacePendingCode(String email, EmailCodePurpose purpose, OffsetDateTime now,
                                       CodeFactory factory) {
-        repository.findByEmailAndPurposeAndConsumedAtIsNull(email, purpose).forEach(pending -> pending.consume(now));
         String code = Tokens.sixDigitCode();
-        repository.save(factory.create(Tokens.sha256Hex(code), now.plus(properties.emailCodeTtl())));
+        transactions.executeWithoutResult(status -> {
+            repository.findByEmailAndPurposeAndConsumedAtIsNull(email, purpose).forEach(pending -> pending.consume(now));
+            repository.save(factory.create(Tokens.sha256Hex(code), now.plus(properties.emailCodeTtl())));
+        });
         return code;
     }
 

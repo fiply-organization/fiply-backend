@@ -98,7 +98,8 @@ class AccountController {
             @ApiResponse(responseCode = "409",
                     description = "This account signs in through a provider that owns the address; "
                             + "\"reason\" is PROVIDER_OWNS_EMAIL"),
-            @ApiResponse(responseCode = "429", description = "Too many codes asked for this address")
+            @ApiResponse(responseCode = "429", description = "Too many codes asked for this address"),
+            @ApiResponse(responseCode = "503", description = AuthController.MAIL_UNAVAILABLE)
     })
     @PostMapping("/email/current/start")
     @ResponseStatus(HttpStatus.OK)
@@ -132,7 +133,8 @@ class AccountController {
             @ApiResponse(responseCode = "409",
                     description = "Address already on this account, or \"reason\" says which step is missing: "
                             + "CURRENT_EMAIL_NOT_CONFIRMED or PROVIDER_OWNS_EMAIL"),
-            @ApiResponse(responseCode = "400", description = "Validation failed")
+            @ApiResponse(responseCode = "400", description = "Validation failed"),
+            @ApiResponse(responseCode = "503", description = AuthController.MAIL_UNAVAILABLE)
     })
     @PostMapping("/email/start")
     @ResponseStatus(HttpStatus.OK)

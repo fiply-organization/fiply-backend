@@ -14,6 +14,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mail.MailException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -57,6 +58,13 @@ class AuthExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
         problem.setProperty("reason", e.reason().name());
         return problem;
+    }
+
+    @ExceptionHandler(MailException.class)
+    ProblemDetail handleMail(MailException e) {
+        log.error("Email code could not be sent: {}", LogMasking.describe(e));
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                "The code could not be sent right now, ask for a new one in a moment");
     }
 
     @ExceptionHandler(IdentityProviderException.class)

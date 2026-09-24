@@ -305,7 +305,7 @@ Pamiętaj, że `RateLimitedPaths` zasila też dokumentację 429 w OpenAPI (§11,
 
 ### P1-4 · Mail wysyłany wewnątrz transakcji
 
-- [ ] zrobione
+- [x] zrobione
 
 **Dlaczego:**
 - `EmailCodeService.start`, `startEmailChange` i `startCurrentEmailCheck` są `@Transactional` i wołają `mailSender.send` w środku.

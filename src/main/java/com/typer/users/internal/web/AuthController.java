@@ -38,6 +38,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 class AuthController {
 
+    static final String MAIL_UNAVAILABLE = "The mail provider refused or timed out; the code was not sent, "
+            + "so asking again is safe";
+
     private final AuthService authService;
     private final RefreshCookie refreshCookie;
 
@@ -62,7 +65,10 @@ class AuthController {
 
     @Operation(summary = "Request a 6-digit sign-in code by email",
             description = "Always responds 200 regardless of whether an account exists, to avoid leaking account existence.")
-    @ApiResponses(@ApiResponse(responseCode = "400", description = "Validation failed"))
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "Validation failed"),
+            @ApiResponse(responseCode = "503", description = MAIL_UNAVAILABLE)
+    })
     @PostMapping("/email/start")
     @ResponseStatus(HttpStatus.OK)
     void startEmailCode(@Valid @RequestBody EmailCodeStartRequest body) {

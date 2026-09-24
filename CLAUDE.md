@@ -540,6 +540,13 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
    odpali się już nigdy. Nie zdejmuj żadnego z tych dwóch.
 2. **`AuthService` NIE jest `@Transactional` wokół całości** — w środku są wywołania zdalne
    (JWKS dostawcy, SMTP). DB tylko w wąskich transakcjach. Nie owijaj tego „dla porządku".
+   To samo dotyczy `EmailCodeService` (poprawione 2026-09-24): metody `start*` były `@Transactional`
+   i wołały SMTP w środku, trzymając połączenie z bazą przez cały round-trip (do 3 × 5 s timeoutu).
+   Dziś kod zapisuje się w `TransactionOperations` wokół samego `replacePendingCode`, a mail idzie
+   **po commicie**. Kolejność z §11 (2026-09-06) zostaje: `sendBudget` przed `budget.refill`,
+   a zajęty adres dostaje wystawiony kod bez wysyłki. **Awaria SMTP to 503 `ProblemDetail`**
+   (`AuthExceptionHandler`), nie 500 z catch-alla: kod jest zapisany, ale nie doszedł, więc klient
+   może bezpiecznie poprosić o nowy — następny i tak zastępuje wiszący.
 3. **Provisioning dzieje się przy logowaniu**, nie „przy pierwszym requeście". User istnieje,
    zanim powstanie jakikolwiek token. Dawny JIT provisioning i `UsersApi.getOrProvision`
    zostały usunięte — nie przywracaj ich.

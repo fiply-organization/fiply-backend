@@ -15,6 +15,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.transaction.support.TransactionCallback;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -24,10 +26,12 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -70,8 +74,12 @@ class EmailCodeServiceTest {
     }
 
     private EmailCodeService service() {
+        return service(TransactionOperations.withoutTransaction());
+    }
+
+    private EmailCodeService service(TransactionOperations transactions) {
         return new EmailCodeService(repository, attempts, budget, sendBudget, properties, mailSender, userRepository,
-                messages(), clock);
+                messages(), clock, transactions);
     }
 
     private static OffsetDateTime now() {
@@ -193,6 +201,37 @@ class EmailCodeServiceTest {
                 .as("an address we deliberately sent nothing to must answer like a wrong guess, not like "
                         + "an address that had a code")
                 .isEqualTo(false);
+    }
+
+    @Test
+    void start_storesTheCodeInItsOwnTransactionAndMailsItOnlyAfterTheCommit() {
+        AtomicBoolean inTransaction = new AtomicBoolean();
+        TransactionOperations tracking = new TransactionOperations() {
+            @Override
+            public <T> T execute(TransactionCallback<T> action) {
+                inTransaction.set(true);
+                try {
+                    return action.doInTransaction(null);
+                } finally {
+                    inTransaction.set(false);
+                }
+            }
+        };
+        when(repository.findByEmailAndPurposeAndConsumedAtIsNull(EMAIL, EmailCodePurpose.LOGIN)).thenReturn(List.of());
+        when(repository.save(any(EmailLoginCode.class))).thenAnswer(i -> {
+            assertThat(inTransaction).as("the code is written inside the transaction").isTrue();
+            return i.getArgument(0);
+        });
+        doAnswer(i -> {
+            assertThat(inTransaction)
+                    .as("a slow SMTP server must not hold a database connection")
+                    .isFalse();
+            return null;
+        }).when(mailSender).send(any(SimpleMailMessage.class));
+
+        service(tracking).start(EMAIL);
+
+        verify(mailSender).send(any(SimpleMailMessage.class));
     }
 
     @Test
