@@ -176,14 +176,16 @@ zaproszenia bez myślnika (K60), typowane odpowiedzi tworzenia i dołączania do
 minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylogowuje inne urządzenia
 (K71), okres gry i seria karnych na osi czasu (luka 65), forma sprzed meczu (K11).
 
-- [ ] **Czeka na decyzję usera — sprzeczne z decyzjami w `CLAUDE.md`.** Nie zaczynaj bez niej:
-  punktacja 4/2/1/1/1 i bez punktacji per grupa (K62); ranking grupy z aktywnych sezonów, zamrożone
-  tabele zakończonych sezonów, grupa śledzi sezony (K61, K63, luki 35, 62, 64); wspólne miejsca 1, 1, 3
-  (K64); znajomi jako relacja i zgłaszanie graczy (K66, luki 56, 60); ranga z paska skuteczności
-  i skuteczność = punkty/maksimum (K43, K68, K70, K77); sezony rang (luki 48–50, 53, 58, 61); grup nie
-  da się rozwiązać, usunięcie konta blokowane przy grupach (K65, K72); pushe bez przełączników (K74);
-  mecz przełożony = `VOID` (K8 — przeczy decyzji z 2026-09-24 o `PST`); eksport mailem (K41);
-  kartki na drużynę (K49).
+- [ ] **Zdecydowane 2026-09-24 (druga tura, `CLAUDE.md` §11), do zrobienia — duże:** ranking grupy
+  z aktywnych sezonów i zamrożone tabele zakończonych, grupa śledzi sezony (K61, K63, luki 35, 62, 64);
+  wspólne miejsca 1, 1, 3 (K64); znajomi jako zaakceptowana relacja + zakładka „Znajomi" w rankingu
+  (K66, luki 56, 60); ranga z paska skuteczności i sezony rang, per sport (K43, K68, K70, K77, luki 48–50,
+  53, 57–59, 61 — progi do zaproponowania przy implementacji); grup nie da się rozwiązać, usunięcie konta
+  dopiero po przekazaniu grup (K65, K72); przełącznik per rodzaj pusha (K74).
+- [ ] **Zdecydowane 2026-09-24, do zrobienia — mniejsze:** mecz przełożony = `VOID` (K8); eksport mailem
+  (K41); kartki 0 / 1–4 / 5+ na mecz (K49).
+- [ ] **Czeka na potwierdzenie usera:** punktacja — propozycja w `ODPOWIEDZI-BACKEND.md` §3 (K62, K21–K23).
+  Otwarte też u niego: K15, K17, K18, K29, K30, K33, K34 i push o odznace.
 - [ ] **Średnie, zgodne z modelem:** rozliczone typy innego gracza (luka 36); punkty per rozgrywki,
   profil i ranga innego gracza (51, 52); postęp sezonu i odmowa usunięcia członka w trakcie rozgrywek
   (32, 55, K35, K36); rynek „jeszcze nieotwarty" z `opensAt`, rynki finału LM od baraży do 1/8, rynki

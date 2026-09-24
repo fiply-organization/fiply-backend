@@ -1696,6 +1696,35 @@ zer to nie pozycja, tylko kolejność alfabetyczna udająca wynik.
 sprawdzał członkostwo, pobierając **całą** listę moich grup; dziś ta lista liczy członków, czyta
 profile i pyta Redisa o pozycje. Pytanie o jeden `boolean` nie ma prawa tego uruchamiać.
 
+### Rozstrzygnięte 2026-09-24, druga tura (decyzja usera, potrzeby aplikacji) — zmieniają starsze zapisy
+
+Odpowiedzi na `BACKEND-NEEDS.md` od autora aplikacji. **Każda z nich zastępuje wymieniony niżej starszy zapis
+w tym pliku** — dopóki nie jest zaimplementowana, kod działa jeszcze po staremu, a kolejka pracy jest
+w `todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi wyżej.
+
+- **Ranking grupy liczy aktywne sezony, a zakończone są zamrożone.** Grupa śledzi sezony, nie id rozgrywek;
+  trwającego nie da się usunąć, nowy dodaje właściciel. Zastępuje 2026-09-13 („tabela grupy z punktów
+  globalnych"); zostaje z niego tylko to, że punkty liczą się od startu sezonu, nie od dołączenia.
+- **Wspólne miejsca 1, 1, 3**, remis rozstrzyga skuteczność, potem nazwa. Zastępuje `standingOrder`
+  (punkty, potem login) z 2026-09-07.
+- **Znajomi to zaakceptowana relacja**, nie członkowie wspólnych grup. Zastępuje 2026-07-28 („encji
+  friendship NIE budujemy").
+- **Ranga z paska skuteczności** (punkty ÷ maksimum z 50 ostatnich typów, awans po 100, spadek poniżej 0)
+  **i sezony rang** (jesień 1.08–31.12, wiosna 1.01–30.06, pełny reset, osobno per sport). Zastępuje model
+  z 2026-08-22 (rating = suma punktów z okna) i definicję skuteczności z §5 („odsetek trafionych").
+- **Grupy nie da się rozwiązać, a konta nie da się usunąć, dopóki gracz prowadzi grupę z innymi** — najpierw
+  przekazuje ją innemu członkowi. Zastępuje §7e (usunięcie konta rozwiązuje grupy) i `DELETE /api/groups/{id}`.
+- **Każdy rodzaj pusha ma własny przełącznik**: gol, start meczu, koniec meczu z wynikiem, kartka, dodanie
+  do grupy, dodanie do znajomych. Zastępuje trzy kategorie z §7c.
+- **Mecz przełożony unieważnia typy (`VOID`).** Zastępuje decyzję z porannej tury o `PST` (blokada bez
+  odsłaniania i ponowne otwarcie); mecz przerwany zostaje przy 3 dniach oczekiwania.
+- **Eksport danych mailem, jako link do pliku JSON.** Zastępuje 2026-08-29 (synchroniczny JSON).
+- **Kartki na cały mecz, progi 0 / 1–4 / 5+.** Zastępuje progi 0 / 1–2 / 3+ z §5.
+
+**Punktacja jest nadal otwarta**: user poprosił o propozycję analityczną (dokładny 4, różnica bramek 3,
+rezultat 2, strzelec 2, asysta 2, kartki 1, rynek sezonowy 10 i poza rangą — opisana w `ODPOWIEDZI-BACKEND.md`).
+Do potwierdzenia obowiązuje §5.
+
 ### Rozstrzygnięte 2026-09-24 (decyzja usera, przegląd przed wdrożeniem) — nie podważaj
 
 Cztery pytania z `prod-readiness.md`, wszystkie według rekomendacji:
