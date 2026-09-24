@@ -160,4 +160,8 @@ public class Fixture {
     public boolean finishAnnounced() {
         return finishedAnnouncedAt != null;
     }
+
+    public void stopWaitingForTheRestOfTheMatch() {
+        this.status = FixtureStatus.CANCELLED;
+    }
 }

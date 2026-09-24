@@ -25,7 +25,7 @@ class FixtureStatusTest {
             "WO, FINISHED",
             "PST, POSTPONED",
             "CANC, CANCELLED",
-            "ABD, CANCELLED"
+            "ABD, ABANDONED"
     })
     void fromShort_mapsApiCodesToNormalizedStatus(String shortCode, FixtureStatus expected) {
         assertThat(FixtureStatus.fromShort(shortCode)).isEqualTo(expected);
@@ -34,6 +34,12 @@ class FixtureStatusTest {
     @Test
     void fromShort_fallsBackToUpcomingForUnknownCode(){
         assertThat(FixtureStatus.fromShort("XYZ")).isEqualTo(FixtureStatus.UPCOMING);
+    }
+
+    @Test
+    void anAbandonedMatchIsNotSettledBecauseItIsOftenFinishedLater() {
+        assertThat(FixtureStatus.ABANDONED.isSettled()).isFalse();
+        assertThat(FixtureStatus.ABANDONED.isLive()).isFalse();
     }
 
     @Test

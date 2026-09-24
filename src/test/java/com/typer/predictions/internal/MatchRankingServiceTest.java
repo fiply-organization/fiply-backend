@@ -68,7 +68,7 @@ class MatchRankingServiceTest {
 
     private void kickedOff() {
         when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(
-                new FixturePort.FixtureView(FIXTURE, 1001L, NOW.minusMinutes(30), false)));
+                new FixturePort.FixtureView(FIXTURE, 1001L, NOW.minusMinutes(30), false, false)));
     }
 
     private void iPlayed() {
@@ -160,7 +160,7 @@ class MatchRankingServiceTest {
     @Test
     void beforeKickoff_nobodyIsListed() {
         when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(
-                new FixturePort.FixtureView(FIXTURE, 1001L, NOW.plusHours(2), true)));
+                new FixturePort.FixtureView(FIXTURE, 1001L, NOW.plusHours(2), true, false)));
 
         MatchRanking ranking = service().ranking(FIXTURE, null, null);
 

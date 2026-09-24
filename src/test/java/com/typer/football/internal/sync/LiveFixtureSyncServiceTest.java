@@ -135,6 +135,19 @@ class LiveFixtureSyncServiceTest {
     }
 
     @Test
+    void sweepStaleFixtures_voidsAMatchAbandonedLongerThanTheGracePeriod() {
+        when(properties.isEnabled()).thenReturn(true);
+        when(properties.livePollWindow()).thenReturn(Duration.ofHours(6));
+        when(fixtureRepository.findByStatusAndKickoffAtBefore(eq(FixtureStatus.ABANDONED), any()))
+                .thenReturn(List.of(fixture(9001L)));
+        when(fixtureRepository.findStaleUnsettled(any(), any(), any(), any(Limit.class))).thenReturn(List.of());
+
+        service().sweepStaleFixtures();
+
+        verify(writer).voidAbandoned(9001L);
+    }
+
+    @Test
     void sweepStaleFixtures_nothingStuck_spendsNoRequest() {
         when(properties.isEnabled()).thenReturn(true);
         when(properties.livePollWindow()).thenReturn(Duration.ofHours(6));

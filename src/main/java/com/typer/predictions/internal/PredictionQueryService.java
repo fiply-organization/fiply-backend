@@ -275,6 +275,7 @@ public class PredictionQueryService {
             case UPCOMING -> "scheduled";
             case LIVE -> "live";
             case FINISHED -> "finished";
+            case ABANDONED -> "abandoned";
             case CANCELLED -> "cancelled";
             case POSTPONED -> "postponed";
         };

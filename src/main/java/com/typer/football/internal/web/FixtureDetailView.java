@@ -13,7 +13,7 @@ record FixtureDetailView(
         @Schema(description = "Competition apiId") long leagueApiId,
         OffsetDateTime kickoffAt,
         @Schema(description = "Predictions lock at this time (equal to kickoff)") OffsetDateTime lockTime,
-        @Schema(description = "Normalized status: UPCOMING/LIVE/FINISHED/POSTPONED/CANCELLED") FixtureStatus status,
+        @Schema(description = "Normalized status: UPCOMING/LIVE/FINISHED/POSTPONED/ABANDONED/CANCELLED") FixtureStatus status,
         @Schema(description = "Live minute when in play, otherwise null") Integer elapsed,
         TeamInfo home,
         TeamInfo away,

@@ -31,7 +31,7 @@ public interface FixturePort {
 
     Map<Long, String> playerNames(long fixtureApiId, Collection<Long> playerApiIds);
 
-    record FixtureView(long apiId, long leagueApiId, OffsetDateTime kickoffAt, boolean upcoming) {
+    record FixtureView(long apiId, long leagueApiId, OffsetDateTime kickoffAt, boolean upcoming, boolean postponed) {
     }
 
     record FixtureOutcome(long leagueApiId, Integer goalsHome, Integer goalsAway,
@@ -48,7 +48,7 @@ public interface FixturePort {
     }
 
     enum FixtureState {
-        UPCOMING, LIVE, FINISHED, CANCELLED, POSTPONED
+        UPCOMING, LIVE, FINISHED, ABANDONED, CANCELLED, POSTPONED
     }
 
     record TeamRef(long apiId, String name, String code, String logo) {

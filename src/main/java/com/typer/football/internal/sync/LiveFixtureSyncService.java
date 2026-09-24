@@ -15,6 +15,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -24,6 +25,7 @@ import java.util.List;
 public class LiveFixtureSyncService {
 
     private static final int IDS_BATCH_SIZE = 20;
+    private static final Duration ABANDONED_GRACE = Duration.ofDays(3);
 
     private final FootballSyncProperties properties;
     private final FixtureApiClient fixtureApiClient;
@@ -47,6 +49,7 @@ public class LiveFixtureSyncService {
             return;
         }
         OffsetDateTime now = OffsetDateTime.now();
+        voidLongAbandoned(now);
         List<Fixture> stale = fixtureRepository.findStaleUnsettled(FixtureStatus.LIVE, FixtureStatus.UPCOMING,
                 now.minus(properties.livePollWindow()), Limit.of(IDS_BATCH_SIZE));
         if (stale.isEmpty()) {
@@ -54,6 +57,18 @@ public class LiveFixtureSyncService {
         }
         log.info("Sweeping {} fixtures still unsettled past the live poll window", stale.size());
         poll(stale, now);
+    }
+
+    private void voidLongAbandoned(OffsetDateTime now) {
+        for (Fixture abandoned : fixtureRepository.findByStatusAndKickoffAtBefore(
+                FixtureStatus.ABANDONED, now.minus(ABANDONED_GRACE))) {
+            try {
+                writer.voidAbandoned(abandoned.getApiId());
+            } catch (OptimisticLockingFailureException e) {
+                log.warn("Abandoned fixture apiId={} changed while being voided, retrying on the next run",
+                        abandoned.getApiId());
+            }
+        }
     }
 
     private void poll(List<Fixture> candidates, OffsetDateTime now) {

@@ -38,7 +38,7 @@ public class MatchRankingService {
     public MatchRanking ranking(long fixtureApiId, Integer limit, String cursor) {
         FixturePort.FixtureView fixture = fixturePort.find(fixtureApiId)
                 .orElseThrow(() -> new FixtureNotFoundException(fixtureApiId));
-        if (!predictionLock.isLocked(fixture)) {
+        if (!predictionLock.othersCanSee(fixture)) {
             return new MatchRanking(fixtureApiId, false, List.of(), null);
         }
         UUID userId = currentUserPort.currentUserId();

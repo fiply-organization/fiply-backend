@@ -1,5 +1,6 @@
 package com.typer.football.internal.sync;
 
+import com.typer.football.FixtureStatus;
 import com.typer.football.internal.client.dto.common.GoalsDto;
 import com.typer.football.internal.client.dto.common.LeagueRef;
 import com.typer.football.internal.client.dto.common.PlayerRef;
@@ -186,6 +187,33 @@ class FixtureSyncWriterTest {
         writer.upsertFixture(scheduledDto(fixture.getKickoffAt()));
 
         verify(eventPublisher, never()).publishEvent(any(FixtureRescheduledEvent.class));
+    }
+
+    @Test
+    void voidAbandoned_givesUpOnceAndVoidsTheBets() {
+        FixtureMapper mapper = new FixtureMapper();
+        mapper.update(fixture, new FixtureDto(
+                new FixtureDto.Fixture(9001L, null, "UTC", fixture.getKickoffAt(), null, null, null,
+                        new FixtureDto.Status("Match Abandoned", "ABD", 60, null)),
+                new LeagueRef(1001L, "Mock Premier League", "Mockland", null, null, 2026, "Regular Season - 5"),
+                null, new GoalsDto(1, 0), null));
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(fixture));
+
+        writer.voidAbandoned(9001L);
+        writer.voidAbandoned(9001L);
+
+        assertThat(fixture.getStatus()).isEqualTo(FixtureStatus.CANCELLED);
+        verify(eventPublisher, times(1)).publishEvent(any(FixtureCancelledEvent.class));
+    }
+
+    @Test
+    void voidAbandoned_leavesAMatchThatWasFinishedAfterAll() {
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(fixture));
+        writer.applyFinished(finishedDto(1, 0), List.of(), NOW);
+
+        writer.voidAbandoned(9001L);
+
+        verify(eventPublisher, never()).publishEvent(any(FixtureCancelledEvent.class));
     }
 
     @Test

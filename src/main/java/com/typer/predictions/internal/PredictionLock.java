@@ -16,4 +16,8 @@ class PredictionLock {
     boolean isLocked(FixturePort.FixtureView fixture) {
         return !fixture.upcoming() || !OffsetDateTime.now(clock).isBefore(fixture.kickoffAt());
     }
+
+    boolean othersCanSee(FixturePort.FixtureView fixture) {
+        return isLocked(fixture) && !fixture.postponed();
+    }
 }

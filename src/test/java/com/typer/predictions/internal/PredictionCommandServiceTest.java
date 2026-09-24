@@ -50,7 +50,7 @@ class PredictionCommandServiceTest {
     }
 
     private FixturePort.FixtureView openFixture() {
-        return new FixturePort.FixtureView(FIXTURE, LEAGUE, NOW.plusHours(2), true);
+        return new FixturePort.FixtureView(FIXTURE, LEAGUE, NOW.plusHours(2), true, false);
     }
 
     private SavePredictionCommand exactScoreOnly() {
@@ -76,7 +76,7 @@ class PredictionCommandServiceTest {
 
     @Test
     void savePrediction_lockedAfterKickoff_throwsConflict() {
-        FixturePort.FixtureView kickedOff = new FixturePort.FixtureView(FIXTURE, LEAGUE, NOW.minusMinutes(1), true);
+        FixturePort.FixtureView kickedOff = new FixturePort.FixtureView(FIXTURE, LEAGUE, NOW.minusMinutes(1), true, false);
         when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(kickedOff));
 
         assertThatThrownBy(() -> service().savePrediction(FIXTURE, exactScoreOnly()))
@@ -86,7 +86,7 @@ class PredictionCommandServiceTest {
 
     @Test
     void savePrediction_notUpcoming_throwsConflict() {
-        FixturePort.FixtureView notUpcoming = new FixturePort.FixtureView(FIXTURE, LEAGUE, NOW.plusHours(2), false);
+        FixturePort.FixtureView notUpcoming = new FixturePort.FixtureView(FIXTURE, LEAGUE, NOW.plusHours(2), false, false);
         when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(notUpcoming));
 
         assertThatThrownBy(() -> service().savePrediction(FIXTURE, exactScoreOnly()))

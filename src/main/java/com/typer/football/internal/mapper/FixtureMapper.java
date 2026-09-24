@@ -40,6 +40,9 @@ public class FixtureMapper {
                     fixture.getApiId(), fixture.getStatus(), incoming);
             return;
         }
+        if (fixture.getStatus() == FixtureStatus.CANCELLED && incoming == FixtureStatus.ABANDONED) {
+            incoming = FixtureStatus.CANCELLED;
+        }
         GoalsDto fulltime = dto.score() != null ? dto.score().fulltime() : null;
         GoalsDto penalty = dto.score() != null ? dto.score().penalty() : null;
         fixture.updateFromApi(

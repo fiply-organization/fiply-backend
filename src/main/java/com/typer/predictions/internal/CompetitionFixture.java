@@ -12,7 +12,7 @@ public record CompetitionFixture(
         TeamCard away,
         OffsetDateTime kickoffTime,
         @Schema(description = "Predictions lock at this time (equal to kickoff)") OffsetDateTime lockTime,
-        @Schema(description = "scheduled | live | finished | postponed | cancelled") String status,
+        @Schema(description = "scheduled | live | finished | postponed | abandoned | cancelled") String status,
         @Schema(description = "Live minute when in play, otherwise null") Integer liveMinute,
         @Schema(description = "Current/final score, null before kickoff") Score score,
         @Schema(description = "Round as the provider names it, for example \"Regular Season - 12\", "

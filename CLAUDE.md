@@ -308,6 +308,17 @@ poleci dwa razy. I odporne na korekty wyniku (VAR, walkower): zmiana wyniku po f
 (detekcja: `fixtures.result_signature`, SHA-256 z goli + strzelców/asyst + liczby kartek)
 przelicza punkty i koryguje rankingi. Mecz odwołany → predykcje `VOID` (0 pkt).
 
+**Mecz przerwany (`ABD`) nie jest odwołany — czeka 3 dni** (decyzja usera 2026-09-24). Przerwane mecze
+bywają dokańczane pod tym samym id, a mapowanie `ABD` → `CANCELLED` voidowało je od razu: gracz
+dostawał push „unieważniony", a po dograniu drugi, „zdobyłeś N", i dwie korekty rankingu. Dziś `ABD`
+to osobny `FixtureStatus.ABANDONED`: nierozliczony (`isSettled()` fałszywe), typowanie zablokowane,
+a dokończony mecz przychodzi jako `FT` i rozlicza się **raz**. Po 3 dniach (`ABANDONED_GRACE`,
+przemiatanie w `LiveFixtureSyncService.sweepStaleFixtures`) przestajemy czekać: mecz przechodzi na
+`CANCELLED` i leci `FixtureCancelledEvent`. ⚠️ **Ta decyzja jest trwała** — `FixtureMapper` nie
+przywraca `ABANDONED`, gdy dostawca dalej raportuje `ABD`, bo inaczej każdy dzienny przelot sezonu
+cofałby unieważnienie i przemiatanie voidowałoby mecz od nowa. Front dostaje nowy status
+(`ABANDONED` w katalogu, `abandoned` na karcie w „Typach").
+
 **Drugie źródło `VOID`: mecz FINISHED bez wyniku.** `FootballResultsPort.MatchResult` trzyma gole
 jako **`Integer`, nie `int`** — celowo, żeby „nie znamy wyniku" dało się odróżnić od „padło 0:0".
 Gdy oba są `null` (najbardziej prawdopodobne przy `AWD`/`WO`, które mapujemy na FINISHED),
@@ -1643,6 +1654,23 @@ zer to nie pozycja, tylko kolejność alfabetyczna udająca wynik.
 sprawdzał członkostwo, pobierając **całą** listę moich grup; dziś ta lista liczy członków, czyta
 profile i pyta Redisa o pozycje. Pytanie o jeden `boolean` nie ma prawa tego uruchamiać.
 
+### Rozstrzygnięte 2026-09-24 (decyzja usera, przegląd przed wdrożeniem) — nie podważaj
+
+Cztery pytania z `prod-readiness.md`, wszystkie według rekomendacji:
+
+- **`/api/auth/refresh` bez limitu per IP** — uzasadnienie w §7.
+- **Co noc pełne uzgodnienie punktów** — §5, `PointsReconciliation`.
+- **Mecz przerwany czeka 3 dni, zanim zostanie unieważniony** — §5. **Mecz przełożony (`PST`) nie
+  odsłania cudzych typów**, choć jest zablokowany: po wyznaczeniu nowej daty typowanie otwiera się
+  ponownie, więc podejrzany wcześniej typ dałoby się skopiować. Rozróżnia to
+  `PredictionLock.othersCanSee` (blokada **i** nie `POSTPONED`) obok `isLocked`, które nadal decyduje
+  wyłącznie o zapisie. Wariant „raz zablokowany mecz się nie otwiera" odpadł: zabierałby graczom
+  typowanie przełożonego meczu.
+- **Zdarzenia, składy i statystyki z `/fixtures?ids=` — tak, ale po dry-runie** na prawdziwym API
+  (P2-1 w `prod-readiness.md`). Kierunek jest przyjęty; reguła „`fixture_events` dociągamy przy
+  `FINISHED`" (§7c, §11 2026-09-05) **obowiązuje do czasu tej implementacji**, bo kształt
+  zagnieżdżonych tablic trzeba najpierw zobaczyć w prawdziwej odpowiedzi.
+
 ### Rozstrzygnięte 2026-09-13 (decyzja usera) — nie podważaj
 
 **Do rankingu grupy liczy się cały dorobek gracza, także sprzed dołączenia do niej.** Ktoś, kto wchodzi
@@ -1701,7 +1729,8 @@ Pełne uzasadnienia w `todo.md` §7.
   żeby późniejsze wejście zakresu grupowego nie łamało frontu.
 - **„Znajomi" = członkowie moich grup** — encji `friendship` NIE budujemy. Przy kilku grupach
   suma wszystkich, bez duplikatów.
-- **Cudze typy widoczne PO LOCKU** (od gwizdka), nie po rozliczeniu. Po locku nikt nie
+- **Cudze typy widoczne PO LOCKU** (od gwizdka), nie po rozliczeniu — z wyjątkiem meczu przełożonego
+  (2026-09-24, wyżej). Po locku nikt nie
   skopiuje cudzego typu, więc to bezpieczne. **Test bezpieczeństwa obowiązkowy.**
 - **Rynków długoterminowych jest 6** (nie 4 — licznik „0/4" w makiecie jest nieaktualny):
   zwycięzca, spadkowicz, król strzelców, król asyst, czyste konta GK, czyste konta DEF.

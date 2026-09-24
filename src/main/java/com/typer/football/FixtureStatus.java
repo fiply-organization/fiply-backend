@@ -11,7 +11,8 @@ public enum FixtureStatus {
     LIVE(Set.of("1H", "HT", "2H", "ET", "BT", "P", "LIVE", "SUSP", "INT")),
     FINISHED(Set.of("FT", "AET", "PEN", "AWD", "WO")),
     POSTPONED(Set.of("PST")),
-    CANCELLED(Set.of("CANC", "ABD"));
+    ABANDONED(Set.of("ABD")),
+    CANCELLED(Set.of("CANC"));
 
     private static final Map<String, FixtureStatus> BY_SHORT_CODE = Arrays.stream(values())
             .flatMap(status -> status.shortCodes.stream().map(code -> Map.entry(code, status)))

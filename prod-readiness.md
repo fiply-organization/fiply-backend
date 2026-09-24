@@ -331,7 +331,7 @@ Maskowanie z §8 obowiązuje, bo komunikat Postgresa cytuje wartości. Dodaj tes
 
 ### P2-1 · ⚖️ Korzystaj z tego, co `/fixtures?ids=` i tak zwraca
 
-- [ ] decyzja
+- [x] decyzja: tak, ale dopiero po dry-runie na prawdziwym API (2026-09-24)
 - [ ] zrobione
 
 **Dlaczego:**
@@ -365,8 +365,8 @@ Maskowanie z §8 obowiązuje, bo komunikat Postgresa cytuje wartości. Dodaj tes
 
 ### P2-3 · ⚖️ Mecze przerwane (`ABD`) i przełożone (`PST`)
 
-- [ ] decyzja
-- [ ] zrobione
+- [x] decyzja: ABD czeka 3 dni, PST nie odsłania typów (2026-09-24)
+- [x] zrobione
 
 - **`ABD` → `CANCELLED` → `VOID`** (`FixtureStatus`). Przerwane mecze bywają dokańczane pod tym samym id, a wtedy przyjdą dwa pushe
   („unieważniony”, a potem „zdobyłeś N”) i dwie korekty rankingu. Warianty:

@@ -93,7 +93,8 @@ class FootballFixtureAdapter implements FixturePort {
                 fixture.apiId(),
                 fixture.leagueApiId(),
                 fixture.kickoffAt(),
-                fixture.status() == FixtureStatus.UPCOMING
+                fixture.status() == FixtureStatus.UPCOMING,
+                fixture.status() == FixtureStatus.POSTPONED
         );
     }
 
@@ -124,6 +125,7 @@ class FootballFixtureAdapter implements FixturePort {
             case UPCOMING -> FixtureState.UPCOMING;
             case LIVE -> FixtureState.LIVE;
             case FINISHED -> FixtureState.FINISHED;
+            case ABANDONED -> FixtureState.ABANDONED;
             case CANCELLED -> FixtureState.CANCELLED;
             case POSTPONED -> FixtureState.POSTPONED;
         };

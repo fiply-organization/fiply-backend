@@ -116,6 +116,8 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
 
     List<Fixture> findByStatusAndFinishedAnnouncedAtAfter(FixtureStatus status, OffsetDateTime after);
 
+    List<Fixture> findByStatusAndKickoffAtBefore(FixtureStatus status, OffsetDateTime before);
+
     @Query("""
             select case when count(f) > 0 then true else false end from Fixture f
             where f.season = :season

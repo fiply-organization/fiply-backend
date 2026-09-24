@@ -208,6 +208,7 @@ Stany karty widoczne na makietach i ich źródło:
 | „1:0 · 50'" (live) | `status=live`, `liveMinute`, `score` |
 | „3:1 / Dziś" + „4/4 – 4 Trafione" | `status=finished`, `prediction.resolved=true`, `points` |
 | „-:- / Odwołany" | `status=cancelled` |
+| (brak makiety) „Przerwany" | `status=abandoned` — mecz przerwany, czeka do 3 dni na dokończenie, potem `cancelled` |
 | „1:1 (4:5 k.)" | `score.penaltyHome`/`penaltyAway` obok `score.home`/`away` |
 
 **Runda i karne są w karcie** (2026-09-05). `round` to napis dostawcy (`"Regular Season - 12"`,

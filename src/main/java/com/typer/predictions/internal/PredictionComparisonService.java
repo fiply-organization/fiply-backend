@@ -36,7 +36,7 @@ public class PredictionComparisonService {
     public PredictionComparison compare(long fixtureApiId, UUID otherUserId) {
         FixturePort.FixtureView fixture = fixturePort.find(fixtureApiId)
                 .orElseThrow(() -> new FixtureNotFoundException(fixtureApiId));
-        if (!predictionLock.isLocked(fixture)) {
+        if (!predictionLock.othersCanSee(fixture)) {
             throw new PredictionsNotVisibleException(fixtureApiId);
         }
         UUID userId = currentUserPort.currentUserId();

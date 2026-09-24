@@ -51,6 +51,23 @@ class FixtureStatusGuardTest {
     }
 
     @Test
+    void anAbandonedMatchWaitsInsteadOfBeingCancelled() {
+        mapper.update(fixture, dto("ABD", 1, 0));
+
+        assertThat(fixture.getStatus()).isEqualTo(FixtureStatus.ABANDONED);
+    }
+
+    @Test
+    void onceWeStoppedWaitingTheProviderStillReportingAbandonedDoesNotReopenTheMatch() {
+        mapper.update(fixture, dto("ABD", 1, 0));
+        fixture.stopWaitingForTheRestOfTheMatch();
+
+        mapper.update(fixture, dto("ABD", 1, 0));
+
+        assertThat(fixture.getStatus()).isEqualTo(FixtureStatus.CANCELLED);
+    }
+
+    @Test
     void aKnownStatusIsAppliedNormally() {
         mapper.update(fixture, dto("FT", 3, 1));
 

@@ -125,6 +125,18 @@ class FixtureSyncWriter {
     }
 
     @Transactional
+    public void voidAbandoned(long fixtureApiId) {
+        fixtureRepository.findByApiId(fixtureApiId)
+                .filter(fixture -> fixture.getStatus() == FixtureStatus.ABANDONED)
+                .ifPresent(fixture -> {
+                    fixture.stopWaitingForTheRestOfTheMatch();
+                    eventPublisher.publishEvent(new FixtureCancelledEvent(fixture.getApiId(), Instant.now()));
+                    log.info("Fixture apiId={} stayed abandoned past the grace period, its bets are void",
+                            fixture.getApiId());
+                });
+    }
+
+    @Transactional
     public void applyCancelled(FixtureDto dto) {
         Optional<Fixture> resolved = resolveFixture(dto);
         if (resolved.isEmpty()) {

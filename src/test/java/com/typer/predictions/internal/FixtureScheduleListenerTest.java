@@ -36,7 +36,7 @@ class FixtureScheduleListenerTest {
     @Test
     void onFixtureRescheduled_takesTheNewKickoffFromFootballRatherThanFromTheEvent() {
         when(fixturePort.find(FIXTURE))
-                .thenReturn(Optional.of(new FixturePort.FixtureView(FIXTURE, LEAGUE, MOVED, true)));
+                .thenReturn(Optional.of(new FixturePort.FixtureView(FIXTURE, LEAGUE, MOVED, true, false)));
         when(repository.moveKickoff(FIXTURE, MOVED)).thenReturn(4);
 
         listener.onFixtureRescheduled(new FixtureRescheduledEvent(FIXTURE, Instant.now()));

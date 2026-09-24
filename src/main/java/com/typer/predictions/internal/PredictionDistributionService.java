@@ -37,7 +37,7 @@ public class PredictionDistributionService {
     public PredictionDistribution distribution(long fixtureApiId, UUID groupId) {
         FixturePort.FixtureView fixture = fixturePort.find(fixtureApiId)
                 .orElseThrow(() -> new FixtureNotFoundException(fixtureApiId));
-        if (!predictionLock.isLocked(fixture)) {
+        if (!predictionLock.othersCanSee(fixture)) {
             return new PredictionDistribution(fixtureApiId, false, List.of());
         }
         FixturePort.MatchTruth truth = fixturePort.matchTruth(fixtureApiId).orElse(null);
