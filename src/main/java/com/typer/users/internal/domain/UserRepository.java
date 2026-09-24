@@ -28,9 +28,11 @@ public interface UserRepository extends JpaRepository<User, UUID> {
                            @Param("totalPoints") int totalPoints,
                            @Param("calculatedAt") OffsetDateTime calculatedAt);
 
-    Optional<User> findByEmail(String email);
+    @Query("select u from User u where lower(u.email) = lower(:email)")
+    Optional<User> findByEmail(@Param("email") String email);
 
-    boolean existsByEmail(String email);
+    @Query("select case when count(u) > 0 then true else false end from User u where lower(u.email) = lower(:email)")
+    boolean existsByEmail(@Param("email") String email);
 
     boolean existsByLogin(String login);
 }

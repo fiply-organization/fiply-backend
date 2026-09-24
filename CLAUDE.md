@@ -526,6 +526,17 @@ decyduje po nim, czy pokazać onboarding. Nie da się tego wyprowadzić z profil
 **nigdy nie jest pusty**, bo generujemy go z adresu e-mail, więc „pusta nazwa" nie jest sygnałem.
 Przy `/refresh` flaga jest zawsze `false`.
 
+⚠️ **Adres e-mail jest normalizowany na każdym wejściu** (2026-09-24): `EmailAddress.normalize`
+(`strip().toLowerCase(Locale.ROOT)`) wołają kompaktowe konstruktory DTO z adresem i `VerifiedIdentity`
+— ta ostatnia także dla `subject` tożsamości `EMAIL`, bo on **jest** adresem (pkt 2 niżej). Wcześniej
+`Jan@gmail.com` i `jan@gmail.com` były dwoma kontami: klawiatura telefonu daje wielką literę na
+początku, więc gracz „tracił" konto z punktami, logowanie Google mijało się z kontem z kodu, a limit
+wysyłek kodu na adres obchodziło się wariantami wielkości liter. Baza jest siatką, nie źródłem reguły:
+`uq_users_email` to unikalny indeks na `lower(email)` (a `findByEmail`/`existsByEmail` porównują
+`lower` po obu stronach, żeby z niego korzystać), `uq_user_identities_email_subject` robi to samo dla
+tożsamości `EMAIL`. **Dokładając endpoint albo źródło tożsamości z adresem, znormalizuj go tam, gdzie
+wchodzi** — klucze Redisa (limit wysyłek, licznik prób) i wiersze kodów biorą adres już gotowy.
+
 `/api/auth/email/start` **zawsze zwraca 200** — no-leak istnienia konta. Weryfikacja kodu
 ma limit prób (5) — licznik zapisuje `EmailCodeAttempts` w **`REQUIRES_NEW`**, bo przy zmianie
 maila woła go metoda `@Transactional`, której rollback po odrzuceniu kodu **kasował licznik razem

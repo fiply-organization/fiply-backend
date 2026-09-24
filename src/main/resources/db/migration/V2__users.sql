@@ -12,9 +12,10 @@ CREATE TABLE users (
     created_at    TIMESTAMPTZ  NOT NULL,
     updated_at    TIMESTAMPTZ  NOT NULL,
     CONSTRAINT pk_users PRIMARY KEY (id),
-    CONSTRAINT uq_users_login       UNIQUE (login),
-    CONSTRAINT uq_users_email       UNIQUE (email)
+    CONSTRAINT uq_users_login       UNIQUE (login)
 );
+
+CREATE UNIQUE INDEX uq_users_email ON users (lower(email));
 
 CREATE TABLE user_identities (
     id         UUID         NOT NULL,
@@ -30,6 +31,7 @@ CREATE TABLE user_identities (
 
 CREATE INDEX idx_user_identities_user ON user_identities (user_id);
 CREATE INDEX idx_user_identities_email ON user_identities (email);
+CREATE UNIQUE INDEX uq_user_identities_email_subject ON user_identities (lower(subject)) WHERE provider = 'EMAIL';
 
 CREATE TABLE refresh_tokens (
     id         UUID        NOT NULL,

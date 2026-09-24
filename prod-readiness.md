@@ -169,7 +169,7 @@ Obowiązuje całe `CLAUDE.md`. Przy tych zadaniach najczęściej wypadają z pam
 
 ### P0-4 · Adres e-mail nie jest normalizowany
 
-- [ ] zrobione
+- [x] zrobione
 
 **Gdzie:**
 - DTO w `users/internal/web/dto` (`EmailCodeStartRequest`, `EmailCodeVerifyRequest`, `ChangeEmailStartRequest`,
