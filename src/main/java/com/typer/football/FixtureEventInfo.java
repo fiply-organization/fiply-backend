@@ -12,6 +12,9 @@ public record FixtureEventInfo(
         @Schema(description = "Assisting player for goals, substituted-in player for substitutions") Long assistPlayerApiId,
         String assistName,
         @Schema(description = "Raw API-Football event type: Goal/Card/subst/Var", example = "Goal") String type,
-        @Schema(description = "Raw API-Football detail, e.g. Normal Goal, Yellow Card, Own Goal") String detail
+        @Schema(description = "Raw API-Football detail, e.g. Normal Goal, Yellow Card, Own Goal") String detail,
+        @Schema(description = "Part of the match the event belongs to. PENALTIES are the shoot-out: those kicks "
+                + "decide who goes through and never change the score, and they come in the order they were "
+                + "taken, after every other event") MatchPeriod period
 ) {
 }

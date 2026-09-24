@@ -1,5 +1,6 @@
 package com.typer.football.internal.domain;
 
+import com.typer.football.MatchPeriod;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -27,6 +28,7 @@ public class FixtureEvent {
     public static final String DETAIL_MISSED_PENALTY = "Missed Penalty";
     public static final Set<String> NON_SCORING_GOAL_DETAILS = Set.of(DETAIL_OWN_GOAL, DETAIL_MISSED_PENALTY);
     public static final String SHOOTOUT_COMMENT = "Penalty Shootout";
+    private static final int HALF_LENGTH = 45;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -95,6 +97,17 @@ public class FixtureEvent {
 
     public boolean isShootout() {
         return comments != null && comments.contains(SHOOTOUT_COMMENT);
+    }
+
+    public MatchPeriod period() {
+        if (isShootout()) {
+            return MatchPeriod.PENALTIES;
+        }
+        int played = minute == null ? 0 : minute;
+        if (played <= HALF_LENGTH) {
+            return MatchPeriod.FIRST_HALF;
+        }
+        return played <= 2 * HALF_LENGTH ? MatchPeriod.SECOND_HALF : MatchPeriod.EXTRA_TIME;
     }
 
     public boolean isCard() {

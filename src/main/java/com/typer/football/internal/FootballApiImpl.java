@@ -90,9 +90,12 @@ public class FootballApiImpl implements FootballApi {
     private static final String DEFENDER_POSITION = "Defender";
     private static final String KNOCKOUT_TYPE = "Cup";
 
+    private static final Set<String> EXTRA_TIME_STATUSES = Set.of("ET", "BT", "P", "AET", "PEN");
     private static final Comparator<FixtureEvent> TIMELINE_ORDER =
-            Comparator.comparingInt(FixtureEvent::getMinute)
-                    .thenComparing(event -> event.getExtraMinute() == null ? 0 : event.getExtraMinute());
+            Comparator.comparing(FixtureEvent::period)
+                    .thenComparingInt(FixtureEvent::getMinute)
+                    .thenComparing(event -> event.getExtraMinute() == null ? 0 : event.getExtraMinute())
+                    .thenComparing(FixtureEvent::getId, Comparator.nullsLast(Comparator.naturalOrder()));
 
     private final LeagueRepository leagueRepository;
     private final SeasonRepository seasonRepository;
@@ -760,7 +763,8 @@ public class FootballApiImpl implements FootballApi {
                 event.getAssistPlayerApiId(),
                 event.getAssistName(),
                 event.getType(),
-                event.getDetail()
+                event.getDetail(),
+                event.period()
         );
     }
 
@@ -778,7 +782,8 @@ public class FootballApiImpl implements FootballApi {
                 fixture.getGoalsAway(),
                 fixture.getRound(),
                 fixture.getPenaltyHome(),
-                fixture.getPenaltyAway()
+                fixture.getPenaltyAway(),
+                EXTRA_TIME_STATUSES.contains(fixture.getApiStatus())
         );
     }
 

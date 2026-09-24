@@ -18,7 +18,13 @@ record FixtureDetailView(
         TeamInfo home,
         TeamInfo away,
         @Schema(description = "Home goals, null before kickoff") Integer goalsHome,
-        @Schema(description = "Away goals, null before kickoff") Integer goalsAway
+        @Schema(description = "Away goals, null before kickoff") Integer goalsAway,
+        @Schema(description = "Shoot-out goals of the home side, null unless the match went to penalties. "
+                + "goalsHome and goalsAway stay the score at the end of play") Integer penaltyHome,
+        @Schema(description = "Shoot-out goals of the away side, null unless the match went to penalties")
+        Integer penaltyAway,
+        @Schema(description = "True once the match has gone into extra time, so the timeline can draw its "
+                + "separator even when nothing happened after the 90th minute") boolean extraTime
 ) {
 
     static FixtureDetailView from(FixtureInfo fixture) {
@@ -32,7 +38,10 @@ record FixtureDetailView(
                 fixture.home(),
                 fixture.away(),
                 fixture.goalsHome(),
-                fixture.goalsAway()
+                fixture.goalsAway(),
+                fixture.penaltyHome(),
+                fixture.penaltyAway(),
+                fixture.extraTime()
         );
     }
 }

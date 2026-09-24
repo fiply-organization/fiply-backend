@@ -4,6 +4,7 @@ import com.typer.football.FixtureEventInfo;
 import com.typer.football.FixtureInfo;
 import com.typer.football.FixtureLineups;
 import com.typer.football.FixtureStatus;
+import com.typer.football.MatchPeriod;
 import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
 import com.typer.football.TeamInfo;
@@ -146,8 +147,10 @@ class FixtureControllerTest {
     void events_returnsTimelineAsReturnedByTheApi() throws Exception {
         when(footballApi.fixture(555L)).thenReturn(Optional.of(fixtureInfo(555L)));
         when(footballApi.fixtureEvents(555L)).thenReturn(List.of(
-                new FixtureEventInfo(12, null, 10L, 7001L, "Scorer", 7002L, "Assister", "Goal", "Normal Goal"),
-                new FixtureEventInfo(45, 2, 20L, 7003L, "Booked", null, null, "Card", "Yellow Card")
+                new FixtureEventInfo(12, null, 10L, 7001L, "Scorer", 7002L, "Assister", "Goal", "Normal Goal",
+                        MatchPeriod.FIRST_HALF),
+                new FixtureEventInfo(45, 2, 20L, 7003L, "Booked", null, null, "Card", "Yellow Card",
+                        MatchPeriod.FIRST_HALF)
         ));
 
         mockMvc.perform(get("/api/fixtures/555/events"))
@@ -182,7 +185,8 @@ class FixtureControllerTest {
                 null,
                 "Regular Season - 12",
                 null,
-                null
+                null,
+                false
         );
     }
 

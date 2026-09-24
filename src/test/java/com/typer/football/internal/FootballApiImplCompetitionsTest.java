@@ -1,6 +1,10 @@
 package com.typer.football.internal;
 
 import com.typer.football.CompetitionInfo;
+import com.typer.football.FixtureEventInfo;
+import com.typer.football.MatchPeriod;
+import com.typer.football.internal.domain.Fixture;
+import com.typer.football.internal.domain.FixtureEvent;
 import com.typer.football.internal.domain.FixtureEventRepository;
 import com.typer.football.internal.domain.FixtureLineupRepository;
 import com.typer.football.internal.domain.FixtureRepository;
@@ -12,6 +16,7 @@ import com.typer.football.internal.domain.PlayerStatisticRepository;
 import com.typer.football.internal.domain.Season;
 import com.typer.football.internal.domain.SeasonRepository;
 import com.typer.football.internal.domain.StandingRepository;
+import com.typer.football.internal.domain.Team;
 import com.typer.football.internal.domain.TeamRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -77,6 +82,27 @@ class FootballApiImplCompetitionsTest {
 
     private static League league(long apiId, String name) {
         return League.fromApi(apiId, name, "League", "logo", "Hiszpania", "ES", "flag");
+    }
+
+    @Test
+    void theShootOutComesAfterExtraTimeInTheOrderTheKicksWereTaken() {
+        League league = league(45L, "FA Cup");
+        Season season = Season.fromApi(league, 2026, LocalDate.parse("2026-08-01"), LocalDate.parse("2027-05-30"), true);
+        Fixture fixture = Fixture.fromApi(1062L, season, Team.fromApi(1L, "Leeds", "LEE", null),
+                Team.fromApi(2L, "Wolves", "WOL", null), OffsetDateTime.parse("2027-01-10T15:00:00Z"), "3rd Round");
+        when(fixtureRepository.findDetailedByApiId(1062L)).thenReturn(Optional.of(fixture));
+        when(fixtureEventRepository.findByFixture(fixture)).thenReturn(List.of(
+                FixtureEvent.fromApi(fixture, 120, null, 1L, 11L, "First kick", null, null, "Goal", "Penalty", "Penalty Shootout"),
+                FixtureEvent.fromApi(fixture, 105, null, 2L, 21L, "Extra time", null, null, "Goal", "Normal Goal", null),
+                FixtureEvent.fromApi(fixture, 120, null, 2L, 22L, "Second kick", null, null, "Goal", "Missed Penalty", "Penalty Shootout"),
+                FixtureEvent.fromApi(fixture, 10, null, 1L, 12L, "Opener", null, null, "Goal", "Normal Goal", null)));
+
+        List<FixtureEventInfo> timeline = api().fixtureEvents(1062L);
+
+        assertThat(timeline).extracting(FixtureEventInfo::playerName)
+                .containsExactly("Opener", "Extra time", "First kick", "Second kick");
+        assertThat(timeline).extracting(FixtureEventInfo::period).containsExactly(
+                MatchPeriod.FIRST_HALF, MatchPeriod.EXTRA_TIME, MatchPeriod.PENALTIES, MatchPeriod.PENALTIES);
     }
 
     @Test

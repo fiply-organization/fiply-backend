@@ -269,6 +269,11 @@ Kluczowe decyzje modelowe:
   dostawca tych zdarzeń nie wysyła albo nazywa je inaczej, nic nie odsiewa i zachowanie zostaje
   dzisiejsze. Przy pierwszym finale po karnych warto zajrzeć w `fixture_events.comments`
   i dopisać brzmienie, jeśli jest inne.
+  Ten sam znacznik rysuje oś czasu (2026-09-24): `FixtureEventInfo.period` to `FIRST_HALF`/`SECOND_HALF`/
+  `EXTRA_TIME` z minuty i **`PENALTIES` wyłącznie z `comments`**, kopnięcia serii idą na końcu w kolejności
+  wykonania (wszystkie mają minutę 120, więc rozstrzyga kolejność zapisu), a `FixtureDetailView` niesie
+  karne i `extraTime` ze statusu dostawcy (`ET`/`BT`/`P`/`AET`/`PEN`), bo dogrywka bez zdarzeń po 90.
+  minucie inaczej byłaby niewidoczna.
 - **Kursy = POST-MVP:** schema jest forward-compatible (`user_predictions.odd_snapshot
   NUMERIC NULL`, `point_rulesets.odd_multiplier NUMERIC NULL`, `odds_bookmaker_api_id NULL`).
   W MVP NIE liczymy punktów z kursów; przejście na `round(oddSnapshot * oddMultiplier)`
