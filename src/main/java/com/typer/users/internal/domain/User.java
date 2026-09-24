@@ -12,6 +12,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -30,6 +31,9 @@ public class User {
 
     @Column(name = "login_generated", nullable = false)
     private boolean loginGenerated;
+
+    @Column(name = "login_changed_at")
+    private OffsetDateTime loginChangedAt;
 
     @Column(nullable = false)
     private String email;
@@ -78,9 +82,20 @@ public class User {
         return new User(UUID.randomUUID(), login, email);
     }
 
-    public void changeLogin(String login) {
+    public void changeLogin(String login, OffsetDateTime changedAt) {
+        if (!loginGenerated) {
+            this.loginChangedAt = changedAt;
+        }
         this.login = login;
         this.loginGenerated = false;
+    }
+
+    public OffsetDateTime loginChangeableFrom(Duration interval, OffsetDateTime now) {
+        if (loginChangedAt == null) {
+            return null;
+        }
+        OffsetDateTime from = loginChangedAt.plus(interval);
+        return now.isBefore(from) ? from : null;
     }
 
     public void changeAvatar(String avatarUrl) {

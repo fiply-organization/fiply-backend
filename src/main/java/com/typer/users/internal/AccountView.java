@@ -15,6 +15,10 @@ public record AccountView(
                 + "their own, which makes it survive a reinstall and a second device in a way the newUser "
                 + "flag on a token cannot")
         boolean loginGenerated,
+        @Schema(description = "When the nickname may be changed again, null while a change is allowed now. A "
+                + "nickname can be changed once every 30 days; replacing the generated one during onboarding "
+                + "does not start the clock")
+        OffsetDateTime loginChangeableFrom,
         @Schema(description = "Email the account signs in with", example = "patryk@example.com") String email,
         @Schema(description = "Every way this account can sign in. A player who signed up by email and later "
                 + "used a provider with the same verified address has both, which is why this is a list and "

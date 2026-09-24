@@ -103,6 +103,8 @@ football:
 
 app:
   display-zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}
+  account:
+    login-change-interval: ${ACCOUNT_LOGIN_CHANGE_INTERVAL:30d}
   events:
     resubmit-interval: ${EVENTS_RESUBMIT_INTERVAL:5m}
     resubmit-min-age: ${EVENTS_RESUBMIT_MIN_AGE:5m}

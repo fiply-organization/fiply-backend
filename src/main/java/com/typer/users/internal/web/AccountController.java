@@ -43,10 +43,13 @@ class AccountController {
     }
 
     @Operation(summary = "Change my nickname",
-            description = "Nicknames are public, so a taken one is reported as such. Saving the nickname the "
-                    + "player already has changes nothing and still succeeds.")
+            description = "Nicknames are public, so a taken one is reported as such, whatever its capitals. "
+                    + "Saving the nickname the player already has changes nothing and still succeeds. A nickname "
+                    + "can be changed once every 30 days; the first one chosen in place of the generated one "
+                    + "does not count.")
     @ApiResponses({
-            @ApiResponse(responseCode = "409", description = "Nickname is already taken"),
+            @ApiResponse(responseCode = "409", description = "Nickname is already taken, or it was changed less "
+                    + "than 30 days ago: then \"reason\" is LOGIN_CHANGE_TOO_SOON and \"changeableFrom\" says when"),
             @ApiResponse(responseCode = "400", description = "Validation failed")
     })
     @PutMapping("/login")

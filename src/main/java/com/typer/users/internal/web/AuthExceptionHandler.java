@@ -3,6 +3,7 @@ package com.typer.users.internal.web;
 import com.typer.shared.LogMasking;
 import com.typer.users.internal.EmailChangeRefusedException;
 import com.typer.users.internal.InvalidAccountUpdateException;
+import com.typer.users.internal.LoginChangeTooSoonException;
 import com.typer.users.internal.identity.exception.IdentityConflictException;
 import com.typer.users.internal.identity.TooManyCodeRequestsException;
 import com.typer.users.internal.identity.exception.IdentityProviderException;
@@ -51,6 +52,14 @@ class AuthExceptionHandler {
     @ExceptionHandler(IdentityConflictException.class)
     ProblemDetail handleConflict(IdentityConflictException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler(LoginChangeTooSoonException.class)
+    ProblemDetail handleLoginChangeTooSoon(LoginChangeTooSoonException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        problem.setProperty("reason", "LOGIN_CHANGE_TOO_SOON");
+        problem.setProperty("changeableFrom", e.changeableFrom());
+        return problem;
     }
 
     @ExceptionHandler(EmailChangeRefusedException.class)

@@ -1491,6 +1491,11 @@ w `ProblemDetail`), **409** to nick zajęty.
 to ten sam nick, bo w rankingu wyglądałyby jak podszywanie się. Unikat w bazie to indeks na
 `lower(login)`, a `existsByLogin` porównuje `lower` po obu stronach. Zapis, który zmienia **tylko
 wielkość liter własnego** nicku, przechodzi — inaczej gracz zderzałby się sam ze sobą.
+**Nick zmienia się najwyżej raz na 30 dni** (`app.account.login-change-interval`, decyzja produktowa
+2026-09-24). Pierwszy własny nick, który zastępuje wygenerowany, **zegara nie uruchamia** — inaczej
+gracz po onboardingu nie mógłby poprawić literówki przez miesiąc (u nich to jeszcze otwarte pytanie K39;
+odwrócenie to jedna linia w `User.changeLogin`). Odmowa to 409 z `reason: LOGIN_CHANGE_TOO_SOON`
+i `changeableFrom`, a `AccountView.loginChangeableFrom` mówi to z góry, żeby przycisk był wyłączony.
 ⚠️ Nick **generowany** przy zakładaniu konta musi przechodzić przez ten sam wzorzec — patrz
 2026-09-06 niżej.
 

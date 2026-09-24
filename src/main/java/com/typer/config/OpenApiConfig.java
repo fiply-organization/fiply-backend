@@ -148,6 +148,13 @@ class OpenApiConfig {
                                 + "address and its ten minutes ran out, false when the digits were simply "
                                 + "wrong. The two ask the player for different things, one for a fresh code "
                                 + "and one for a correction"))
+                .addProperty("reason", new StringSchema()
+                        .description("Only on a 409 that has more than one cause, so a client can tell them apart "
+                                + "without reading detail: CURRENT_EMAIL_NOT_CONFIRMED and PROVIDER_OWNS_EMAIL "
+                                + "on an email change, LOGIN_CHANGE_TOO_SOON on a nickname change"))
+                .addProperty("changeableFrom", new StringSchema()
+                        .format("date-time")
+                        .description("Only with LOGIN_CHANGE_TOO_SOON: when the nickname may be changed again"))
                 .additionalProperties(Boolean.TRUE);
     }
 }

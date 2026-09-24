@@ -22,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -72,7 +73,8 @@ class AccountUpdateServiceTest {
     @BeforeEach
     void setUp() {
         service = new AccountUpdateService(userRepository, identityRepository, refreshTokenRepository,
-                emailCodeService, emailChangeTicket, currentUserPort, eventPublisher, clock);
+                emailCodeService, emailChangeTicket, currentUserPort, eventPublisher, clock,
+                new AccountProperties(Duration.ofDays(30)));
         player = User.provision("patryk", CURRENT_EMAIL);
         lenient().when(currentUserPort.currentUserId()).thenReturn(PLAYER);
     }
@@ -162,6 +164,35 @@ class AccountUpdateServiceTest {
 
         assertThat(view.login()).isEqualTo("Patryk");
         verify(userRepository, never()).existsByLogin(anyString());
+    }
+
+    @Test
+    void changeLogin_theNameChosenInPlaceOfTheGeneratedOneDoesNotStartTheClock() {
+        accountExists();
+        when(userRepository.existsByLogin(anyString())).thenReturn(false);
+
+        service.changeLogin("joki");
+        AccountView second = service.changeLogin("joki2");
+
+        assertThat(second.login()).isEqualTo("joki2");
+        assertThat(second.loginChangeableFrom()).isEqualTo(OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC).plusDays(30));
+        assertThatThrownBy(() -> service.changeLogin("joki3"))
+                .isInstanceOfSatisfying(LoginChangeTooSoonException.class, refused -> assertThat(refused.changeableFrom())
+                        .isEqualTo(OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC).plusDays(30)));
+        assertThat(player.getLogin()).isEqualTo("joki2");
+    }
+
+    @Test
+    void changeLogin_thirtyDaysAfterTheLastChange_isAllowedAgain() {
+        accountExists();
+        when(userRepository.existsByLogin(anyString())).thenReturn(false);
+        OffsetDateTime longAgo = OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC).minusDays(31);
+        player.changeLogin("chosen", longAgo);
+        player.changeLogin("changed", longAgo);
+
+        AccountView view = service.changeLogin("again");
+
+        assertThat(view.login()).isEqualTo("again");
     }
 
     @Test

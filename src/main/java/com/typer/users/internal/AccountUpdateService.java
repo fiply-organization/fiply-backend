@@ -35,6 +35,7 @@ public class AccountUpdateService {
     private final CurrentUserPort currentUserPort;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
+    private final AccountProperties accountProperties;
 
     @Transactional(readOnly = true)
     public AccountView currentAccount() {
@@ -47,10 +48,15 @@ public class AccountUpdateService {
         if (user.getLogin().equals(login)) {
             return view(user);
         }
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        OffsetDateTime changeableFrom = user.loginChangeableFrom(accountProperties.loginChangeInterval(), now);
+        if (changeableFrom != null) {
+            throw new LoginChangeTooSoonException(changeableFrom);
+        }
         if (!user.getLogin().equalsIgnoreCase(login) && userRepository.existsByLogin(login)) {
             throw new IdentityConflictException("Nickname is already taken");
         }
-        user.changeLogin(login);
+        user.changeLogin(login, now);
         try {
             userRepository.flush();
         } catch (DataIntegrityViolationException e) {
@@ -170,7 +176,9 @@ public class AccountUpdateService {
                 .distinct()
                 .sorted()
                 .toList();
-        return new AccountView(user.getId(), user.getLogin(), user.isLoginGenerated(), user.getEmail(),
+        return new AccountView(user.getId(), user.getLogin(), user.isLoginGenerated(),
+                user.loginChangeableFrom(accountProperties.loginChangeInterval(), OffsetDateTime.now(clock)),
+                user.getEmail(),
                 loginMethods,
                 loginMethods.contains(Provider.EMAIL.name()),
                 user.getAvatarUrl(),
