@@ -3,13 +3,9 @@
 --   docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < dev/seed-dev-groups.sql
 -- Rerunnable: every statement is idempotent (ON CONFLICT DO NOTHING).
 
-INSERT INTO point_rulesets (id, name, is_default, exact_score_points, winner_points, scorer_points, assist_points, cards_points, odd_multiplier, odds_bookmaker_api_id, created_at)
-VALUES ('00000000-0000-0000-0000-000000000002', 'Double points', FALSE, 8, 4, 4, 4, 2, NULL, NULL, now())
-ON CONFLICT (id) DO NOTHING;
-
-INSERT INTO groups (id, name, invite_code, ruleset_id, created_at) VALUES
-    ('00000000-0000-0000-0000-0000000000a1', 'Ekipa z pracy', 'DEVWRKAA', NULL, now()),
-    ('00000000-0000-0000-0000-0000000000a2', 'Studia', 'DEVUNVBB', '00000000-0000-0000-0000-000000000002', now())
+INSERT INTO groups (id, name, invite_code, created_at) VALUES
+    ('00000000-0000-0000-0000-0000000000a1', 'Ekipa z pracy', 'DEVWRKAA', now()),
+    ('00000000-0000-0000-0000-0000000000a2', 'Studia', 'DEVUNVBB', now())
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO group_leagues (group_id, league_api_id) VALUES

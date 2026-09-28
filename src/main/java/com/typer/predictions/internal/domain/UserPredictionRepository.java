@@ -44,6 +44,8 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
 
     List<UserPrediction> findByUserId(UUID userId);
 
+    boolean existsByUserId(UUID userId);
+
     @Query(value = "select 1 from pg_advisory_xact_lock(hashtext('points-settlement'))", nativeQuery = true)
     int lockPointsSettlement();
 

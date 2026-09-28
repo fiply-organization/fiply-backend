@@ -12,6 +12,7 @@ domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co 
 
 ⚠️ **Migracje `V2`–`V7` były edytowane w miejscu** → przed startem stacku deweloperskiego
 **`docker compose down -v`**, inaczej Flyway wywali się na checksumie. Ostatnie zmiany:
+zniknięcie `groups.ruleset_id` z `V4` (2026-09-28, punktacja grupy usunięta),
 nowa punktacja w seedzie `V4` i zniknięcie `point_rulesets.season_market_points` (2026-09-25),
 unikat `users.email`, `users.login` i tożsamości `EMAIL` na `lower(...)` oraz `users.login_changed_at` (2026-09-24),
 `player_ranks.won_predictions` (2026-09-13, skuteczność w kafelku rangi), wcześniej
@@ -116,9 +117,10 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
   `application/json`, nie `*/*`. Zostaje to, czego my nie sprawdzimy — czy wygenerowany klient
   faktycznie odwzorowuje kontrakty ekranów z `api-widoki*.md`. Do naniesienia po drodze:
   `PUT /api/me/notification-settings` wymaga teraz **trzeciego** pola `achievements`, a ekran
-  „Odznaki" (`GET /api/me/achievements`) nie ma jeszcze makiety. Punktacja grupy **makiety już nie
-  potrzebuje**: od 2026-09-13 zapis wymaga `ROLE_ADMIN`, więc aplikacja rysuje wyłącznie odczyt
-  (`GET /api/groups/{id}/scoring-rules`) — „jak liczy się moja grupa", bez żadnej edycji.
+  „Odznaki" (`GET /api/me/achievements`) nie ma jeszcze makiety. Punktacji grupy **nie ma** od
+  2026-09-28: `/api/groups/{id}/scoring-rules` i `pointsPerGroup` zniknęły, a zasady aplikacja czyta
+  z publicznego `GET /api/scoring-rules`. Przy „Przerwij" na kroku nazwy aplikacja woła
+  `DELETE /api/me/account/sign-up` (konto kasowane twardo, `CLAUDE.md` §7e).
 - [ ] **Typ na rynku, który znika z oferty, zostaje `PENDING` na zawsze.** Kształt sezonu przed
   pierwszą kolejką bierze się z typu rozgrywki u dostawcy, a `standings` koryguje go później
   (`CLAUDE.md` §11, „Rozstrzygnięte 2026-09-03"). Jedyny realny przypadek: Liga Mistrzów, którą
@@ -149,20 +151,11 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
   `GroupRankProvider` **publikowany przez `groups`** — odwrotna strzałka domykałaby cykl (`CLAUDE.md`
   §11, 2026-09-07). Pozycja bierze się z **punktów globalnych**, tak samo jak
   `GET /api/leaderboard?groupId=` — czyli liczy się **cały dorobek gracza, także sprzed dołączenia
-  do grupy** (decyzja usera 2026-09-13, `CLAUDE.md` §11). Własna punktacja grupy na tę tabelę nie
-  wpływa i na razie nie ma wpływać — patrz zaparkowana materializacja niżej.
+  do grupy** (decyzja usera 2026-09-13, `CLAUDE.md` §11).
 - [ ] **Strzelec, asysta i kartki nie liczą się do `livePoints`** (2026-09-05). Nie jest to dług
   w kodzie, tylko konsekwencja limitu dostawcy: `fixture_events` dociągamy przy `FINISHED`, bo na
   żywo kosztowałyby zapytania z puli 100/dzień (`CLAUDE.md` §7c). Gdyby kiedyś wszedł płatny plan
   albo webhook, te trzy rynki dołączą do `livePoints` **bez zmiany kontraktu** — pole już jest.
-- [ ] **Materializacja punktów grupowych — ZAPARKOWANA decyzją usera 2026-09-13.** Nie zaczynaj tego
-  bez nowej decyzji: dopóki nikt realnie nie ustawia własnych stawek, nie ma czego materializować.
-  Tego samego dnia zapis stawek zszedł do `ROLE_ADMIN`, a roli nie nadaje żaden endpoint, więc
-  dziś **żadna grupa nie ma jak zejść z domyślnego rulesetu** — parkowanie jest domknięte od strony
-  dostępu, nie tylko od strony braku ekranu.
-  Cena parkowania jest znana i zaakceptowana: grupa z własnym rulesetem widzi swoje stawki na ekranie
-  meczu, ale tabela grupy i `myRank` idą z punktów globalnych (`CLAUDE.md` §11, 2026-09-13). Razem
-  z tą pozycją wraca wtedy pytanie o mecze rozliczone przed zmianą stawek.
 
 ---
 
@@ -186,7 +179,11 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
 - [ ] **Zdecydowane 2026-09-24, do zrobienia — mniejsze:** mecz przełożony = `VOID` (K8); eksport mailem
   (K41); kartki 0 / 1–4 / 5+ na mecz (K49).
 - [x] ~~Punktacja~~ — **zrobione 2026-09-25** (decyzja usera): 4 / 2 / 2 / 2 / 1 i tabela rynków sezonowych
-  (`CLAUDE.md` §5). Otwarte u autora aplikacji: K15, K17, K18, K29, K30, K33, K34 i push o odznace.
+  (`CLAUDE.md` §5); 2026-09-28 zniknęła całkiem punktacja per grupa (K62). Otwarte u autora aplikacji:
+  K15, K17, K18, K29, K30, K33, K34 i push o odznace.
+- [x] ~~Przerwana rejestracja (K1, K2, K53)~~ — **zrobione 2026-09-28** (decyzja usera):
+  `DELETE /api/me/account/sign-up` kasuje konto twardo, póki gracz nie wybrał nicku i nie ma typu ani
+  grupy (`CLAUDE.md` §7e).
 - [ ] **Średnie, zgodne z modelem:** rozliczone typy innego gracza (luka 36); punkty per rozgrywki,
   profil i ranga innego gracza (51, 52); postęp sezonu i odmowa usunięcia członka w trakcie rozgrywek
   (32, 55, K35, K36); rynek „jeszcze nieotwarty" z `opensAt`, rynki finału LM od baraży do 1/8, rynki
@@ -200,7 +197,8 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
 
 Wycięte 2026-08-29, powody i konsekwencje w **`CLAUDE.md` §11, „Rozstrzygnięte 2026-08-29"**.
 **Dwie z czterech wróciły do zakresu 2026-08-30** (decyzja usera) i **obie są zrobione**: własna
-punktacja grupy i odznaki. Poza MVP zostają:
+punktacja grupy i odznaki — przy czym punktację grupy 2026-09-28 usunięto z powrotem, tym razem
+całkowicie (`CLAUDE.md` §5). Poza MVP zostają:
 
 - **Upload awatara** — jest zestaw gotowych; upload wciąga moderację obrazków.
 - **Zgłaszanie i wyciszanie graczy** — nie ma czatu ani treści od graczy poza nickiem i awatarem.

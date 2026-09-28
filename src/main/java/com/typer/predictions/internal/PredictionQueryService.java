@@ -169,21 +169,12 @@ public class PredictionQueryService {
                 .map(prediction -> toBetResult(prediction, playerNames))
                 .toList();
         int totalGlobalPoints = predictions.stream().mapToInt(UserPrediction::getGlobalPoints).sum();
-        List<PredictionResultView.GroupPoints> pointsPerGroup = groupContextPort.scoringGroups(userId, outcome.leagueApiId()).stream()
-                .map(group -> new PredictionResultView.GroupPoints(group.id(), group.name(),
-                        predictions.stream()
-                                .filter(prediction -> prediction.getOutcome() != null)
-                                .mapToInt(prediction -> group.ruleset()
-                                        .pointsFor(prediction.getBetType(), prediction.getOutcome()))
-                                .sum()))
-                .toList();
         return new PredictionResultView(
                 fixtureApiId,
                 new PredictionResultView.ActualScore(outcome.goalsHome(), outcome.goalsAway(),
                         outcome.penaltyHome(), outcome.penaltyAway()),
                 bets,
-                totalGlobalPoints,
-                pointsPerGroup);
+                totalGlobalPoints);
     }
 
     private Set<Long> pickedPlayerIds(List<UserPrediction> predictions) {

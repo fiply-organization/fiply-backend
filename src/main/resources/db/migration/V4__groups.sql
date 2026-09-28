@@ -19,14 +19,10 @@ CREATE TABLE groups (
     id          UUID         NOT NULL,
     name        VARCHAR(120) NOT NULL,
     invite_code VARCHAR(16)  NOT NULL,
-    ruleset_id  UUID,
     created_at  TIMESTAMPTZ  NOT NULL,
     CONSTRAINT pk_groups PRIMARY KEY (id),
-    CONSTRAINT uq_groups_invite_code UNIQUE (invite_code),
-    CONSTRAINT fk_groups_ruleset FOREIGN KEY (ruleset_id) REFERENCES point_rulesets (id)
+    CONSTRAINT uq_groups_invite_code UNIQUE (invite_code)
 );
-
-CREATE INDEX idx_groups_ruleset ON groups (ruleset_id);
 
 CREATE TABLE group_members (
     id         BIGINT GENERATED ALWAYS AS IDENTITY,

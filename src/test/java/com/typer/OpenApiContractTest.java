@@ -191,8 +191,23 @@ class OpenApiContractTest {
     }
 
     @Test
+    void nothingInTheApiRewritesWhatAHitIsWorth() {
+        List<String> scoringOperations = new ArrayList<>();
+        paths.properties().forEach(path -> {
+            if (path.getKey().contains("scoring-rules")) {
+                path.getValue().properties().forEach(operation ->
+                        scoringOperations.add(operation.getKey().toUpperCase(Locale.ROOT) + " " + path.getKey()));
+            }
+        });
+        assertThat(scoringOperations)
+                .as("scoring is the same in every group and changes only with a migration, never through the API")
+                .containsExactly("GET /api/scoring-rules");
+    }
+
+    @Test
     void everythingTouchingAPlayerStillAsksForOne() {
         assertThat(demandsAToken("/api/me/account", "get")).isTrue();
+        assertThat(demandsAToken("/api/me/account/sign-up", "delete")).isTrue();
         assertThat(demandsAToken("/api/me/rank", "get")).isTrue();
         assertThat(demandsAToken("/api/leaderboard", "get")).isTrue();
         assertThat(demandsAToken("/api/groups", "post")).isTrue();

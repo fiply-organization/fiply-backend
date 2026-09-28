@@ -20,9 +20,10 @@ class ScoringRulesController {
     private final GroupsApi groupsApi;
 
     @Operation(summary = "How points are awarded",
-            description = "Read from the default ruleset rather than written into the app, so the screen "
-                    + "explaining the rules cannot drift from the code that applies them. Public: the "
-                    + "answer is the same for everybody and says nothing about who is asking.")
+            description = "Read from the server rather than written into the app, so the screen explaining the "
+                    + "rules cannot drift from the code that applies them. The same in every group, and nothing "
+                    + "in the API changes it. Public: the answer is the same for everybody and says nothing "
+                    + "about who is asking.")
     @GetMapping
     ScoringRulesView rules() {
         return ScoringRulesView.from(groupsApi.defaultRuleset());

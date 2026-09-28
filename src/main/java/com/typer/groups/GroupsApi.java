@@ -9,7 +9,7 @@ public interface GroupsApi {
 
     List<GroupInfo> userGroups(UUID userId);
 
-    List<GroupWithRuleset> groupsForUserAndLeague(UUID userId, long leagueApiId);
+    List<GroupRef> groupsForUserAndLeague(UUID userId, long leagueApiId);
 
     Set<UUID> groupPeers(UUID userId);
 

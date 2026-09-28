@@ -14,5 +14,7 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
 
     List<GroupMember> findByUserId(UUID userId);
 
+    boolean existsByUserId(UUID userId);
+
     void deleteByGroup(Group group);
 }

@@ -251,6 +251,12 @@ Kluczowe decyzje modelowe:
 - **Punktacja stała** (decyzja usera 2026-09-25). Zakłady meczowe z `PointRuleset` (domyślny
   `isDefault = true`, seed w `V4`): dokładny wynik = **4 pkt**; sam poprawny rezultat (zwycięzca/remis)
   = **2 pkt** (nigdy oba naraz); strzelec = **2**; asysta = **2**; kartki = **1**. Pudło = 0, **nigdy ujemne**.
+- **Punktacja jest jedna dla wszystkich i API jej nie zmienia** (decyzja usera 2026-09-28). Własnej
+  punktacji grupy **nie ma**: zniknęły `/api/groups/{id}/scoring-rules` (odczyt, zapis i reset),
+  `groups.ruleset_id` i `pointsPerGroup` w wyniku typu. W `point_rulesets` jest wyłącznie wiersz domyślny,
+  a stawki zmienia **migracja**, nie endpoint — nikt, łącznie z właścicielem grupy i adminem, nie przestawi
+  ich z aplikacji. Pilnuje tego `OpenApiContractTest` (jedyna operacja ze `scoring-rules` w ścieżce to
+  publiczny `GET /api/scoring-rules`). Nie przywracaj żadnego z tych endpointów bez nowej decyzji.
 - **Rynki sezonowe mają własną tabelę, niezależną od rulesetu** — `groups.SeasonMarketScoring`,
   `switch` bez `default`, więc nowy rynek bez ceny się nie skompiluje. Cena zależy od rynku i od tego,
   czy rozgrywki rozstrzyga finał (`decidedByFinal`):
@@ -264,8 +270,8 @@ Kluczowe decyzje modelowe:
   | `TOP_SCORER` | 20 | 20 |
   | `TOP_ASSISTS`, `MOST_CLEAN_SHEETS_GK`, `MOST_CLEAN_SHEETS_DEF` | 10 | 10 |
 
-  Tabeli **nie ma w rulesecie grupy** (kolumna `season_market_points` wypadła): ruleset grupy dotyczy
-  wyłącznie zakładów meczowych, a rynek płaci wszędzie tyle samo. `/api/scoring-rules` pokazuje tabelę
+  Tabeli **nie ma w `point_rulesets`** (kolumna `season_market_points` wypadła): rynek płaci wszędzie
+  tyle samo. `/api/scoring-rules` pokazuje tabelę
   (`seasonMarkets`), a karta rynku niesie `pointsForHit` policzone dla swoich rozgrywek — aplikacja nie
   składa ceny sama z `decidedByFinal`, bo reguła gry ma jedną implementację (ta sama zasada co przy
   `livePoints`, §11).
@@ -307,18 +313,10 @@ Kluczowe decyzje modelowe:
   rynków finału w lutym nie może zawierać rynków zamkniętych w sierpniu, więc dawne „pominięty =
   usunięty" kasowało graczowi sierpniowe typy. Z tego samego powodu reguła „jeden klub nie może być
   naraz…" sprawdza **stan po zapisie** (zachowane typy plus nowe), a nie samą treść requestu.
-- **Dual scoring:**
-  - `globalPoints` — wg domyślnego rulesetu; scoring zapisuje granularny `outcome`
-    (`EXACT_HIT`/`WINNER_HIT`/`HIT`/`MISS`/`VOID`) + `globalPoints` na predykcji; suma
-    zasila `User.points` przez event `UserPointsRecalculatedEvent` (**total absolutny**).
-  - punkty grupowe — wyliczane **na odczyt**: `ruleset_grupy.pointsFor(betType, outcome)`.
-    NIE zapisywane (materializacja później). **Konsekwencja, o której trzeba wiedzieć:** zmiana
-    reguł grupy **przelicza też mecze już rozliczone**, bo nic nie jest utrwalone — tabela grupy
-    przeskoczy. `globalPoints` i inne grupy zostają nietknięte, więc efekt jest zamknięty w grupie,
-    której właściciel sam o tym zdecydował. Materializacja odbierze tę własność i wtedy trzeba
-    będzie zdecydować, co robić ze starymi meczami.
-- `Group.rulesetId` null → leci na ruleset `isDefault`. Fallback liczony **w serwisie**
-  (unit-testowalny bez DB), nie w SQL.
+- **Punkty liczone raz:** `globalPoints` wg domyślnego rulesetu; scoring zapisuje granularny `outcome`
+  (`EXACT_HIT`/`WINNER_HIT`/`HIT`/`MISS`/`VOID`) + `globalPoints` na predykcji; suma zasila
+  `User.points` przez event `UserPointsRecalculatedEvent` (**total absolutny**). Punktów grupowych
+  osobno od globalnych **nie ma** — grupa różni się tylko tym, kogo i które rozgrywki liczy.
 - **„Skuteczność" na profilu (decyzja 2026-08-22): per ZAKŁAD, a `VOID` wypada z mianownika.**
   Trafione = `result = WON` (czyli `EXACT_HIT`, `WINNER_HIT` i `HIT` razem) / rozliczone
   (`WON` + `LOST`). Mecz odwołany nie jest błędem gracza, więc nie może obniżać wyniku;
@@ -537,17 +535,15 @@ głównie Springa; para serializacyjna bada dokładnie to, co możemy zepsuć sa
   tylko wtedy, gdy akurat chodził Mailpit ze stacku deweloperskiego. To zresztą powód, dla którego
   **compose pyta o grupę `readiness`, a nie o agregat**: gwiazdka SES-a nie ma prawa restartować
   aplikacji, która obsługuje ruch.
-- **Autoryzacja rolami: jedna reguła, w `SecurityConfig`.** `PUT` i `DELETE`
-  `/api/groups/*/scoring-rules` wymagają `ROLE_ADMIN` (2026-09-13); cała reszta chronionych
-  endpointów wymaga tylko *authenticated*. Role z claimu `roles` mapuje
+- **Autoryzacja rolami: dziś żadna reguła nie wymaga roli** — każdy chroniony endpoint wymaga tylko
+  *authenticated*. Jedyna reguła `ROLE_ADMIN` (zapis punktacji grupy) zniknęła razem z tą punktacją
+  (2026-09-28, §5). Mechanizm został: role z claimu `roles` mapuje
   `config/AppJwtAuthenticationConverter` (`roles` → `ROLE_<UPPER>`, principal = `sub`),
   a claim wypełnia `TokenIssuer` z kolumny `users.role` (`UserGlobalRole`: `USER`/`ADMIN`).
-  **`@PreAuthorize` dalej nie ma i nie dokładaj go** — reguła dostępu ma stać tam, gdzie ją
-  widać obok pozostałych i gdzie sprawdza ją `SecurityRulesTest`.
-- ⚠️ **ADMIN-a nadaje się wyłącznie ręcznie w bazie** (`update users set role = 'ADMIN' where …`).
-  Rejestracja zawsze daje `USER`, endpointu nadawania roli nie ma. Konsekwencja jest celowa:
-  dopóki nikt nie podniesie sobie roli, **punktacji grupy nie zmieni nikt** — właściciel grupy
-  też nie.
+  Dokładając regułę roli, dopisz ją w `SecurityConfig`, **nie** jako `@PreAuthorize` — reguła
+  dostępu ma stać tam, gdzie ją widać obok pozostałych i gdzie sprawdza ją `SecurityRulesTest`.
+- **ADMIN-a nadaje się wyłącznie ręcznie w bazie** (`update users set role = 'ADMIN' where …`).
+  Rejestracja zawsze daje `USER`, endpointu nadawania roli nie ma.
 - **`users` NIE trzyma haseł ani `external_id`.** `sub` naszego JWT = `users.id` (UUID);
   federowane tożsamości w `user_identities`.
 - Hardening zrobiony: rate-limit `/api/auth/**` (`AuthRateLimitFilter`, Redis, fixed window
@@ -601,7 +597,9 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
    może bezpiecznie poprosić o nowy — następny i tak zastępuje wiszący.
 3. **Provisioning dzieje się przy logowaniu**, nie „przy pierwszym requeście". User istnieje,
    zanim powstanie jakikolwiek token. Dawny JIT provisioning i `UsersApi.getOrProvision`
-   zostały usunięte — nie przywracaj ich.
+   zostały usunięte — nie przywracaj ich. Konto porzucone na kroku nazwy aplikacja kasuje przez
+   `DELETE /api/me/account/sign-up` (§7e); przesunięcie zakładania konta za krok nazwy odrzucono,
+   bo wymagałoby tokenu bez usera.
 
 `AccountService` robi resolve-or-create: po `(provider, subject)`, inaczej **link po
 zweryfikowanym mailu** do istniejącego usera, inaczej nowy `User` + `UserIdentity`.
@@ -902,6 +900,20 @@ wyjść z grupy", §11).
 wołać API. Refresh jest już rewokowany, więc sesja nie przedłuży się ani o minutę.
 Zamknięcie tej szpary wymaga listy unieważnionych tokenów — do zrobienia, gdy ktoś uzna, że warto.
 
+**Wyjątek: przerwana rejestracja kasuje konto twardo** (decyzja usera 2026-09-28,
+`DELETE /api/me/account/sign-up`, `SignUpAbandonService`). Konto powstaje już przy weryfikacji kodu albo
+logowaniu Apple/Google (§7a), a „Przerwij" na kroku nazwy obiecuje graczowi, że nic nie zostanie
+zapisane — anonimizacja zostawiałaby martwy wiersz i łamała tę obietnicę. Twarde skasowanie jest
+bezpieczne **wyłącznie** dla konta, które nic po sobie nie zostawiło, więc serwer odmawia 409:
+`NICKNAME_CHOSEN`, gdy `login_generated` jest już fałszywe, i `ACCOUNT_IN_USE`, gdy gracz ma typ albo
+członkostwo w grupie. Tamte dwa fakty leżą w `predictions` i `groups`, a `users` nie może ich zapytać
+(cykl), więc pytanie odwraca interfejs **`shared.PlayerActivity`** — ta sama sztuczka co
+`PersonalDataContributor` (§7f). Kasowane są `users`, `user_identities`, `refresh_tokens` i kody
+(własne plus `LOGIN` na ten adres), a potem leci **ten sam `UserDeletedEvent`**, więc urządzenia,
+ustawienia pushy i reszta sprzątają się tą samą drogą co przy usunięciu konta.
+**Dokładając moduł, w którym gracz może zostawić ślad, którego nie wolno skasować twardo (typ, wynik,
+członkostwo), dopisz mu `PlayerActivity`** — inaczej przerwana rejestracja skasuje konto, na które
+ten ślad wskazuje. Ustawień i tokenów urządzeń to nie dotyczy: te sprząta zdarzenie.
 
 ---
 
@@ -924,7 +936,8 @@ Trzy różne kategorie — nie mieszać:
 - **Płatności (jeśli kiedyś wejdą): nie trzymać u siebie** — operator (Stripe/Przelewy24),
   dane kart nie dotykają naszej bazy.
 - **Usunięcie konta = anonimizacja, nie twardy DELETE** — predykcje i punkty muszą przetrwać,
-  inaczej rozsypią się rankingi.
+  inaczej rozsypią się rankingi. Jedyny wyjątek to przerwana rejestracja, gdzie nie ma czego
+  chronić (§7e).
 - **Minimalizacja danych**: zbieraj tylko to, co potrzebne. Jeśli data urodzenia miałaby
   służyć wyłącznie weryfikacji wieku — rozważ flagę „18+" zamiast pełnej daty.
 - **Logi: zero PII i zero tokenów.** `shared/LogMasking` (2026-08-22) czyści adresy e-mail
@@ -1323,8 +1336,8 @@ odłożenie „na potem bez terminu", tylko świadome cięcie zakresu:
 - **Odznaki i osiągnięcia (`O-3`) wypadają.** Były wielkości osobnego etapu (`D-7`: **własny moduł**
   karmiony zdarzeniami), a nic od nich nie zależy. Razem z nimi odpada `Achievement.rewardPoints`
   — bez listy osiągnięć nie ma czego nagradzać, a waluty w projekcie nie ma.
-- ~~**Różne rulesety per grupa nie wchodzą.**~~ **Cofnięte 2026-08-30 (decyzja usera)** — patrz
-  „Rozstrzygnięte 2026-08-30" niżej. Mechanika liczenia per ruleset i tak już działała; wszedł CRUD.
+- **Różne rulesety per grupa nie wchodzą.** Cofnięte 2026-08-30, a 2026-09-28 (decyzja usera)
+  usunięte na dobre — punktacja jest jedna dla wszystkich i zmienia ją tylko migracja (§5).
 - **Awatar to zestaw gotowych**, nie upload. `users.avatar_url` już istnieje, więc upload będzie
   kiedyś **dodatkiem, nie migracją** — a wciągałby moderację obrazków, której nie ma nigdzie indziej.
 - **Zgłaszanie i wyciszanie graczy wypada.** Nie ma czatu ani żadnej treści od innych graczy poza
@@ -1365,27 +1378,9 @@ Reguły, które z pozostałych odpowiedzi zostają:
 Dwie pozycje wycięte 2026-08-29 **wracają do zakresu**: własna punktacja grupy i odznaki.
 Pozostałe dwie (upload awatara, zgłaszanie graczy) zostają poza MVP.
 
-**Punktacja grupy nie jest osobnym bytem do zarządzania — jest własnością grupy.** Nie ma katalogu
-rulesetów, nie ma nazywania ich ani współdzielenia między grupami; są trzy operacje pod
-`/api/groups/{id}/scoring-rules`: odczyt (członek), zapis całego zestawu (**ADMIN**, zmienione
-2026-09-13 — patrz niżej), powrót do domyślnych (**ADMIN**). Wiersz w `point_rulesets` powstaje leniwie przy pierwszym zapisie,
-potem jest **edytowany w miejscu**, a `groups.ruleset_id` nigdy nie jest przepinany — dzięki temu
-nie ma sierot i nie trzeba kolumny właściciela w `point_rulesets`. Ruleset ginie razem z grupą
-(rozwiązanie, `UserDeletedEvent`) i przy powrocie do domyślnych.
-
-Trzy rzeczy, które trzymają to przy zdrowiu:
-
-- **Wiersz `isDefault` jest nietykalny.** Gdyby grupa kiedyś wskazywała na niego, edycja zmieniłaby
-  punktację **wszystkim**. Dlatego zapis i kasowanie sprawdzają `isDefault` i traktują taki ruleset
-  jak brak własnego, zamiast go ruszać.
-- **Kolejność przy powrocie do domyślnych.** Najpierw `groups.ruleset_id = NULL` i `flush()`,
-  dopiero potem `DELETE` wiersza — inaczej FK wywala się, bo Hibernate porządkuje instrukcje
-  po swojemu (§13).
-- **Zapis jest całościowy.** Pola są `Integer` + `@NotNull`, więc zgubiona połowa ciała to 400,
-  a nie cicha zmiana czterech wartości na zero. Zakres `0..100`, bo punkty nigdy nie są ujemne (§5).
-
-`/api/scoring-rules` **zostaje publiczne i domyślne** — mówi, jak gra się liczy globalnie, i nie ma
-prawa zależeć od tego, kto pyta. Punktacja grupy jest za tokenem i za członkostwem.
+⚠️ **Własna punktacja grupy została usunięta 2026-09-28** (decyzja usera, §5) — endpointy
+`/api/groups/{id}/scoring-rules`, `groups.ruleset_id` i punkty per grupa zniknęły całkowicie.
+Zostaje z tego akapitu tylko to, że `/api/scoring-rules` jest publiczne i nie zależy od tego, kto pyta.
 
 **Odznaki nic nie dają i to jest ich definicja.** `Achievement.rewardPoints` z pierwotnego modelu
 nie wraca — waluty w projekcie nie ma, a odznaka przyznająca punkty przestałaby być wyróżnieniem
@@ -1768,22 +1763,9 @@ grupy wymagałoby zapamiętania momentu wejścia i tłumaczenia w interfejsie, d
 nie zgadza się z sumą w grupie. **To jest dzisiejsze zachowanie**: tabela grupy bierze punkty globalne
 z Redisa i filtruje po członkostwie, więc decyzja niczego nie zmienia w kodzie — zamyka pytanie.
 
-**Punktację grupy przestawia wyłącznie ADMIN — właściciel grupy stracił do niej dostęp.**
-`PUT`/`DELETE` `/api/groups/*/scoring-rules` wymagają `ROLE_ADMIN` (reguła w `SecurityConfig`, §7),
-a `GroupCommandService` **przestał sprawdzać własność** przy tych dwóch operacjach: admin z definicji
-nie jest członkiem grup, które administruje, więc `ownedGroup(...)` odrzucałby go razem ze wszystkimi.
-Odczyt zostaje dla członków — gracz ma prawo wiedzieć, jak liczy się jego grupa.
-⚠️ Dopóki nikomu nie podniesiesz roli w bazie (§7), **te dwa endpointy są nieosiągalne dla wszystkich**
-i każda grupa gra domyślnymi stawkami. To jest zamierzone: przy zaparkowanej materializacji (niżej)
-własne stawki i tak byłyby kosmetyką na jednym ekranie.
-
-**Własna punktacja grupy zostaje zaparkowana i materializacji punktów grupowych NIE budujemy.**
-CRUD `/api/groups/{id}/scoring-rules` działa i zostaje, ale dopóki nikt go realnie nie używa, nie ma
-czego materializować. **Świadoma konsekwencja, o której trzeba wiedzieć:** grupa, która ustawi sobie
-własne stawki, zobaczy je na ekranie meczu (punkty grupowe liczone na odczyt, §5), ale **nie w tabeli
-grupy ani w `myRank`** — tam dalej idą punkty globalne z domyślnego rulesetu. Dwa miejsca na jednym
-ekranie mogą więc mówić co innego. Gdy punktacja grupowa wejdzie do produktu naprawdę, wraca pytanie
-odłożone razem z nią: co się dzieje z meczami rozliczonymi przed zmianą stawek.
+~~**Punktację grupy przestawia wyłącznie ADMIN**~~ i ~~**własna punktacja grupy zostaje zaparkowana**~~ —
+**nieaktualne od 2026-09-28**: punktacji grupy nie ma w ogóle, więc nie ma czego przestawiać ani
+materializować (§5). Rozjazd „stawki grupy na ekranie meczu ≠ tabela grupy" zniknął razem z nią.
 
 ### Rozstrzygnięte 2026-08-02 — nie podważaj
 

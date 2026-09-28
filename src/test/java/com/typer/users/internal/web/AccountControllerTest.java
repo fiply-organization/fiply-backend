@@ -3,6 +3,8 @@ package com.typer.users.internal.web;
 import com.typer.users.internal.AccountExportService;
 import com.typer.users.internal.AccountUpdateService;
 import com.typer.users.internal.AccountView;
+import com.typer.users.internal.SignUpAbandonService;
+import com.typer.users.internal.SignUpNotAbandonableException;
 import com.typer.users.internal.identity.exception.IdentityConflictException;
 import com.typer.users.internal.identity.exception.InvalidCredentialsException;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +24,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -44,13 +47,17 @@ class AccountControllerTest {
     @Mock
     AccountExportService accountExportService;
 
+    @Mock
+    SignUpAbandonService signUpAbandonService;
+
     MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        mockMvc = MockMvcBuilders.standaloneSetup(new AccountController(accountUpdateService, accountExportService))
+        mockMvc = MockMvcBuilders.standaloneSetup(
+                        new AccountController(accountUpdateService, accountExportService, signUpAbandonService))
                 .setControllerAdvice(new AuthExceptionHandler())
                 .setValidator(validator)
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())
@@ -179,6 +186,27 @@ class AccountControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(accountUpdateService);
+    }
+
+    @Test
+    void abandonSignUp_returns204AndDelegates() throws Exception {
+        mockMvc.perform(delete("/api/me/account/sign-up"))
+                .andExpect(status().isNoContent());
+
+        verify(signUpAbandonService).abandon();
+        verifyNoInteractions(accountUpdateService);
+    }
+
+    @Test
+    void abandonSignUp_onAFinishedSignUp_returns409WithTheReason() throws Exception {
+        doThrow(new SignUpNotAbandonableException(SignUpNotAbandonableException.Reason.NICKNAME_CHOSEN,
+                "The player already chose a nickname, so the sign-up is finished"))
+                .when(signUpAbandonService).abandon();
+
+        mockMvc.perform(delete("/api/me/account/sign-up"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.reason").value("NICKNAME_CHOSEN"));
     }
 
     @Test

@@ -12,8 +12,6 @@ public interface GroupContextPort {
 
     List<GroupRef> groupsForFixture(UUID userId, long leagueApiId);
 
-    List<ScoringGroup> scoringGroups(UUID userId, long leagueApiId);
-
     Optional<Set<Long>> leaguesTrackedByGroup(UUID userId, UUID groupId);
 
     Set<UUID> groupPeers(UUID userId);
@@ -23,8 +21,5 @@ public interface GroupContextPort {
     RulesetPoints defaultRuleset();
 
     record GroupRef(UUID id, String name) {
-    }
-
-    record ScoringGroup(UUID id, String name, RulesetPoints ruleset) {
     }
 }

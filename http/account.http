@@ -12,6 +12,12 @@
 GET {{host}}/api/me/account
 Authorization: Bearer {{token}}
 
+### 1-bis. Abandon an unfinished sign-up — "Przerwij" on the nickname step
+### Deletes the account the verify just created, address and sessions included (204). 409 with
+### "reason": NICKNAME_CHOSEN once a nickname was saved, ACCOUNT_IN_USE once there is a bet or a group.
+DELETE {{host}}/api/me/account/sign-up
+Authorization: Bearer {{token}}
+
 ### 2. Change nickname (409 when taken, 400 on illegal characters)
 PUT {{host}}/api/me/account/login
 Authorization: Bearer {{token}}

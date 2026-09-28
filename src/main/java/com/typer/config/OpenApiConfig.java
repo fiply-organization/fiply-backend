@@ -151,7 +151,8 @@ class OpenApiConfig {
                 .addProperty("reason", new StringSchema()
                         .description("Only on a 409 that has more than one cause, so a client can tell them apart "
                                 + "without reading detail: CURRENT_EMAIL_NOT_CONFIRMED and PROVIDER_OWNS_EMAIL "
-                                + "on an email change, LOGIN_CHANGE_TOO_SOON on a nickname change"))
+                                + "on an email change, LOGIN_CHANGE_TOO_SOON on a nickname change, "
+                                + "NICKNAME_CHOSEN and ACCOUNT_IN_USE on abandoning a sign-up"))
                 .addProperty("changeableFrom", new StringSchema()
                         .format("date-time")
                         .description("Only with LOGIN_CHANGE_TOO_SOON: when the nickname may be changed again"))

@@ -120,7 +120,8 @@ class PredictionController {
     }
 
     @Operation(summary = "Prediction result after settlement",
-            description = "Per-bet outcome, total global points and points per group (rulesets may differ). Available only after the match is settled.")
+            description = "Per-bet outcome and total points. Scoring is the same in every group, so there is "
+                    + "nothing per group to add. Available only after the match is settled.")
     @ApiResponse(responseCode = "404", description = "Fixture not found, or the match is not settled yet")
     @GetMapping("/prediction/result")
     PredictionResultView predictionResult(@Parameter(description = "Fixture apiId") @PathVariable long fixtureId) {

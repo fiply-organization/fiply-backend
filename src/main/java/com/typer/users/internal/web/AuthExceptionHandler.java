@@ -4,6 +4,7 @@ import com.typer.shared.LogMasking;
 import com.typer.users.internal.EmailChangeRefusedException;
 import com.typer.users.internal.InvalidAccountUpdateException;
 import com.typer.users.internal.LoginChangeTooSoonException;
+import com.typer.users.internal.SignUpNotAbandonableException;
 import com.typer.users.internal.identity.exception.IdentityConflictException;
 import com.typer.users.internal.identity.TooManyCodeRequestsException;
 import com.typer.users.internal.identity.exception.IdentityProviderException;
@@ -64,6 +65,13 @@ class AuthExceptionHandler {
 
     @ExceptionHandler(EmailChangeRefusedException.class)
     ProblemDetail handleEmailChangeRefused(EmailChangeRefusedException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        problem.setProperty("reason", e.reason().name());
+        return problem;
+    }
+
+    @ExceptionHandler(SignUpNotAbandonableException.class)
+    ProblemDetail handleSignUpNotAbandonable(SignUpNotAbandonableException e) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
         problem.setProperty("reason", e.reason().name());
         return problem;

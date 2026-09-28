@@ -20,4 +20,8 @@ public interface EmailLoginCodeRepository extends JpaRepository<EmailLoginCode, 
     @Modifying
     @Query("update EmailLoginCode c set c.attempts = c.attempts + 1 where c.id = :id")
     void countFailedAttempt(@Param("id") UUID id);
+
+    @Modifying
+    @Query("delete from EmailLoginCode c where c.userId = :userId or (c.userId is null and c.email = :email)")
+    void deleteAllOfUser(@Param("userId") UUID userId, @Param("email") String email);
 }

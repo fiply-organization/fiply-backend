@@ -27,13 +27,6 @@ class GroupsContextAdapter implements GroupContextPort {
     }
 
     @Override
-    public List<ScoringGroup> scoringGroups(UUID userId, long leagueApiId) {
-        return groupsApi.groupsForUserAndLeague(userId, leagueApiId).stream()
-                .map(group -> new ScoringGroup(group.id(), group.name(), group.ruleset()))
-                .toList();
-    }
-
-    @Override
     public Set<UUID> groupPeers(UUID userId) {
         return groupsApi.groupPeers(userId);
     }

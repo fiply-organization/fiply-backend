@@ -4,14 +4,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -109,6 +106,7 @@ class SecurityRulesTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"confirm\":true}"))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/me/account/sign-up")).andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/me/account/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"login\":\"joki\"}"))
@@ -131,15 +129,6 @@ class SecurityRulesTest {
         mockMvc.perform(delete("/api/groups/00000000-0000-0000-0000-000000000001/members/"
                         + "00000000-0000-0000-0000-000000000002"))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/api/groups/00000000-0000-0000-0000-000000000001/scoring-rules"))
-                .andExpect(status().isUnauthorized());
-        mockMvc.perform(put("/api/groups/00000000-0000-0000-0000-000000000001/scoring-rules")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"exactScore\":3,\"winner\":1,\"scorer\":1,\"assist\":1,"
-                                + "\"cards\":1,\"seasonMarket\":5}"))
-                .andExpect(status().isUnauthorized());
-        mockMvc.perform(delete("/api/groups/00000000-0000-0000-0000-000000000001/scoring-rules"))
-                .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/achievements")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/leaderboard").param("scope", "FRIENDS")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/groups")
@@ -154,30 +143,6 @@ class SecurityRulesTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"homeGoals\":2,\"awayGoals\":1}"))
                 .andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    void groupScoringRules_areRewrittenOnlyByAnAdministrator() throws Exception {
-        String path = "/api/groups/00000000-0000-0000-0000-000000000001/scoring-rules";
-        String body = "{\"exactScore\":3,\"winner\":1,\"scorer\":1,\"assist\":1,\"cards\":1,\"seasonMarket\":5}";
-
-        mockMvc.perform(put(path).with(signedIn("ROLE_USER")).contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isForbidden());
-        mockMvc.perform(delete(path).with(signedIn("ROLE_USER")))
-                .andExpect(status().isForbidden());
-        mockMvc.perform(get(path).with(signedIn("ROLE_USER")))
-                .andExpect(status().isNotFound());
-
-        mockMvc.perform(put(path).with(signedIn("ROLE_ADMIN")).contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isNotFound());
-        mockMvc.perform(delete(path).with(signedIn("ROLE_ADMIN")))
-                .andExpect(status().isNotFound());
-    }
-
-    private static JwtRequestPostProcessor signedIn(String authority) {
-        return jwt()
-                .jwt(token -> token.subject("00000000-0000-0000-0000-00000000000a"))
-                .authorities(new SimpleGrantedAuthority(authority));
     }
 
     @Test

@@ -3,14 +3,12 @@ package com.typer.groups.internal;
 import com.typer.groups.GroupInfo;
 import com.typer.groups.GroupMemberPreview;
 import com.typer.groups.GroupRankProvider;
-import com.typer.groups.GroupWithRuleset;
+import com.typer.groups.GroupRef;
 import com.typer.groups.internal.domain.Group;
 import com.typer.groups.internal.domain.GroupLeagueRow;
 import com.typer.groups.internal.domain.GroupMemberRow;
 import com.typer.groups.internal.domain.GroupRepository;
-import com.typer.groups.internal.domain.PointRuleset;
 import com.typer.groups.internal.domain.PointRulesetRepository;
-import com.typer.groups.internal.domain.RulesetValues;
 import com.typer.groups.internal.port.UserDirectoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,7 +16,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -31,8 +28,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -159,29 +155,16 @@ class GroupsApiImplTest {
     }
 
     @Test
-    void groupsForUserAndLeague_usesGroupOwnRuleset_whenPresent() {
-        PointRuleset ownRuleset = ruleset(6, 2, 2, 2, 2);
-        Group group = groupWithRuleset("Studia", ownRuleset);
+    void groupsForUserAndLeague_namesTheGroupsWithoutAskingForAnyScoring() {
+        UUID groupId = UUID.randomUUID();
+        Group group = mock(Group.class);
+        when(group.getId()).thenReturn(groupId);
+        when(group.getName()).thenReturn("Studia");
         when(groupRepository.findGroupsByMemberAndLeague(USER_ID, 1001L)).thenReturn(List.of(group));
 
-        List<GroupWithRuleset> result = groupsApi.groupsForUserAndLeague(USER_ID, 1001L);
-
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).ruleset().exactScore()).isEqualTo(6);
-        verify(pointRulesetRepository, never()).findDefault();
-    }
-
-    @Test
-    void groupsForUserAndLeague_fallsBackToDefault_whenGroupRulesetNull() {
-        PointRuleset defaultRuleset = ruleset(3, 1, 1, 1, 1);
-        Group group = groupWithRuleset("Ekipa z pracy", null);
-        when(groupRepository.findGroupsByMemberAndLeague(USER_ID, 1001L)).thenReturn(List.of(group));
-        when(pointRulesetRepository.findDefault()).thenReturn(Optional.of(defaultRuleset));
-
-        List<GroupWithRuleset> result = groupsApi.groupsForUserAndLeague(USER_ID, 1001L);
-
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).ruleset().exactScore()).isEqualTo(3);
+        assertThat(groupsApi.groupsForUserAndLeague(USER_ID, 1001L))
+                .containsExactly(new GroupRef(groupId, "Studia"));
+        verifyNoInteractions(pointRulesetRepository);
     }
 
     @Test
@@ -190,19 +173,5 @@ class GroupsApiImplTest {
 
         assertThatThrownBy(groupsApi::defaultRuleset)
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    private static Group groupWithRuleset(String name, PointRuleset ruleset) {
-        Group group = mock(Group.class);
-        when(group.getId()).thenReturn(UUID.randomUUID());
-        when(group.getName()).thenReturn(name);
-        when(group.getRuleset()).thenReturn(ruleset);
-        return group;
-    }
-
-    private static PointRuleset ruleset(int exact, int winner, int scorer, int assist, int cards) {
-        return PointRuleset.custom("Test",
-                new RulesetValues(exact, winner, scorer, assist, cards),
-                OffsetDateTime.parse("2026-08-30T12:00:00Z"));
     }
 }

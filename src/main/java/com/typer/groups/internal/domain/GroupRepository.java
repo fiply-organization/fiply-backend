@@ -56,7 +56,6 @@ public interface GroupRepository extends JpaRepository<Group, UUID> {
 
     @Query("""
             select distinct g from Group g
-            left join fetch g.ruleset
             join GroupMember gm on gm.group = g
             join GroupLeague gl on gl.group = g
             where gm.userId = :userId

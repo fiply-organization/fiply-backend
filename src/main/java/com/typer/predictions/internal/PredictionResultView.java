@@ -5,15 +5,14 @@ import com.typer.shared.game.PredictionOutcome;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
-import java.util.UUID;
 
-@Schema(description = "Settled prediction result: per-bet outcome, total points and points per group.")
+@Schema(description = "Settled prediction result: per-bet outcome and total points. Scoring is the same in "
+        + "every group, so a group has no points of its own to report here.")
 public record PredictionResultView(
         @Schema(description = "Fixture apiId") long fixtureId,
         @Schema(description = "Actual final score") ActualScore actualScore,
         List<BetResult> bets,
-        @Schema(description = "Total points from the default ruleset") int totalGlobalPoints,
-        @Schema(description = "Points recomputed per group (rulesets may differ)") List<GroupPoints> pointsPerGroup
+        @Schema(description = "Total points from the scoring rules") int totalGlobalPoints
 ) {
 
     @Schema(description = "Actual final score. Bets settle on the ninety-minute score, which is what home "
@@ -35,15 +34,11 @@ public record PredictionResultView(
             @Schema(description = "Picked player for SCORER/ASSIST bets, null for the other types") PlayerRef player,
             @Schema(description = "Granular outcome: EXACT_HIT/WINNER_HIT/HIT/MISS/VOID") PredictionOutcome outcome,
             @Schema(description = "WON / LOST / VOID (match cancelled) / PENDING") PredictionResult result,
-            @Schema(description = "Points from the default ruleset") int points
+            @Schema(description = "Points from the scoring rules") int points
     ) {
     }
 
     @Schema(name = "BetPlayerRef", description = "A picked player: apiId and name resolved at read time.")
     public record PlayerRef(long id, String name) {
-    }
-
-    @Schema(description = "Points earned within one group.")
-    public record GroupPoints(UUID groupId, String name, int points) {
     }
 }

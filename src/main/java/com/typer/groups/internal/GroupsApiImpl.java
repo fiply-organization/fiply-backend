@@ -3,7 +3,7 @@ package com.typer.groups.internal;
 import com.typer.groups.GroupInfo;
 import com.typer.groups.GroupMemberPreview;
 import com.typer.groups.GroupRankProvider;
-import com.typer.groups.GroupWithRuleset;
+import com.typer.groups.GroupRef;
 import com.typer.groups.GroupsApi;
 import com.typer.groups.RulesetPoints;
 import com.typer.groups.internal.domain.Group;
@@ -86,13 +86,9 @@ class GroupsApiImpl implements GroupsApi {
     }
 
     @Override
-    public List<GroupWithRuleset> groupsForUserAndLeague(UUID userId, long leagueApiId) {
-        List<Group> groups = groupRepository.findGroupsByMemberAndLeague(userId, leagueApiId);
-        RulesetPoints fallback = groups.stream().anyMatch(group -> group.getRuleset() == null)
-                ? defaultRuleset()
-                : null;
-        return groups.stream()
-                .map(group -> new GroupWithRuleset(group.getId(), group.getName(), effectiveRuleset(group, fallback)))
+    public List<GroupRef> groupsForUserAndLeague(UUID userId, long leagueApiId) {
+        return groupRepository.findGroupsByMemberAndLeague(userId, leagueApiId).stream()
+                .map(group -> new GroupRef(group.getId(), group.getName()))
                 .toList();
     }
 
@@ -126,10 +122,5 @@ class GroupsApiImpl implements GroupsApi {
         return pointRulesetRepository.findDefault()
                 .map(PointRuleset::points)
                 .orElseThrow(() -> new IllegalStateException("No default point ruleset configured"));
-    }
-
-    private RulesetPoints effectiveRuleset(Group group, RulesetPoints defaultRuleset) {
-        PointRuleset ruleset = group.getRuleset();
-        return ruleset == null ? defaultRuleset : ruleset.points();
     }
 }

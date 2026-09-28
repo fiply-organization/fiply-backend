@@ -1,6 +1,5 @@
 package com.typer.predictions.internal;
 
-import com.typer.groups.RulesetPoints;
 import com.typer.predictions.internal.domain.PredictionResult;
 import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
@@ -71,16 +70,11 @@ class PredictionResultQueryTest {
     }
 
     @Test
-    void predictionResult_returnsBetsTotalAndPointsPerGroup() {
+    void predictionResult_returnsBetsAndTotal() {
         when(fixturePort.fixtureOutcome(FIXTURE)).thenReturn(Optional.of(new FixturePort.FixtureOutcome(LEAGUE, 2, 1, null, null)));
         when(currentUserPort.currentUserId()).thenReturn(USER);
         when(repository.findByUserIdAndFixtureApiId(USER, FIXTURE)).thenReturn(List.of(scoredExact(), scoredScorer()));
         when(fixturePort.playerNames(FIXTURE, Set.of(7001L))).thenReturn(Map.of(7001L, "R. Lewandowski"));
-        UUID groupA = UUID.randomUUID();
-        UUID groupB = UUID.randomUUID();
-        when(groupContextPort.scoringGroups(USER, LEAGUE)).thenReturn(List.of(
-                new GroupContextPort.ScoringGroup(groupA, "Ekipa z pracy", new RulesetPoints(3, 1, 1, 1, 1, null)),
-                new GroupContextPort.ScoringGroup(groupB, "Studia", new RulesetPoints(6, 2, 2, 2, 2, null))));
 
         PredictionResultView result = service().predictionResult(FIXTURE);
 
@@ -92,9 +86,6 @@ class PredictionResultQueryTest {
                 new PredictionResultView.BetResult("SCORER", "R. Lewandowski",
                         new PredictionResultView.PlayerRef(7001L, "R. Lewandowski"),
                         PredictionOutcome.HIT, PredictionResult.WON, 1));
-        assertThat(result.pointsPerGroup()).containsExactly(
-                new PredictionResultView.GroupPoints(groupA, "Ekipa z pracy", 4),
-                new PredictionResultView.GroupPoints(groupB, "Studia", 8));
     }
 
     @Test
@@ -103,9 +94,6 @@ class PredictionResultQueryTest {
         when(currentUserPort.currentUserId()).thenReturn(USER);
         when(repository.findByUserIdAndFixtureApiId(USER, FIXTURE)).thenReturn(List.of(voidedScorer()));
         when(fixturePort.playerNames(FIXTURE, Set.of(7001L))).thenReturn(Map.of(7001L, "R. Lewandowski"));
-        UUID group = UUID.randomUUID();
-        when(groupContextPort.scoringGroups(USER, LEAGUE)).thenReturn(List.of(
-                new GroupContextPort.ScoringGroup(group, "Studia", new RulesetPoints(6, 2, 2, 2, 2, null))));
 
         PredictionResultView result = service().predictionResult(FIXTURE);
 
@@ -115,8 +103,6 @@ class PredictionResultQueryTest {
                 new PredictionResultView.BetResult("SCORER", "R. Lewandowski",
                         new PredictionResultView.PlayerRef(7001L, "R. Lewandowski"),
                         PredictionOutcome.VOID, PredictionResult.VOID, 0));
-        assertThat(result.pointsPerGroup()).containsExactly(
-                new PredictionResultView.GroupPoints(group, "Studia", 0));
     }
 
     @Test
@@ -125,7 +111,6 @@ class PredictionResultQueryTest {
         when(currentUserPort.currentUserId()).thenReturn(USER);
         when(repository.findByUserIdAndFixtureApiId(USER, FIXTURE)).thenReturn(List.of(scoredScorer()));
         when(fixturePort.playerNames(FIXTURE, Set.of(7001L))).thenReturn(Map.of());
-        when(groupContextPort.scoringGroups(USER, LEAGUE)).thenReturn(List.of());
 
         PredictionResultView result = service().predictionResult(FIXTURE);
 
