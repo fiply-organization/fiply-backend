@@ -177,7 +177,7 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
   53, 57–59, 61 — progi do zaproponowania przy implementacji); grup nie da się rozwiązać, usunięcie konta
   dopiero po przekazaniu grup (K65, K72); przełącznik per rodzaj pusha (K74).
 - [ ] **Zdecydowane 2026-09-24, do zrobienia — mniejsze:** mecz przełożony = `VOID` (K8); eksport mailem
-  (K41); kartki 0 / 1–4 / 5+ na mecz (K49).
+  (K41). Kartki 0 / 1–4 / 5+ na mecz (K49) — **zrobione 2026-09-28** (`ONE_TO_FOUR`, `FIVE_OR_MORE`).
 - [x] ~~Punktacja~~ — **zrobione 2026-09-25** (decyzja usera): 4 / 2 / 2 / 2 / 1 i tabela rynków sezonowych
   (`CLAUDE.md` §5); 2026-09-28 zniknęła całkiem punktacja per grupa (K62). Otwarte u autora aplikacji:
   K15, K17, K18, K29, K30, K33, K34 i push o odznace.

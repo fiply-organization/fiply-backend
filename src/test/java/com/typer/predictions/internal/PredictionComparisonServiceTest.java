@@ -190,7 +190,7 @@ class PredictionComparisonServiceTest {
         profilesResolve();
         when(repository.findByUserIdAndFixtureApiId(PEER, FIXTURE)).thenReturn(List.of(
                 UserPrediction.exactScore(PEER, FIXTURE, 3, 1),
-                UserPrediction.cards(PEER, FIXTURE, CardsBucket.OVER_3)));
+                UserPrediction.cards(PEER, FIXTURE, CardsBucket.FIVE_OR_MORE)));
         when(repository.findByUserIdAndFixtureApiId(ME, FIXTURE)).thenReturn(List.of(
                 UserPrediction.exactScore(ME, FIXTURE, 1, 1)));
         when(fixturePort.playerNames(anyLong(), anyCollection())).thenReturn(Map.of());
@@ -200,7 +200,7 @@ class PredictionComparisonServiceTest {
         assertThat(comparison.rows()).extracting(PredictionComparison.Row::betType)
                 .containsExactly(BetType.EXACT_SCORE, BetType.CARDS);
         PredictionComparison.Row cards = comparison.rows().get(1);
-        assertThat(cards.left().cardsBucket()).isEqualTo(CardsBucket.OVER_3);
+        assertThat(cards.left().cardsBucket()).isEqualTo(CardsBucket.FIVE_OR_MORE);
         assertThat(cards.right()).as("I did not bet on cards").isNull();
         assertThat(comparison.left().betsPlaced()).isEqualTo(2);
         assertThat(comparison.right().betsPlaced()).isEqualTo(1);

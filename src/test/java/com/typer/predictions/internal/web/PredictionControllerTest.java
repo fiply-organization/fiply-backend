@@ -71,7 +71,7 @@ class PredictionControllerTest {
 
         mockMvc.perform(put("/api/fixtures/555/prediction")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"homeGoals\":2,\"awayGoals\":1,\"cardsBucket\":\"OVER_3\"}"))
+                        .content("{\"homeGoals\":2,\"awayGoals\":1,\"cardsBucket\":\"FIVE_OR_MORE\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.exactScoreLabel").value("2:1"))
                 .andExpect(jsonPath("$.betsPlaced").value(2))
@@ -146,7 +146,7 @@ class PredictionControllerTest {
     @Test
     void myPrediction_returnsPrediction() throws Exception {
         when(queryService.myPrediction(555L)).thenReturn(new MyPrediction(
-                555L, false, new MyPrediction.ExactScoreView(2, 1), 4003L, null, CardsBucket.UNDER_3, List.of()));
+                555L, false, new MyPrediction.ExactScoreView(2, 1), 4003L, null, CardsBucket.ONE_TO_FOUR, List.of()));
 
         mockMvc.perform(get("/api/fixtures/555/my-prediction"))
                 .andExpect(status().isOk())

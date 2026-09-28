@@ -64,7 +64,7 @@ class PredictionDistributionIntegrationTest {
 
         PredictionDistribution.MarketDistribution cards = market(distribution, BetType.CARDS);
         assertThat(cards.totalCount()).isEqualTo(10L);
-        assertThat(cards.options().getFirst().cardsBucket()).isEqualTo(CardsBucket.UNDER_3);
+        assertThat(cards.options().getFirst().cardsBucket()).isEqualTo(CardsBucket.ONE_TO_FOUR);
         assertThat(cards.options().getFirst().count()).isEqualTo(7L);
     }
 

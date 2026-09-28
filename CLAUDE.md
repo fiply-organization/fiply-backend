@@ -275,7 +275,10 @@ Kluczowe decyzje modelowe:
   (`seasonMarkets`), a karta rynku niesie `pointsForHit` policzone dla swoich rozgrywek — aplikacja nie
   składa ceny sama z `decidedByFinal`, bo reguła gry ma jedną implementację (ta sama zasada co przy
   `livePoints`, §11).
-- **Kartki (bucket):** `NONE` = 0 kartek, `UNDER_3` = 1–2, `OVER_3` = ≥3 (dokładnie 3 → `OVER_3`).
+- **Kartki (bucket), na cały mecz — obie drużyny razem, każde zdarzenie kartkowe osobno** (decyzja
+  usera 2026-09-24, wdrożone 2026-09-28): `NONE` = 0, `ONE_TO_FOUR` = 1–4, `FIVE_OR_MORE` = ≥5
+  (dokładnie 5 → `FIVE_OR_MORE`). Wartości są w bazie jako napisy bez CHECK-a, więc zmiana progów
+  czy nazw nie ma migracji — **stara baza deweloperska z `UNDER_3`/`OVER_3` wymaga `docker compose down -v`**.
 - **Strzelec/asysta:** karny **się liczy**; gol samobójczy i niestrzelony karny **NIE**.
   AET/PEN rozliczane po wyniku z 90 minut (`score.fulltime` → `fulltime_home/away`).
   ⚠️ **Karny z SERII rzutów karnych nie liczy się w ogóle** (2026-09-13). Karny w grze zmienia wynik,
@@ -1731,7 +1734,7 @@ w `todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi wyże
 - **Mecz przełożony unieważnia typy (`VOID`).** Zastępuje decyzję z porannej tury o `PST` (blokada bez
   odsłaniania i ponowne otwarcie); mecz przerwany zostaje przy 3 dniach oczekiwania.
 - **Eksport danych mailem, jako link do pliku JSON.** Zastępuje 2026-08-29 (synchroniczny JSON).
-- **Kartki na cały mecz, progi 0 / 1–4 / 5+.** Zastępuje progi 0 / 1–2 / 3+ z §5.
+- **Kartki na cały mecz, progi 0 / 1–4 / 5+** — wdrożone 2026-09-28 (§5).
 
 **Punktacja rozstrzygnięta 2026-09-25 i zaimplementowana** — §5 (dokładny 4, rezultat 2, strzelec 2, asysta 2,
 kartki 1, bez progu za różnicę bramek; rynki sezonowe z własnej tabeli). Czy punkty z rynków sezonowych

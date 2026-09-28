@@ -47,7 +47,7 @@ INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, fixture_league
 SELECT gen_random_uuid(),
        ('96e00000-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid,
        'MATCH', 950001, 960001, 'CARDS',
-       CASE WHEN n <= 7 THEN 'UNDER_3' ELSE 'NONE' END,
+       CASE WHEN n <= 7 THEN 'ONE_TO_FOUR' ELSE 'NONE' END,
        'PENDING', 0, now(), now(), now() - interval '30 minutes'
 FROM generate_series(1, 10) AS n
 ON CONFLICT DO NOTHING;

@@ -59,7 +59,7 @@ class PredictionQueryServiceTest {
         when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of(
                 UserPrediction.exactScore(USER_ID, FIXTURE, 2, 1),
                 UserPrediction.scorer(USER_ID, FIXTURE, 4003L),
-                UserPrediction.cards(USER_ID, FIXTURE, CardsBucket.UNDER_3)
+                UserPrediction.cards(USER_ID, FIXTURE, CardsBucket.ONE_TO_FOUR)
         ));
         UUID groupId = UUID.randomUUID();
         when(groupContextPort.groupsForFixture(USER_ID, LEAGUE))
@@ -71,7 +71,7 @@ class PredictionQueryServiceTest {
         assertThat(result.exactScore()).isEqualTo(new MyPrediction.ExactScoreView(2, 1));
         assertThat(result.scorerPlayerId()).isEqualTo(4003L);
         assertThat(result.assistPlayerId()).isNull();
-        assertThat(result.cardsBucket()).isEqualTo(CardsBucket.UNDER_3);
+        assertThat(result.cardsBucket()).isEqualTo(CardsBucket.ONE_TO_FOUR);
         assertThat(result.groups()).containsExactly(new GroupContextPort.GroupRef(groupId, "Ekipa z pracy"));
     }
 

@@ -23,7 +23,8 @@ record SavePredictionRequest(
         @Schema(description = "apiId of the predicted assist provider; must be in either team's squad")
         Long assistPlayerId,
 
-        @Schema(description = "Predicted total-cards bucket: NONE (0), UNDER_3 (1-2), OVER_3 (3+)")
+        @Schema(description = "Predicted bucket for the cards of the whole match, both sides together: "
+                + "NONE (0), ONE_TO_FOUR (1-4), FIVE_OR_MORE (5+)")
         CardsBucket cardsBucket
 ) {
 

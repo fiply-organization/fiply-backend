@@ -96,16 +96,16 @@ class ResolutionEngineTest {
 
     @Test
     void cards_matchingBucket_hits() {
-        BetOutcome outcome = resolveOne(prediction(BetType.CARDS, null, null, null, CardsBucket.UNDER_3),
-                match(1, 0, Set.of(), Set.of(), 2));
+        BetOutcome outcome = resolveOne(prediction(BetType.CARDS, null, null, null, CardsBucket.ONE_TO_FOUR),
+                match(1, 0, Set.of(), Set.of(), 4));
 
         assertThat(outcome.outcome()).isEqualTo(PredictionOutcome.HIT);
     }
 
     @Test
-    void cards_exactlyThree_isOverThreeAndMissesUnderThree() {
-        BetOutcome outcome = resolveOne(prediction(BetType.CARDS, null, null, null, CardsBucket.UNDER_3),
-                match(1, 0, Set.of(), Set.of(), 3));
+    void cards_exactlyFive_isFiveOrMoreAndMissesOneToFour() {
+        BetOutcome outcome = resolveOne(prediction(BetType.CARDS, null, null, null, CardsBucket.ONE_TO_FOUR),
+                match(1, 0, Set.of(), Set.of(), 5));
 
         assertThat(outcome.outcome()).isEqualTo(PredictionOutcome.MISS);
     }

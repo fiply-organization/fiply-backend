@@ -67,7 +67,7 @@ class PredictionDistributionServiceTest {
                 new PickCounts.Player(7002L, 10L)));
         when(repository.countPlayerPicks(FIXTURE, BetType.ASSIST)).thenReturn(List.of());
         when(repository.countCardsPicks(FIXTURE)).thenReturn(List.of(
-                new PickCounts.Cards(CardsBucket.UNDER_3, 30L),
+                new PickCounts.Cards(CardsBucket.ONE_TO_FOUR, 30L),
                 new PickCounts.Cards(CardsBucket.NONE, 10L)));
     }
 
@@ -213,7 +213,7 @@ class PredictionDistributionServiceTest {
         kickedOff();
         stubMarkets();
         when(fixturePort.matchTruth(FIXTURE)).thenReturn(Optional.of(new FixturePort.MatchTruth(
-                4, 4, Set.of(9999L), Set.of(), CardsBucket.OVER_3)));
+                4, 4, Set.of(9999L), Set.of(), CardsBucket.FIVE_OR_MORE)));
         when(fixturePort.playerNames(eq(FIXTURE), anyCollection()))
                 .thenReturn(Map.of(7001L, "R. Lewandowski", 7002L, "Lamine Yamal"));
 
@@ -235,7 +235,7 @@ class PredictionDistributionServiceTest {
         assertThat(market(distribution, BetType.CARDS).options())
                 .filteredOn(PredictionDistribution.MarketOption::live)
                 .singleElement()
-                .satisfies(option -> assertThat(option.cardsBucket()).isEqualTo(CardsBucket.OVER_3));
+                .satisfies(option -> assertThat(option.cardsBucket()).isEqualTo(CardsBucket.FIVE_OR_MORE));
         assertThat(market(distribution, BetType.EXACT_SCORE).totalCount())
                 .as("an appended option never inflates the denominator")
                 .isEqualTo(305L);

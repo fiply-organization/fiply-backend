@@ -138,12 +138,12 @@ class PredictionCommandServiceTest {
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
         when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of(exact, cards));
 
-        SavePredictionCommand command = new SavePredictionCommand(null, null, null, null, CardsBucket.OVER_3);
+        SavePredictionCommand command = new SavePredictionCommand(null, null, null, null, CardsBucket.FIVE_OR_MORE);
         PredictionSummary summary = service().savePrediction(FIXTURE, command);
 
         verify(repository, never()).delete(any());
         assertThat(exact.getPredictedHomeGoals()).isEqualTo(2);
-        assertThat(cards.getPredictedCardsBucket()).isEqualTo(CardsBucket.OVER_3);
+        assertThat(cards.getPredictedCardsBucket()).isEqualTo(CardsBucket.FIVE_OR_MORE);
         assertThat(summary.betsPlaced()).as("the summary counts what is stored, not what was sent").isEqualTo(2);
         assertThat(summary.exactScoreLabel()).isEqualTo("2:1");
     }
@@ -156,7 +156,7 @@ class PredictionCommandServiceTest {
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
         when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of(exact, scorer));
 
-        SavePredictionCommand command = new SavePredictionCommand(3, 1, null, null, CardsBucket.OVER_3);
+        SavePredictionCommand command = new SavePredictionCommand(3, 1, null, null, CardsBucket.FIVE_OR_MORE);
         PredictionSummary summary = service().savePrediction(FIXTURE, command);
 
         assertThat(exact.getPredictedHomeGoals()).isEqualTo(3);
@@ -165,7 +165,7 @@ class PredictionCommandServiceTest {
         assertThat(scorer.getPredictedPlayerApiId()).isEqualTo(4001L);
         ArgumentCaptor<UserPrediction> saved = ArgumentCaptor.forClass(UserPrediction.class);
         verify(repository).save(saved.capture());
-        assertThat(saved.getValue().getPredictedCardsBucket()).isEqualTo(CardsBucket.OVER_3);
+        assertThat(saved.getValue().getPredictedCardsBucket()).isEqualTo(CardsBucket.FIVE_OR_MORE);
         assertThat(summary.betsPlaced()).isEqualTo(3);
     }
 }

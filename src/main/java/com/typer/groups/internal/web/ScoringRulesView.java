@@ -16,8 +16,8 @@ record ScoringRulesView(
         @Schema(description = "Scorer bet hit. A penalty counts; an own goal and a missed penalty do not")
         int scorer,
         @Schema(description = "Assist bet hit") int assist,
-        @Schema(description = "Cards bucket right: NONE for no cards, UNDER_3 for one or two, "
-                + "OVER_3 for three or more")
+        @Schema(description = "Cards bucket right, counting every card of the match for both sides: NONE "
+                + "for no cards, ONE_TO_FOUR for one to four, FIVE_OR_MORE for five or more")
         int cards,
         @Schema(description = "Bets on one match that are scored independently of each other") int matchBets,
         @Schema(description = "What a hit on each season-long market pays. The same everywhere, whatever the "
