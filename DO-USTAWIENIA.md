@@ -85,6 +85,9 @@ Tego nie zbuduję bez odpowiedzi:
       zachowanie w czasie mundialu.
 - [ ] **K74, przełączniki pushy.** Cztery z sześciu rodzajów (start meczu, kartka, dodanie do
       grupy, znajomi) jeszcze nie istnieją. Czy budować przełączniki od razu, czy razem z pushami?
+- [ ] **K66, znajomi.** Relacja z zaproszeniem i akceptacją jest zdecydowana, ale nie wiadomo, **kogo
+      można zaprosić** (decyzja aplikacji 82): tylko kogoś ze wspólnej grupy, każdego z rankingu globalnego,
+      czy przez osobisty link?
 - [ ] **Otwarte po stronie aplikacji:** K15, K17, K18 (liczby przy kandydatach), K29, K30 (limity),
       K33, K34 (zgłoszenia), push o odznace.
 - [ ] **Brak źródła danych:** ranking FIFA i UEFA (K19, K52), liczby zawodników turnieju
