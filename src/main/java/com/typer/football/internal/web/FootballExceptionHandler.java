@@ -20,4 +20,9 @@ class FootballExceptionHandler {
     ProblemDetail handleSportNotFound(SportNotFoundException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
+
+    @ExceptionHandler(NotAPlayerMarketException.class)
+    ProblemDetail handleNotAPlayerMarket(NotAPlayerMarketException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
 }

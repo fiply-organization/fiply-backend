@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-09-28:** `815 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-09-28:** `821 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów, rangi, eksport RODO i kody zaproszeń — zrobione. **Przegląd całego kodu
 domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co niżej.
@@ -195,7 +195,8 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
   fazy ligowej od pierwszego gwizdka fazy ligowej zamiast eliminacji (26, K51, K58, K76); strefy fazy
   grupowej, reguły tie-breaku per rozgrywki
   (17 — przeczy §10, więc też decyzja), etykieta turnieju „25/26" (K75). Strefa czasowa w endpointach
-  z datą (K55) — **zrobione 2026-09-28**, parametr `zone`.
+  z datą (K55) i kandydaci pod rynek czystych kont (K13) — **zrobione 2026-09-28**, parametry `zone`
+  i `market`.
 - [ ] **Brak źródła danych:** ranking FIFA i UEFA (K19, K52), liczby zawodników turnieju z sezonu
   klubowego (K20), liczby z poprzedniego sezonu przy kandydatach (K13–K18).
 

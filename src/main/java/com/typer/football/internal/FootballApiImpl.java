@@ -46,6 +46,7 @@ import com.typer.football.internal.domain.Season;
 import com.typer.football.internal.domain.SeasonRepository;
 import com.typer.football.internal.domain.SeasonTableShape;
 import com.typer.football.internal.domain.Standing;
+import com.typer.shared.game.SeasonMarketType;
 import com.typer.football.internal.domain.StandingRepository;
 import com.typer.football.internal.domain.Team;
 import com.typer.football.internal.domain.TeamRepository;
@@ -628,15 +629,30 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
-    public List<PlayerCandidate> competitionPlayers(long leagueApiId, String search) {
-        List<PlayerSeasonTotal> totals =
-                playerStatisticRepository.searchPlayers(leagueApiId, normalize(search), PICKER_SIZE);
+    public List<PlayerCandidate> competitionPlayers(long leagueApiId, String search, SeasonMarketType market) {
+        List<PlayerSeasonTotal> totals = pickerRanking(leagueApiId, normalize(search), market);
         Map<Long, List<PlayerStatistic>> rows = seasonRowsByPlayer(leagueApiId,
                 totals.stream().map(PlayerSeasonTotal::playerApiId).collect(Collectors.toSet()));
         return totals.stream()
                 .map(total -> toCandidate(rows.get(total.playerApiId())))
                 .filter(Objects::nonNull)
                 .toList();
+    }
+
+    private List<PlayerSeasonTotal> pickerRanking(long leagueApiId, String search, SeasonMarketType market) {
+        if (market == null) {
+            return playerStatisticRepository.searchPlayers(leagueApiId, search, PICKER_SIZE);
+        }
+        return switch (market) {
+            case TOP_SCORER -> playerStatisticRepository.searchByGoals(leagueApiId, search, PICKER_SIZE);
+            case TOP_ASSISTS -> playerStatisticRepository.searchByAssists(leagueApiId, search, PICKER_SIZE);
+            case MOST_CLEAN_SHEETS_GK ->
+                    playerStatisticRepository.searchByCleanSheets(leagueApiId, GOALKEEPER_POSITION, search, PICKER_SIZE);
+            case MOST_CLEAN_SHEETS_DEF ->
+                    playerStatisticRepository.searchByCleanSheets(leagueApiId, DEFENDER_POSITION, search, PICKER_SIZE);
+            case COMPETITION_WINNER, RUNNER_UP, WORST_RELEGATED, LEAGUE_PHASE_WINNER, LEAGUE_PHASE_LAST ->
+                    throw new IllegalArgumentException(market + " is a team market, so it has no player candidates");
+        };
     }
 
     private Map<Long, List<PlayerStatistic>> seasonRowsByPlayer(long leagueApiId, Set<Long> playerApiIds) {

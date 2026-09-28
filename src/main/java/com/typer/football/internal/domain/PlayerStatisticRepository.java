@@ -122,6 +122,50 @@ public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic
                                           Limit limit);
 
     @Query("""
+            select new com.typer.football.internal.domain.PlayerSeasonTotal(p.apiId, sum(coalesce(s.goals, 0)))
+            from PlayerStatistic s
+            join s.player p
+            where s.season.league.apiId = :leagueApiId
+              and s.season.current = true
+              and lower(p.name) like lower(concat('%', :search, '%'))
+            group by p.apiId, p.name
+            order by sum(coalesce(s.goals, 0)) desc, p.name asc
+            """)
+    List<PlayerSeasonTotal> searchByGoals(@Param("leagueApiId") long leagueApiId,
+                                          @Param("search") String search,
+                                          Limit limit);
+
+    @Query("""
+            select new com.typer.football.internal.domain.PlayerSeasonTotal(p.apiId, sum(coalesce(s.assists, 0)))
+            from PlayerStatistic s
+            join s.player p
+            where s.season.league.apiId = :leagueApiId
+              and s.season.current = true
+              and lower(p.name) like lower(concat('%', :search, '%'))
+            group by p.apiId, p.name
+            order by sum(coalesce(s.assists, 0)) desc, p.name asc
+            """)
+    List<PlayerSeasonTotal> searchByAssists(@Param("leagueApiId") long leagueApiId,
+                                            @Param("search") String search,
+                                            Limit limit);
+
+    @Query("""
+            select new com.typer.football.internal.domain.PlayerSeasonTotal(p.apiId, sum(s.cleanSheets))
+            from PlayerStatistic s
+            join s.player p
+            where s.season.league.apiId = :leagueApiId
+              and s.season.current = true
+              and s.position = :position
+              and lower(p.name) like lower(concat('%', :search, '%'))
+            group by p.apiId, p.name
+            order by sum(s.cleanSheets) desc, p.name asc
+            """)
+    List<PlayerSeasonTotal> searchByCleanSheets(@Param("leagueApiId") long leagueApiId,
+                                                @Param("position") String position,
+                                                @Param("search") String search,
+                                                Limit limit);
+
+    @Query("""
             select s from PlayerStatistic s
             join fetch s.player p
             join fetch s.team

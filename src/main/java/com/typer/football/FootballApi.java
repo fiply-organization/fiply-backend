@@ -1,5 +1,7 @@
 package com.typer.football;
 
+import com.typer.shared.game.SeasonMarketType;
+
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -47,7 +49,7 @@ public interface FootballApi {
 
     CompetitionLeaders competitionLeaders(long leagueApiId);
 
-    List<PlayerCandidate> competitionPlayers(long leagueApiId, String search);
+    List<PlayerCandidate> competitionPlayers(long leagueApiId, String search, SeasonMarketType market);
 
     List<TeamCandidate> competitionTeams(long leagueApiId, String search);
 

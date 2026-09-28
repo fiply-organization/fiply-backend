@@ -6,8 +6,10 @@ import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
 import com.typer.football.StandingRow;
 import com.typer.football.TeamCandidate;
+import com.typer.shared.game.SeasonMarketType;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -61,13 +63,22 @@ class CompetitionController {
     }
 
     @Operation(summary = "Player picker for the competition",
-            description = "Players of the current season for season-long markets, most productive first, "
-                    + "capped at 50 rows. Without a search this doubles as the suggested list.")
+            description = "Players of the current season for season-long markets, capped at 50 rows. Without "
+                    + "a search this doubles as the suggested list. Name the market to get the candidates it "
+                    + "is about: TOP_SCORER ranks by goals, TOP_ASSISTS by assists, and the two clean-sheet "
+                    + "markets list only goalkeepers or only defenders, ranked by clean sheets. Without a "
+                    + "market the list ranks by goals and assists together, across every position.")
+    @ApiResponse(responseCode = "400", description = "The market is a team market, which has no player candidates")
     @GetMapping("/{id}/players")
     List<PlayerCandidate> players(@Parameter(description = "Competition apiId") @PathVariable long id,
                                   @Parameter(description = "Case-insensitive name fragment")
-                                  @RequestParam(required = false) String search) {
-        return footballApi.competitionPlayers(id, search);
+                                  @RequestParam(required = false) String search,
+                                  @Parameter(description = "Player market the picker is for")
+                                  @RequestParam(required = false) SeasonMarketType market) {
+        if (market != null && market.candidate() != SeasonMarketType.Candidate.PLAYER) {
+            throw new NotAPlayerMarketException(market);
+        }
+        return footballApi.competitionPlayers(id, search, market);
     }
 
     @Operation(summary = "Team picker for the competition",

@@ -7,6 +7,7 @@ import com.typer.football.QualificationZone;
 import com.typer.football.StandingRow;
 import com.typer.football.TeamCandidate;
 import com.typer.football.TeamInfo;
+import com.typer.shared.game.SeasonMarketType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,6 +20,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.time.LocalDate;
 import java.util.List;
 
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -83,7 +85,7 @@ class CompetitionControllerTest {
 
     @Test
     void players_passesSearchThroughAndReturnsCandidates() throws Exception {
-        when(footballApi.competitionPlayers(1001L, "lew")).thenReturn(List.of(
+        when(footballApi.competitionPlayers(1001L, "lew", null)).thenReturn(List.of(
                 new PlayerCandidate(7001L, "R. Lewandowski", "Attacker", 9, "photo", 2001L, 26, 7, 0, "26/27")));
 
         mockMvc.perform(get("/api/competitions/1001/players").param("search", "lew"))
@@ -95,11 +97,31 @@ class CompetitionControllerTest {
 
     @Test
     void players_withoutSearch_passesNull() throws Exception {
-        when(footballApi.competitionPlayers(1001L, null)).thenReturn(List.of());
+        when(footballApi.competitionPlayers(1001L, null, null)).thenReturn(List.of());
 
         mockMvc.perform(get("/api/competitions/1001/players"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void players_forACleanSheetMarket_asksForThatMarketsCandidates() throws Exception {
+        when(footballApi.competitionPlayers(1001L, null, SeasonMarketType.MOST_CLEAN_SHEETS_GK))
+                .thenReturn(List.of(new PlayerCandidate(
+                        8001L, "M. ter Stegen", "Goalkeeper", 1, "photo", 2001L, null, null, 12, "26/27")));
+
+        mockMvc.perform(get("/api/competitions/1001/players").param("market", "MOST_CLEAN_SHEETS_GK"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].position").value("Goalkeeper"))
+                .andExpect(jsonPath("$[0].seasonCleanSheets").value(12));
+    }
+
+    @Test
+    void players_forATeamMarket_isRefused() throws Exception {
+        mockMvc.perform(get("/api/competitions/1001/players").param("market", "COMPETITION_WINNER"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(footballApi);
     }
 
     @Test
