@@ -42,7 +42,7 @@ public class PlayerComparisonService {
                 profile == null ? null : profile.login(),
                 profile == null ? null : profile.avatarUrl(),
                 tally.settled(),
-                tally.settled() == 0 ? null : (double) tally.won() / tally.settled(),
+                tally.accuracy(),
                 tally.points());
     }
 }

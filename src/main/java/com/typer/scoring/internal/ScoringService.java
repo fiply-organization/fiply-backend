@@ -6,7 +6,6 @@ import com.typer.scoring.internal.port.FootballResultsPort;
 import com.typer.scoring.internal.port.FootballResultsPort.MatchResult;
 import com.typer.scoring.internal.port.PredictionsPort;
 import com.typer.scoring.internal.port.RulesetPort;
-import com.typer.shared.game.PredictionOutcome;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -58,7 +57,7 @@ class ScoringService {
             return;
         }
         List<BetOutcome> outcomes = predictions.stream()
-                .map(prediction -> new BetOutcome(prediction.predictionId(), PredictionOutcome.VOID, 0))
+                .map(prediction -> BetOutcome.voided(prediction.predictionId()))
                 .toList();
         predictionsPort.applyOutcomes(fixtureApiId, outcomes);
     }

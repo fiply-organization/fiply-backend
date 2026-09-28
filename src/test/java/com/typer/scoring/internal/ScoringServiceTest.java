@@ -63,7 +63,7 @@ class ScoringServiceTest {
         ArgumentCaptor<List<BetOutcome>> outcomes = ArgumentCaptor.forClass(List.class);
         verify(predictionsPort).applyOutcomes(eq(FIXTURE), outcomes.capture());
         assertThat(outcomes.getValue()).containsExactly(
-                new BetOutcome(prediction.predictionId(), PredictionOutcome.EXACT_HIT, 3));
+                new BetOutcome(prediction.predictionId(), PredictionOutcome.EXACT_HIT, 3, 3));
     }
 
     @Test
@@ -77,7 +77,7 @@ class ScoringServiceTest {
         ArgumentCaptor<List<BetOutcome>> outcomes = ArgumentCaptor.forClass(List.class);
         verify(predictionsPort).applyOutcomes(eq(FIXTURE), outcomes.capture());
         assertThat(outcomes.getValue()).containsExactly(
-                new BetOutcome(prediction.predictionId(), PredictionOutcome.VOID, 0));
+                BetOutcome.voided(prediction.predictionId()));
     }
 
     @Test
@@ -112,8 +112,8 @@ class ScoringServiceTest {
         ArgumentCaptor<List<BetOutcome>> outcomes = ArgumentCaptor.forClass(List.class);
         verify(predictionsPort).applyOutcomes(eq(FIXTURE), outcomes.capture());
         assertThat(outcomes.getValue()).containsExactly(
-                new BetOutcome(goalless.predictionId(), PredictionOutcome.VOID, 0),
-                new BetOutcome(draw.predictionId(), PredictionOutcome.VOID, 0));
+                BetOutcome.voided(goalless.predictionId()),
+                BetOutcome.voided(draw.predictionId()));
         verify(rulesetPort, never()).defaultRuleset();
     }
 
@@ -137,7 +137,7 @@ class ScoringServiceTest {
         ArgumentCaptor<List<BetOutcome>> outcomes = ArgumentCaptor.forClass(List.class);
         verify(predictionsPort).applyOutcomes(eq(FIXTURE), outcomes.capture());
         assertThat(outcomes.getValue()).containsExactly(
-                new BetOutcome(exact.predictionId(), PredictionOutcome.VOID, 0),
-                new BetOutcome(scorer.predictionId(), PredictionOutcome.VOID, 0));
+                BetOutcome.voided(exact.predictionId()),
+                BetOutcome.voided(scorer.predictionId()));
     }
 }

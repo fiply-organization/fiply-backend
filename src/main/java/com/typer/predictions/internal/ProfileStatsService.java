@@ -59,7 +59,7 @@ public class ProfileStatsService {
 
     private ProfileStats statsFor(UUID userId) {
         PredictionTally tally = repository.tallyByUser(userId);
-        return new ProfileStats(tally.settled(), accuracy(tally.won(), tally.settled()), tally.points());
+        return new ProfileStats(tally.settled(), tally.accuracy(), tally.points());
     }
 
     private List<CompetitionAccuracy> competitionAccuracyFor(UUID userId) {
@@ -70,7 +70,7 @@ public class ProfileStatsService {
         Map<Long, CompetitionRef> catalog = competitionPort.competitions().stream()
                 .collect(Collectors.toMap(CompetitionRef::apiId, Function.identity(), (first, second) -> first));
         return byCompetition.entrySet().stream()
-                .filter(entry -> entry.getValue().settled() > 0 && catalog.containsKey(entry.getKey()))
+                .filter(entry -> entry.getValue().possible() > 0 && catalog.containsKey(entry.getKey()))
                 .map(entry -> row(catalog.get(entry.getKey()), entry.getValue()))
                 .sorted(Comparator.comparingDouble(CompetitionAccuracy::accuracy).reversed()
                         .thenComparing(Comparator.comparingLong(CompetitionAccuracy::predictions).reversed())
@@ -84,21 +84,17 @@ public class ProfileStatsService {
 
     private static CompetitionAccuracy row(CompetitionRef competition, Hits hits) {
         return new CompetitionAccuracy(competition.apiId(), competition.name(), competition.logo(),
-                (double) hits.won() / hits.settled(), hits.settled(), hits.points());
+                (double) hits.points() / hits.possible(), hits.settled(), hits.points());
     }
 
-    private static Double accuracy(long won, long settled) {
-        return settled == 0 ? null : (double) won / settled;
-    }
-
-    private record Hits(long settled, long won, long points) {
+    private record Hits(long settled, long points, long possible) {
 
         static Hits of(GroupedTally tally) {
-            return new Hits(tally.settled(), tally.won(), tally.points());
+            return new Hits(tally.settled(), tally.points(), tally.possible());
         }
 
         Hits plus(Hits other) {
-            return new Hits(settled + other.settled, won + other.won, points + other.points);
+            return new Hits(settled + other.settled, points + other.points, possible + other.possible);
         }
     }
 }

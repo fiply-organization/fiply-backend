@@ -84,7 +84,7 @@ class PredictionComparisonServiceTest {
 
     private static UserPrediction settledScore(UUID userId, int home, int away, PredictionOutcome outcome, int points) {
         UserPrediction prediction = UserPrediction.exactScore(userId, FIXTURE, home, away);
-        prediction.applyScoring(outcome, points > 0 ? PredictionResult.WON : PredictionResult.LOST, points, SETTLED_AT);
+        prediction.applyScoring(outcome, points > 0 ? PredictionResult.WON : PredictionResult.LOST, points, 4, SETTLED_AT);
         return prediction;
     }
 

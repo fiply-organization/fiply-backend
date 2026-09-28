@@ -82,10 +82,12 @@ public class SeasonMarketResolver {
                 continue;
             }
             boolean hit = winnerApiIds.contains(pickedId(prediction));
+            int pointsForHit = groupContextPort.seasonMarketPoints(prediction.getMarketType(), decidedByFinal);
             prediction.applyScoring(
                     hit ? PredictionOutcome.HIT : PredictionOutcome.MISS,
                     hit ? PredictionResult.WON : PredictionResult.LOST,
-                    hit ? groupContextPort.seasonMarketPoints(prediction.getMarketType(), decidedByFinal) : 0,
+                    hit ? pointsForHit : 0,
+                    pointsForHit,
                     resolvedAt);
             affectedUsers.add(prediction.getUserId());
             settled++;

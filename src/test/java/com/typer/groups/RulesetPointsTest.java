@@ -29,4 +29,17 @@ class RulesetPointsTest {
     void pointsFor_mapsOutcomeToRulesetPoints(BetType type, PredictionOutcome outcome, int expected) {
         assertThat(ruleset.pointsFor(type, outcome)).isEqualTo(expected);
     }
+
+    @ParameterizedTest
+    @CsvSource({
+            "EXACT_SCORE, 4",
+            "SCORER, 2",
+            "ASSIST, 2",
+            "CARDS, 1"
+    })
+    void theMostABetCanBringIsItsBestOutcome(BetType type, int expected) {
+        RulesetPoints standard = new RulesetPoints(4, 2, 2, 2, 1, null);
+
+        assertThat(standard.maxFor(type)).isEqualTo(expected);
+    }
 }

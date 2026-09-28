@@ -53,19 +53,19 @@ class PredictionResultQueryTest {
 
     private UserPrediction scoredExact() {
         UserPrediction prediction = UserPrediction.exactScore(USER, FIXTURE, 2, 1);
-        prediction.applyScoring(PredictionOutcome.EXACT_HIT, PredictionResult.WON, 3, SETTLED_AT);
+        prediction.applyScoring(PredictionOutcome.EXACT_HIT, PredictionResult.WON, 3, 4, SETTLED_AT);
         return prediction;
     }
 
     private UserPrediction scoredScorer() {
         UserPrediction prediction = UserPrediction.scorer(USER, FIXTURE, 7001);
-        prediction.applyScoring(PredictionOutcome.HIT, PredictionResult.WON, 1, SETTLED_AT);
+        prediction.applyScoring(PredictionOutcome.HIT, PredictionResult.WON, 1, 1, SETTLED_AT);
         return prediction;
     }
 
     private UserPrediction voidedScorer() {
         UserPrediction prediction = UserPrediction.scorer(USER, FIXTURE, 7001);
-        prediction.applyScoring(PredictionOutcome.VOID, PredictionResult.VOID, 0, SETTLED_AT);
+        prediction.applyScoring(PredictionOutcome.VOID, PredictionResult.VOID, 0, 0, SETTLED_AT);
         return prediction;
     }
 

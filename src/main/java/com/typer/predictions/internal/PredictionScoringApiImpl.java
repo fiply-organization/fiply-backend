@@ -69,7 +69,8 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
                 accumulate(pointsPerUser, allVoided, prediction.getUserId(), outcome);
                 continue;
             }
-            prediction.applyScoring(outcome.outcome(), toResult(outcome.outcome()), outcome.globalPoints(), settledAt);
+            prediction.applyScoring(outcome.outcome(), toResult(outcome.outcome()), outcome.globalPoints(),
+                    outcome.maxPoints(), settledAt);
             changedUsers.add(prediction.getUserId());
             accumulate(pointsPerUser, allVoided, prediction.getUserId(), outcome);
         }
@@ -91,7 +92,8 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
 
     private static boolean alreadyScored(UserPrediction prediction, BetOutcome outcome) {
         return prediction.getOutcome() == outcome.outcome()
-                && prediction.getGlobalPoints() == outcome.globalPoints();
+                && prediction.getGlobalPoints() == outcome.globalPoints()
+                && prediction.getMaxPoints() == outcome.maxPoints();
     }
 
     private static void accumulate(Map<UUID, Integer> pointsPerUser, Map<UUID, Boolean> allVoided,

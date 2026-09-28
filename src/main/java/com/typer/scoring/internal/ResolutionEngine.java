@@ -27,7 +27,8 @@ class ResolutionEngine {
             case ASSIST -> result.assistApiIds().contains(prediction.playerApiId()) ? PredictionOutcome.HIT : PredictionOutcome.MISS;
             case CARDS -> CardsBucket.fromTotalCards(result.totalCards()) == prediction.cardsBucket() ? PredictionOutcome.HIT : PredictionOutcome.MISS;
         };
-        return new BetOutcome(prediction.predictionId(), outcome, ruleset.pointsFor(prediction.type(), outcome));
+        return new BetOutcome(prediction.predictionId(), outcome, ruleset.pointsFor(prediction.type(), outcome),
+                ruleset.maxFor(prediction.type()));
     }
 
     private PredictionOutcome scoreExactScore(PredictionToScore prediction, MatchResult result) {

@@ -89,7 +89,7 @@ class ConcurrentSettlementIntegrationTest {
 
     private void settle(long fixtureApiId, UUID betId, CountDownLatch bothSummed) {
         transactionTemplate.executeWithoutResult(status -> {
-            scoringApi.applyOutcomes(fixtureApiId, List.of(new BetOutcome(betId, PredictionOutcome.EXACT_HIT, 3)));
+            scoringApi.applyOutcomes(fixtureApiId, List.of(new BetOutcome(betId, PredictionOutcome.EXACT_HIT, 3, 4)));
             bothSummed.countDown();
             try {
                 bothSummed.await(3, TimeUnit.SECONDS);

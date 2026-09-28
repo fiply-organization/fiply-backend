@@ -7,7 +7,8 @@ public record CompetitionAccuracy(
         @Schema(description = "Competition apiId") long competitionApiId,
         String name,
         String logo,
-        @Schema(description = "Share of settled bets that came in, 0..1", example = "0.85") double accuracy,
+        @Schema(description = "Points earned divided by the most the settled bets could have earned, 0..1, "
+                + "counted the way the profile counts it", example = "0.85") double accuracy,
         @Schema(description = "Settled bets behind the percentage; cancelled matches are not counted",
                 example = "20") long predictions,
         @Schema(description = "Points from this competition's match bets and season markets; the rows add up "

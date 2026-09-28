@@ -174,9 +174,9 @@ class PredictionCommandServiceTest {
     @Test
     void betsVoidedByAPostponementDoNotCarryOverOnceTheMatchIsOpenAgain() {
         UserPrediction voidedScore = UserPrediction.exactScore(USER_ID, FIXTURE, 0, 0);
-        voidedScore.applyScoring(PredictionOutcome.VOID, PredictionResult.VOID, 0, NOW);
+        voidedScore.applyScoring(PredictionOutcome.VOID, PredictionResult.VOID, 0, 0, NOW);
         UserPrediction voidedCards = UserPrediction.cards(USER_ID, FIXTURE, CardsBucket.NONE);
-        voidedCards.applyScoring(PredictionOutcome.VOID, PredictionResult.VOID, 0, NOW);
+        voidedCards.applyScoring(PredictionOutcome.VOID, PredictionResult.VOID, 0, 0, NOW);
         when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
         when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of(voidedScore, voidedCards));

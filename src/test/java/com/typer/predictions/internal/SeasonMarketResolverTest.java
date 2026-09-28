@@ -193,7 +193,7 @@ class SeasonMarketResolverTest {
         when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
                 new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, Set.of(CHAMPION)), false)));
         UserPrediction alreadySettled = pick(WINNER_USER, CHAMPION);
-        alreadySettled.applyScoring(PredictionOutcome.HIT, PredictionResult.WON, 5, SETTLED_AT);
+        alreadySettled.applyScoring(PredictionOutcome.HIT, PredictionResult.WON, 5, 5, SETTLED_AT);
         UserPrediction stillWaiting = UserPrediction.seasonPlayerPick(
                 LOSER_USER, LEAGUE, YEAR, SeasonMarketType.MOST_CLEAN_SHEETS_GK, 7001L);
         when(predictionRepository.findByLeagueApiIdAndSeasonYear(LEAGUE, YEAR))
@@ -219,7 +219,7 @@ class SeasonMarketResolverTest {
                 new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, Set.of(CHAMPION)), false)));
         aLeagueTitlePaysThirty();
         UserPrediction settledAgainstTheOldWinner = pick(WINNER_USER, CHAMPION);
-        settledAgainstTheOldWinner.applyScoring(PredictionOutcome.MISS, PredictionResult.LOST, 0, SETTLED_AT);
+        settledAgainstTheOldWinner.applyScoring(PredictionOutcome.MISS, PredictionResult.LOST, 0, 10, SETTLED_AT);
         when(predictionRepository.findByLeagueApiIdAndSeasonYear(LEAGUE, YEAR))
                 .thenReturn(List.of(settledAgainstTheOldWinner));
         SeasonMarketResult stored = SeasonMarketResult.team(
@@ -270,7 +270,7 @@ class SeasonMarketResolverTest {
                         Map.of(SeasonMarketType.TOP_SCORER, Set.of(7001L, 7002L)), false)));
         UserPrediction settled = UserPrediction.seasonPlayerPick(
                 WINNER_USER, LEAGUE, YEAR, SeasonMarketType.TOP_SCORER, 7002L);
-        settled.applyScoring(PredictionOutcome.HIT, PredictionResult.WON, 20, SETTLED_AT);
+        settled.applyScoring(PredictionOutcome.HIT, PredictionResult.WON, 20, 20, SETTLED_AT);
         when(predictionRepository.findByLeagueApiIdAndSeasonYear(LEAGUE, YEAR)).thenReturn(List.of(settled));
         when(resultRepository.findByLeagueApiIdAndSeasonYearAndMarketTypeOrderById(
                 LEAGUE, YEAR, SeasonMarketType.TOP_SCORER)).thenReturn(List.of(

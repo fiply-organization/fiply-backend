@@ -55,8 +55,9 @@ class ProfileStatsIntegrationTest {
                 .isEqualTo(5);
         assertThat(stats.points()).isEqualTo(9);
         assertThat(stats.accuracy())
-                .as("three hits out of five settled bets; the VOID and the PENDING one are out of it")
-                .isEqualTo(0.6, within(1e-9));
+                .as("nine points out of the sixteen the five settled bets could bring; the VOID and the PENDING "
+                        + "one are out of it")
+                .isEqualTo(9.0 / 16, within(1e-9));
     }
 
     @Test

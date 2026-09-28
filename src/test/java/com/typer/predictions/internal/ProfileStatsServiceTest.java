@@ -53,13 +53,13 @@ class ProfileStatsServiceTest {
     }
 
     @Test
-    void stats_countHitsAgainstSettledBetsOnly() {
-        when(repository.tallyByUser(PLAYER)).thenReturn(new PredictionTally(100L, 57L, 2340L));
+    void stats_divideThePointsByTheMostTheSettledBetsCouldBring() {
+        when(repository.tallyByUser(PLAYER)).thenReturn(new PredictionTally(100L, 2340L, 4000L));
 
         ProfileStats stats = service.stats();
 
         assertThat(stats.predictions()).as("settled bets only, the same base as the accuracy").isEqualTo(100);
-        assertThat(stats.accuracy()).isEqualTo(0.57);
+        assertThat(stats.accuracy()).isEqualTo(0.585);
         assertThat(stats.points()).isEqualTo(2340);
     }
 
@@ -76,7 +76,7 @@ class ProfileStatsServiceTest {
 
     @Test
     void stats_cancelledMatchesAreOutsideTheDenominator() {
-        when(repository.tallyByUser(PLAYER)).thenReturn(new PredictionTally(4L, 2L, 6L));
+        when(repository.tallyByUser(PLAYER)).thenReturn(new PredictionTally(4L, 6L, 12L));
 
         assertThat(service.stats().accuracy())
                 .as("six VOID bets neither help nor hurt")
@@ -85,8 +85,8 @@ class ProfileStatsServiceTest {
 
     @Test
     void competitionAccuracy_addsSeasonMarketsToTheMatchBetsOfTheSameCompetition() {
-        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 4L, 4L, 3L, 0L)));
-        when(repository.tallyByLeague(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 6L, 6L, 3L, 0L)));
+        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 4L, 4L, 6L, 10L)));
+        when(repository.tallyByLeague(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 6L, 6L, 3L, 5L)));
         catalogHasBothLeagues();
 
         List<CompetitionAccuracy> rows = service.competitionAccuracy();
@@ -100,8 +100,8 @@ class ProfileStatsServiceTest {
     @Test
     void competitionAccuracy_ordersTheBestCompetitionFirst() {
         when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(
-                new GroupedTally(LA_LIGA, 4L, 4L, 2L, 0L),
-                new GroupedTally(PREMIER_LEAGUE, 4L, 4L, 4L, 0L)));
+                new GroupedTally(LA_LIGA, 4L, 4L, 2L, 10L),
+                new GroupedTally(PREMIER_LEAGUE, 4L, 4L, 4L, 10L)));
         when(repository.tallyByLeague(PLAYER)).thenReturn(List.of());
         catalogHasBothLeagues();
 
@@ -124,7 +124,7 @@ class ProfileStatsServiceTest {
 
     @Test
     void competitionAccuracy_ignoresCompetitionsTheCatalogNoLongerKnows() {
-        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(9999L, 4L, 4L, 4L, 0L)));
+        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(9999L, 4L, 4L, 4L, 10L)));
         when(repository.tallyByLeague(PLAYER)).thenReturn(List.of());
         when(competitionPort.competitions()).thenReturn(List.of());
 
@@ -133,8 +133,8 @@ class ProfileStatsServiceTest {
 
     @Test
     void competitionAccuracy_addsUpThePointsOfMatchBetsAndSeasonMarkets() {
-        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 4L, 4L, 3L, 9L)));
-        when(repository.tallyByLeague(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 1L, 1L, 1L, 30L)));
+        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 4L, 4L, 9L, 12L)));
+        when(repository.tallyByLeague(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 1L, 1L, 30L, 30L)));
         catalogHasBothLeagues();
 
         assertThat(service.competitionAccuracy().getFirst().points())
@@ -146,7 +146,7 @@ class ProfileStatsServiceTest {
     void statsOf_aGroupMateIsReadable() {
         UUID mate = UUID.randomUUID();
         when(groupContextPort.groupPeers(PLAYER)).thenReturn(Set.of(mate));
-        when(repository.tallyByUser(mate)).thenReturn(new PredictionTally(10L, 5L, 20L));
+        when(repository.tallyByUser(mate)).thenReturn(new PredictionTally(10L, 20L, 40L));
 
         assertThat(service.statsOf(mate).points()).isEqualTo(20);
     }

@@ -29,4 +29,13 @@ public record RulesetPoints(
             case CARDS -> outcome == PredictionOutcome.HIT ? cards : 0;
         };
     }
+
+    public int maxFor(BetType type) {
+        return switch (type) {
+            case EXACT_SCORE -> Math.max(exactScore, winner);
+            case SCORER -> scorer;
+            case ASSIST -> assist;
+            case CARDS -> cards;
+        };
+    }
 }

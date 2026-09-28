@@ -16,8 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @Tag(name = "Profile stats", description = "How the signed-in player is doing: lifetime totals and accuracy "
-        + "per competition. Accuracy counts bets, not matches, and leaves cancelled matches out of the "
-        + "denominator, so a match that never happened cannot drag the number down.")
+        + "per competition. Accuracy is the points earned divided by the most the settled bets could have "
+        + "earned, and leaves cancelled matches out, so a match that never happened cannot drag it down.")
 @RestController
 @RequestMapping("/api/me/stats")
 @RequiredArgsConstructor

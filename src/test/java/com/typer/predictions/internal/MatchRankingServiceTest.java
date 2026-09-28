@@ -78,7 +78,7 @@ class MatchRankingServiceTest {
 
     private static UserPrediction scored(UUID userId, int points) {
         UserPrediction prediction = UserPrediction.exactScore(userId, FIXTURE, 3, 1);
-        prediction.applyScoring(PredictionOutcome.EXACT_HIT, PredictionResult.WON, points, SETTLED_AT);
+        prediction.applyScoring(PredictionOutcome.EXACT_HIT, PredictionResult.WON, points, 4, SETTLED_AT);
         return prediction;
     }
 

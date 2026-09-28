@@ -26,25 +26,25 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, fixture_league_api_id, bet_type,
                               predicted_home_goals, predicted_away_goals, predicted_player_api_id,
-                              predicted_cards_bucket, result, outcome, global_points, created_at, updated_at,
+                              predicted_cards_bucket, result, outcome, global_points, max_points, created_at, updated_at,
                               kickoff_at)
 VALUES
     (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'MATCH', 970101, 970001, 'EXACT_SCORE', 2, 1,
-     NULL, NULL, 'WON', 'EXACT_HIT', 3, now(), now(), now() - interval '3 days'),
+     NULL, NULL, 'WON', 'EXACT_HIT', 3, 4, now(), now(), now() - interval '3 days'),
     (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'MATCH', 970101, 970001, 'SCORER', NULL, NULL,
-     940001, NULL, 'LOST', 'MISS', 0, now(), now(), now() - interval '3 days'),
+     940001, NULL, 'LOST', 'MISS', 0, 2, now(), now(), now() - interval '3 days'),
     (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'MATCH', 970102, 970001, 'CARDS', NULL, NULL,
-     NULL, 'NONE', 'WON', 'HIT', 1, now(), now(), now() - interval '2 days'),
+     NULL, 'NONE', 'WON', 'HIT', 1, 1, now(), now(), now() - interval '2 days'),
     (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'MATCH', 970102, 970001, 'ASSIST', NULL, NULL,
-     940002, NULL, 'VOID', 'VOID', 0, now(), now(), now() - interval '2 days'),
+     940002, NULL, 'VOID', 'VOID', 0, 0, now(), now(), now() - interval '2 days'),
     (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'MATCH', 970201, 970002, 'EXACT_SCORE', 1, 0,
-     NULL, NULL, 'LOST', 'MISS', 0, now(), now(), now() - interval '1 day'),
+     NULL, NULL, 'LOST', 'MISS', 0, 4, now(), now(), now() - interval '1 day'),
     (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'MATCH', 970201, 970002, 'SCORER', NULL, NULL,
-     940003, NULL, 'PENDING', NULL, 0, now(), now(), now() - interval '1 day')
+     940003, NULL, 'PENDING', NULL, 0, 0, now(), now(), now() - interval '1 day')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO user_predictions (id, user_id, scope, league_api_id, season_year, market_type,
-                              predicted_team_api_id, result, outcome, global_points, created_at, updated_at)
+                              predicted_team_api_id, result, outcome, global_points, max_points, created_at, updated_at)
 VALUES (gen_random_uuid(), '97e00000-0000-0000-0000-000000000001', 'SEASON', 970001, 2026,
-        'COMPETITION_WINNER', 970001, 'WON', 'HIT', 5, now(), now())
+        'COMPETITION_WINNER', 970001, 'WON', 'HIT', 5, 5, now(), now())
 ON CONFLICT DO NOTHING;

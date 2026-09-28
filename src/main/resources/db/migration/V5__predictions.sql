@@ -18,6 +18,7 @@ CREATE TABLE user_predictions (
     result                   VARCHAR(16)  NOT NULL DEFAULT 'PENDING',
     outcome                  VARCHAR(16),
     global_points            INTEGER      NOT NULL DEFAULT 0,
+    max_points               INTEGER      NOT NULL DEFAULT 0,
     created_at               TIMESTAMPTZ  NOT NULL,
     updated_at               TIMESTAMPTZ  NOT NULL,
     settled_at               TIMESTAMPTZ,

@@ -89,6 +89,9 @@ public class UserPrediction {
     @Column(name = "global_points", nullable = false)
     private int globalPoints;
 
+    @Column(name = "max_points", nullable = false)
+    private int maxPoints;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
@@ -195,11 +198,12 @@ public class UserPrediction {
         return result == PredictionResult.VOID;
     }
 
-    public void applyScoring(PredictionOutcome outcome, PredictionResult result, int globalPoints,
+    public void applyScoring(PredictionOutcome outcome, PredictionResult result, int globalPoints, int maxPoints,
                              OffsetDateTime settledAt) {
         this.outcome = outcome;
         this.result = result;
         this.globalPoints = globalPoints;
+        this.maxPoints = maxPoints;
         if (this.settledAt == null && result != PredictionResult.PENDING) {
             this.settledAt = settledAt;
         }

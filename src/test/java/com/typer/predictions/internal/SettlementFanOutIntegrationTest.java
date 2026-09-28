@@ -88,7 +88,7 @@ class SettlementFanOutIntegrationTest {
         long completedBefore = listenerExecutor.getThreadPoolExecutor().getCompletedTaskCount();
 
         scoringApi.applyOutcomes(FIXTURE, IntStream.range(0, PLAYERS)
-                .mapToObj(i -> new BetOutcome(UUID.fromString(bet(i)), PredictionOutcome.EXACT_HIT, 3))
+                .mapToObj(i -> new BetOutcome(UUID.fromString(bet(i)), PredictionOutcome.EXACT_HIT, 3, 4))
                 .toList());
 
         Awaitility.await().atMost(Duration.ofSeconds(120)).untilAsserted(() -> {

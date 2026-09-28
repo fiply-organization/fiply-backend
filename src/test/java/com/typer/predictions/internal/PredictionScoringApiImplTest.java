@@ -58,8 +58,8 @@ class PredictionScoringApiImplTest {
                 new UserPointsTotal(USER_A, 3L), new UserPointsTotal(USER_B, 0L)));
 
         service().applyOutcomes(FIXTURE, List.of(
-                new BetOutcome(exact.getId(), PredictionOutcome.EXACT_HIT, 3),
-                new BetOutcome(scorer.getId(), PredictionOutcome.MISS, 0)));
+                new BetOutcome(exact.getId(), PredictionOutcome.EXACT_HIT, 3, 4),
+                new BetOutcome(scorer.getId(), PredictionOutcome.MISS, 0, 2)));
 
         assertThat(exact.getOutcome()).isEqualTo(PredictionOutcome.EXACT_HIT);
         assertThat(exact.getResult()).isEqualTo(PredictionResult.WON);
@@ -80,7 +80,7 @@ class PredictionScoringApiImplTest {
         UserPrediction exact = UserPrediction.exactScore(USER_A, FIXTURE, 2, 1);
         when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of(exact));
         when(repository.sumGlobalPointsByUserIds(any())).thenReturn(List.of(new UserPointsTotal(USER_A, 3L)));
-        List<BetOutcome> outcomes = List.of(new BetOutcome(exact.getId(), PredictionOutcome.EXACT_HIT, 3));
+        List<BetOutcome> outcomes = List.of(new BetOutcome(exact.getId(), PredictionOutcome.EXACT_HIT, 3, 4));
 
         service().applyOutcomes(FIXTURE, outcomes);
         service().applyOutcomes(FIXTURE, outcomes);
@@ -94,12 +94,12 @@ class PredictionScoringApiImplTest {
         UserPrediction exact = UserPrediction.exactScore(USER_A, FIXTURE, 2, 1);
         when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of(exact));
         when(repository.sumGlobalPointsByUserIds(any())).thenReturn(List.of(new UserPointsTotal(USER_A, 3L)));
-        service().applyOutcomes(FIXTURE, List.of(new BetOutcome(exact.getId(), PredictionOutcome.EXACT_HIT, 3)));
+        service().applyOutcomes(FIXTURE, List.of(new BetOutcome(exact.getId(), PredictionOutcome.EXACT_HIT, 3, 4)));
         OffsetDateTime firstSettlement = exact.getSettledAt();
 
         Clock threeDaysLater = Clock.fixed(NOW.plus(Duration.ofDays(3)), ZoneOffset.UTC);
         new PredictionScoringApiImpl(repository, eventPublisher, threeDaysLater)
-                .applyOutcomes(FIXTURE, List.of(new BetOutcome(exact.getId(), PredictionOutcome.MISS, 0)));
+                .applyOutcomes(FIXTURE, List.of(new BetOutcome(exact.getId(), PredictionOutcome.MISS, 0, 4)));
 
         assertThat(firstSettlement).isEqualTo(OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC));
         assertThat(exact.getResult()).isEqualTo(PredictionResult.LOST);

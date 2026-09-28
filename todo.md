@@ -12,7 +12,8 @@ domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co 
 
 ⚠️ **Migracje `V2`–`V7` były edytowane w miejscu** → przed startem stacku deweloperskiego
 **`docker compose down -v`**, inaczej Flyway wywali się na checksumie. Ostatnie zmiany:
-przełączniki `match_start` i `friends` w `V6` oraz nowa `V9` (znajomi) (2026-09-28),
+przełączniki `match_start` i `friends` w `V6`, `user_predictions.max_points` w `V5` oraz nowa `V9`
+(znajomi) (2026-09-28),
 zniknięcie `groups.ruleset_id` z `V4` i unikat `season_market_results` na zwycięzcę w `V5` (2026-09-28),
 nowa punktacja w seedzie `V4` i zniknięcie `point_rulesets.season_market_points` (2026-09-25),
 unikat `users.email`, `users.login` i tożsamości `EMAIL` na `lower(...)` oraz `users.login_changed_at` (2026-09-24),
@@ -174,7 +175,7 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
 - [ ] **Zdecydowane 2026-09-24 (druga tura, `CLAUDE.md` §11), do zrobienia — duże:** ranking grupy
   z aktywnych sezonów i zamrożone tabele zakończonych, grupa śledzi sezony (K61, K63, luki 35, 62, 64);
   kolejność w remisie po skuteczności (reszta K64 — same wspólne miejsca 1, 1, 3 **zrobione 2026-09-28**);
-  ranga z paska skuteczności i sezony rang, per sport (K43, K68, K70, K77, luki 48–50,
+  ranga z paska skuteczności i sezony rang, per sport (K43, K68, K77, luki 48–50,
   53, 57–59, 61 — progi do zaproponowania przy implementacji); przełącznik per rodzaj pusha (K74 —
   decyzja usera 2026-09-28: przełącznik wchodzi razem ze swoim pushem; start meczu **zrobiony 2026-09-28**
   (`push.kickoff.*`, przełącznik `matchStart`); zostały kartka — czeka na P2-1 —
@@ -185,7 +186,8 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
 - [x] ~~**Zdecydowane 2026-09-24 — mniejsze**~~ — **zrobione 2026-09-28:** mecz przełożony = `VOID`,
   a po nowym terminie typy znikają i gracz typuje od nowa (K8, decyzja usera; `CLAUDE.md` §5); kartki
   0 / 1–4 / 5+ (K49) i eksport mailem jako link (K41, `CLAUDE.md` §7f; na serwerze trzeba ustawić
-  `PUBLIC_URL`). Aplikacja potrzebuje napisu dla `push.settled.postponed.*`.
+  `PUBLIC_URL`). Aplikacja potrzebuje napisu dla `push.settled.postponed.*`. Skuteczność jako punkty ÷
+  maksimum możliwe (K70) — też zrobione 2026-09-28, poza kafelkiem rangi, który zmieni się z modelem rangi.
 - [x] ~~Punktacja~~ — **zrobione 2026-09-25** (decyzja usera): 4 / 2 / 2 / 2 / 1 i tabela rynków sezonowych
   (`CLAUDE.md` §5); 2026-09-28 zniknęła całkiem punktacja per grupa (K62). Otwarte u autora aplikacji:
   K15, K17, K18, K29, K30, K33, K34 i push o odznace.

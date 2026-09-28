@@ -329,10 +329,16 @@ Kluczowe decyzje modelowe:
   (`EXACT_HIT`/`WINNER_HIT`/`HIT`/`MISS`/`VOID`) + `globalPoints` na predykcji; suma zasila
   `User.points` przez event `UserPointsRecalculatedEvent` (**total absolutny**). Punktów grupowych
   osobno od globalnych **nie ma** — grupa różni się tylko tym, kogo i które rozgrywki liczy.
-- **„Skuteczność" na profilu (decyzja 2026-08-22): per ZAKŁAD, a `VOID` wypada z mianownika.**
-  Trafione = `result = WON` (czyli `EXACT_HIT`, `WINNER_HIT` i `HIT` razem) / rozliczone
-  (`WON` + `LOST`). Mecz odwołany nie jest błędem gracza, więc nie może obniżać wyniku;
-  typ nierozliczony też się nie liczy. Brak rozliczonych typów = `accuracy` **`null`**, nie `0`.
+- **„Skuteczność" to punkty zdobyte ÷ maksimum możliwe z rozliczonych typów** (decyzja aplikacji 20, K70,
+  wdrożone 2026-09-28; zastępuje „odsetek trafionych" z 2026-08-22). Samo trafienie rezultatu daje więc
+  połowę dokładnego wyniku, a nie całe trafienie. Maksimum zapisuje rozliczenie na typie
+  (`user_predictions.max_points`, `BetOutcome.maxPoints`): przy zakładzie meczowym to najlepszy wynik
+  z rulesetu (`RulesetPoints.maxFor`), przy rynku sezonowym jego cena w tych rozgrywkach. Zapisane, a nie
+  liczone na odczycie, bo cena rynku zależy od kształtu rozgrywek, a stawki może kiedyś zmienić migracja —
+  stary typ zostaje wtedy z maksimum, z którym go rozliczono. `VOID` i typ nierozliczony wypadają z obu
+  stron ułamka; brak rozliczonych typów = `accuracy` **`null`**, nie `0`.
+  ⚠️ **Kafelek rangi (`RankView.accuracy`) liczy jeszcze po staremu** (trafione ÷ rozliczone z okna
+  rangi) — zmieni się razem z nowym modelem rangi, w którym skuteczność staje się paskiem.
   **Liczba typów na profilu (`ProfileStats.predictions`) ma tę samą podstawę** — tylko rozliczone,
   `WON` + `LOST` (decyzja produktowa 2026-09-24). Wcześniej liczyła każdy postawiony typ, a wiersze
   per rozgrywki tylko rozliczone, więc karta „Liczba typów" nie sumowała się do „Wytypowano łącznie".
@@ -1845,6 +1851,7 @@ w `todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi wyże
 - **Ranga z paska skuteczności** (punkty ÷ maksimum z 50 ostatnich typów, awans po 100, spadek poniżej 0)
   **i sezony rang** (jesień 1.08–31.12, wiosna 1.01–30.06, pełny reset, osobno per sport). Zastępuje model
   z 2026-08-22 (rating = suma punktów z okna) i definicję skuteczności z §5 („odsetek trafionych").
+  **Wdrożona 2026-09-28 jest sama definicja skuteczności** (§5) — ranga czeka na progi (K43/K77).
 - **Grupy nie da się rozwiązać, a konta nie da się usunąć, dopóki gracz prowadzi grupę z innymi** — najpierw
   przekazuje ją innemu członkowi. **Wdrożone 2026-09-28** (§7e): `DELETE /api/groups/{id}` zniknął, a ostatni
   członek wychodzący z grupy zabiera ją ze sobą (decyzja usera 2026-09-28, K65) — tak samo przy usunięciu
