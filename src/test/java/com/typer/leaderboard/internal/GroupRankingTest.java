@@ -1,13 +1,10 @@
 package com.typer.leaderboard.internal;
 
-import com.typer.leaderboard.internal.port.UserDirectoryPort;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -29,17 +26,13 @@ class GroupRankingTest {
     @Mock
     LeaderboardStore store;
 
-    @Mock
-    UserDirectoryPort userDirectoryPort;
-
     private GroupRanking ranking() {
-        return new GroupRanking(store, userDirectoryPort);
+        return new GroupRanking(store);
     }
 
     @Test
     void myRankIsAnsweredForEveryGroupAtOnce() {
         when(store.scoresOf(anyCollection())).thenReturn(Map.of(ME, 17, PEER, 42));
-        when(userDirectoryPort.profiles(anyCollection())).thenReturn(Map.of());
 
         Map<UUID, Integer> ranks = ranking().ranksOf(ME, Map.of(
                 GROUP, List.of(ME, PEER, QUIET),
@@ -55,7 +48,6 @@ class GroupRankingTest {
     @Test
     void aGroupWhereNobodyHasScoredHasNoStandingToShow() {
         when(store.scoresOf(anyCollection())).thenReturn(Map.of());
-        when(userDirectoryPort.profiles(anyCollection())).thenReturn(Map.of());
 
         assertThat(ranking().ranksOf(ME, Map.of(GROUP, List.of(ME, PEER, QUIET))))
                 .as("first place among people who all have nothing is not a position, it is a coin toss")
@@ -63,37 +55,17 @@ class GroupRankingTest {
     }
 
     @Test
-    void aTieIsBrokenTheSameWayTheGroupStandingBreaksIt() {
-        when(store.scoresOf(anyCollection())).thenReturn(Map.of(ME, 42, PEER, 42));
-        when(userDirectoryPort.profiles(anyCollection())).thenReturn(Map.of(
-                ME, new UserDirectoryPort.PlayerProfile(ME, "karol", null),
-                PEER, new UserDirectoryPort.PlayerProfile(PEER, "patryk", "patryk.png")));
+    void playersLevelOnPointsShareAPlace() {
+        when(store.scoresOf(anyCollection())).thenReturn(Map.of(ME, 42, PEER, 42, QUIET, 50));
 
-        Map<UUID, Integer> ranks = ranking().ranksOf(ME, Map.of(GROUP, List.of(ME, PEER, QUIET)));
-
-        assertThat(ranks.get(GROUP))
-                .as("the card and the group standing must not disagree about where the same player stands")
-                .isEqualTo(1);
-    }
-
-    @Test
-    void onlyThePlayersLevelWithMeAreLookedUpByName() {
-        when(store.scoresOf(anyCollection())).thenReturn(Map.of(ME, 42, PEER, 42));
-        when(userDirectoryPort.profiles(anyCollection())).thenReturn(Map.of());
-
-        ranking().ranksOf(ME, Map.of(GROUP, List.of(ME, PEER, QUIET)));
-
-        ArgumentCaptor<Collection<UUID>> asked = ArgumentCaptor.captor();
-        verify(userDirectoryPort).profiles(asked.capture());
-        assertThat(asked.getValue())
-                .as("a name only decides a tie, so reading every member of every group would be waste")
-                .containsExactlyInAnyOrder(ME, PEER);
+        assertThat(ranking().ranksOf(ME, Map.of(GROUP, List.of(ME, PEER, QUIET))).get(GROUP))
+                .as("one player ahead and one level with me: second, whatever our names")
+                .isEqualTo(2);
     }
 
     @Test
     void aGroupIAmNotInIsLeftUnanswered() {
         when(store.scoresOf(anyCollection())).thenReturn(Map.of(PEER, 42));
-        when(userDirectoryPort.profiles(anyCollection())).thenReturn(Map.of());
 
         assertThat(ranking().ranksOf(ME, Map.of(GROUP, List.of(PEER, QUIET))))
                 .as("a position among people I do not play with would be a number about nobody")

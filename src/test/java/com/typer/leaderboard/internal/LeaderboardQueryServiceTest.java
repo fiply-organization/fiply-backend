@@ -61,6 +61,7 @@ class LeaderboardQueryServiceTest {
                 new LeaderboardStore.Entry(PEER, 42),
                 new LeaderboardStore.Entry(ME, 17)));
         when(store.totalRanked()).thenReturn(2L);
+        when(store.placeFor(42)).thenReturn(1);
         profilesResolve();
 
         Leaderboard leaderboard = service().standing(LeaderboardScope.GLOBAL, null, null, null);
@@ -80,12 +81,45 @@ class LeaderboardQueryServiceTest {
         when(currentUserPort.currentUserId()).thenReturn(ME);
         when(store.topScores(20, 20)).thenReturn(List.of(new LeaderboardStore.Entry(PEER, 3)));
         when(store.totalRanked()).thenReturn(50L);
+        when(store.placeFor(3)).thenReturn(21);
         profilesResolve();
 
         Leaderboard leaderboard = service().standing(LeaderboardScope.GLOBAL, null, null, "20");
 
         assertThat(leaderboard.rows().getFirst().rank()).isEqualTo(21);
         assertThat(leaderboard.nextCursor()).isEqualTo("21");
+    }
+
+    @Test
+    void levelPlayersShareAPlaceAndTheNextOneSkipsIt() {
+        when(currentUserPort.currentUserId()).thenReturn(ME);
+        when(store.topScores(0, 20)).thenReturn(List.of(
+                new LeaderboardStore.Entry(PEER, 42),
+                new LeaderboardStore.Entry(ME, 42),
+                new LeaderboardStore.Entry(QUIET, 17)));
+        when(store.totalRanked()).thenReturn(3L);
+        when(store.placeFor(42)).thenReturn(1);
+        profilesResolve();
+
+        assertThat(service().standing(LeaderboardScope.GLOBAL, null, null, null).rows())
+                .extracting(Leaderboard.Row::rank)
+                .containsExactly(1, 1, 3);
+    }
+
+    @Test
+    void aPageStartingInTheMiddleOfATieKeepsTheTiesPlace() {
+        when(currentUserPort.currentUserId()).thenReturn(ME);
+        when(store.topScores(20, 20)).thenReturn(List.of(
+                new LeaderboardStore.Entry(ME, 30),
+                new LeaderboardStore.Entry(QUIET, 29)));
+        when(store.totalRanked()).thenReturn(40L);
+        when(store.placeFor(30)).thenReturn(19);
+        profilesResolve();
+
+        assertThat(service().standing(LeaderboardScope.GLOBAL, null, null, "20").rows())
+                .extracting(Leaderboard.Row::rank)
+                .as("the twenty-first row is level with the two before it, so it is nineteenth")
+                .containsExactly(19, 22);
     }
 
     @Test

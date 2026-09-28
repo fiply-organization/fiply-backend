@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-09-28:** `843 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-09-28:** `845 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów, rangi, eksport RODO i kody zaproszeń — zrobione. **Przegląd całego kodu
 domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co niżej.
@@ -172,7 +172,8 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
 
 - [ ] **Zdecydowane 2026-09-24 (druga tura, `CLAUDE.md` §11), do zrobienia — duże:** ranking grupy
   z aktywnych sezonów i zamrożone tabele zakończonych, grupa śledzi sezony (K61, K63, luki 35, 62, 64);
-  wspólne miejsca 1, 1, 3 (K64); znajomi jako zaakceptowana relacja + zakładka „Znajomi" w rankingu
+  kolejność w remisie po skuteczności (reszta K64 — same wspólne miejsca 1, 1, 3 **zrobione 2026-09-28**);
+  znajomi jako zaakceptowana relacja + zakładka „Znajomi" w rankingu
   (K66, luki 56, 60); ranga z paska skuteczności i sezony rang, per sport (K43, K68, K70, K77, luki 48–50,
   53, 57–59, 61 — progi do zaproponowania przy implementacji); grup nie da się rozwiązać, usunięcie konta
   dopiero po przekazaniu grup (K65, K72); przełącznik per rodzaj pusha (K74).

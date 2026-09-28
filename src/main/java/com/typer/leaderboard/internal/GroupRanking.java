@@ -17,7 +17,6 @@ import java.util.stream.Collectors;
 public class GroupRanking {
 
     private final LeaderboardStore store;
-    private final UserDirectoryPort userDirectoryPort;
 
     public Map<UUID, Integer> ranksOf(UUID userId, Map<UUID, List<UUID>> membersByGroup) {
         Set<UUID> everyone = membersByGroup.values().stream()
@@ -28,19 +27,13 @@ public class GroupRanking {
         }
         Map<UUID, Integer> scores = store.scoresOf(everyone);
         int myPoints = pointsOf(scores, userId);
-        Set<UUID> tiedWithMe = everyone.stream()
-                .filter(member -> pointsOf(scores, member) == myPoints)
-                .collect(Collectors.toSet());
-        Comparator<LeaderboardStore.Entry> order = standingOrder(userDirectoryPort.profiles(tiedWithMe));
-        LeaderboardStore.Entry me = new LeaderboardStore.Entry(userId, myPoints);
         Map<UUID, Integer> ranks = new HashMap<>();
         membersByGroup.forEach((groupId, members) -> {
             if (!members.contains(userId) || members.stream().allMatch(member -> pointsOf(scores, member) == 0)) {
                 return;
             }
             long ahead = members.stream()
-                    .filter(member -> !member.equals(userId))
-                    .filter(member -> order.compare(entry(member, scores), me) < 0)
+                    .filter(member -> pointsOf(scores, member) > myPoints)
                     .count();
             ranks.put(groupId, (int) ahead + 1);
         });
@@ -52,10 +45,6 @@ public class GroupRanking {
                 .thenComparing(entry -> login(profiles, entry.userId()),
                         Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(LeaderboardStore.Entry::userId);
-    }
-
-    private static LeaderboardStore.Entry entry(UUID userId, Map<UUID, Integer> scores) {
-        return new LeaderboardStore.Entry(userId, pointsOf(scores, userId));
     }
 
     private static int pointsOf(Map<UUID, Integer> scores, UUID userId) {

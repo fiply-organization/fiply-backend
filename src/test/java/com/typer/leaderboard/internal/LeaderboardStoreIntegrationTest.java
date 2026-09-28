@@ -44,13 +44,29 @@ class LeaderboardStoreIntegrationTest {
         store.snapshotPositions();
         store.record(climber, 30, NOON.plusSeconds(60));
 
-        assertThat(store.previousRank(climber))
+        assertThat(store.previousPlaceOf(climber))
                 .as("the snapshot is what the badge compares against, so it must not move with the score")
                 .isEqualTo(2);
-        assertThat(store.previousRank(slider)).isEqualTo(1);
+        assertThat(store.previousPlaceOf(slider)).isEqualTo(1);
         assertThat(store.topScores(0, 10))
                 .extracting(LeaderboardStore.Entry::userId)
                 .containsExactly(climber, slider);
+    }
+
+    @Test
+    void levelScoresShareAPlaceTodayAndInTheSnapshot() {
+        UUID first = UUID.randomUUID();
+        UUID level = UUID.randomUUID();
+        UUID behind = UUID.randomUUID();
+        store.record(first, 20, NOON);
+        store.record(level, 20, NOON);
+        store.record(behind, 5, NOON);
+        store.snapshotPositions();
+
+        assertThat(store.placeFor(20)).isEqualTo(1);
+        assertThat(store.placeFor(5)).as("two players ahead, so third, not second").isEqualTo(3);
+        assertThat(store.previousPlaceOf(level)).isEqualTo(1);
+        assertThat(store.previousPlaceOf(behind)).isEqualTo(3);
     }
 
     @Test
@@ -59,7 +75,7 @@ class LeaderboardStoreIntegrationTest {
         store.snapshotPositions();
         store.record(newcomer, 5, NOON);
 
-        assertThat(store.previousRank(newcomer))
+        assertThat(store.previousPlaceOf(newcomer))
                 .as("null is the honest answer and the client draws a dash, rather than inventing a jump")
                 .isNull();
         assertThat(store.previousScoresOf(Set.of(newcomer))).isEmpty();
@@ -73,7 +89,7 @@ class LeaderboardStoreIntegrationTest {
 
         store.forget(leaving);
 
-        assertThat(store.previousRank(leaving)).isNull();
+        assertThat(store.previousPlaceOf(leaving)).isNull();
     }
 
     @Test

@@ -18,11 +18,12 @@ public record Leaderboard(
             UUID userId,
             String login,
             @Schema(description = "Avatar URL, null when the player has none") String avatar,
-            @Schema(description = "Position, 1-based") int rank,
-            @Schema(description = "Where the player stood at the last daily snapshot, so the badge can "
-                    + "show movement. Null when they were not in that snapshot, which is what a player "
-                    + "joining since yesterday looks like. Compare it with rank yourself: a smaller "
-                    + "previousRank means they have dropped")
+            @Schema(description = "Place, 1-based. Players level on points share it and the next one skips "
+                    + "ahead: 1, 1, 3", example = "1") int rank,
+            @Schema(description = "Where the player stood at the last daily snapshot, counted the same way, "
+                    + "so the badge can show movement. Null when they were not in that snapshot, which is "
+                    + "what a player joining since yesterday looks like. Compare it with rank yourself: a "
+                    + "smaller previousRank means they have dropped")
             Integer previousRank,
             @Schema(description = "Total points across everything the player has bet on") int points,
             @Schema(description = "True on the row of the player asking") boolean me

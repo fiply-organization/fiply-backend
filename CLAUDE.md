@@ -1743,11 +1743,11 @@ z powrotem `GroupsApiImpl`. Dlatego liczenie pozycji mieszka w osobnym `GroupRan
 pętli. Dokładając dostawcę tą drogą, sprawdź nie tylko granice modułów, ale i to, czego wołany bean
 sam potrzebuje; bez Dockera nie zobaczysz tego wcale, bo łapie to dopiero ładowanie kontekstu.
 
-**Pozycja liczy się dokładnie tym porządkiem co `/api/leaderboard?groupId=`, jednym komparatorem.**
-Karta mówiąca „1. miejsce" i tabela tej samej grupy stawiająca gracza na drugim to błąd, którego
-nikt nie zgłosi jako błąd sortowania — będzie wyglądał na zepsute punkty. Stąd `standingOrder(...)`
-w jednym miejscu. Loginy (a te rozstrzygają **wyłącznie** remis punktowy) dociągamy tylko dla graczy
-remisujących ze mną, nie dla każdego członka każdej grupy.
+**Pozycja na karcie i w tabeli grupy liczy się tą samą regułą** (od 2026-09-28: miejsce = 1 + liczba
+graczy ze ściśle większą liczbą punktów, więc remis dzieli miejsce — „1, 1, 3”). Karta mówiąca
+„1. miejsce" i tabela tej samej grupy stawiająca gracza na drugim to błąd, którego nikt nie zgłosi jako
+błąd sortowania — będzie wyglądał na zepsute punkty. Nazwa gracza ustala już wyłącznie **kolejność
+wierszy** w remisie (`standingOrder`), nie miejsce, więc `GroupRanking` nie czyta profili w ogóle.
 
 **`myRank` jest `null`, dopóki w grupie nikt nie zdobył ani punktu.** Pierwsze miejsce wśród samych
 zer to nie pozycja, tylko kolejność alfabetyczna udająca wynik.
@@ -1778,7 +1778,9 @@ w `todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi wyże
   trwającego nie da się usunąć, nowy dodaje właściciel. Zastępuje 2026-09-13 („tabela grupy z punktów
   globalnych"); zostaje z niego tylko to, że punkty liczą się od startu sezonu, nie od dołączenia.
 - **Wspólne miejsca 1, 1, 3**, remis rozstrzyga skuteczność, potem nazwa. Zastępuje `standingOrder`
-  (punkty, potem login) z 2026-09-07.
+  (punkty, potem login) z 2026-09-07. **Wdrożone 2026-09-28 w części:** miejsca są wspólne w rankingu
+  globalnym, grupowym, znajomych, w `previousRank` i w `myRank`; kolejność wierszy wewnątrz remisu idzie
+  jeszcze po nazwie, bo skuteczność w nowej definicji (punkty ÷ maksimum) przyjdzie z modelem rangi.
 - **Znajomi to zaakceptowana relacja**, nie członkowie wspólnych grup. Zastępuje 2026-07-28 („encji
   friendship NIE budujemy").
 - **Ranga z paska skuteczności** (punkty ÷ maksimum z 50 ostatnich typów, awans po 100, spadek poniżej 0)

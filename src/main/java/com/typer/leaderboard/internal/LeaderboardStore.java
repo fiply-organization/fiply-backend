@@ -72,9 +72,18 @@ class LeaderboardStore {
         redis.copy(SCORES_KEY, PREVIOUS_KEY, true);
     }
 
-    Integer previousRank(UUID userId) {
-        Long rank = redis.opsForZSet().reverseRank(PREVIOUS_KEY, userId.toString());
-        return rank == null ? null : (int) (rank + 1);
+    int placeFor(int points) {
+        return placeIn(SCORES_KEY, points);
+    }
+
+    Integer previousPlaceOf(UUID userId) {
+        Double score = redis.opsForZSet().score(PREVIOUS_KEY, userId.toString());
+        return score == null ? null : placeIn(PREVIOUS_KEY, points(score));
+    }
+
+    private int placeIn(String key, int points) {
+        Long ahead = redis.opsForZSet().count(key, points + 0.5, Double.POSITIVE_INFINITY);
+        return (ahead == null ? 0 : ahead.intValue()) + 1;
     }
 
     Map<UUID, Integer> previousScoresOf(Collection<UUID> userIds) {
