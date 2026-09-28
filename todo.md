@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-09-28:** `845 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-09-28:** `849 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów, rangi, eksport RODO i kody zaproszeń — zrobione. **Przegląd całego kodu
 domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co niżej.
@@ -193,7 +193,7 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
 - [ ] **Średnie, zgodne z modelem:** ranga innego gracza (reszta luki 52 — czeka na nowy model rangi)
   — **zrobione 2026-09-28:** rozliczone typy innego gracza (36), punkty per rozgrywki (51) i statystyki
   innego gracza (52), pod `/api/users/{userId}/…`, oraz postęp sezonu (32, `CompetitionInfo.progress`);
-  odmowa usunięcia członka w trakcie rozgrywek (55, K35, K36); strefy fazy grupowej, reguły tie-breaku per rozgrywki
+  odmowa usunięcia członka i rozgrywek w trakcie sezonu (55, K35, K36) — **zrobione 2026-09-28**; strefy fazy grupowej, reguły tie-breaku per rozgrywki
   (17 — przeczy §10, więc też decyzja). Zrobione 2026-09-28: strefa czasowa w endpointach z datą (K55),
   kandydaci pod rynek czystych kont (K13), etykieta turnieju „25/26" (K75) oraz rynki LM/LE/LK — status
   `UPCOMING` do końca baraży, finał do 1/8, faza ligowa od jej pierwszego gwizdka (26, K51, K58, K76).

@@ -7,6 +7,7 @@ import com.typer.groups.internal.domain.GroupMemberRepository;
 import com.typer.groups.internal.domain.GroupRepository;
 import com.typer.groups.internal.port.CurrentUserPort;
 import com.typer.groups.internal.port.UserDirectoryPort;
+import com.typer.shared.CompetitionCalendar;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,7 @@ public class GroupQueryService {
     private final GroupMemberRepository memberRepository;
     private final UserDirectoryPort userDirectoryPort;
     private final CurrentUserPort currentUserPort;
+    private final CompetitionCalendar competitionCalendar;
 
     @Transactional(readOnly = true)
     public GroupDetail detail(UUID groupId) {
@@ -37,6 +39,7 @@ public class GroupQueryService {
         List<Long> leagues = groupRepository.findLeaguesByGroupIds(List.of(groupId)).stream()
                 .map(GroupLeagueRow::leagueApiId)
                 .toList();
+        List<Long> inPlay = competitionCalendar.inPlay(leagues).stream().sorted().toList();
         return new GroupDetail(
                 group.getId(),
                 group.getName(),
@@ -47,7 +50,9 @@ public class GroupQueryService {
                         .map(member -> toMember(member, profiles.get(member.getUserId())))
                         .sorted(Comparator.comparing(GroupDetail.Member::role)
                                 .thenComparing(GroupDetail.Member::joinedAt))
-                        .toList());
+                        .toList(),
+                inPlay,
+                inPlay.isEmpty());
     }
 
     private static GroupDetail.Member toMember(GroupMember member, UserDirectoryPort.PlayerProfile profile) {

@@ -54,7 +54,9 @@ wysłać albo dodać do repozytorium.
 - [ ] Nowe, do podpięcia zamiast mocków: **`GET /api/users/{userId}/predictions`** (rozliczone typy
       członka wspólnej grupy, luka 36), **`GET /api/users/{userId}/stats`** i **`/stats/competitions`**
       (profil innego gracza, luka 52), pole **`points`** w wierszu rozgrywek (luka 51) i
-      **`CompetitionInfo.progress`** na karcie „Rozgrywki” w grupie (luka 32).
+      **`CompetitionInfo.progress`** na karcie „Rozgrywki” w grupie (luka 32), a także
+      **`GroupDetail.membersRemovable`** i **`leaguesInPlay`** do wyłączenia usuwania członków i rozgrywek
+      w trakcie sezonu (luka 55).
 - [ ] „Przerwij” na kroku nazwy ma wołać **`DELETE /api/me/account/sign-up`**. Konto jest wtedy
       kasowane całkowicie, więc tekst „Twoje dane nie zostaną zapisane” staje się prawdą.
 

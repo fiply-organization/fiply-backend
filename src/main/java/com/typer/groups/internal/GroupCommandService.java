@@ -3,22 +3,26 @@ package com.typer.groups.internal;
 import com.typer.groups.internal.domain.Group;
 import com.typer.groups.internal.domain.GroupLeague;
 import com.typer.groups.internal.domain.GroupLeagueRepository;
+import com.typer.groups.internal.domain.GroupLeagueRow;
 import com.typer.groups.internal.domain.GroupMember;
 import com.typer.groups.internal.domain.GroupMemberRepository;
 import com.typer.groups.internal.domain.GroupRepository;
 import com.typer.groups.internal.domain.InviteCode;
 import com.typer.groups.internal.domain.MemberRole;
 import com.typer.groups.internal.port.CurrentUserPort;
+import com.typer.shared.CompetitionCalendar;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +32,7 @@ public class GroupCommandService {
     private final GroupMemberRepository memberRepository;
     private final GroupLeagueRepository leagueRepository;
     private final CurrentUserPort currentUserPort;
+    private final CompetitionCalendar competitionCalendar;
     private final Clock clock;
 
     @Transactional
@@ -94,6 +99,10 @@ public class GroupCommandService {
         if (currentUserPort.currentUserId().equals(memberId)) {
             throw new OwnerCannotLeaveException(groupId);
         }
+        if (!competitionCalendar.inPlay(trackedLeagues(group)).isEmpty()) {
+            throw new GroupLockedException(GroupLockedException.Reason.MEMBER_REMOVAL_LOCKED,
+                    "Nobody can be removed while a competition the group tracks is being played");
+        }
         GroupMember member = memberRepository.findByGroupAndUserId(group, memberId)
                 .orElseThrow(() -> new InvalidGroupException("Player " + memberId + " is not in this group"));
         memberRepository.delete(member);
@@ -149,9 +158,22 @@ public class GroupCommandService {
         return group;
     }
 
+    private Set<Long> trackedLeagues(Group group) {
+        return groupRepository.findLeaguesByGroupIds(List.of(group.getId())).stream()
+                .map(GroupLeagueRow::leagueApiId)
+                .collect(Collectors.toSet());
+    }
+
     private void retrackLeagues(Group group, List<Long> leagueApiIds) {
         if (leagueApiIds == null) {
             return;
+        }
+        Set<Long> dropped = new HashSet<>(trackedLeagues(group));
+        dropped.removeAll(leagueApiIds);
+        Set<Long> droppedInPlay = competitionCalendar.inPlay(dropped);
+        if (!droppedInPlay.isEmpty()) {
+            throw new GroupLockedException(GroupLockedException.Reason.COMPETITION_IN_PLAY,
+                    "Competitions " + droppedInPlay + " are being played and cannot leave the group until they end");
         }
         leagueRepository.deleteByGroup(group);
         leagueRepository.flush();

@@ -1761,6 +1761,14 @@ profile i pyta Redisa o pozycje. Pytanie o jeden `boolean` nie ma prawa tego uru
 - **Punktacji grupy nie ma**, a punktacji nie zmienia nic poza migracją — §5.
 - **Przerwana rejestracja kasuje konto twardo** — §7e.
 - **Barażowicz nie trafia na rynku spadkowicza**; rynek ma zbiór zwycięzców — §5.
+- **Trwające rozgrywki blokują usuwanie członków i usuwanie tych rozgrywek z grupy** (decyzje aplikacji
+  39–41, K35/K36): 409 z `reason` `MEMBER_REMOVAL_LOCKED` albo `COMPETITION_IN_PLAY`, a `GroupDetail`
+  mówi z góry `leaguesInPlay` i `membersRemovable`. „Trwają” = od pierwszego gwizdka bieżącego sezonu,
+  dopóki jest w nim mecz nierozegrany **albo** nie minął dzień końca sezonu (puchar między losowaniami
+  nie ma jeszcze kolejnych meczów, a dalej trwa). `groups` nie może zapytać `football` (zależy tylko od
+  `shared` i `users`), więc pytanie odwraca **`shared.CompetitionCalendar`**, implementowany przez
+  `football` — ta sama sztuczka co `PlayerActivity` (§7e). Wyjście z grupy i przekazanie jej są dozwolone
+  zawsze, a `UserDeletedEvent` kasuje członkostwa bez tej blokady.
 - **Turniej letni podpisuje się sezonem klubowym, z którym się kończy** (K75): mundial 2026 to „25/26”,
   nie „2026”. Turniej letni to sezon, który zaczyna się i kończy w jednym roku, **między majem
   a sierpniem** (`FootballApiImpl.isSummerTournament`) — bez listy lig w konfiguracji, bo daty mówią

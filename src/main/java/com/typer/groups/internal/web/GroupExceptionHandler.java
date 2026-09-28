@@ -1,5 +1,6 @@
 package com.typer.groups.internal.web;
 
+import com.typer.groups.internal.GroupLockedException;
 import com.typer.groups.internal.GroupNotFoundException;
 import com.typer.groups.internal.InvalidGroupException;
 import com.typer.groups.internal.InvalidInviteCodeException;
@@ -29,6 +30,13 @@ class GroupExceptionHandler {
     @ExceptionHandler(OwnerCannotLeaveException.class)
     ProblemDetail handleOwnerLeaving(OwnerCannotLeaveException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler(GroupLockedException.class)
+    ProblemDetail handleLocked(GroupLockedException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        problem.setProperty("reason", e.reason().name());
+        return problem;
     }
 
     @ExceptionHandler(InvalidGroupException.class)

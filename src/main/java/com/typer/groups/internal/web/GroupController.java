@@ -56,10 +56,13 @@ class GroupController {
 
     @Operation(summary = "Rename a group and set the competitions it tracks",
             description = "Owner only. A competition list that is present replaces the tracked set wholesale, "
-                    + "so send the full set; omitting the field leaves the competitions untouched.")
+                    + "so send the full set; omitting the field leaves the competitions untouched. A "
+                    + "competition being played cannot be dropped until it ends.")
     @ApiResponses({
             @ApiResponse(responseCode = "400", description = "Missing name"),
             @ApiResponse(responseCode = "403", description = "Only the owner may change a group"),
+            @ApiResponse(responseCode = "409", description = "The list drops a competition being played; "
+                    + "\"reason\" is COMPETITION_IN_PLAY"),
             @ApiResponse(responseCode = "404", description = "No such group you belong to")
     })
     @PutMapping("/{groupId}")
@@ -106,11 +109,14 @@ class GroupController {
     }
 
     @Operation(summary = "Remove somebody from the group",
-            description = "Owner only. The owner cannot remove themselves this way either: they hand the "
-                    + "group over or dissolve it, so a group is never left without somebody running it.")
+            description = "Owner only, and only while none of the group's competitions is being played; "
+                    + "GroupDetail.membersRemovable says so in advance. The owner cannot remove themselves "
+                    + "this way either: they hand the group over or dissolve it, so a group is never left "
+                    + "without somebody running it.")
     @ApiResponses({
             @ApiResponse(responseCode = "403", description = "Only the owner may remove members"),
-            @ApiResponse(responseCode = "409", description = "The owner has to hand the group over or dissolve it"),
+            @ApiResponse(responseCode = "409", description = "The owner has to hand the group over or dissolve "
+                    + "it, or a tracked competition is being played: then \"reason\" is MEMBER_REMOVAL_LOCKED"),
             @ApiResponse(responseCode = "422", description = "That player is not in this group"),
             @ApiResponse(responseCode = "404", description = "No such group you belong to")
     })
