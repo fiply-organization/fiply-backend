@@ -33,7 +33,7 @@ public interface CompetitionPort {
     record CandidateRef(long apiId, String name, String imageUrl) {
     }
 
-    record SeasonOutcomeView(Map<SeasonMarketType, Long> winners, boolean decidedByFinal) {
+    record SeasonOutcomeView(Map<SeasonMarketType, Set<Long>> winners, boolean decidedByFinal) {
     }
 
     record CompetitionSeasonView(long leagueApiId, SeasonView season) {

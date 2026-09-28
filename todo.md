@@ -12,7 +12,7 @@ domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co 
 
 ⚠️ **Migracje `V2`–`V7` były edytowane w miejscu** → przed startem stacku deweloperskiego
 **`docker compose down -v`**, inaczej Flyway wywali się na checksumie. Ostatnie zmiany:
-zniknięcie `groups.ruleset_id` z `V4` (2026-09-28, punktacja grupy usunięta),
+zniknięcie `groups.ruleset_id` z `V4` i unikat `season_market_results` na zwycięzcę w `V5` (2026-09-28),
 nowa punktacja w seedzie `V4` i zniknięcie `point_rulesets.season_market_points` (2026-09-25),
 unikat `users.email`, `users.login` i tożsamości `EMAIL` na `lower(...)` oraz `users.login_changed_at` (2026-09-24),
 `player_ranks.won_predictions` (2026-09-13, skuteczność w kafelku rangi), wcześniej
@@ -181,14 +181,17 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
 - [x] ~~Punktacja~~ — **zrobione 2026-09-25** (decyzja usera): 4 / 2 / 2 / 2 / 1 i tabela rynków sezonowych
   (`CLAUDE.md` §5); 2026-09-28 zniknęła całkiem punktacja per grupa (K62). Otwarte u autora aplikacji:
   K15, K17, K18, K29, K30, K33, K34 i push o odznace.
+- [x] ~~Każdy spadkowicz i remis liderów trafiają (K24, K25)~~ — **zrobione 2026-09-28**: rynek ma zbiór
+  zwycięzców, barażowicz nie trafia (decyzja usera), `SeasonMarketView.result` → `results` (`CLAUDE.md` §5).
+  ⚠️ Zmiana `V5` (unikat `season_market_results`) → `docker compose down -v`.
 - [x] ~~Przerwana rejestracja (K1, K2, K53)~~ — **zrobione 2026-09-28** (decyzja usera):
   `DELETE /api/me/account/sign-up` kasuje konto twardo, póki gracz nie wybrał nicku i nie ma typu ani
   grupy (`CLAUDE.md` §7e).
 - [ ] **Średnie, zgodne z modelem:** rozliczone typy innego gracza (luka 36); punkty per rozgrywki,
   profil i ranga innego gracza (51, 52); postęp sezonu i odmowa usunięcia członka w trakcie rozgrywek
   (32, 55, K35, K36); rynek „jeszcze nieotwarty" z `opensAt`, rynki finału LM od baraży do 1/8, rynki
-  fazy ligowej od pierwszego gwizdka fazy ligowej zamiast eliminacji (26, K51, K58, K76); każdy
-  spadkowicz i remis liderów trafiają (K24, K25); strefy fazy grupowej, reguły tie-breaku per rozgrywki
+  fazy ligowej od pierwszego gwizdka fazy ligowej zamiast eliminacji (26, K51, K58, K76); strefy fazy
+  grupowej, reguły tie-breaku per rozgrywki
   (17 — przeczy §10, więc też decyzja), etykieta turnieju „25/26" (K75).
 - [ ] **Brak źródła danych:** ranking FIFA i UEFA (K19, K52), liczby zawodników turnieju z sezonu
   klubowego (K20), liczby z poprzedniego sezonu przy kandydatach (K13–K18).

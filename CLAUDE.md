@@ -334,6 +334,20 @@ Kluczowe decyzje modelowe:
   o sezonowy dorobek grupuje po zawodniku i sumuje. **Transfer między ligami jest już rozdzielony
   z samego modelu** — sezon należy do ligi, więc obie korony liczą się niezależnie i można wygrać
   obie. Klub przy nazwisku to ten, w którym dorobek większy (remis → więcej minut).
+- **Rynek może mieć kilku zwycięzców** (decyzja usera 2026-09-24, K24/K25, wdrożone 2026-09-28).
+  Na czterech rynkach zawodniczych trafiają **wszyscy zawodnicy z najwyższym dorobkiem** — dawny
+  tie-break „mniej minut" zniknął z rozliczenia (został tylko w kolejności `/leaders`). Na
+  `WORST_RELEGATED` trafia **każdy bezpośredni spadkowicz**, choć nazwa rynku została, żeby nie łamać
+  aplikacji. Bezpośredni = wiersz strefy `RELEGATION` **z tym samym opisem co ostatnie miejsce**:
+  `QualificationZone` wrzuca do `RELEGATION` wszystko, co zawiera „relegation", razem z barażem o
+  utrzymanie, a tabela nie mówi, jak baraż się skończył — więc barażowicz nie trafia nigdy (decyzja
+  usera 2026-09-28). Reguła celowo nie zależy od brzmienia opisów, bo tych u dostawcy nie znamy;
+  ⚠️ **jeśli dostawca opisuje baraż tak samo jak spadek, barażowicz trafi** — sprawdź przy pierwszym
+  prawdziwym sezonie z barażem. Ostatnie miejsce bez opisu to stare zachowanie: spada tylko ono.
+  Konsekwencje w modelu: `season_market_results` ma **wiersz na zwycięzcę** (unikat
+  `NULLS NOT DISTINCT` na rynku i zwycięzcy), korekta wyniku zastępuje cały zbiór, a porównanie
+  „czy coś się zmieniło" idzie na **zbiorach**, więc inna kolejność wierszy niczego nie przelicza.
+  W kontrakcie `SeasonMarketView.results` jest listą, a flaga `winner` w rozkładzie stoi przy każdym z nich.
 
 **Rozliczanie (`scoring`) MUSI być idempotentne** — mecz rozlicza się raz, nawet gdy job
 poleci dwa razy. I odporne na korekty wyniku (VAR, walkower): zmiana wyniku po fakcie
@@ -1465,7 +1479,8 @@ a stopka tej samej karty pokazywała typ gracza, którego pasek nad nią przemil
 na jednym ekranie przeczyły sobie. Zwycięzca bez ani jednego typu wchodzi z `count = 0`: **zero to
 zmierzona wartość, nie powód, żeby pominąć wiersz** (ta sama zasada co przy `clean_sheets`, §6).
 Stąd `winner` i `me` na `SeasonMarketOption` — pozycję na liście wybiera klient, my mówimy fakty.
-Lista ma najwyżej pięć wpisów (trójka + te dwa), a `totalCount` dalej pozwala policzyć „Inne".
+Lista to trójka plus mój typ plus **każdy** zwycięzca spoza trójki (od 2026-09-28 może ich być kilku,
+§5), a `totalCount` dalej pozwala policzyć „Inne".
 
 **Punkty w trakcie meczu liczy serwer (`MatchRankingRow.livePoints`) — ale tylko z zakładu na wynik.**
 Klient nie ma ich składać z `ScoringRulesView`, bo regulamin miałby wtedy dwie implementacje i

@@ -68,6 +68,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -327,10 +328,10 @@ public class FootballApiImpl implements FootballApi {
                             relegated(table, singleTable && shape.relegationZone()),
                             leaguePhase && !table.isEmpty() ? table.getFirst().getTeam().getApiId() : null,
                             leaguePhase && !table.isEmpty() ? table.getLast().getTeam().getApiId() : null,
-                            first(playerStatisticRepository.findSeasonTopScorer(season, Limit.of(1))),
-                            first(playerStatisticRepository.findSeasonTopAssists(season, Limit.of(1))),
-                            first(playerStatisticRepository.findSeasonTopCleanSheets(season, GOALKEEPER_POSITION, Limit.of(1))),
-                            first(playerStatisticRepository.findSeasonTopCleanSheets(season, DEFENDER_POSITION, Limit.of(1))),
+                            leaders(playerStatisticRepository.findSeasonGoalTotals(season)),
+                            leaders(playerStatisticRepository.findSeasonAssistTotals(season)),
+                            leaders(playerStatisticRepository.findSeasonCleanSheetTotals(season, GOALKEEPER_POSITION)),
+                            leaders(playerStatisticRepository.findSeasonCleanSheetTotals(season, DEFENDER_POSITION)),
                             decidedByFinal);
                 });
     }
@@ -370,8 +371,30 @@ public class FootballApiImpl implements FootballApi {
                 : null;
     }
 
-    private static Long relegated(List<Standing> table, boolean relegates) {
-        return relegates && !table.isEmpty() ? table.getLast().getTeam().getApiId() : null;
+    private static Set<Long> relegated(List<Standing> table, boolean relegates) {
+        if (!relegates || table.isEmpty()) {
+            return Set.of();
+        }
+        Standing last = table.getLast();
+        if (last.getZone() != QualificationZone.RELEGATION || last.getDescription() == null) {
+            return Set.of(last.getTeam().getApiId());
+        }
+        return table.stream()
+                .filter(row -> row.getZone() == QualificationZone.RELEGATION)
+                .filter(row -> last.getDescription().equalsIgnoreCase(row.getDescription()))
+                .map(row -> row.getTeam().getApiId())
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    private static Set<Long> leaders(List<PlayerSeasonTotal> totals) {
+        if (totals.isEmpty()) {
+            return Set.of();
+        }
+        long top = totals.getFirst().total();
+        return totals.stream()
+                .takeWhile(row -> row.total() == top)
+                .map(PlayerSeasonTotal::playerApiId)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     private static boolean isFinal(Fixture fixture) {
@@ -429,10 +452,6 @@ public class FootballApiImpl implements FootballApi {
 
     private boolean hasEnded(Season season) {
         return season.getEndDate() != null && season.getEndDate().isBefore(LocalDate.now(clock));
-    }
-
-    private static Long first(List<Long> candidates) {
-        return candidates.isEmpty() ? null : candidates.getFirst();
     }
 
     @Override

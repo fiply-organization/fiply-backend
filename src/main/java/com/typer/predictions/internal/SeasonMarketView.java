@@ -33,7 +33,11 @@ public record SeasonMarketView(
         @Schema(description = "OPEN while picks are accepted, CLOSED after the deadline, RESOLVED once settled")
         Status status,
         @Schema(description = "What the caller picked, null when nothing is picked") Pick myPick,
-        @Schema(description = "The actual winner, null until the market is resolved") Pick result,
+        @Schema(description = "Every candidate a pick hits with, empty until the market is resolved. Usually "
+                + "one, but WORST_RELEGATED lists every side relegated directly (a relegation play-off spot "
+                + "is not one of them), and a player board lists everyone level at the top rather than "
+                + "picking one by a tie-break")
+        List<Pick> results,
         @Schema(description = "Granular outcome of the caller's pick, null until resolved") PredictionOutcome outcome,
         @Schema(description = "What a hit on this market pays in this competition, the same for everyone")
         int pointsForHit,
@@ -58,14 +62,14 @@ public record SeasonMarketView(
 
     @Schema(name = "SeasonMarketDistribution",
             description = "Popularity of a market. The three most picked candidates are listed, and on top "
-                    + "of them the caller's own pick and the winning candidate whenever those fall outside "
-                    + "the three, so a card never has to leave either of them out. totalCount covers every "
+                    + "of them the caller's own pick and every winning candidate that falls outside the "
+                    + "three, so a card never has to leave any of them out. totalCount covers every "
                     + "pick placed on the market, so \"other\" is totalCount minus the listed counts.")
     public record Distribution(
             @Schema(description = "All picks placed on this market, not just the listed candidates")
             long totalCount,
-            @Schema(description = "Most picked first. Never more than five entries, and every entry carries "
-                    + "a real count, so a candidate nobody else picked shows up with a count of one")
+            @Schema(description = "Most picked first, then the caller's pick and the winners the three left "
+                    + "out. Every entry carries a real count, so a winner nobody picked shows up with zero")
             List<Option> options
     ) {
     }
@@ -75,7 +79,7 @@ public record SeasonMarketView(
             Pick candidate,
             @Schema(description = "Picks on this candidate") long count,
             @Schema(description = "Share of totalCount, rounded to a whole percent") int percent,
-            @Schema(description = "True on the candidate that actually won, so the client can pin it to the "
+            @Schema(description = "True on every candidate in results, so the client can pin them to the "
                     + "top of the list. Always false while the market is unresolved")
             boolean winner,
             @Schema(description = "True on the candidate the caller picked") boolean me

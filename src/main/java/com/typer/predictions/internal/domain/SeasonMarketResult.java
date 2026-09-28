@@ -68,14 +68,7 @@ public class SeasonMarketResult {
         return result;
     }
 
-    public boolean hasWinner(long candidateApiId) {
-        Long winner = winningTeamApiId != null ? winningTeamApiId : winningPlayerApiId;
-        return winner != null && winner == candidateApiId;
-    }
-
-    public void reresolve(Long teamApiId, Long playerApiId, OffsetDateTime resolvedAt) {
-        this.winningTeamApiId = teamApiId;
-        this.winningPlayerApiId = playerApiId;
-        this.resolvedAt = resolvedAt;
+    public long winnerApiId() {
+        return winningTeamApiId != null ? winningTeamApiId : winningPlayerApiId;
     }
 }

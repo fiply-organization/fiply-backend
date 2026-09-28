@@ -79,22 +79,30 @@ class FootballCompetitionAdapter implements CompetitionPort {
     }
 
     private static SeasonOutcomeView toOutcomeView(SeasonOutcome outcome) {
-        Map<SeasonMarketType, Long> winners = new EnumMap<>(SeasonMarketType.class);
+        Map<SeasonMarketType, Set<Long>> winners = new EnumMap<>(SeasonMarketType.class);
         putIfPresent(winners, SeasonMarketType.COMPETITION_WINNER, outcome.winnerTeamApiId());
         putIfPresent(winners, SeasonMarketType.RUNNER_UP, outcome.runnerUpTeamApiId());
-        putIfPresent(winners, SeasonMarketType.WORST_RELEGATED, outcome.worstTeamApiId());
+        putIfPresent(winners, SeasonMarketType.WORST_RELEGATED, outcome.relegatedTeamApiIds());
         putIfPresent(winners, SeasonMarketType.LEAGUE_PHASE_WINNER, outcome.leaguePhaseWinnerTeamApiId());
         putIfPresent(winners, SeasonMarketType.LEAGUE_PHASE_LAST, outcome.leaguePhaseLastTeamApiId());
-        putIfPresent(winners, SeasonMarketType.TOP_SCORER, outcome.topScorerApiId());
-        putIfPresent(winners, SeasonMarketType.TOP_ASSISTS, outcome.topAssistsApiId());
-        putIfPresent(winners, SeasonMarketType.MOST_CLEAN_SHEETS_GK, outcome.mostCleanSheetsGoalkeeperApiId());
-        putIfPresent(winners, SeasonMarketType.MOST_CLEAN_SHEETS_DEF, outcome.mostCleanSheetsDefenderApiId());
+        putIfPresent(winners, SeasonMarketType.TOP_SCORER, outcome.topScorerApiIds());
+        putIfPresent(winners, SeasonMarketType.TOP_ASSISTS, outcome.topAssistsApiIds());
+        putIfPresent(winners, SeasonMarketType.MOST_CLEAN_SHEETS_GK, outcome.mostCleanSheetsGoalkeeperApiIds());
+        putIfPresent(winners, SeasonMarketType.MOST_CLEAN_SHEETS_DEF, outcome.mostCleanSheetsDefenderApiIds());
         return new SeasonOutcomeView(winners, outcome.decidedByFinal());
     }
 
-    private static void putIfPresent(Map<SeasonMarketType, Long> winners, SeasonMarketType type, Long candidateApiId) {
+    private static void putIfPresent(Map<SeasonMarketType, Set<Long>> winners, SeasonMarketType type,
+                                     Long candidateApiId) {
         if (candidateApiId != null) {
-            winners.put(type, candidateApiId);
+            winners.put(type, Set.of(candidateApiId));
+        }
+    }
+
+    private static void putIfPresent(Map<SeasonMarketType, Set<Long>> winners, SeasonMarketType type,
+                                     Set<Long> candidateApiIds) {
+        if (!candidateApiIds.isEmpty()) {
+            winners.put(type, Set.copyOf(candidateApiIds));
         }
     }
 

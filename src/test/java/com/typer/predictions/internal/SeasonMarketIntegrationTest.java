@@ -197,6 +197,30 @@ class SeasonMarketIntegrationTest {
     }
 
     @Test
+    void aMarketWithTwoWinnersListsAndFlagsBothOfThem() {
+        signedIn();
+        commandService.savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.WORST_RELEGATED, RUNNER_UP))));
+        closePicks();
+        jdbcTemplate.update("""
+                insert into season_market_results
+                    (league_api_id, season_year, market_type, winning_team_api_id, resolved_at)
+                values (?, 2026, 'WORST_RELEGATED', ?, now()), (?, 2026, 'WORST_RELEGATED', 910003, now())
+                """, LEAGUE, RUNNER_UP, LEAGUE);
+
+        SeasonMarketView market = marketOf(marketService.markets(LEAGUE), SeasonMarketType.WORST_RELEGATED);
+
+        assertThat(market.status()).isEqualTo(SeasonMarketView.Status.RESOLVED);
+        assertThat(market.results()).extracting(SeasonMarketView.Pick::id)
+                .as("two sides went down, so the card has two results to show, in the order they were stored")
+                .containsExactly(RUNNER_UP, 910003L);
+        assertThat(market.distribution().options())
+                .filteredOn(SeasonMarketView.Option::winner)
+                .extracting(option -> option.candidate().id())
+                .containsExactlyInAnyOrder(RUNNER_UP, 910003L);
+    }
+
+    @Test
     void theWinningCandidateJoinsTheBarEvenWhenNobodyBackedItAndMyOwnPickIsFlagged() {
         signedIn();
         commandService.savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(

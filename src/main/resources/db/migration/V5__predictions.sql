@@ -64,7 +64,8 @@ CREATE TABLE season_market_results (
     winning_player_api_id   BIGINT,
     resolved_at             TIMESTAMPTZ  NOT NULL,
     CONSTRAINT pk_season_market_results PRIMARY KEY (id),
-    CONSTRAINT uq_season_market_results UNIQUE (league_api_id, season_year, market_type),
+    CONSTRAINT uq_season_market_results UNIQUE NULLS NOT DISTINCT
+        (league_api_id, season_year, market_type, winning_team_api_id, winning_player_api_id),
     CONSTRAINT ck_season_market_results_winner CHECK (
         winning_team_api_id IS NOT NULL OR winning_player_api_id IS NOT NULL
     )

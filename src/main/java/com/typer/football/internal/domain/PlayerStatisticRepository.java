@@ -56,36 +56,38 @@ public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic
     List<PlayerStatistic> findBySeason(Season season);
 
     @Query("""
-            select p.apiId from PlayerStatistic s
+            select new com.typer.football.internal.domain.PlayerSeasonTotal(p.apiId, sum(s.goals))
+            from PlayerStatistic s
             join s.player p
             where s.season = :season
             group by p.apiId
             having sum(s.goals) > 0
-            order by sum(s.goals) desc, sum(s.minutes) asc
+            order by sum(s.goals) desc
             """)
-    List<Long> findSeasonTopScorer(@Param("season") Season season, Limit limit);
+    List<PlayerSeasonTotal> findSeasonGoalTotals(@Param("season") Season season);
 
     @Query("""
-            select p.apiId from PlayerStatistic s
+            select new com.typer.football.internal.domain.PlayerSeasonTotal(p.apiId, sum(s.assists))
+            from PlayerStatistic s
             join s.player p
             where s.season = :season
             group by p.apiId
             having sum(s.assists) > 0
-            order by sum(s.assists) desc, sum(s.minutes) asc
+            order by sum(s.assists) desc
             """)
-    List<Long> findSeasonTopAssists(@Param("season") Season season, Limit limit);
+    List<PlayerSeasonTotal> findSeasonAssistTotals(@Param("season") Season season);
 
     @Query("""
-            select p.apiId from PlayerStatistic s
+            select new com.typer.football.internal.domain.PlayerSeasonTotal(p.apiId, sum(s.cleanSheets))
+            from PlayerStatistic s
             join s.player p
             where s.season = :season and s.position = :position
             group by p.apiId
             having sum(s.cleanSheets) > 0
-            order by sum(s.cleanSheets) desc, sum(s.appearances) asc
+            order by sum(s.cleanSheets) desc
             """)
-    List<Long> findSeasonTopCleanSheets(@Param("season") Season season,
-                                        @Param("position") String position,
-                                        Limit limit);
+    List<PlayerSeasonTotal> findSeasonCleanSheetTotals(@Param("season") Season season,
+                                                       @Param("position") String position);
 
     @Query("select distinct s.player.apiId from PlayerStatistic s where s.season = :season")
     Set<Long> findPlayerApiIdsBySeason(@Param("season") Season season);

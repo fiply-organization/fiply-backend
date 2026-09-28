@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -49,7 +50,7 @@ public class SeasonMarketService {
 
         List<SeasonMarketType> offered = SeasonMarketAvailability.offeredFor(season);
         Map<SeasonMarketType, UserPrediction> picks = picksOf(userId, leagueApiId, season.year());
-        Map<SeasonMarketType, SeasonMarketResult> results = resultsOf(leagueApiId, season.year());
+        Map<SeasonMarketType, List<Long>> results = resultsOf(leagueApiId, season.year());
         Set<SeasonMarketType> resolved = results.keySet();
         boolean anyClosed = offered.stream()
                 .anyMatch(type -> statusOf(type, season, resolved) != SeasonMarketView.Status.OPEN);
@@ -59,7 +60,8 @@ public class SeasonMarketService {
         List<SeasonMarketView> markets = new ArrayList<>(offered.size());
         for (SeasonMarketType type : offered) {
             SeasonMarketView.Status status = statusOf(type, season, resolved);
-            markets.add(toView(leagueApiId, season, type, status, picks.get(type), results.get(type),
+            markets.add(toView(leagueApiId, season, type, status, picks.get(type),
+                    results.getOrDefault(type, List.of()),
                     status == SeasonMarketView.Status.OPEN ? null : tallies.get(type), refs));
         }
         List<SeasonMarketType> countable = countable(offered, season, resolved, picks.keySet());
@@ -155,10 +157,12 @@ public class SeasonMarketService {
         return picks;
     }
 
-    private Map<SeasonMarketType, SeasonMarketResult> resultsOf(long leagueApiId, int seasonYear) {
-        Map<SeasonMarketType, SeasonMarketResult> results = new EnumMap<>(SeasonMarketType.class);
-        resultRepository.findByLeagueApiIdAndSeasonYear(leagueApiId, seasonYear)
-                .forEach(result -> results.put(result.getMarketType(), result));
+    private Map<SeasonMarketType, List<Long>> resultsOf(long leagueApiId, int seasonYear) {
+        Map<SeasonMarketType, List<Long>> results = new EnumMap<>(SeasonMarketType.class);
+        resultRepository.findByLeagueApiIdAndSeasonYear(leagueApiId, seasonYear).stream()
+                .sorted(Comparator.comparing(SeasonMarketResult::getId))
+                .forEach(result -> results.computeIfAbsent(result.getMarketType(), type -> new ArrayList<>())
+                        .add(result.winnerApiId()));
         return results;
     }
 
@@ -185,15 +189,14 @@ public class SeasonMarketService {
 
     private Refs resolveRefs(List<SeasonMarketType> offered,
                              Map<SeasonMarketType, UserPrediction> picks,
-                             Map<SeasonMarketType, SeasonMarketResult> results,
+                             Map<SeasonMarketType, List<Long>> results,
                              Map<SeasonMarketType, MarketPicks> tallies) {
         Set<Long> teamIds = new HashSet<>();
         Set<Long> playerIds = new HashSet<>();
         for (SeasonMarketType type : offered) {
             Set<Long> bucket = type.candidate() == SeasonMarketType.Candidate.TEAM ? teamIds : playerIds;
             addIfPresent(bucket, pickedId(picks.get(type)));
-            SeasonMarketResult result = results.get(type);
-            addIfPresent(bucket, result == null ? null : winnerId(result));
+            bucket.addAll(results.getOrDefault(type, List.of()));
             MarketPicks tally = tallies.get(type);
             if (tally != null) {
                 tally.candidates().stream()
@@ -215,12 +218,11 @@ public class SeasonMarketService {
                                     SeasonMarketType type,
                                     SeasonMarketView.Status status,
                                     UserPrediction pick,
-                                    SeasonMarketResult result,
+                                    List<Long> winnerApiIds,
                                     MarketPicks tally,
                                     Refs refs) {
         boolean settled = pick != null && pick.getResult() != PredictionResult.PENDING;
         Long myPickId = pickedId(pick);
-        Long winnerApiId = result == null ? null : winnerId(result);
         return new SeasonMarketView(
                 leagueApiId,
                 season.year(),
@@ -230,38 +232,39 @@ public class SeasonMarketService {
                 SeasonMarketAvailability.deadlineFor(type, season),
                 status,
                 toPick(type, myPickId, refs),
-                toPick(type, winnerApiId, refs),
+                winnerApiIds.stream().map(winnerApiId -> toPick(type, winnerApiId, refs)).toList(),
                 settled ? pick.getOutcome() : null,
                 groupContextPort.seasonMarketPoints(type, season.decidedByFinal()),
                 settled ? pick.getGlobalPoints() : null,
-                toDistribution(type, tally, refs, myPickId, winnerApiId));
+                toDistribution(type, tally, refs, myPickId, winnerApiIds));
     }
 
     private static SeasonMarketView.Distribution toDistribution(SeasonMarketType type,
                                                                 MarketPicks tally,
                                                                 Refs refs,
                                                                 Long myPickId,
-                                                                Long winnerApiId) {
+                                                                List<Long> winnerApiIds) {
         if (tally == null || tally.total() == 0) {
             return null;
         }
         List<SeasonMarketView.Option> options = new ArrayList<>();
-        for (PickCounts.SeasonCandidate candidate : listed(tally, myPickId, winnerApiId)) {
+        for (PickCounts.SeasonCandidate candidate : listed(tally, myPickId, winnerApiIds)) {
             options.add(new SeasonMarketView.Option(
                     toPick(type, candidate.candidateApiId(), refs),
                     candidate.total(),
                     percent(candidate.total(), tally.total()),
-                    Objects.equals(candidate.candidateApiId(), winnerApiId),
+                    winnerApiIds.contains(candidate.candidateApiId()),
                     Objects.equals(candidate.candidateApiId(), myPickId)));
         }
         return new SeasonMarketView.Distribution(tally.total(), List.copyOf(options));
     }
 
-    private static List<PickCounts.SeasonCandidate> listed(MarketPicks tally, Long myPickId, Long winnerApiId) {
+    private static List<PickCounts.SeasonCandidate> listed(MarketPicks tally, Long myPickId,
+                                                           List<Long> winnerApiIds) {
         List<PickCounts.SeasonCandidate> listed =
                 new ArrayList<>(tally.candidates().stream().limit(TOP_OPTIONS).toList());
         appendIfMissing(listed, tally, myPickId);
-        appendIfMissing(listed, tally, winnerApiId);
+        winnerApiIds.forEach(winnerApiId -> appendIfMissing(listed, tally, winnerApiId));
         return listed;
     }
 
@@ -289,10 +292,6 @@ public class SeasonMarketService {
             return null;
         }
         return pick.getPredictedTeamApiId() != null ? pick.getPredictedTeamApiId() : pick.getPredictedPlayerApiId();
-    }
-
-    private static Long winnerId(SeasonMarketResult result) {
-        return result.getWinningTeamApiId() != null ? result.getWinningTeamApiId() : result.getWinningPlayerApiId();
     }
 
     private static SeasonMarketView.Pick toPick(SeasonMarketType type, Long candidateApiId, Refs refs) {

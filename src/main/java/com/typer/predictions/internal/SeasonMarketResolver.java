@@ -21,10 +21,12 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -54,15 +56,15 @@ public class SeasonMarketResolver {
         if (outcome.isEmpty()) {
             return 0;
         }
-        Map<SeasonMarketType, Long> winners = outcome.get().winners();
+        Map<SeasonMarketType, Set<Long>> winners = outcome.get().winners();
         if (winners.isEmpty()) {
             log.warn("Season {}/{} has ended but carries no data to settle its markets", leagueApiId, seasonYear);
             return 0;
         }
         OffsetDateTime resolvedAt = OffsetDateTime.now(clock);
         Set<SeasonMarketType> corrected = new LinkedHashSet<>();
-        winners.forEach((type, winnerApiId) -> {
-            if (storeResult(leagueApiId, seasonYear, type, winnerApiId, resolvedAt)) {
+        winners.forEach((type, winnerApiIds) -> {
+            if (storeResult(leagueApiId, seasonYear, type, winnerApiIds, resolvedAt)) {
                 corrected.add(type);
             }
         });
@@ -71,15 +73,15 @@ public class SeasonMarketResolver {
         Set<UUID> affectedUsers = new LinkedHashSet<>();
         int settled = 0;
         for (UserPrediction prediction : predictionRepository.findByLeagueApiIdAndSeasonYear(leagueApiId, seasonYear)) {
-            Long winnerApiId = winners.get(prediction.getMarketType());
-            if (winnerApiId == null) {
+            Set<Long> winnerApiIds = winners.get(prediction.getMarketType());
+            if (winnerApiIds == null) {
                 continue;
             }
             if (prediction.getResult() != PredictionResult.PENDING
                     && !corrected.contains(prediction.getMarketType())) {
                 continue;
             }
-            boolean hit = winnerApiId.equals(pickedId(prediction));
+            boolean hit = winnerApiIds.contains(pickedId(prediction));
             prediction.applyScoring(
                     hit ? PredictionOutcome.HIT : PredictionOutcome.MISS,
                     hit ? PredictionResult.WON : PredictionResult.LOST,
@@ -92,22 +94,24 @@ public class SeasonMarketResolver {
         return settled;
     }
 
-    private boolean storeResult(long leagueApiId, int seasonYear, SeasonMarketType type, long winnerApiId,
+    private boolean storeResult(long leagueApiId, int seasonYear, SeasonMarketType type, Set<Long> winnerApiIds,
                                 OffsetDateTime resolvedAt) {
-        boolean team = type.candidate() == SeasonMarketType.Candidate.TEAM;
-        Optional<SeasonMarketResult> stored =
-                resultRepository.findByLeagueApiIdAndSeasonYearAndMarketType(leagueApiId, seasonYear, type);
-        if (stored.isPresent() && stored.get().hasWinner(winnerApiId)) {
+        List<SeasonMarketResult> stored =
+                resultRepository.findByLeagueApiIdAndSeasonYearAndMarketTypeOrderById(leagueApiId, seasonYear, type);
+        Set<Long> storedWinners = stored.stream()
+                .map(SeasonMarketResult::winnerApiId)
+                .collect(Collectors.toSet());
+        if (storedWinners.equals(winnerApiIds)) {
             return false;
         }
-        stored.ifPresentOrElse(
-                existing -> existing.reresolve(
-                        team ? winnerApiId : null,
-                        team ? null : winnerApiId,
-                        resolvedAt),
-                () -> resultRepository.save(team
-                        ? SeasonMarketResult.team(leagueApiId, seasonYear, type, winnerApiId, resolvedAt)
-                        : SeasonMarketResult.player(leagueApiId, seasonYear, type, winnerApiId, resolvedAt)));
+        if (!stored.isEmpty()) {
+            resultRepository.deleteAll(stored);
+            resultRepository.flush();
+        }
+        boolean team = type.candidate() == SeasonMarketType.Candidate.TEAM;
+        winnerApiIds.forEach(winnerApiId -> resultRepository.save(team
+                ? SeasonMarketResult.team(leagueApiId, seasonYear, type, winnerApiId, resolvedAt)
+                : SeasonMarketResult.player(leagueApiId, seasonYear, type, winnerApiId, resolvedAt)));
         return true;
     }
 
