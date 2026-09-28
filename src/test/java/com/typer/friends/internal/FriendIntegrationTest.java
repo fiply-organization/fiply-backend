@@ -21,10 +21,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Sql("/db/friends-seed.sql")
 class FriendIntegrationTest {
 
-    private static final UUID ALA = UUID.fromString("93e00000-0000-0000-0000-000000000001");
-    private static final UUID BARTEK = UUID.fromString("93e00000-0000-0000-0000-000000000002");
-    private static final UUID CELINA = UUID.fromString("93e00000-0000-0000-0000-000000000003");
-    private static final UUID DELETED = UUID.fromString("93e00000-0000-0000-0000-000000000004");
+    private static final UUID ALA = UUID.fromString("f1e00000-0000-0000-0000-000000000001");
+    private static final UUID BARTEK = UUID.fromString("f1e00000-0000-0000-0000-000000000002");
+    private static final UUID CELINA = UUID.fromString("f1e00000-0000-0000-0000-000000000003");
+    private static final UUID DELETED = UUID.fromString("f1e00000-0000-0000-0000-000000000004");
 
     @Autowired
     FriendService friendService;
@@ -38,8 +38,8 @@ class FriendIntegrationTest {
     @AfterEach
     void cleanUp() {
         SecurityContextHolder.clearContext();
-        jdbcTemplate.update("delete from friendships where inviter_id::text like '93e%' or invitee_id::text like '93e%'");
-        jdbcTemplate.update("delete from friend_links where user_id::text like '93e%'");
+        jdbcTemplate.update("delete from friendships where inviter_id::text like 'f1e%' or invitee_id::text like 'f1e%'");
+        jdbcTemplate.update("delete from friend_links where user_id::text like 'f1e%'");
     }
 
     private void signedInAs(UUID userId) {
@@ -58,7 +58,7 @@ class FriendIntegrationTest {
         FriendshipView sent = friendService.befriend(BARTEK);
 
         assertThat(sent.state()).isEqualTo(FriendshipState.INVITED_BY_ME);
-        assertThat(sent.login()).isEqualTo("bartek");
+        assertThat(sent.login()).isEqualTo("fr_bartek");
         assertThat(friendsApi.friendsOf(ALA)).as("an invitation is not a friendship yet").isEmpty();
 
         signedInAs(BARTEK);

@@ -205,8 +205,8 @@ migracje `V1`–`V9`, 30 tabel (29 aplikacyjnych + `event_publication` Modulitha
 - **`V4` (groups)** — `point_rulesets` (+ seed domyślnego), `groups`, `group_members`,
   `group_leagues`.
 - **`V5` (predictions)** — `user_predictions`, `season_market_results`.
-- **`V6` (notifications)** — `device_tokens`, `notification_settings` (trzy kategorie: `match_goals`,
-  `match_results`, `achievements` — wszystkie `DEFAULT TRUE`).
+- **`V6` (notifications)** — `device_tokens`, `notification_settings` (przełącznik per rodzaj pusha:
+  `match_start`, `match_goals`, `match_results`, `friends`, `achievements` — wszystkie `DEFAULT TRUE`).
 - **`V7` (ranks)** — `player_ranks` (bieżący próg gracza), `rank_changes` (historia, tylko rośnie).
 - **`V8` (achievements)** — `user_achievements` (`UNIQUE (user_id, code)`). **Tabeli odznak NIE MA**
   i nie powinno być: katalog to enum `Achievement`, dokładnie z tego samego powodu co przy

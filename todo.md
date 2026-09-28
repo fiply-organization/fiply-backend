@@ -12,6 +12,7 @@ domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co 
 
 ⚠️ **Migracje `V2`–`V7` były edytowane w miejscu** → przed startem stacku deweloperskiego
 **`docker compose down -v`**, inaczej Flyway wywali się na checksumie. Ostatnie zmiany:
+przełączniki `match_start` i `friends` w `V6` oraz nowa `V9` (znajomi) (2026-09-28),
 zniknięcie `groups.ruleset_id` z `V4` i unikat `season_market_results` na zwycięzcę w `V5` (2026-09-28),
 nowa punktacja w seedzie `V4` i zniknięcie `point_rulesets.season_market_points` (2026-09-25),
 unikat `users.email`, `users.login` i tożsamości `EMAIL` na `lower(...)` oraz `users.login_changed_at` (2026-09-24),
