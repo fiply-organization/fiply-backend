@@ -96,11 +96,8 @@ Tego nie zbuduję bez odpowiedzi:
 
 Rozstrzygnięte 2026-09-28: K8 (typy przełożonego meczu gracz ustawia od nowa), K65/K72 (ostatni wychodzi
 i grupa znika), K74 (przełącznik razem ze swoim pushem), K66 (do znajomych można zaprosić każdego: linkiem,
-z grupy albo z rankingu).
-
-- [ ] **K43/K77, K44/K45, ranga ze skuteczności.** Progi rang i dywizji, wartość paska po spadku,
-      zachowanie w czasie mundialu.
-- [ ] **Push o zdobytej odznace** ma dziś własny przełącznik. Zostaje czy znika?
+z grupy albo z rankingu), push o odznace zostaje ze swoim przełącznikiem, push o otwarciu rynku wypada.
+Model rangi (K43/K77, K44/K45) projektuje agent-analityk na polecenie usera; backend wdraża jego propozycję.
 - [ ] **Otwarte po stronie aplikacji:** K15, K17, K18 (liczby przy kandydatach), K29, K30 (limity),
       K33, K34 (zgłoszenia).
 - [ ] **Brak źródła danych:** ranking FIFA i UEFA (K19, K52), liczby zawodników turnieju

@@ -192,7 +192,7 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
   maksimum możliwe (K70) — też zrobione 2026-09-28, poza kafelkiem rangi, który zmieni się z modelem rangi.
 - [x] ~~Punktacja~~ — **zrobione 2026-09-25** (decyzja usera): 4 / 2 / 2 / 2 / 1 i tabela rynków sezonowych
   (`CLAUDE.md` §5); 2026-09-28 zniknęła całkiem punktacja per grupa (K62). Otwarte u autora aplikacji:
-  K15, K17, K18, K29, K30, K33, K34 i push o odznace.
+  K15, K17, K18, K29, K30, K33, K34. Push o odznace zostaje ze swoim przełącznikiem (decyzja usera 2026-09-28).
 - [x] ~~Każdy spadkowicz i remis liderów trafiają (K24, K25)~~ — **zrobione 2026-09-28**: rynek ma zbiór
   zwycięzców, barażowicz nie trafia (decyzja usera), `SeasonMarketView.result` → `results` (`CLAUDE.md` §5).
   ⚠️ Zmiana `V5` (unikat `season_market_results`) → `docker compose down -v`.
@@ -206,7 +206,7 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
   (17 — przeczy §10, więc też decyzja). Zrobione 2026-09-28: strefa czasowa w endpointach z datą (K55),
   kandydaci pod rynek czystych kont (K13), etykieta turnieju „25/26" (K75) oraz rynki LM/LE/LK — status
   `UPCOMING` do końca baraży, finał do 1/8, faza ligowa od jej pierwszego gwizdka (26, K51, K58, K76).
-  Brakuje pushu o otwarciu rynku.
+  Pusha o otwarciu rynku nie będzie (decyzja usera 2026-09-28).
 - [ ] **Brak źródła danych:** ranking FIFA i UEFA (K19, K52), liczby zawodników turnieju z sezonu
   klubowego (K20), liczby z poprzedniego sezonu przy kandydatach (K13–K18).
 

@@ -797,7 +797,8 @@ więc świeże konto nie musi nic wołać. **Przełącznik wchodzi razem ze swoi
 (decyzja usera 2026-09-28, K74): z sześciu rodzajów z decyzji aplikacji są gol, start meczu, wynik
 i znajomi; kartka czeka na zdarzenia na żywo
 (P2-1), a dodanie do grupy na zaproszenia do grupy, których nie ma — przełącznik bez pusha byłby
-obietnicą bez pokrycia. Dokładając kategorię, dokładasz **wartość enuma, kolumnę, pole w `PushSwitches`
+obietnicą bez pokrycia. Push o odznace **zostaje** ze swoim przełącznikiem, a pusha o otwarciu rynku
+**nie będzie** (obie decyzje usera 2026-09-28). Dokładając kategorię, dokładasz **wartość enuma, kolumnę, pole w `PushSwitches`
 i w kontrakcie ustawień naraz** — `allows(...)` jest `switch`em bez `default`, więc kompilator przypomni
 o reszcie. Pola w `PUT` są wymagane wszystkie, więc nowy przełącznik zmienia kontrakt.
 Wyłączenie obu wycisza push **bez wyrejestrowywania urządzenia** — po ponownym włączeniu
@@ -1644,8 +1645,8 @@ dawne „startem sezonu" zamykało rynki, zanim ktokolwiek wiedział, kto zagra 
   więc liczy się wyłącznie baraż **po** pierwszym meczu fazy ligowej (`LeaguePhaseSchedule`).
 Poza fazą ligową wszystko zostaje po staremu: rynki zamykają się startem sezonu.
 ⚠️ Nazwy rund („League Stage - 1”, „Knockout Round Play-offs”, „Round of 16”) to odczytanie dokumentacji
-dostawcy, nie zweryfikowany fakt — sprawdź przy pierwszym prawdziwym sezonie europejskim. Push
-o otwarciu rynku (decyzja 74) **jeszcze nie istnieje**.
+dostawcy, nie zweryfikowany fakt — sprawdź przy pierwszym prawdziwym sezonie europejskim. Pusha
+o otwarciu rynku (decyzja aplikacji 74) **nie ma i nie będzie** — decyzja usera 2026-09-28.
 **Start sezonu to pierwszy gwizdek, nie północ** (poprawione 2026-09-24): termin to najwcześniejszy mecz
 sezonu, **o ile wypada w dniu startu z `/leagues`**; w przeciwnym razie północ tego dnia. Warunek dnia
 jest celowy: mecz z innego dnia znaczy, że sync zaczął się w trakcie sezonu albo pierwszego meczu jeszcze
