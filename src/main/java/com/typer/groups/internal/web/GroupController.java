@@ -96,10 +96,12 @@ class GroupController {
     }
 
     @Operation(summary = "Leave a group",
-            description = "The owner cannot leave. Hand the group over first or dissolve it, so a group is "
-                    + "never left with nobody able to manage it.")
+            description = "An owner with other players in the group hands it over first, so a group is never "
+                    + "left with nobody able to manage it. A group cannot be dissolved: when the last player "
+                    + "leaves, the group goes with them.")
     @ApiResponses({
-            @ApiResponse(responseCode = "409", description = "The owner has to hand the group over or dissolve it"),
+            @ApiResponse(responseCode = "409", description = "The owner has to hand the group over to another "
+                    + "member first"),
             @ApiResponse(responseCode = "404", description = "No such group you belong to")
     })
     @DeleteMapping("/{groupId}/members/me")
@@ -111,12 +113,11 @@ class GroupController {
     @Operation(summary = "Remove somebody from the group",
             description = "Owner only, and only while none of the group's competitions is being played; "
                     + "GroupDetail.membersRemovable says so in advance. The owner cannot remove themselves "
-                    + "this way either: they hand the group over or dissolve it, so a group is never left "
-                    + "without somebody running it.")
+                    + "this way: they leave the group, handing it over first if anybody else is in it.")
     @ApiResponses({
             @ApiResponse(responseCode = "403", description = "Only the owner may remove members"),
-            @ApiResponse(responseCode = "409", description = "The owner has to hand the group over or dissolve "
-                    + "it, or a tracked competition is being played: then \"reason\" is MEMBER_REMOVAL_LOCKED"),
+            @ApiResponse(responseCode = "409", description = "The owner tried to remove themselves, or a tracked "
+                    + "competition is being played: then \"reason\" is MEMBER_REMOVAL_LOCKED"),
             @ApiResponse(responseCode = "422", description = "That player is not in this group"),
             @ApiResponse(responseCode = "404", description = "No such group you belong to")
     })
@@ -140,18 +141,5 @@ class GroupController {
     void handOver(@Parameter(description = "Group id") @PathVariable UUID groupId,
                   @Valid @RequestBody HandOverRequest request) {
         commandService.handOver(groupId, request.userId());
-    }
-
-    @Operation(summary = "Dissolve a group",
-            description = "Owner only. Predictions are not group-scoped, so nobody loses points or bets and "
-                    + "the group simply stops existing.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "403", description = "Only the owner may dissolve a group"),
-            @ApiResponse(responseCode = "404", description = "No such group you belong to")
-    })
-    @DeleteMapping("/{groupId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void dissolve(@Parameter(description = "Group id") @PathVariable UUID groupId) {
-        commandService.dissolve(groupId);
     }
 }

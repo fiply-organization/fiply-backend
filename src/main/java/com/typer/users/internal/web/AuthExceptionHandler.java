@@ -1,6 +1,7 @@
 package com.typer.users.internal.web;
 
 import com.typer.shared.LogMasking;
+import com.typer.users.internal.AccountDeletionRefusedException;
 import com.typer.users.internal.EmailChangeRefusedException;
 import com.typer.users.internal.ExportLinkNotFoundException;
 import com.typer.users.internal.ExportRequestedTooSoonException;
@@ -89,6 +90,14 @@ class AuthExceptionHandler {
     ProblemDetail handleSignUpNotAbandonable(SignUpNotAbandonableException e) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
         problem.setProperty("reason", e.reason().name());
+        return problem;
+    }
+
+    @ExceptionHandler(AccountDeletionRefusedException.class)
+    ProblemDetail handleDeletionRefused(AccountDeletionRefusedException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        problem.setProperty("reason", "GROUPS_TO_HAND_OVER");
+        problem.setProperty("groups", e.groups());
         return problem;
     }
 

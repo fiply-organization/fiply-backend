@@ -1,5 +1,6 @@
 package com.typer.users.internal;
 
+import com.typer.shared.LedGroups;
 import com.typer.shared.events.UserDeletedEvent;
 import com.typer.users.internal.domain.RefreshTokenRepository;
 import com.typer.users.internal.domain.Language;
@@ -36,6 +37,7 @@ public class AccountUpdateService {
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private final AccountProperties accountProperties;
+    private final List<LedGroups> ledGroups;
 
     @Transactional(readOnly = true)
     public AccountView currentAccount() {
@@ -151,6 +153,12 @@ public class AccountUpdateService {
         User user = load(userId);
         if (user.isDeleted()) {
             return;
+        }
+        List<LedGroups.LedGroup> toHandOver = ledGroups.stream()
+                .flatMap(source -> source.ledWithOthers(userId).stream())
+                .toList();
+        if (!toHandOver.isEmpty()) {
+            throw new AccountDeletionRefusedException(toHandOver);
         }
         OffsetDateTime now = OffsetDateTime.now(clock);
         identityRepository.deleteAll(identityRepository.findByUserId(userId));

@@ -1,5 +1,6 @@
 package com.typer.users.internal;
 
+import com.typer.shared.LedGroups;
 import com.typer.shared.events.UserDeletedEvent;
 import com.typer.users.internal.domain.RefreshToken;
 import com.typer.users.internal.domain.RefreshTokenRepository;
@@ -26,6 +27,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -69,12 +71,13 @@ class AccountUpdateServiceTest {
 
     AccountUpdateService service;
     User player;
+    private final List<LedGroups.LedGroup> ledWithOthers = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
         service = new AccountUpdateService(userRepository, identityRepository, refreshTokenRepository,
                 emailCodeService, emailChangeTicket, currentUserPort, eventPublisher, clock,
-                new AccountProperties(Duration.ofDays(30)));
+                new AccountProperties(Duration.ofDays(30)), List.<LedGroups>of(userId -> List.copyOf(ledWithOthers)));
         player = User.provision("patryk", CURRENT_EMAIL);
         lenient().when(currentUserPort.currentUserId()).thenReturn(PLAYER);
     }
@@ -400,6 +403,20 @@ class AccountUpdateServiceTest {
         assertThat(token.isRevoked()).as("a live session must not survive the deletion").isTrue();
         verify(identityRepository).deleteAll(List.of(identity));
         verify(eventPublisher).publishEvent(new UserDeletedEvent(PLAYER, NOW));
+    }
+
+    @Test
+    void deleteAccount_whileRunningAGroupWithOthers_isRefusedAndNamesTheGroups() {
+        accountExists();
+        LedGroups.LedGroup group = new LedGroups.LedGroup(UUID.randomUUID(), "Ekipa z pracy");
+        ledWithOthers.add(group);
+
+        assertThatThrownBy(() -> service.deleteAccount())
+                .isInstanceOfSatisfying(AccountDeletionRefusedException.class,
+                        e -> assertThat(e.groups()).containsExactly(group));
+
+        assertThat(player.isDeleted()).isFalse();
+        verify(eventPublisher, never()).publishEvent(any(UserDeletedEvent.class));
     }
 
     @Test

@@ -175,8 +175,9 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
   kolejność w remisie po skuteczności (reszta K64 — same wspólne miejsca 1, 1, 3 **zrobione 2026-09-28**);
   znajomi jako zaakceptowana relacja + zakładka „Znajomi" w rankingu
   (K66, luki 56, 60); ranga z paska skuteczności i sezony rang, per sport (K43, K68, K70, K77, luki 48–50,
-  53, 57–59, 61 — progi do zaproponowania przy implementacji); grup nie da się rozwiązać, usunięcie konta
-  dopiero po przekazaniu grup (K65, K72); przełącznik per rodzaj pusha (K74).
+  53, 57–59, 61 — progi do zaproponowania przy implementacji); przełącznik per rodzaj pusha (K74 —
+  decyzja usera 2026-09-28: przełącznik wchodzi razem ze swoim pushem). **Zrobione 2026-09-28:** grup nie da
+  się rozwiązać, ostatni wychodzący zabiera grupę, usunięcie konta dopiero po przekazaniu grup (K65, K72).
 - [ ] **Zdecydowane 2026-09-24, do zrobienia — mniejsze:** mecz przełożony = `VOID` (K8) — **czeka na
   potwierdzenie propozycji** „po nowej dacie typowanie otwiera się od nowa" (co z typami `VOID` przy tym
   samym `fixture_api_id`). Zrobione 2026-09-28: kartki 0 / 1–4 / 5+ (K49) i eksport mailem jako link

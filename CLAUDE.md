@@ -913,21 +913,22 @@ nie wejdzie już na to konto) i rewokacja refresh tokenów. **Punkty i predykcje
 posypałyby się cudze rankingi.
 
 **Sprzątanie w innych modułach idzie zdarzeniem `UserDeletedEvent`, nie zapytaniem.** `users`
-**nie może** zapytać `groups`, czy usuwany jest gdzieś właścicielem: `groups` już zależy od `users`,
-więc odwrotna strzałka to cykl i czerwone `ModularityTests`. Dlatego `users` tylko ogłasza fakt,
-a nasłuchujący sprzątają u siebie: `groups` **rozwiązuje grupy, w których usunięty był właścicielem**
-(pozostałe członkostwa po prostu kasuje), `notifications` kasuje device-tokeny i ustawienia,
+tylko ogłasza fakt, a nasłuchujący sprzątają u siebie: `groups` kasuje członkostwa, a grupę, w której
+usunięty był sam, **kasuje razem z nim**, `notifications` kasuje device-tokeny i ustawienia,
 `ranks` kasuje rangę z historią, `achievements` kasuje odznaki, `leaderboard` usuwa wpis
 z sorted setu i znacznik.
 **Dokładając moduł z danymi per user, dopisz go do tej listy** — `leaderboard` wypadł z niej przy
 pierwszym podejściu i usunięte konto zostawało w globalnym rankingu jako wiersz z samym UUID
 (przegląd 2026-08-23).
 
-**Właściwa ochrona jest po stronie klienta i jest świadoma:** `GET /api/me/groups` zwraca
-`owner`, więc aplikacja umie powiedzieć „jesteś właścicielem 2 grup, przekaż je albo rozwiąż,
-zanim usuniesz konto". Zdarzenie jest **siatką bezpieczeństwa** na wypadek pominięcia frontu —
-nie chcemy grup-widm bez nikogo, kto może je prowadzić (ta sama reguła co „właściciel nie może
-wyjść z grupy", §11).
+**Gracz prowadzący grupę z innymi osobami nie usunie konta, dopóki jej nie przekaże** (decyzja usera
+2026-09-28, K72). Odmowa to 409 z `reason: GROUPS_TO_HAND_OVER` i listą `groups` (`id`, `name`). Grup
+**nie da się rozwiązać** (§11), więc to jedyny sposób, żeby grupa nie została bez nikogo, kto ją prowadzi.
+`users` nie może zapytać `groups` o własność (cykl: `groups` zależy od `users`), więc pytanie odwraca
+interfejs **`shared.LedGroups`**, implementowany przez `groups` — ta sama sztuczka co `PlayerActivity`
+niżej. Sprawdzenie i zdarzenie to dwa momenty, więc między nimi ktoś może dołączyć do grupy, w której
+gracz był sam; wtedy `groups` przy sprzątaniu **przekazuje ją najdłużej obecnemu członkowi**, zamiast
+ją kasować albo zostawiać bez właściciela. To siatka bezpieczeństwa, nie ścieżka, którą obsługuje front.
 
 **Świadoma luka:** access token żyje do 15 minut, więc usunięte konto może jeszcze przez ten czas
 wołać API. Refresh jest już rewokowany, więc sesja nie przedłuży się ani o minutę.
@@ -1350,8 +1351,8 @@ Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycię
 ### Rozstrzygnięte 2026-08-22 — nie podważaj
 
 - **Zakres „Grupy"**: CRUD grup **wszedł i jest kompletny** — tworzenie, edycja, wejście po kodzie,
-  przekazanie własności, usunięcie członka, wyjście, rozwiązanie i rotacja kodu. Pytanie zamknięte
-  przez kod, nie przez decyzję.
+  przekazanie własności, usunięcie członka, wyjście i rotacja kodu. Pytanie zamknięte
+  przez kod, nie przez decyzję. Rozwiązania grupy **już nie ma** (2026-09-28, niżej).
 - ~~**Model rang**~~ — **ROZSTRZYGNIĘTE 2026-08-22 (decyzja usera).** Drabinka: `UNRANKED`,
   Brąz/Srebro/Złoto/Platyna/Diament po 5 dywizji, `MASTER` — **27 progów**. Rangę napędza
   **okno ostatnich 50 rozliczonych typów** (nie suma życiowa), więc **można spaść** i po to jest
@@ -1795,7 +1796,9 @@ w `todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi wyże
   **i sezony rang** (jesień 1.08–31.12, wiosna 1.01–30.06, pełny reset, osobno per sport). Zastępuje model
   z 2026-08-22 (rating = suma punktów z okna) i definicję skuteczności z §5 („odsetek trafionych").
 - **Grupy nie da się rozwiązać, a konta nie da się usunąć, dopóki gracz prowadzi grupę z innymi** — najpierw
-  przekazuje ją innemu członkowi. Zastępuje §7e (usunięcie konta rozwiązuje grupy) i `DELETE /api/groups/{id}`.
+  przekazuje ją innemu członkowi. **Wdrożone 2026-09-28** (§7e): `DELETE /api/groups/{id}` zniknął, a ostatni
+  członek wychodzący z grupy zabiera ją ze sobą (decyzja usera 2026-09-28, K65) — tak samo przy usunięciu
+  konta gracza, który był w grupie sam.
 - **Każdy rodzaj pusha ma własny przełącznik**: gol, start meczu, koniec meczu z wynikiem, kartka, dodanie
   do grupy, dodanie do znajomych. Zastępuje trzy kategorie z §7c.
 - **Mecz przełożony unieważnia typy (`VOID`).** Zastępuje decyzję z porannej tury o `PST` (blokada bez
@@ -1857,10 +1860,11 @@ materializować (§5). Rozjazd „stawki grupy na ekranie meczu ≠ tabela grupy
   **Kod to osiem znaków bez separatora** (`7X3K9QMF`, decyzja produktowa z 2026-09-24): generator nie
   wstawia już myślnika, a odsiewanie na wejściu zostaje, bo kod przepisany z czatu przychodzi różnie.
   Ciąg o długości innej niż osiem znaków alfabetu **nie jest naprawiany** — nie ma się z czym zrównać.
-- **Właściciel nie może wyjść z grupy.** Najpierw przekazuje własność albo rozwiązuje grupę
-  (`PUT /api/groups/{id}/owner` lub `DELETE /api/groups/{id}`). Partial unique broni przed
-  dwoma właścicielami, ale nie przed zerem — dlatego bronimy tego regułą, nie automatyczną
-  promocją, która zaskakiwałaby ludzi.
+- **Właściciel nie może wyjść z grupy, w której są inni.** Najpierw przekazuje własność
+  (`PUT /api/groups/{id}/owner`); rozwiązania grupy nie ma od 2026-09-28. Sam w grupie wychodzi
+  normalnie i grupa znika razem z nim. Partial unique broni przed dwoma właścicielami, ale nie przed
+  zerem — dlatego bronimy tego regułą, nie automatyczną promocją, która zaskakiwałaby ludzi.
+  Jedyny wyjątek to siatka przy usunięciu konta (§7e).
 
 ### Rozstrzygnięte 2026-07-28 — nie podważaj
 

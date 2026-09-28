@@ -171,14 +171,17 @@ class AccountController {
 
     @Operation(summary = "Delete my account",
             description = "Anonymises the account and revokes every refresh token; predictions and points "
-                    + "stay, otherwise the rankings other players earned would fall apart. Groups the player "
-                    + "owned are dissolved by the groups module, so hand ownership over first if the group "
-                    + "should live on. The typed confirmation from the screen is a client-side guard; the API "
-                    + "asks for an explicit flag instead, because the app is localised and a Polish word would "
-                    + "stop matching the moment somebody switches language.")
+                    + "stay, otherwise the rankings other players earned would fall apart. A player running a "
+                    + "group with other people in it hands each such group over first; until then the answer is "
+                    + "409 listing those groups. A group the player is alone in goes with the account. The typed "
+                    + "confirmation from the screen is a client-side guard; the API asks for an explicit flag "
+                    + "instead, because the app is localised and a Polish word would stop matching the moment "
+                    + "somebody switches language.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Account deleted"),
-            @ApiResponse(responseCode = "400", description = "Deletion was not confirmed")
+            @ApiResponse(responseCode = "400", description = "Deletion was not confirmed"),
+            @ApiResponse(responseCode = "409", description = "The player runs groups with other people in them; "
+                    + "\"reason\" is GROUPS_TO_HAND_OVER and \"groups\" lists them")
     })
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)

@@ -45,6 +45,9 @@ wysłać albo dodać do repozytorium.
     karta zablokowana, bez pickera.
   - `/api/groups/{id}/scoring-rules` zniknęło w całości. Zasady punktacji tylko z
     `GET /api/scoring-rules`. Z wyniku typu zniknęło `pointsPerGroup`.
+  - `DELETE /api/groups/{id}` zniknął: grupy nie da się rozwiązać. Ostatni członek wychodzi zwykłym
+    „Opuść grupę” i grupa znika. `DELETE /api/me/account` odpowiada 409 `GROUPS_TO_HAND_OVER` z listą
+    `groups`, dopóki gracz prowadzi grupę z innymi osobami.
 - [ ] Lista meczów rozgrywek, liczniki i kalendarz przyjmują parametr **`zone`** (strefa IANA z
       telefonu, np. `Europe/London`). Aplikacja powinna go wysyłać zawsze; bez niego dzień liczy
       się po polsku. Nie łamie to dzisiejszej aplikacji.
@@ -76,19 +79,14 @@ Uzupełnienie listy „Dry-run” z `prod-readiness.md`:
 
 Tego nie zbuduję bez odpowiedzi:
 
-- [ ] **K8, mecz przełożony = `VOID`.** Co z typami, gdy mecz dostanie nową datę pod tym samym
-      id: skasować unieważnione typy i otworzyć typowanie od nowa (propozycja z odpowiedzi),
-      czy zostawić `VOID` na zawsze?
-- [ ] **K65/K72, grup nie da się rozwiązać.** Czy ostatni członek może wyjść, a grupa znika
-      razem z nim (propozycja)? Od tego zależy też usuwanie konta.
+Rozstrzygnięte 2026-09-28: K8 (typy przełożonego meczu gracz ustawia od nowa), K65/K72 (ostatni wychodzi
+i grupa znika), K74 (przełącznik razem ze swoim pushem), K66 (do znajomych można zaprosić każdego: linkiem,
+z grupy albo z rankingu).
+
 - [ ] **K43/K77, K44/K45, ranga ze skuteczności.** Progi rang i dywizji, wartość paska po spadku,
       zachowanie w czasie mundialu.
-- [ ] **K74, przełączniki pushy.** Cztery z sześciu rodzajów (start meczu, kartka, dodanie do
-      grupy, znajomi) jeszcze nie istnieją. Czy budować przełączniki od razu, czy razem z pushami?
-- [ ] **K66, znajomi.** Relacja z zaproszeniem i akceptacją jest zdecydowana, ale nie wiadomo, **kogo
-      można zaprosić** (decyzja aplikacji 82): tylko kogoś ze wspólnej grupy, każdego z rankingu globalnego,
-      czy przez osobisty link?
+- [ ] **Push o zdobytej odznace** ma dziś własny przełącznik. Zostaje czy znika?
 - [ ] **Otwarte po stronie aplikacji:** K15, K17, K18 (liczby przy kandydatach), K29, K30 (limity),
-      K33, K34 (zgłoszenia), push o odznace.
+      K33, K34 (zgłoszenia).
 - [ ] **Brak źródła danych:** ranking FIFA i UEFA (K19, K52), liczby zawodników turnieju
       z sezonu klubowego (K20). Ręczna tabela czy inne źródło?

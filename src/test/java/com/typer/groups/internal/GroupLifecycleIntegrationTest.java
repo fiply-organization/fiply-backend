@@ -225,18 +225,52 @@ class GroupLifecycleIntegrationTest {
 
         assertThatThrownBy(() -> commandService.rename(groupId, "IT Przejete"))
                 .isInstanceOf(NotGroupOwnerException.class);
-        assertThatThrownBy(() -> commandService.dissolve(groupId))
-                .isInstanceOf(NotGroupOwnerException.class);
     }
 
     @Test
-    void theOwnerCannotWalkAwayAndLeaveTheGroupHeadless() {
+    void theOwnerCannotWalkAwayAndLeaveTheOthersHeadless() {
         UUID groupId = groupOwnedByOwner();
+        signedInAs(FRIEND);
+        joinWithTheCode(groupId);
+        signedInAs(OWNER);
 
         assertThatThrownBy(() -> commandService.leave(groupId))
                 .isInstanceOf(OwnerCannotLeaveException.class);
 
-        assertThat(queryService.detail(groupId).members()).hasSize(1);
+        assertThat(queryService.detail(groupId).members()).hasSize(2);
+    }
+
+    @Test
+    void theLastPlayerLeavingTakesTheGroupWithThem() {
+        UUID groupId = groupOwnedByOwner();
+
+        commandService.leave(groupId);
+
+        assertThatThrownBy(() -> queryService.detail(groupId)).isInstanceOf(GroupNotFoundException.class);
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from groups where id = ?", Integer.class, groupId))
+                .as("a group cannot be dissolved, so the last one out is the only way it ends")
+                .isZero();
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from group_leagues where group_id = ?", Integer.class, groupId)).isZero();
+    }
+
+    @Test
+    void aDeletedOwnerWhoSlippedPastTheCheckPassesTheGroupToTheLongestServingMember() {
+        UUID groupId = groupOwnedByOwner();
+        signedInAs(FRIEND);
+        joinWithTheCode(groupId);
+        signedInAs(OUTSIDER);
+        joinWithTheCode(groupId);
+
+        commandService.forgetMember(OWNER);
+
+        signedInAs(FRIEND);
+        assertThat(queryService.detail(groupId).iAmOwner())
+                .as("somebody joining between the check and the deletion must not leave the group headless")
+                .isTrue();
+        assertThat(queryService.detail(groupId).members()).hasSize(2);
+        assertThat(ownerCount(groupId)).isEqualTo(1);
     }
 
     @Test
@@ -278,22 +312,6 @@ class GroupLifecycleIntegrationTest {
                 .isInstanceOf(InvalidGroupException.class);
 
         assertThat(ownerCount(groupId)).isEqualTo(1);
-    }
-
-    @Test
-    void dissolvingRemovesTheGroupWithItsMembersAndCompetitions() {
-        UUID groupId = groupOwnedByOwner();
-        signedInAs(FRIEND);
-        joinWithTheCode(groupId);
-        signedInAs(OWNER);
-
-        commandService.dissolve(groupId);
-
-        assertThatThrownBy(() -> queryService.detail(groupId)).isInstanceOf(GroupNotFoundException.class);
-        assertThat(jdbcTemplate.queryForObject(
-                "select count(*) from group_members where group_id = ?", Integer.class, groupId)).isZero();
-        assertThat(jdbcTemplate.queryForObject(
-                "select count(*) from group_leagues where group_id = ?", Integer.class, groupId)).isZero();
     }
 
     @Test
@@ -363,7 +381,7 @@ class GroupLifecycleIntegrationTest {
         UUID groupId = groupOwnedByOwner();
 
         assertThatThrownBy(() -> commandService.removeMember(groupId, OWNER))
-                .as("the way out is handing over or dissolving, so no group is left headless")
+                .as("the way out is leaving, after handing over, so no group is left headless")
                 .isInstanceOf(OwnerCannotLeaveException.class);
     }
 

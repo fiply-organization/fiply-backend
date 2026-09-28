@@ -103,12 +103,9 @@ Content-Type: application/json
 DELETE {{host}}/api/groups/{{groupId}}/members/{{otherUserId}}
 Authorization: Bearer {{token}}
 
-### 2e. Leave a group — 409 while you still own it
+### 2e. Leave a group — 409 while you own it and anybody else is in; alone, the group goes with you
+### (a group cannot be dissolved, so the last player out is how it ends)
 DELETE {{host}}/api/groups/{{groupId}}/members/me
-Authorization: Bearer {{token}}
-
-### 2f. Dissolve a group — owner only; predictions are not group-scoped, so nothing is lost
-DELETE {{host}}/api/groups/{{groupId}}
 Authorization: Bearer {{token}}
 
 ### 3. My groups — leagueApiIds split the catalog; memberCount, memberPreview and myRank draw the card

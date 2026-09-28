@@ -20,6 +20,7 @@ import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -87,10 +88,14 @@ public class GroupCommandService {
         UUID userId = currentUserPort.currentUserId();
         GroupMember member = memberRepository.findByGroupAndUserId(group, userId)
                 .orElseThrow(() -> new GroupNotFoundException(groupId));
-        if (member.isOwner()) {
+        if (!member.isOwner()) {
+            memberRepository.delete(member);
+            return;
+        }
+        if (memberRepository.countByGroup(group) > 1) {
             throw new OwnerCannotLeaveException(groupId);
         }
-        memberRepository.delete(member);
+        discard(group);
     }
 
     @Transactional
@@ -125,22 +130,31 @@ public class GroupCommandService {
     }
 
     @Transactional
-    public void dissolve(UUID groupId) {
-        dissolve(ownedGroup(groupId));
-    }
-
-    @Transactional
     public void forgetMember(UUID userId) {
         memberRepository.findByUserId(userId).forEach(member -> {
             if (member.isOwner()) {
-                dissolve(member.getGroup());
+                passOnOrDiscard(member);
             } else {
                 memberRepository.delete(member);
             }
         });
     }
 
-    private void dissolve(Group group) {
+    private void passOnOrDiscard(GroupMember owner) {
+        Group group = owner.getGroup();
+        Optional<GroupMember> successor = memberRepository.findByGroupOrderByJoinedAtAscIdAsc(group).stream()
+                .filter(member -> !member.getUserId().equals(owner.getUserId()))
+                .findFirst();
+        if (successor.isEmpty()) {
+            discard(group);
+            return;
+        }
+        memberRepository.delete(owner);
+        memberRepository.flush();
+        successor.get().changeRole(MemberRole.OWNER);
+    }
+
+    private void discard(Group group) {
         leagueRepository.deleteByGroup(group);
         memberRepository.deleteByGroup(group);
         leagueRepository.flush();

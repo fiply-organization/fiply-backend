@@ -154,10 +154,16 @@ class OpenApiConfig {
                                 + "on an email change, LOGIN_CHANGE_TOO_SOON on a nickname change, "
                                 + "NICKNAME_CHOSEN and ACCOUNT_IN_USE on abandoning a sign-up, "
                                 + "MEMBER_REMOVAL_LOCKED and COMPETITION_IN_PLAY on a group whose competitions "
-                                + "are being played"))
+                                + "are being played, GROUPS_TO_HAND_OVER on deleting an account"))
                 .addProperty("changeableFrom", new StringSchema()
                         .format("date-time")
                         .description("Only with LOGIN_CHANGE_TOO_SOON: when the nickname may be changed again"))
+                .addProperty("groups", new ArraySchema()
+                        .items(new ObjectSchema()
+                                .addProperty("id", new StringSchema().format("uuid"))
+                                .addProperty("name", new StringSchema()))
+                        .description("Only with GROUPS_TO_HAND_OVER: the groups the player runs with other "
+                                + "people in them, each to be handed over before the account can go"))
                 .additionalProperties(Boolean.TRUE);
     }
 }

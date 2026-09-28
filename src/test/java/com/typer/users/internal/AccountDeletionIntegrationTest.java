@@ -1,6 +1,7 @@
 package com.typer.users.internal;
 
 import com.typer.IntegrationTest;
+import com.typer.shared.LedGroups;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,9 +15,11 @@ import org.springframework.test.context.jdbc.Sql;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @IntegrationTest
 @Sql("/db/account-deletion-seed.sql")
@@ -24,8 +27,10 @@ class AccountDeletionIntegrationTest {
 
     private static final UUID LEAVING = UUID.fromString("99e00000-0000-0000-0000-000000000001");
     private static final UUID STAYING = UUID.fromString("99e00000-0000-0000-0000-000000000002");
-    private static final UUID OWNED_GROUP = UUID.fromString("99a00000-0000-0000-0000-000000000001");
+    private static final UUID LEADER = UUID.fromString("99e00000-0000-0000-0000-000000000003");
+    private static final UUID GROUP_RUN_ALONE = UUID.fromString("99a00000-0000-0000-0000-000000000001");
     private static final UUID JOINED_GROUP = UUID.fromString("99a00000-0000-0000-0000-000000000002");
+    private static final UUID LEADERS_GROUP = UUID.fromString("99a00000-0000-0000-0000-000000000003");
 
     @Autowired
     AccountUpdateService accountUpdateService;
@@ -35,9 +40,13 @@ class AccountDeletionIntegrationTest {
 
     @BeforeEach
     void signInAsTheLeavingPlayer() {
+        signedInAs(LEAVING);
+    }
+
+    private void signedInAs(UUID userId) {
         Jwt jwt = Jwt.withTokenValue("test-token")
                 .header("alg", "none")
-                .subject(LEAVING.toString())
+                .subject(userId.toString())
                 .issuedAt(Instant.now())
                 .expiresAt(Instant.now().plusSeconds(300))
                 .build();
@@ -46,8 +55,12 @@ class AccountDeletionIntegrationTest {
 
     @AfterEach
     void signOutOnceTheCleanupHasSettled() {
-        Awaitility.await().atMost(Duration.ofSeconds(10)).until(
-                () -> count("select count(*) from group_members where user_id = ?", LEAVING) == 0);
+        for (UUID player : List.of(LEAVING, LEADER)) {
+            if ("DELETED".equals(jdbcTemplate.queryForObject("select status from users where id = ?", String.class, player))) {
+                Awaitility.await().atMost(Duration.ofSeconds(10)).until(
+                        () -> count("select count(*) from group_members where user_id = ?", player) == 0);
+            }
+        }
         SecurityContextHolder.clearContext();
     }
 
@@ -78,15 +91,27 @@ class AccountDeletionIntegrationTest {
     }
 
     @Test
-    void theGroupTheyRanIsDissolvedAndTheOneTheyJoinedSurvives() {
+    void aPlayerRunningAGroupWithOthersIsToldToHandItOverFirst() {
+        signedInAs(LEADER);
+
+        assertThatThrownBy(() -> accountUpdateService.deleteAccount())
+                .isInstanceOfSatisfying(AccountDeletionRefusedException.class, e ->
+                        assertThat(e.groups()).containsExactly(
+                                new LedGroups.LedGroup(LEADERS_GROUP, "Group the leader runs")));
+        assertThat(jdbcTemplate.queryForObject("select status from users where id = ?", String.class, LEADER))
+                .isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void theGroupTheyRanAloneGoesWithThemAndTheOneTheyJoinedSurvives() {
         accountUpdateService.deleteAccount();
 
         Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
-            assertThat(count("select count(*) from groups where id = ?", OWNED_GROUP))
-                    .as("a group cannot stay behind with nobody able to run it")
+            assertThat(count("select count(*) from groups where id = ?", GROUP_RUN_ALONE))
+                    .as("nobody is left to play in it")
                     .isZero();
-            assertThat(count("select count(*) from group_members where group_id = ?", OWNED_GROUP)).isZero();
-            assertThat(count("select count(*) from group_leagues where group_id = ?", OWNED_GROUP)).isZero();
+            assertThat(count("select count(*) from group_members where group_id = ?", GROUP_RUN_ALONE)).isZero();
+            assertThat(count("select count(*) from group_leagues where group_id = ?", GROUP_RUN_ALONE)).isZero();
 
             assertThat(count("select count(*) from groups where id = ?", JOINED_GROUP))
                     .as("somebody else's group is none of our business")
