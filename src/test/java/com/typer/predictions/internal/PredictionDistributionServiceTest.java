@@ -53,7 +53,7 @@ class PredictionDistributionServiceTest {
 
     private void kickedOff() {
         when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(
-                new FixturePort.FixtureView(FIXTURE, 1001L, NOW.minusMinutes(30), false, false)));
+                new FixturePort.FixtureView(FIXTURE, 1001L, 2026, NOW.minusMinutes(30), false, false)));
     }
 
     private void stubMarkets() {
@@ -74,7 +74,7 @@ class PredictionDistributionServiceTest {
     @Test
     void beforeKickoff_reportsUnlockedAndHidesEverything() {
         when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(
-                new FixturePort.FixtureView(FIXTURE, 1001L, NOW.plusHours(2), true, false)));
+                new FixturePort.FixtureView(FIXTURE, 1001L, 2026, NOW.plusHours(2), true, false)));
 
         PredictionDistribution distribution = service().distribution(FIXTURE, null);
 

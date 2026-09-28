@@ -4,6 +4,7 @@ CREATE TABLE user_predictions (
     scope                    VARCHAR(8)   NOT NULL,
     fixture_api_id           BIGINT,
     fixture_league_api_id    BIGINT,
+    fixture_season_year      INTEGER,
     kickoff_at               TIMESTAMPTZ,
     league_api_id            BIGINT,
     season_year              INTEGER,
@@ -30,7 +31,7 @@ CREATE TABLE user_predictions (
                           AND kickoff_at IS NOT NULL
                           AND league_api_id IS NULL AND season_year IS NULL AND market_type IS NULL) OR
         (scope = 'SEASON' AND fixture_api_id IS NULL AND bet_type IS NULL
-                          AND fixture_league_api_id IS NULL
+                          AND fixture_league_api_id IS NULL AND fixture_season_year IS NULL
                           AND kickoff_at IS NULL
                           AND league_api_id IS NOT NULL AND season_year IS NOT NULL
                           AND market_type IS NOT NULL)

@@ -15,10 +15,11 @@ public interface GroupRepository extends JpaRepository<Group, UUID> {
     Optional<Group> findByInviteCode(String inviteCode);
 
     @Query("""
-            select new com.typer.groups.internal.domain.GroupLeagueRow(gl.group.id, gl.leagueApiId)
+            select new com.typer.groups.internal.domain.GroupLeagueRow(
+                gl.group.id, gl.leagueApiId, gl.seasonYear, gl.finishedAt)
             from GroupLeague gl
             where gl.group.id in :groupIds
-            order by gl.leagueApiId
+            order by gl.leagueApiId, gl.seasonYear desc
             """)
     List<GroupLeagueRow> findLeaguesByGroupIds(@Param("groupIds") Collection<UUID> groupIds);
 
@@ -60,6 +61,7 @@ public interface GroupRepository extends JpaRepository<Group, UUID> {
             join GroupLeague gl on gl.group = g
             where gm.userId = :userId
               and gl.leagueApiId = :leagueApiId
+              and gl.finishedAt is null
             order by g.name
             """)
     List<Group> findGroupsByMemberAndLeague(@Param("userId") UUID userId, @Param("leagueApiId") long leagueApiId);

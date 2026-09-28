@@ -68,7 +68,7 @@ class PredictionComparisonServiceTest {
 
     private void kickedOff() {
         when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(
-                new FixturePort.FixtureView(FIXTURE, 1001L, NOW.minusMinutes(30), false, false)));
+                new FixturePort.FixtureView(FIXTURE, 1001L, 2026, NOW.minusMinutes(30), false, false)));
     }
 
     private void weArePeers() {
@@ -91,7 +91,7 @@ class PredictionComparisonServiceTest {
     @Test
     void beforeKickoff_refusesEvenForSomeoneFromMyGroup() {
         when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(
-                new FixturePort.FixtureView(FIXTURE, 1001L, NOW.plusHours(2), true, false)));
+                new FixturePort.FixtureView(FIXTURE, 1001L, 2026, NOW.plusHours(2), true, false)));
 
         assertThatThrownBy(() -> service().compare(FIXTURE, PEER))
                 .isInstanceOf(PredictionsNotVisibleException.class);
@@ -103,7 +103,7 @@ class PredictionComparisonServiceTest {
     @Test
     void aPostponedMatch_refusesBecauseBettingOpensAgainOnceItHasANewDate() {
         when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(
-                new FixturePort.FixtureView(FIXTURE, 1001L, NOW.plusHours(2), false, true)));
+                new FixturePort.FixtureView(FIXTURE, 1001L, 2026, NOW.plusHours(2), false, true)));
 
         assertThatThrownBy(() -> service().compare(FIXTURE, PEER))
                 .isInstanceOf(PredictionsNotVisibleException.class);

@@ -54,7 +54,7 @@ class PredictionQueryServiceTest {
 
     @Test
     void myPrediction_returnsBetsGroupsAndUnlockedBeforeKickoff() {
-        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(new FixturePort.FixtureView(FIXTURE, LEAGUE, NOW.plusHours(2), true, false)));
+        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(new FixturePort.FixtureView(FIXTURE, LEAGUE, 2026, NOW.plusHours(2), true, false)));
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
         when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of(
                 UserPrediction.exactScore(USER_ID, FIXTURE, 2, 1),
@@ -77,7 +77,7 @@ class PredictionQueryServiceTest {
 
     @Test
     void myPrediction_lockedAfterKickoff() {
-        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(new FixturePort.FixtureView(FIXTURE, LEAGUE, NOW.minusMinutes(1), true, false)));
+        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(new FixturePort.FixtureView(FIXTURE, LEAGUE, 2026, NOW.minusMinutes(1), true, false)));
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
         when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of());
         when(groupContextPort.groupsForFixture(USER_ID, LEAGUE)).thenReturn(List.of());

@@ -1,5 +1,7 @@
 package com.typer.groups;
 
+import com.typer.shared.game.CompetitionSeason;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -18,6 +20,8 @@ public interface GroupsApi {
     boolean isMember(UUID userId, UUID groupId);
 
     Optional<Set<Long>> leaguesTrackedBy(UUID userId, UUID groupId);
+
+    Optional<GroupStandingScope> standingScope(UUID userId, UUID groupId, CompetitionSeason season);
 
     RulesetPoints defaultRuleset();
 }

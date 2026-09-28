@@ -41,14 +41,30 @@ CREATE INDEX idx_group_members_user ON group_members (user_id);
 
 CREATE TABLE group_leagues (
     id             BIGINT GENERATED ALWAYS AS IDENTITY,
-    group_id       UUID   NOT NULL,
-    league_api_id  BIGINT NOT NULL,
+    group_id       UUID        NOT NULL,
+    league_api_id  BIGINT      NOT NULL,
+    season_year    INTEGER     NOT NULL,
+    finished_at    TIMESTAMPTZ,
     CONSTRAINT pk_group_leagues PRIMARY KEY (id),
     CONSTRAINT fk_group_leagues_group FOREIGN KEY (group_id) REFERENCES groups (id),
-    CONSTRAINT uq_group_leagues_group_league UNIQUE (group_id, league_api_id)
+    CONSTRAINT uq_group_leagues_group_season UNIQUE (group_id, league_api_id, season_year)
 );
 
+CREATE UNIQUE INDEX uq_group_leagues_active ON group_leagues (group_id, league_api_id) WHERE finished_at IS NULL;
 CREATE INDEX idx_group_leagues_group ON group_leagues (group_id);
+
+CREATE TABLE group_season_members (
+    id             BIGINT GENERATED ALWAYS AS IDENTITY,
+    group_id       UUID        NOT NULL,
+    league_api_id  BIGINT      NOT NULL,
+    season_year    INTEGER     NOT NULL,
+    user_id        UUID        NOT NULL,
+    CONSTRAINT pk_group_season_members PRIMARY KEY (id),
+    CONSTRAINT fk_group_season_members_group FOREIGN KEY (group_id) REFERENCES groups (id),
+    CONSTRAINT uq_group_season_members UNIQUE (group_id, league_api_id, season_year, user_id)
+);
+
+CREATE INDEX idx_group_season_members_user ON group_season_members (user_id);
 
 INSERT INTO point_rulesets (id, name, is_default, exact_score_points, winner_points, scorer_points, assist_points, cards_points, odd_multiplier, odds_bookmaker_api_id, created_at)
 VALUES ('00000000-0000-0000-0000-000000000001', 'Default', TRUE, 4, 2, 2, 2, 1, NULL, NULL, now());

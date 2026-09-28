@@ -8,15 +8,17 @@ INSERT INTO groups (id, name, invite_code, created_at) VALUES
     ('00000000-0000-0000-0000-0000000000a2', 'Studia', 'DEVUNVBB', now())
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO group_leagues (group_id, league_api_id) VALUES
-    ('00000000-0000-0000-0000-0000000000a1', 1001),
-    ('00000000-0000-0000-0000-0000000000a1', 1002),
-    ('00000000-0000-0000-0000-0000000000a2', 1001),
-    ('00000000-0000-0000-0000-0000000000a2', 1002)
-ON CONFLICT (group_id, league_api_id) DO NOTHING;
+-- A group tracks seasons: the current season of each mock league (the mock's seasons are calendar years).
+INSERT INTO group_leagues (group_id, league_api_id, season_year)
+SELECT g.id, l.api_id, s.year
+FROM (VALUES ('00000000-0000-0000-0000-0000000000a1'::uuid), ('00000000-0000-0000-0000-0000000000a2'::uuid)) g(id)
+CROSS JOIN leagues l
+JOIN seasons s ON s.league_id = l.id AND s.current
+WHERE l.api_id IN (1001, 1002)
+ON CONFLICT DO NOTHING;
 
 -- The oldest account owns both groups. A group without an OWNER is a state the app cannot
--- produce and cannot repair: handing over, dissolving and removing a member all refuse.
+-- produce and cannot repair: handing over and removing a member both refuse.
 INSERT INTO group_members (group_id, user_id, role, joined_at)
 SELECT g.id, u.id, 'OWNER', now()
 FROM groups g

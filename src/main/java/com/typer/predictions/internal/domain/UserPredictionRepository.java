@@ -189,6 +189,39 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
     PlayerRecordApi.PlayerRecord recordOf(@Param("userId") UUID userId);
 
     @Query("""
+            select new com.typer.predictions.internal.domain.UserTally(
+                p.userId,
+                coalesce(sum(p.globalPoints), 0L),
+                coalesce(sum(case when p.result in (com.typer.predictions.internal.domain.PredictionResult.WON,
+                                                    com.typer.predictions.internal.domain.PredictionResult.LOST)
+                                  then p.maxPoints else 0 end), 0L))
+            from UserPrediction p
+            where p.userId in :userIds
+              and concat(cast(coalesce(p.fixtureLeagueApiId, p.leagueApiId) as String), ':',
+                         cast(coalesce(p.fixtureSeasonYear, p.seasonYear) as String)) in :seasonKeys
+              and p.settledAt is not null
+              and (:allTime = true or p.settledAt < :settledBefore)
+            group by p.userId
+            """)
+    List<UserTally> tallySeasons(@Param("userIds") Collection<UUID> userIds,
+                                       @Param("seasonKeys") Collection<String> seasonKeys,
+                                       @Param("allTime") boolean allTime,
+                                       @Param("settledBefore") OffsetDateTime settledBefore);
+
+    @Query("""
+            select new com.typer.predictions.internal.domain.UserTally(
+                p.userId,
+                coalesce(sum(p.globalPoints), 0L),
+                coalesce(sum(case when p.result in (com.typer.predictions.internal.domain.PredictionResult.WON,
+                                                    com.typer.predictions.internal.domain.PredictionResult.LOST)
+                                  then p.maxPoints else 0 end), 0L))
+            from UserPrediction p
+            where p.userId in :userIds and p.settledAt is not null
+            group by p.userId
+            """)
+    List<UserTally> tallyLifetime(@Param("userIds") Collection<UUID> userIds);
+
+    @Query("""
             select new com.typer.predictions.internal.domain.PredictionTally(
                 coalesce(sum(case when p.result in (com.typer.predictions.internal.domain.PredictionResult.WON,
                                                     com.typer.predictions.internal.domain.PredictionResult.LOST)

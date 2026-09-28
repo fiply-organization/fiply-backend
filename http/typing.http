@@ -260,11 +260,17 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/leaderboard?limit=20
 Authorization: Bearer {{token}}
 
-### 12b. Standing inside one of my groups — every member shows up, newcomers on zero
+### 12b. Standing inside one of my groups — the group's active seasons only; every member shows up,
+### newcomers on zero; level players share a place and are listed by accuracy, then by name
 GET {{host}}/api/leaderboard?groupId={{groupId}}
 Authorization: Bearer {{token}}
 
-### 12b-bis. Standing among friends — everybody from all my groups, counted once
+### 12b-ter. One season of the group — take leagueApiId and seasonYear from GroupDetail.seasons;
+### a FINISHED one answers with its frozen final standing ("finished": true)
+GET {{host}}/api/leaderboard?groupId={{groupId}}&leagueApiId=1001&season=2026
+Authorization: Bearer {{token}}
+
+### 12b-bis. Standing among friends — my accepted friends and me (see http/friends.http)
 GET {{host}}/api/leaderboard?scope=FRIENDS
 Authorization: Bearer {{token}}
 

@@ -12,7 +12,8 @@ wynikają z ostatnich zmian (plan API-Football, SES, kopie zapasowe, monitoring,
 ## 1. Lokalnie, na komputerze deweloperskim
 
 - [ ] **`docker compose down -v`** przed najbliższym `docker compose up`. Zmieniły się migracje
-      `V4` (zniknęło `groups.ruleset_id`), `V5` (unikat `season_market_results` i `user_predictions.max_points`) i `V6` (przełączniki
+      `V4` (zniknęło `groups.ruleset_id`, grupa śledzi sezony), `V5` (unikat `season_market_results`,
+      `user_predictions.max_points` i `fixture_season_year`) i `V6` (przełączniki
       `match_start` i `friends`), a doszła `V9` (znajomi), więc Flyway odrzuci starą bazę. Do tego stare typy kartek (`UNDER_3`, `OVER_3`) nie dadzą się odczytać.
       Uwaga: to kasuje lokalne dane, łącznie z kontami testowymi.
 - [ ] W `.env` możesz dopisać `PUBLIC_URL=http://localhost:8080`. To wartość domyślna, więc
@@ -67,6 +68,9 @@ wysłać albo dodać do repozytorium.
 - [ ] **Ustawienia powiadomień:** `PUT /api/me/notification-settings` wymaga nowych pól **`matchStart`**
       i **`friends`**. Stara aplikacja wysyłająca trzy pola dostanie 400. Napisy dla nowego pusha o starcie
       meczu `push.kickoff.*` (argumenty: gospodarz, gość).
+- [ ] **Ranking grupy z sezonów** (K63): arkusz „Widok rankingu grupy” z `GroupDetail.seasons`, filtr
+      `leagueApiId` + `season` na `/api/leaderboard?groupId=`, `finished` dla tabeli końcowej,
+      `LeaderboardRow.accuracy` w wierszu. `leagueApiIds` w grupie to już tylko rozgrywki aktywne.
 - [ ] **Skuteczność zmieniła znaczenie** (K70): `accuracy` to punkty ÷ maksimum możliwe, nie odsetek trafień.
       Kształt się nie zmienia (0..1), ale opisy w aplikacji („X% trafionych”) trzeba dopasować.
 - [ ] Napisy dla nowego pusha **`push.settled.postponed.title`** i **`.body`** (mecz przełożony, typy

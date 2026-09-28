@@ -13,6 +13,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -23,6 +24,7 @@ class LeaderboardStore {
     private static final String SCORES_KEY = "leaderboard:global";
     private static final String STAMPS_KEY = "leaderboard:calculated-at";
     private static final String PREVIOUS_KEY = "leaderboard:global:previous";
+    private static final String PREVIOUS_AT_KEY = "leaderboard:global:previous:at";
 
     private static final RedisScript<Long> RECORD_IF_NEWER = new DefaultRedisScript<>("""
             local previous = redis.call('HGET', KEYS[2], ARGV[1])
@@ -68,8 +70,14 @@ class LeaderboardStore {
         redis.opsForHash().delete(STAMPS_KEY, member);
     }
 
-    void snapshotPositions() {
+    void snapshotPositions(Instant takenAt) {
         redis.copy(SCORES_KEY, PREVIOUS_KEY, true);
+        redis.opsForValue().set(PREVIOUS_AT_KEY, String.valueOf(takenAt.toEpochMilli()));
+    }
+
+    Optional<Instant> snapshotTakenAt() {
+        String stamp = redis.opsForValue().get(PREVIOUS_AT_KEY);
+        return stamp == null ? Optional.empty() : Optional.of(Instant.ofEpochMilli(Long.parseLong(stamp)));
     }
 
     int placeFor(int points) {

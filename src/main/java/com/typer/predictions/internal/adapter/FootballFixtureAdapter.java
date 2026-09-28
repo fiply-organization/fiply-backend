@@ -93,6 +93,7 @@ class FootballFixtureAdapter implements FixturePort {
         return new FixtureView(
                 fixture.apiId(),
                 fixture.leagueApiId(),
+                fixture.seasonYear(),
                 fixture.kickoffAt(),
                 fixture.status() == FixtureStatus.UPCOMING,
                 fixture.status() == FixtureStatus.POSTPONED

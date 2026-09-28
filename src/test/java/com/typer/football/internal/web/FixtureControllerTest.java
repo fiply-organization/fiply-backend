@@ -175,6 +175,7 @@ class FixtureControllerTest {
         return new FixtureInfo(
                 id,
                 1001L,
+                2026,
                 KICKOFF,
                 KICKOFF.toLocalDate(),
                 FixtureStatus.UPCOMING,

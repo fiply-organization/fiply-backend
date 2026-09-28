@@ -1,58 +1,52 @@
 package com.typer.leaderboard.internal;
 
+import com.typer.leaderboard.internal.port.GroupMembershipPort.GroupScope;
+import com.typer.leaderboard.internal.port.PlayerTallyPort;
 import com.typer.leaderboard.internal.port.UserDirectoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
 public class GroupRanking {
 
-    private final LeaderboardStore store;
+    private final PlayerTallyPort tallyPort;
 
-    public Map<UUID, Integer> ranksOf(UUID userId, Map<UUID, List<UUID>> membersByGroup) {
-        Set<UUID> everyone = membersByGroup.values().stream()
-                .flatMap(List::stream)
-                .collect(Collectors.toSet());
-        if (everyone.isEmpty()) {
-            return Map.of();
-        }
-        Map<UUID, Integer> scores = store.scoresOf(everyone);
-        int myPoints = pointsOf(scores, userId);
+    public Map<UUID, Integer> ranksOf(UUID userId, Map<UUID, GroupScope> scopes) {
         Map<UUID, Integer> ranks = new HashMap<>();
-        membersByGroup.forEach((groupId, members) -> {
-            if (!members.contains(userId) || members.stream().allMatch(member -> pointsOf(scores, member) == 0)) {
+        scopes.forEach((groupId, scope) -> {
+            if (!scope.members().contains(userId) || scope.seasons().isEmpty()) {
                 return;
             }
-            long ahead = members.stream()
-                    .filter(member -> pointsOf(scores, member) > myPoints)
-                    .count();
+            Map<UUID, PlayerTallyPort.Tally> tallies = tallyPort.inSeasons(scope.members(), scope.seasons());
+            if (tallies.values().stream().allMatch(tally -> tally.points() == 0)) {
+                return;
+            }
+            long mine = tallies.getOrDefault(userId, PlayerTallyPort.Tally.EMPTY).points();
+            long ahead = tallies.values().stream().filter(tally -> tally.points() > mine).count();
             ranks.put(groupId, (int) ahead + 1);
         });
         return Map.copyOf(ranks);
     }
 
-    static Comparator<LeaderboardStore.Entry> standingOrder(Map<UUID, UserDirectoryPort.PlayerProfile> profiles) {
-        return Comparator.comparingInt(LeaderboardStore.Entry::points).reversed()
-                .thenComparing(entry -> login(profiles, entry.userId()),
+    static Comparator<Standing> standingOrder(Map<UUID, UserDirectoryPort.PlayerProfile> profiles) {
+        return Comparator.comparingLong(Standing::points).reversed()
+                .thenComparing(Standing::accuracy, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(standing -> login(profiles, standing.userId()),
                         Comparator.nullsLast(Comparator.naturalOrder()))
-                .thenComparing(LeaderboardStore.Entry::userId);
-    }
-
-    private static int pointsOf(Map<UUID, Integer> scores, UUID userId) {
-        return scores.getOrDefault(userId, 0);
+                .thenComparing(Standing::userId);
     }
 
     private static String login(Map<UUID, UserDirectoryPort.PlayerProfile> profiles, UUID userId) {
         UserDirectoryPort.PlayerProfile profile = profiles.get(userId);
         return profile == null ? null : profile.login();
+    }
+
+    record Standing(UUID userId, long points, Double accuracy) {
     }
 }

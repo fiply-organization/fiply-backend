@@ -2,10 +2,11 @@ package com.typer.leaderboard.internal.adapter;
 
 import com.typer.groups.GroupsApi;
 import com.typer.leaderboard.internal.port.GroupMembershipPort;
+import com.typer.shared.game.CompetitionSeason;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.Set;
+import java.util.Optional;
 import java.util.UUID;
 
 @Component
@@ -15,12 +16,8 @@ class GroupsMembershipAdapter implements GroupMembershipPort {
     private final GroupsApi groupsApi;
 
     @Override
-    public boolean isMember(UUID userId, UUID groupId) {
-        return groupsApi.isMember(userId, groupId);
-    }
-
-    @Override
-    public Set<UUID> membersOf(UUID groupId) {
-        return groupsApi.groupMembers(groupId);
+    public Optional<GroupScope> standingScope(UUID userId, UUID groupId, CompetitionSeason season) {
+        return groupsApi.standingScope(userId, groupId, season)
+                .map(scope -> new GroupScope(scope.members(), scope.seasons(), scope.finished()));
     }
 }

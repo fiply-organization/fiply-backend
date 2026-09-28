@@ -19,7 +19,7 @@ class PredictionLockTest {
     private final PredictionLock lock = new PredictionLock(Clock.fixed(NOW, ZoneOffset.UTC));
 
     private static FixturePort.FixtureView fixture(OffsetDateTime kickoff, boolean upcoming, boolean postponed) {
-        return new FixturePort.FixtureView(555L, 1001L, kickoff, upcoming, postponed);
+        return new FixturePort.FixtureView(555L, 1001L, 2026, kickoff, upcoming, postponed);
     }
 
     @Test

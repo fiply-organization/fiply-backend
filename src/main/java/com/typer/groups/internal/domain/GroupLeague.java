@@ -1,5 +1,6 @@
 package com.typer.groups.internal.domain;
 
+import com.typer.shared.game.CompetitionSeason;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -12,6 +13,8 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
+import java.time.OffsetDateTime;
 
 @Entity
 @Table(name = "group_leagues")
@@ -30,10 +33,31 @@ public class GroupLeague {
     @Column(name = "league_api_id", nullable = false)
     private long leagueApiId;
 
-    public static GroupLeague track(Group group, long leagueApiId) {
+    @Column(name = "season_year", nullable = false)
+    private int seasonYear;
+
+    @Column(name = "finished_at")
+    private OffsetDateTime finishedAt;
+
+    public static GroupLeague track(Group group, CompetitionSeason season) {
         GroupLeague tracked = new GroupLeague();
         tracked.group = group;
-        tracked.leagueApiId = leagueApiId;
+        tracked.leagueApiId = season.leagueApiId();
+        tracked.seasonYear = season.seasonYear();
         return tracked;
+    }
+
+    public CompetitionSeason season() {
+        return new CompetitionSeason(leagueApiId, seasonYear);
+    }
+
+    public boolean isFinished() {
+        return finishedAt != null;
+    }
+
+    public void finish(OffsetDateTime now) {
+        if (finishedAt == null) {
+            finishedAt = now;
+        }
     }
 }

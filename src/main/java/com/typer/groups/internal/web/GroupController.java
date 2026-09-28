@@ -35,10 +35,13 @@ class GroupController {
     private final GroupQueryService queryService;
 
     @Operation(summary = "Create a group",
-            description = "The caller becomes its owner. Competitions are optional and can be changed later. "
-                    + "Answers with the whole group, invite code included, so the app can show the code "
-                    + "straight away without asking again.")
-    @ApiResponse(responseCode = "400", description = "Missing name")
+            description = "The caller becomes its owner. Competitions are optional and can be changed later; "
+                    + "the group tracks the current season of each. Answers with the whole group, invite code "
+                    + "included, so the app can show the code straight away without asking again.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "Missing name"),
+            @ApiResponse(responseCode = "422", description = "A competition has no current season to track")
+    })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     GroupDetail create(@Valid @RequestBody SaveGroupRequest request) {
@@ -55,14 +58,18 @@ class GroupController {
     }
 
     @Operation(summary = "Rename a group and set the competitions it tracks",
-            description = "Owner only. A competition list that is present replaces the tracked set wholesale, "
-                    + "so send the full set; omitting the field leaves the competitions untouched. A "
-                    + "competition being played cannot be dropped until it ends.")
+            description = "Owner only. A competition list that is present replaces the active competitions "
+                    + "wholesale, so send the full set; omitting the field leaves them untouched. A competition "
+                    + "added joins with its current season, a season being played cannot be dropped until it "
+                    + "ends, and a finished season stays with the group for good. The next season of a "
+                    + "competition is never added by itself: once a season has ended, send the competition "
+                    + "again to play its next one.")
     @ApiResponses({
             @ApiResponse(responseCode = "400", description = "Missing name"),
             @ApiResponse(responseCode = "403", description = "Only the owner may change a group"),
             @ApiResponse(responseCode = "409", description = "The list drops a competition being played; "
                     + "\"reason\" is COMPETITION_IN_PLAY"),
+            @ApiResponse(responseCode = "422", description = "A competition added has no current season to track"),
             @ApiResponse(responseCode = "404", description = "No such group you belong to")
     })
     @PutMapping("/{groupId}")

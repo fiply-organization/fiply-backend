@@ -117,7 +117,7 @@ public class PredictionCommandService {
 
     private UserPrediction save(UserPrediction prediction, FixturePort.FixtureView fixture) {
         UserPrediction placed = prediction
-                .inCompetition(fixture.leagueApiId())
+                .inCompetition(fixture.leagueApiId(), fixture.seasonYear())
                 .kickingOffAt(fixture.kickoffAt());
         repository.save(placed);
         return placed;

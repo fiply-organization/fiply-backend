@@ -9,8 +9,9 @@ import java.util.UUID;
 public record GroupInfo(
         UUID id,
         String name,
-        @Schema(description = "apiIds of competitions tracked by this group; drives the "
-                + "\"competitions assigned to groups\" section of the catalog") List<Long> leagueApiIds,
+        @Schema(description = "apiIds of the competitions whose season this group is playing now, finished "
+                + "seasons excluded; drives the \"competitions assigned to groups\" section of the catalog")
+        List<Long> leagueApiIds,
         @Schema(description = "True when the signed-in player owns this group. An owner with other players "
                 + "in the group hands it over before leaving it or deleting the account; alone, leaving takes "
                 + "the group with them") boolean owner,
@@ -18,10 +19,10 @@ public record GroupInfo(
         @Schema(description = "The first few members by join date, oldest first, so the avatars on a card "
                 + "keep the same order between refreshes. Never more than three; memberCount is the whole "
                 + "group") List<GroupMemberPreview> memberPreview,
-        @Schema(description = "Where the signed-in player stands inside this group, 1-based, ordered the "
-                + "same way as GET /api/leaderboard?groupId= so the card and the standing never disagree. "
-                + "Null while nobody in the group has scored a single point: a group that has not started "
-                + "has no standing to show")
+        @Schema(description = "Where the signed-in player stands inside this group, 1-based, on the group's "
+                + "active seasons and counted the same way as GET /api/leaderboard?groupId= so the card and "
+                + "the standing never disagree. Null while nobody in the group has scored a point in them: a "
+                + "group that has not started has no standing to show")
         Integer myRank
 ) {
 }

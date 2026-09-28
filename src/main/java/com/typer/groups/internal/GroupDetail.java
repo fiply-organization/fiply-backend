@@ -12,7 +12,8 @@ import java.util.UUID;
 public record GroupDetail(
         UUID id,
         String name,
-        @Schema(description = "apiIds of the competitions this group tracks") List<Long> leagueApiIds,
+        @Schema(description = "apiIds of the competitions whose season the group is playing now, finished "
+                + "seasons excluded; this is the list PUT /api/groups/{groupId} replaces") List<Long> leagueApiIds,
         @Schema(description = "True when the caller owns the group and may change it") boolean iAmOwner,
         @Schema(description = "The code that lets somebody in. Any member can pass it on; the owner can "
                 + "rotate it, and removing a member rotates it automatically", example = "7X3K9QMF")
@@ -24,7 +25,12 @@ public record GroupDetail(
         List<Long> leaguesInPlay,
         @Schema(description = "False while any tracked competition is being played: nobody can be removed "
                 + "from the group then, so the owner's remove action should be switched off")
-        boolean membersRemovable
+        boolean membersRemovable,
+        @Schema(description = "Every season the group has tracked: the active ones first, then the finished "
+                + "ones, newest first. A finished season stays for good with its frozen final standing "
+                + "(GET /api/leaderboard?groupId=&leagueApiId=&season=); the next season of a competition is "
+                + "never added by itself")
+        List<TrackedSeason> seasons
 ) {
 
     @Schema(description = "One member of the group.")
@@ -35,5 +41,21 @@ public record GroupDetail(
             @Schema(description = "OWNER or MEMBER; there is at most one owner") MemberRole role,
             OffsetDateTime joinedAt
     ) {
+    }
+
+    @Schema(name = "GroupTrackedSeason", description = "One competition season the group tracks or tracked.")
+    public record TrackedSeason(
+            @Schema(description = "Competition apiId") long leagueApiId,
+            @Schema(description = "Season year as the provider keys it", example = "2025") int seasonYear,
+            @Schema(description = "Season as people say it", example = "25/26") String label,
+            @Schema(description = "UPCOMING (not kicked off, can still be dropped), IN_PLAY (cannot be "
+                    + "dropped) or FINISHED (frozen, never dropped)") SeasonStatus status
+    ) {
+    }
+
+    public enum SeasonStatus {
+        UPCOMING,
+        IN_PLAY,
+        FINISHED
     }
 }

@@ -2,6 +2,8 @@ package com.typer.leaderboard.internal;
 
 import com.typer.IntegrationTest;
 import com.typer.groups.GroupRankProvider;
+import com.typer.groups.GroupStandingScope;
+import com.typer.shared.game.CompetitionSeason;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,7 +43,7 @@ class LeaderboardStoreIntegrationTest {
         store.record(climber, 10, NOON);
         store.record(slider, 20, NOON);
 
-        store.snapshotPositions();
+        store.snapshotPositions(Instant.now());
         store.record(climber, 30, NOON.plusSeconds(60));
 
         assertThat(store.previousPlaceOf(climber))
@@ -61,7 +63,7 @@ class LeaderboardStoreIntegrationTest {
         store.record(first, 20, NOON);
         store.record(level, 20, NOON);
         store.record(behind, 5, NOON);
-        store.snapshotPositions();
+        store.snapshotPositions(Instant.now());
 
         assertThat(store.placeFor(20)).isEqualTo(1);
         assertThat(store.placeFor(5)).as("two players ahead, so third, not second").isEqualTo(3);
@@ -72,7 +74,7 @@ class LeaderboardStoreIntegrationTest {
     @Test
     void aPlayerWhoJoinedSinceTheSnapshotHasNoPreviousPosition() {
         UUID newcomer = UUID.randomUUID();
-        store.snapshotPositions();
+        store.snapshotPositions(Instant.now());
         store.record(newcomer, 5, NOON);
 
         assertThat(store.previousPlaceOf(newcomer))
@@ -85,7 +87,7 @@ class LeaderboardStoreIntegrationTest {
     void aDeletedAccountLeavesTheSnapshotToo() {
         UUID leaving = UUID.randomUUID();
         store.record(leaving, 9, NOON);
-        store.snapshotPositions();
+        store.snapshotPositions(Instant.now());
 
         store.forget(leaving);
 
@@ -178,19 +180,18 @@ class LeaderboardStoreIntegrationTest {
     }
 
     @Test
-    void aGroupCardIsRankedByWhoeverOwnsTheStanding() {
+    void aGroupCardIsRankedOnTheGroupsSeasonsNotOnLifetimePoints() {
         UUID me = UUID.randomUUID();
         UUID ahead = UUID.randomUUID();
-        UUID behind = UUID.randomUUID();
         UUID group = UUID.randomUUID();
         store.record(ahead, 42, NOON);
         store.record(me, 17, NOON);
-        store.record(behind, 5, NOON);
 
-        assertThat(rankProvider.ranksOf(me, Map.of(group, List.of(me, ahead, behind))))
-                .as("groups publishes the interface and leaderboard fills it in, because the arrow the "
-                        + "other way round closes a cycle")
-                .containsEntry(group, 2);
+        assertThat(rankProvider.ranksOf(me, Map.of(group, new GroupStandingScope(Set.of(me, ahead),
+                        List.of(new CompetitionSeason(999_001L, 2026)), false))))
+                .as("groups publishes the interface and leaderboard fills it in; lifetime points from the "
+                        + "global standing do not count in a group whose seasons nobody has scored in")
+                .isEmpty();
     }
 
     @Test

@@ -32,7 +32,8 @@ public interface FixturePort {
 
     Map<Long, String> playerNames(long fixtureApiId, Collection<Long> playerApiIds);
 
-    record FixtureView(long apiId, long leagueApiId, OffsetDateTime kickoffAt, boolean upcoming, boolean postponed) {
+    record FixtureView(long apiId, long leagueApiId, int seasonYear, OffsetDateTime kickoffAt, boolean upcoming,
+                       boolean postponed) {
     }
 
     record FixtureOutcome(long leagueApiId, Integer goalsHome, Integer goalsAway,

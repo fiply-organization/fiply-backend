@@ -1,18 +1,24 @@
 package com.typer.leaderboard.internal;
 
+import com.typer.leaderboard.internal.GroupRanking.Standing;
 import com.typer.leaderboard.internal.port.CurrentUserPort;
 import com.typer.leaderboard.internal.port.FriendsPort;
 import com.typer.leaderboard.internal.port.GroupMembershipPort;
+import com.typer.leaderboard.internal.port.GroupMembershipPort.GroupScope;
+import com.typer.leaderboard.internal.port.PlayerTallyPort;
 import com.typer.leaderboard.internal.port.UserDirectoryPort;
+import com.typer.shared.game.CompetitionSeason;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -27,17 +33,23 @@ public class LeaderboardQueryService {
     private final UserDirectoryPort userDirectoryPort;
     private final GroupMembershipPort groupMembershipPort;
     private final FriendsPort friendsPort;
+    private final PlayerTallyPort tallyPort;
     private final CurrentUserPort currentUserPort;
 
-    public Leaderboard standing(LeaderboardScope scope, UUID groupId, Integer limit, String cursor) {
+    public Leaderboard standing(LeaderboardScope scope, UUID groupId, Long leagueApiId, Integer seasonYear,
+                                Integer limit, String cursor) {
         UUID userId = currentUserPort.currentUserId();
         int offset = offset(cursor);
         int pageSize = pageSize(limit);
+        if ((leagueApiId == null) != (seasonYear == null) || (leagueApiId != null && groupId == null)) {
+            throw new InvalidSeasonFilterException();
+        }
         if (groupId != null) {
             if (scope == LeaderboardScope.FRIENDS) {
                 throw new ConflictingScopeException();
             }
-            return group(userId, groupId, offset, pageSize);
+            CompetitionSeason season = leagueApiId == null ? null : new CompetitionSeason(leagueApiId, seasonYear);
+            return group(userId, groupId, season, offset, pageSize);
         }
         return scope == LeaderboardScope.FRIENDS
                 ? friends(userId, offset, pageSize)
@@ -47,7 +59,11 @@ public class LeaderboardQueryService {
     private Leaderboard friends(UUID userId, int offset, int pageSize) {
         Set<UUID> circle = new HashSet<>(friendsPort.friendsOf(userId));
         circle.add(userId);
-        return standingOf(null, circle, userId, offset, pageSize);
+        Map<UUID, Long> points = new HashMap<>();
+        store.scoresOf(circle).forEach((member, score) -> points.put(member, (long) score));
+        Map<UUID, Double> accuracy = accuracyOf(tallyPort.lifetime(circle));
+        Page page = standingOf(circle, points, accuracy, previousRanksAmong(circle), userId, offset, pageSize);
+        return new Leaderboard(null, null, null, false, page.rows(), page.nextCursor());
     }
 
     private Leaderboard global(UUID userId, int offset, int pageSize) {
@@ -60,83 +76,119 @@ public class LeaderboardQueryService {
                 previousRanks.put(entry.userId(), previous);
             }
         }
+        List<UUID> users = page.stream().map(LeaderboardStore.Entry::userId).toList();
         Map<UUID, Integer> places = page.isEmpty() ? Map.of()
-                : sharedPlaces(page, offset, store.placeFor(page.getFirst().points()));
-        Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(
-                page.stream().map(LeaderboardStore.Entry::userId).toList());
-        List<Leaderboard.Row> rows = toRows(page, profiles, places, previousRanks, userId);
-        long next = offset + (long) rows.size();
-        return new Leaderboard(null, rows, next < total ? String.valueOf(next) : null);
-    }
-
-    private Leaderboard group(UUID userId, UUID groupId, int offset, int pageSize) {
-        if (!groupMembershipPort.isMember(userId, groupId)) {
-            throw new GroupNotVisibleException(groupId);
+                : sharedPlaces(page.stream().map(entry -> new Standing(entry.userId(), entry.points(), null)).toList(),
+                offset, store.placeFor(page.getFirst().points()));
+        Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(users);
+        Map<UUID, Double> accuracy = accuracyOf(tallyPort.lifetime(users));
+        List<Leaderboard.Row> rows = new ArrayList<>(page.size());
+        for (LeaderboardStore.Entry entry : page) {
+            rows.add(row(entry.userId(), entry.points(), accuracy.get(entry.userId()), places, previousRanks,
+                    profiles, userId));
         }
-        return standingOf(groupId, groupMembershipPort.membersOf(groupId), userId, offset, pageSize);
-    }
-
-    private Leaderboard standingOf(UUID groupId, Set<UUID> members, UUID userId, int offset, int pageSize) {
-        if (members.isEmpty()) {
-            return new Leaderboard(groupId, List.of(), null);
-        }
-        Map<UUID, Integer> scores = store.scoresOf(members);
-        Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(members);
-        List<LeaderboardStore.Entry> ordered = members.stream()
-                .map(member -> new LeaderboardStore.Entry(member, scores.getOrDefault(member, 0)))
-                .sorted(GroupRanking.standingOrder(profiles))
-                .toList();
-
-        int from = Math.min(offset, ordered.size());
-        int to = (int) Math.min((long) offset + pageSize, ordered.size());
-        List<LeaderboardStore.Entry> page = ordered.subList(from, Math.max(from, to));
-        Map<UUID, Integer> places = sharedPlaces(ordered, 0, 1);
-        List<Leaderboard.Row> rows = toRows(page, profiles, places, previousRanksAmong(members), userId);
         long next = offset + (long) rows.size();
-        return new Leaderboard(groupId, rows, next < ordered.size() ? String.valueOf(next) : null);
+        return new Leaderboard(null, null, null, false, List.copyOf(rows), next < total ? String.valueOf(next) : null);
     }
 
-    private Map<UUID, Integer> previousRanksAmong(Set<UUID> members) {
-        Map<UUID, Integer> previousPoints = store.previousScoresOf(members);
-        List<LeaderboardStore.Entry> ordered = previousPoints.entrySet().stream()
-                .map(entry -> new LeaderboardStore.Entry(entry.getKey(), entry.getValue()))
-                .sorted(Comparator.comparingInt(LeaderboardStore.Entry::points).reversed())
+    private Leaderboard group(UUID userId, UUID groupId, CompetitionSeason season, int offset, int pageSize) {
+        GroupScope scope = groupMembershipPort.standingScope(userId, groupId, season)
+                .orElseThrow(() -> new GroupNotVisibleException(groupId));
+        if (season != null && scope.seasons().isEmpty()) {
+            throw new SeasonNotTrackedException(groupId, season);
+        }
+        Map<UUID, PlayerTallyPort.Tally> tallies = tallyPort.inSeasons(scope.members(), scope.seasons());
+        Map<UUID, Long> points = new HashMap<>();
+        tallies.forEach((member, tally) -> points.put(member, tally.points()));
+        Map<UUID, Integer> previousRanks = scope.finished() ? Map.of() : previousGroupRanks(scope);
+        Page page = standingOf(scope.members(), points, accuracyOf(tallies), previousRanks, userId, offset, pageSize);
+        return new Leaderboard(groupId,
+                season == null ? null : season.leagueApiId(),
+                season == null ? null : season.seasonYear(),
+                scope.finished(), page.rows(), page.nextCursor());
+    }
+
+    private Map<UUID, Integer> previousGroupRanks(GroupScope scope) {
+        Optional<Instant> snapshotAt = store.snapshotTakenAt();
+        if (snapshotAt.isEmpty() || scope.seasons().isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, PlayerTallyPort.Tally> before =
+                tallyPort.inSeasonsSettledBefore(scope.members(), scope.seasons(), snapshotAt.get());
+        List<Standing> ordered = scope.members().stream()
+                .map(member -> new Standing(member,
+                        before.getOrDefault(member, PlayerTallyPort.Tally.EMPTY).points(), null))
+                .sorted(Comparator.comparingLong(Standing::points).reversed())
                 .toList();
         return sharedPlaces(ordered, 0, 1);
     }
 
-    static Map<UUID, Integer> sharedPlaces(List<LeaderboardStore.Entry> orderedFromTheTop, int offset,
-                                           int firstPlace) {
+    private Page standingOf(Set<UUID> members, Map<UUID, Long> points, Map<UUID, Double> accuracy,
+                            Map<UUID, Integer> previousRanks, UUID userId, int offset, int pageSize) {
+        if (members.isEmpty()) {
+            return new Page(List.of(), null);
+        }
+        Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(members);
+        List<Standing> ordered = members.stream()
+                .map(member -> new Standing(member, points.getOrDefault(member, 0L), accuracy.get(member)))
+                .sorted(GroupRanking.standingOrder(profiles))
+                .toList();
+        int from = Math.min(offset, ordered.size());
+        int to = (int) Math.min((long) offset + pageSize, ordered.size());
+        Map<UUID, Integer> places = sharedPlaces(ordered, 0, 1);
+        List<Leaderboard.Row> rows = ordered.subList(from, Math.max(from, to)).stream()
+                .map(standing -> row(standing.userId(), (int) standing.points(), standing.accuracy(), places,
+                        previousRanks, profiles, userId))
+                .toList();
+        long next = offset + (long) rows.size();
+        return new Page(rows, next < ordered.size() ? String.valueOf(next) : null);
+    }
+
+    private Map<UUID, Integer> previousRanksAmong(Set<UUID> members) {
+        List<Standing> ordered = store.previousScoresOf(members).entrySet().stream()
+                .map(entry -> new Standing(entry.getKey(), entry.getValue(), null))
+                .sorted(Comparator.comparingLong(Standing::points).reversed())
+                .toList();
+        return sharedPlaces(ordered, 0, 1);
+    }
+
+    static Map<UUID, Integer> sharedPlaces(List<Standing> orderedFromTheTop, int offset, int firstPlace) {
         Map<UUID, Integer> places = new HashMap<>();
         int place = firstPlace;
         for (int index = 0; index < orderedFromTheTop.size(); index++) {
-            LeaderboardStore.Entry entry = orderedFromTheTop.get(index);
-            if (index > 0 && entry.points() < orderedFromTheTop.get(index - 1).points()) {
+            Standing standing = orderedFromTheTop.get(index);
+            if (index > 0 && standing.points() < orderedFromTheTop.get(index - 1).points()) {
                 place = offset + index + 1;
             }
-            places.put(entry.userId(), place);
+            places.put(standing.userId(), place);
         }
         return places;
     }
 
-    private List<Leaderboard.Row> toRows(List<LeaderboardStore.Entry> page,
-                                         Map<UUID, UserDirectoryPort.PlayerProfile> profiles,
-                                         Map<UUID, Integer> places,
-                                         Map<UUID, Integer> previousRanks,
-                                         UUID userId) {
-        List<Leaderboard.Row> rows = new ArrayList<>(page.size());
-        for (LeaderboardStore.Entry entry : page) {
-            UserDirectoryPort.PlayerProfile profile = profiles.get(entry.userId());
-            rows.add(new Leaderboard.Row(
-                    entry.userId(),
-                    profile == null ? null : profile.login(),
-                    profile == null ? null : profile.avatarUrl(),
-                    places.get(entry.userId()),
-                    previousRanks.get(entry.userId()),
-                    entry.points(),
-                    entry.userId().equals(userId)));
-        }
-        return List.copyOf(rows);
+    private static Leaderboard.Row row(UUID member, int points, Double accuracy, Map<UUID, Integer> places,
+                                       Map<UUID, Integer> previousRanks,
+                                       Map<UUID, UserDirectoryPort.PlayerProfile> profiles, UUID userId) {
+        UserDirectoryPort.PlayerProfile profile = profiles.get(member);
+        return new Leaderboard.Row(
+                member,
+                profile == null ? null : profile.login(),
+                profile == null ? null : profile.avatarUrl(),
+                places.get(member),
+                previousRanks.get(member),
+                points,
+                accuracy,
+                member.equals(userId));
+    }
+
+    private static Map<UUID, Double> accuracyOf(Map<UUID, PlayerTallyPort.Tally> tallies) {
+        Map<UUID, Double> accuracy = new HashMap<>();
+        tallies.forEach((member, tally) -> {
+            Double value = tally.accuracy();
+            if (value != null) {
+                accuracy.put(member, value);
+            }
+        });
+        return accuracy;
     }
 
     private static int pageSize(Integer limit) {
@@ -155,5 +207,8 @@ public class LeaderboardQueryService {
         } catch (NumberFormatException ignored) {
             throw new InvalidCursorException(cursor);
         }
+    }
+
+    private record Page(List<Leaderboard.Row> rows, String nextCursor) {
     }
 }

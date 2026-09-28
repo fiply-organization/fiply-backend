@@ -8,6 +8,9 @@ import com.typer.groups.internal.domain.GroupRepository;
 import com.typer.groups.internal.port.CurrentUserPort;
 import com.typer.groups.internal.port.UserDirectoryPort;
 import com.typer.shared.CompetitionCalendar;
+import com.typer.shared.CompetitionCalendar.Phase;
+import com.typer.shared.CompetitionCalendar.SeasonFacts;
+import com.typer.shared.game.CompetitionSeason;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,14 +39,30 @@ public class GroupQueryService {
         List<GroupMember> members = memberRepository.findByGroup(group);
         Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(
                 members.stream().map(GroupMember::getUserId).toList());
-        List<Long> leagues = groupRepository.findLeaguesByGroupIds(List.of(groupId)).stream()
-                .map(GroupLeagueRow::leagueApiId)
+        List<GroupLeagueRow> tracked = groupRepository.findLeaguesByGroupIds(List.of(groupId));
+        Map<CompetitionSeason, SeasonFacts> facts = competitionCalendar.facts(
+                tracked.stream().map(GroupLeagueRow::season).toList());
+        List<GroupDetail.TrackedSeason> seasons = tracked.stream()
+                .map(row -> trackedSeason(row, facts.get(row.season())))
+                .sorted(Comparator.comparing((GroupDetail.TrackedSeason season) ->
+                                season.status() == GroupDetail.SeasonStatus.FINISHED)
+                        .thenComparing(Comparator.comparingInt(GroupDetail.TrackedSeason::seasonYear).reversed())
+                        .thenComparingLong(GroupDetail.TrackedSeason::leagueApiId))
                 .toList();
-        List<Long> inPlay = competitionCalendar.inPlay(leagues).stream().sorted().toList();
+        List<Long> active = seasons.stream()
+                .filter(season -> season.status() != GroupDetail.SeasonStatus.FINISHED)
+                .map(GroupDetail.TrackedSeason::leagueApiId)
+                .sorted()
+                .toList();
+        List<Long> inPlay = seasons.stream()
+                .filter(season -> season.status() == GroupDetail.SeasonStatus.IN_PLAY)
+                .map(GroupDetail.TrackedSeason::leagueApiId)
+                .sorted()
+                .toList();
         return new GroupDetail(
                 group.getId(),
                 group.getName(),
-                leagues,
+                active,
                 me.isOwner(),
                 group.getInviteCode(),
                 members.stream()
@@ -52,7 +71,23 @@ public class GroupQueryService {
                                 .thenComparing(GroupDetail.Member::joinedAt))
                         .toList(),
                 inPlay,
-                inPlay.isEmpty());
+                inPlay.isEmpty(),
+                seasons);
+    }
+
+    private static GroupDetail.TrackedSeason trackedSeason(GroupLeagueRow row, SeasonFacts facts) {
+        return new GroupDetail.TrackedSeason(row.leagueApiId(), row.seasonYear(),
+                facts == null ? String.valueOf(row.seasonYear()) : facts.label(),
+                status(row, facts));
+    }
+
+    private static GroupDetail.SeasonStatus status(GroupLeagueRow row, SeasonFacts facts) {
+        if (!row.active() || (facts != null && facts.phase() == Phase.FINISHED)) {
+            return GroupDetail.SeasonStatus.FINISHED;
+        }
+        return facts != null && facts.phase() == Phase.IN_PLAY
+                ? GroupDetail.SeasonStatus.IN_PLAY
+                : GroupDetail.SeasonStatus.UPCOMING;
     }
 
     private static GroupDetail.Member toMember(GroupMember member, UserDirectoryPort.PlayerProfile profile) {

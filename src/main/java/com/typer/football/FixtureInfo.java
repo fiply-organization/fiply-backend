@@ -7,6 +7,7 @@ import java.time.OffsetDateTime;
 public record FixtureInfo(
         long apiId,
         long leagueApiId,
+        int seasonYear,
         OffsetDateTime kickoffAt,
         LocalDate matchDay,
         FixtureStatus status,

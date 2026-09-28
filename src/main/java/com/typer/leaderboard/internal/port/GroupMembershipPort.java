@@ -1,11 +1,16 @@
 package com.typer.leaderboard.internal.port;
 
+import com.typer.shared.game.CompetitionSeason;
+
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 public interface GroupMembershipPort {
 
-    boolean isMember(UUID userId, UUID groupId);
+    Optional<GroupScope> standingScope(UUID userId, UUID groupId, CompetitionSeason season);
 
-    Set<UUID> membersOf(UUID groupId);
+    record GroupScope(Set<UUID> members, List<CompetitionSeason> seasons, boolean finished) {
+    }
 }

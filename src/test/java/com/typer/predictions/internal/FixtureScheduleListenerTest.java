@@ -37,7 +37,7 @@ class FixtureScheduleListenerTest {
     @Test
     void onFixtureRescheduled_takesTheNewKickoffFromFootballRatherThanFromTheEvent() {
         when(fixturePort.find(FIXTURE))
-                .thenReturn(Optional.of(new FixturePort.FixtureView(FIXTURE, LEAGUE, MOVED, true, false)));
+                .thenReturn(Optional.of(new FixturePort.FixtureView(FIXTURE, LEAGUE, 2026, MOVED, true, false)));
         when(repository.moveKickoff(FIXTURE, MOVED)).thenReturn(4);
 
         listener.onFixtureRescheduled(new FixtureRescheduledEvent(FIXTURE, Instant.now()));
@@ -48,7 +48,7 @@ class FixtureScheduleListenerTest {
     @Test
     void aPostponedMatchBackOnTheCalendarClearsItsVoidBets() {
         when(fixturePort.find(FIXTURE))
-                .thenReturn(Optional.of(new FixturePort.FixtureView(FIXTURE, LEAGUE, MOVED, true, false)));
+                .thenReturn(Optional.of(new FixturePort.FixtureView(FIXTURE, LEAGUE, 2026, MOVED, true, false)));
 
         listener.onFixtureReopened(new FixtureReopenedEvent(FIXTURE, Instant.now()));
 
@@ -58,7 +58,7 @@ class FixtureScheduleListenerTest {
     @Test
     void aReopeningHeardAfterTheMatchWasPostponedAgainClearsNothing() {
         when(fixturePort.find(FIXTURE))
-                .thenReturn(Optional.of(new FixturePort.FixtureView(FIXTURE, LEAGUE, MOVED, false, true)));
+                .thenReturn(Optional.of(new FixturePort.FixtureView(FIXTURE, LEAGUE, 2026, MOVED, false, true)));
 
         listener.onFixtureReopened(new FixtureReopenedEvent(FIXTURE, Instant.now()));
 

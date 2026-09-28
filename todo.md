@@ -12,8 +12,9 @@ domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co 
 
 ⚠️ **Migracje `V2`–`V7` były edytowane w miejscu** → przed startem stacku deweloperskiego
 **`docker compose down -v`**, inaczej Flyway wywali się na checksumie. Ostatnie zmiany:
-przełączniki `match_start` i `friends` w `V6`, `user_predictions.max_points` w `V5` oraz nowa `V9`
-(znajomi) (2026-09-28),
+przełączniki `match_start` i `friends` w `V6`, `user_predictions.max_points` i `fixture_season_year`
+w `V5`, sezony grupy (`group_leagues.season_year`, `finished_at`, `group_season_members`) w `V4` oraz nowa
+`V9` (znajomi) (2026-09-28),
 zniknięcie `groups.ruleset_id` z `V4` i unikat `season_market_results` na zwycięzcę w `V5` (2026-09-28),
 nowa punktacja w seedzie `V4` i zniknięcie `point_rulesets.season_market_points` (2026-09-25),
 unikat `users.email`, `users.login` i tożsamości `EMAIL` na `lower(...)` oraz `users.login_changed_at` (2026-09-24),
@@ -172,9 +173,7 @@ zaproszenia bez myślnika (K60), typowane odpowiedzi tworzenia i dołączania do
 minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylogowuje inne urządzenia
 (K71), okres gry i seria karnych na osi czasu (luka 65), forma sprzed meczu (K11).
 
-- [ ] **Zdecydowane 2026-09-24 (druga tura, `CLAUDE.md` §11), do zrobienia — duże:** ranking grupy
-  z aktywnych sezonów i zamrożone tabele zakończonych, grupa śledzi sezony (K61, K63, luki 35, 62, 64);
-  kolejność w remisie po skuteczności (reszta K64 — same wspólne miejsca 1, 1, 3 **zrobione 2026-09-28**);
+- [ ] **Zdecydowane 2026-09-24 (druga tura, `CLAUDE.md` §11), do zrobienia — duże:**
   ranga z paska skuteczności i sezony rang, per sport (K43, K68, K77, luki 48–50,
   53, 57–59, 61 — progi do zaproponowania przy implementacji); przełącznik per rodzaj pusha (K74 —
   decyzja usera 2026-09-28: przełącznik wchodzi razem ze swoim pushem; start meczu **zrobiony 2026-09-28**
@@ -182,7 +181,10 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
   i dodanie do grupy — czeka na zaproszenia do grupy, potrzeba 192 aplikacji). **Zrobione 2026-09-28:** grup
   nie da się rozwiązać, ostatni wychodzący zabiera grupę, usunięcie konta dopiero po przekazaniu grup (K65,
   K72); znajomi jako zaakceptowana relacja z osobistym linkiem, zakładka „Znajomi" w rankingu, push
-  i przełącznik `friends` (K66, luki 56, 60).
+  i przełącznik `friends` (K66, luki 56, 60); ranking grupy z aktywnych sezonów, grupa śledzi sezony,
+  zamrożone tabele końcowe zakończonych, filtr sezonu, skuteczność w wierszu i remis po skuteczności
+  (K61, K63, K64, luki 35, 62, 64). Z luki 62 nie ma jeszcze punktu 4: cudzych typów z jednego
+  zakończonego sezonu (`/api/users/{userId}/predictions` przyjmuje dziś tylko `leagueApiId`).
 - [x] ~~**Zdecydowane 2026-09-24 — mniejsze**~~ — **zrobione 2026-09-28:** mecz przełożony = `VOID`,
   a po nowym terminie typy znikają i gracz typuje od nowa (K8, decyzja usera; `CLAUDE.md` §5); kartki
   0 / 1–4 / 5+ (K49) i eksport mailem jako link (K41, `CLAUDE.md` §7f; na serwerze trzeba ustawić

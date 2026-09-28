@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @IntegrationTest
-@Sql("/db/group-crud-seed.sql")
+@Sql({"/db/group-crud-seed.sql", "/db/group-seasons-seed.sql"})
 class GroupLifecycleIntegrationTest {
 
     private static final UUID OWNER = UUID.fromString("92e00000-0000-0000-0000-000000000001");
@@ -70,7 +70,7 @@ class GroupLifecycleIntegrationTest {
 
     private UUID groupOwnedByOwner() {
         signedInAs(OWNER);
-        return commandService.createGroup("IT Ekipa", List.of(1001L, 1002L));
+        return commandService.createGroup("IT Ekipa", List.of(975001L, 975002L));
     }
 
     @Test
@@ -80,7 +80,7 @@ class GroupLifecycleIntegrationTest {
         GroupDetail detail = queryService.detail(groupId);
         assertThat(detail.name()).isEqualTo("IT Ekipa");
         assertThat(detail.iAmOwner()).isTrue();
-        assertThat(detail.leagueApiIds()).containsExactly(1001L, 1002L);
+        assertThat(detail.leagueApiIds()).containsExactly(975001L, 975002L);
         assertThat(detail.members()).singleElement()
                 .satisfies(member -> {
                     assertThat(member.userId()).isEqualTo(OWNER);
@@ -93,7 +93,7 @@ class GroupLifecycleIntegrationTest {
     void theGroupsAPlayerBetsInAreTheOnesTrackingThatCompetition() {
         UUID groupId = groupOwnedByOwner();
 
-        assertThat(groupsApi.groupsForUserAndLeague(OWNER, 1001L))
+        assertThat(groupsApi.groupsForUserAndLeague(OWNER, 975001L))
                 .contains(new GroupRef(groupId, "IT Ekipa"));
         assertThat(groupsApi.groupsForUserAndLeague(OWNER, 9999L))
                 .extracting(GroupRef::id)
@@ -318,28 +318,28 @@ class GroupLifecycleIntegrationTest {
     void replacingCompetitionsSwapsTheWholeSet() {
         UUID groupId = groupOwnedByOwner();
 
-        commandService.replaceLeagues(groupId, List.of(1002L));
+        commandService.replaceLeagues(groupId, List.of(975002L));
 
-        assertThat(queryService.detail(groupId).leagueApiIds()).containsExactly(1002L);
+        assertThat(queryService.detail(groupId).leagueApiIds()).containsExactly(975002L);
     }
 
     @Test
     void renamingWithoutMentioningCompetitionsLeavesThemAlone() {
         UUID groupId = groupOwnedByOwner();
-        commandService.replaceLeagues(groupId, List.of(1001L, 1002L));
+        commandService.replaceLeagues(groupId, List.of(975001L, 975002L));
 
         commandService.update(groupId, "Ekipa z pracy", null);
 
         assertThat(queryService.detail(groupId).name()).isEqualTo("Ekipa z pracy");
         assertThat(queryService.detail(groupId).leagueApiIds())
                 .as("a body that never mentions competitions must not wipe them")
-                .containsExactlyInAnyOrder(1001L, 1002L);
+                .containsExactlyInAnyOrder(975001L, 975002L);
     }
 
     @Test
     void updatingWithAnEmptyListDeliberatelyClearsTheCompetitions() {
         UUID groupId = groupOwnedByOwner();
-        commandService.replaceLeagues(groupId, List.of(1001L));
+        commandService.replaceLeagues(groupId, List.of(975001L));
 
         commandService.update(groupId, "Ekipa", List.of());
 

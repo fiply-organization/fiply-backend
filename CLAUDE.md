@@ -55,7 +55,7 @@ Moduły (`com.typer.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 | `groups` | `shared`, `users` | grupy, członkostwo, ligi grupy, `PointRuleset`. Zależność od `users` wyłącznie prezentacyjna (nick/avatar członka). |
 | `predictions` | `shared`, `football`, `groups`, `users`, `notifications` | typy usera; walidacja deadline'u, zamrażanie `oddSnapshot`. Warstwa społeczna ekranu meczu. |
 | `scoring` | `shared`, `predictions`, `football`, `groups` | rozliczanie po meczu, aktualizacja rankingów. |
-| `leaderboard` | `shared`, `users`, `groups`, `friends` | rankingi na Redis (sorted set punktów **całkowitych**), zasilane `UserPointsRecalculatedEvent`. |
+| `leaderboard` | `shared`, `users`, `groups`, `friends`, `predictions` | ranking globalny i znajomych na Redis (sorted set punktów **całkowitych**, zasilany `UserPointsRecalculatedEvent`); ranking grupy liczony z sezonów grupy przez `PlayerTallyApi` z `predictions` (§11, 2026-09-28). |
 | `friends` | `shared`, `users`, `notifications` | znajomi: zaproszenie, akceptacja, osobisty link. Daje **wyłącznie** zakładkę „Znajomi” w rankingu (decyzja aplikacji 50) — widoczności cudzych typów i profili nie zmienia, ta zostaje przy wspólnej grupie. |
 | `notifications` | `shared` | **wyłącznie dostarczanie**: rejestr device-tokenów + wysyłka push. Nie wie nic o meczach ani typach. |
 | `ranks` | `shared`, `predictions` | drabinka rang (27 progów) i **historia awansów/spadków**. Ranga liczona z **okna ostatnich 50 rozliczonych typów**, więc spada tak samo jak rośnie. |
@@ -203,8 +203,10 @@ migracje `V1`–`V9`, 30 tabel (29 aplikacyjnych + `event_publication` Modulitha
   `fixture_events`, `standings`, `player_statistics`,
   `fixture_lineups`, `fixture_lineup_players`, `fixture_statistics`, `fixture_predictions`.
 - **`V4` (groups)** — `point_rulesets` (+ seed domyślnego), `groups`, `group_members`,
-  `group_leagues`.
-- **`V5` (predictions)** — `user_predictions`, `season_market_results`.
+  `group_leagues` (wiersz na **sezon**, `finished_at` po jego końcu; najwyżej jeden aktywny na rozgrywki),
+  `group_season_members` (skład grupy zamrożony w chwili końca sezonu).
+- **`V5` (predictions)** — `user_predictions` (+ `max_points` do skuteczności i `fixture_season_year`,
+  snapshot sezonu meczu), `season_market_results`.
 - **`V6` (notifications)** — `device_tokens`, `notification_settings` (przełącznik per rodzaj pusha:
   `match_start`, `match_goals`, `match_results`, `friends`, `achievements` — wszystkie `DEFAULT TRUE`).
 - **`V7` (ranks)** — `player_ranks` (bieżący próg gracza), `rank_changes` (historia, tylko rośnie).
@@ -1830,10 +1832,34 @@ w `todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi wyże
 - **Ranking grupy liczy aktywne sezony, a zakończone są zamrożone.** Grupa śledzi sezony, nie id rozgrywek;
   trwającego nie da się usunąć, nowy dodaje właściciel. Zastępuje 2026-09-13 („tabela grupy z punktów
   globalnych"); zostaje z niego tylko to, że punkty liczą się od startu sezonu, nie od dołączenia.
+  **Wdrożone 2026-09-28.** Pięć rzeczy, które trzymają to razem:
+  - **Sezon typu meczowego to snapshot** (`user_predictions.fixture_season_year`, obok `fixture_league_api_id`):
+    sezon meczu nigdy się nie zmienia, więc tak jak liga nie potrzebuje zdarzenia (§6). Sumy per gracz
+    i sezon oddaje `PlayerTallyApi` z `predictions` — typy meczowe po `(fixture_league_api_id,
+    fixture_season_year)`, rynki sezonowe po `(league_api_id, season_year)`. Ranking grupy nie bierze już
+    punktów z Redisa, tylko z tej sumy; globalny i znajomych zostają przy Redisie.
+  - **Grupa trzyma wiersz na sezon** (`group_leagues.season_year`, `finished_at`). Dodanie rozgrywek bierze
+    ich **bieżący** sezon z `shared.CompetitionCalendar.currentSeason` (implementuje `football`); rozgrywki
+    bez bieżącego sezonu to 422. `PUT` z listą rozgrywek zmienia wyłącznie sezony aktywne: zakończonych nie
+    ma na liście i nie da się ich usunąć, a następny sezon właściciel dodaje, wysyłając rozgrywki jeszcze raz.
+  - **Koniec sezonu zamraża skład**: `GroupSeasons` zapisuje członków do `group_season_members` i ustawia
+    `finished_at`, gdy kalendarz mówi `FINISHED`. Robi to job co godzinę (`groups.season-freeze.cron`)
+    **i** każda zmiana składu (wejście, wyjście, usunięcie) tuż przed sobą — inaczej ktoś wychodzący w
+    godzinie po ostatnim gwizdku znikałby z tabeli końcowej. Punkty w tabeli końcowej liczą się dalej na
+    żywo, bo rynki sezonowe rozstrzygają się po finale; zamrożony jest skład, nie liczby.
+  - **Kontrakt:** `GET /api/leaderboard?groupId=` to aktywne sezony („Wszystkie aktywne rozgrywki”),
+    `&leagueApiId=&season=` jeden sezon, a sezon zakończony wraca z `finished = true` i `previousRank = null`.
+    `GroupDetail.seasons` wylicza sezony grupy z etykietą („25/26”) i stanem `UPCOMING`/`IN_PLAY`/`FINISHED`;
+    `leagueApiIds` w `GroupDetail` i `GroupInfo` to już tylko aktywne.
+  - **`previousRank` w grupie liczy się z tej samej sumy „rozliczone przed migawką”** (`settled_at` przed
+    chwilą dziennej migawki, którą `LeaderboardSnapshotJob` zapisuje obok niej w Redisie), więc nie trzeba
+    drugiej migawki per grupa i per sezon.
 - **Wspólne miejsca 1, 1, 3**, remis rozstrzyga skuteczność, potem nazwa. Zastępuje `standingOrder`
-  (punkty, potem login) z 2026-09-07. **Wdrożone 2026-09-28 w części:** miejsca są wspólne w rankingu
-  globalnym, grupowym, znajomych, w `previousRank` i w `myRank`; kolejność wierszy wewnątrz remisu idzie
-  jeszcze po nazwie, bo skuteczność w nowej definicji (punkty ÷ maksimum) przyjdzie z modelem rangi.
+  (punkty, potem login) z 2026-09-07. **Wdrożone 2026-09-28:** miejsca są wspólne w rankingu globalnym,
+  grupowym, znajomych, w `previousRank` i w `myRank`, a wiersze wewnątrz remisu idą po skuteczności
+  (punkty ÷ maksimum, §5), potem po nazwie — w grupie i u znajomych. Ranking globalny zostaje przy
+  kolejności z Redisa; skuteczność niesie w wierszu, ale remisów nią nie przestawia, bo strona po stronie
+  nie da się tego zrobić spójnie.
 - **Znajomi to zaakceptowana relacja**, nie członkowie wspólnych grup. Zastępuje 2026-07-28 („encji
   friendship NIE budujemy"). **Wdrożone 2026-09-28** (moduł `friends`, §2). Zaprosić można **każdego** —
   z grupy, z rankingu albo osobistym linkiem (decyzja usera 2026-09-28, K66). Trzy rzeczy, które trzeba
@@ -1891,8 +1917,9 @@ Cztery pytania z `prod-readiness.md`, wszystkie według rekomendacji:
 w grudniu, wnosi wrzesień i listopad. Typ jest jeden i wspólny dla wszystkich grup (§5), więc data
 dołączenia nie dzieli dorobku na „przed" i „po" nigdzie indziej w modelu — ucinanie go akurat w tabeli
 grupy wymagałoby zapamiętania momentu wejścia i tłumaczenia w interfejsie, dlaczego suma na profilu
-nie zgadza się z sumą w grupie. **To jest dzisiejsze zachowanie**: tabela grupy bierze punkty globalne
-z Redisa i filtruje po członkostwie, więc decyzja niczego nie zmienia w kodzie — zamyka pytanie.
+nie zgadza się z sumą w grupie. ⚠️ Od 2026-09-28 tabela grupy liczy już tylko **sezony grupy**, nie
+punkty globalne (druga tura 2026-09-24, wyżej) — ale data dołączenia dalej niczego nie ucina: w sezonie
+liczy się każdy typ gracza, także postawiony, zanim grupa zaczęła ten sezon śledzić.
 
 ~~**Punktację grupy przestawia wyłącznie ADMIN**~~ i ~~**własna punktacja grupy zostaje zaparkowana**~~ —
 **nieaktualne od 2026-09-28**: punktacji grupy nie ma w ogóle, więc nie ma czego przestawiać ani

@@ -8,6 +8,7 @@ import com.typer.groups.internal.domain.Group;
 import com.typer.groups.internal.domain.GroupLeagueRow;
 import com.typer.groups.internal.domain.GroupMemberRow;
 import com.typer.groups.internal.domain.GroupRepository;
+import com.typer.groups.internal.domain.GroupSeasonMemberRepository;
 import com.typer.groups.internal.domain.PointRulesetRepository;
 import com.typer.groups.internal.port.UserDirectoryPort;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -41,6 +43,9 @@ class GroupsApiImplTest {
     GroupRepository groupRepository;
 
     @Mock
+    GroupSeasonMemberRepository seasonMemberRepository;
+
+    @Mock
     PointRulesetRepository pointRulesetRepository;
 
     @Mock
@@ -53,7 +58,8 @@ class GroupsApiImplTest {
 
     @BeforeEach
     void setUp() {
-        groupsApi = new GroupsApiImpl(groupRepository, pointRulesetRepository, userDirectoryPort,
+        groupsApi = new GroupsApiImpl(groupRepository, seasonMemberRepository, pointRulesetRepository,
+                userDirectoryPort,
                 Optional.of(rankProvider));
     }
 
@@ -65,7 +71,9 @@ class GroupsApiImplTest {
         when(group.getName()).thenReturn("Ekipa z pracy");
         when(groupRepository.findGroupsByMember(USER_ID)).thenReturn(List.of(group));
         when(groupRepository.findLeaguesByGroupIds(List.of(groupId)))
-                .thenReturn(List.of(new GroupLeagueRow(groupId, 1001L), new GroupLeagueRow(groupId, 1002L)));
+                .thenReturn(List.of(new GroupLeagueRow(groupId, 1001L, 2026, null),
+                        new GroupLeagueRow(groupId, 1002L, 2026, null),
+                        new GroupLeagueRow(groupId, 1003L, 2025, OffsetDateTime.now())));
         when(groupRepository.findGroupIdsOwnedBy(USER_ID)).thenReturn(Set.of(groupId));
         when(groupRepository.findMembersByGroupIds(List.of(groupId)))
                 .thenReturn(List.of(new GroupMemberRow(groupId, USER_ID), new GroupMemberRow(groupId, FRIEND_ID)));
@@ -75,7 +83,7 @@ class GroupsApiImplTest {
         when(rankProvider.ranksOf(eq(USER_ID), any())).thenReturn(Map.of(groupId, 2));
 
         assertThat(groupsApi.userGroups(USER_ID))
-                .as("the owner flag lets the app stop somebody deleting an account that still runs a group")
+                .as("a finished season stays with the group but is no longer one of its competitions")
                 .containsExactly(new GroupInfo(groupId, "Ekipa z pracy", List.of(1001L, 1002L), true, 2,
                         List.of(new GroupMemberPreview(USER_ID, "karol", null),
                                 new GroupMemberPreview(FRIEND_ID, "patryk", "patryk.png")),
@@ -146,7 +154,8 @@ class GroupsApiImplTest {
         when(groupRepository.findMembersByGroupIds(List.of(groupId)))
                 .thenReturn(List.of(new GroupMemberRow(groupId, USER_ID)));
         when(userDirectoryPort.profiles(anyCollection())).thenReturn(Map.of());
-        GroupsApiImpl withoutRanking = new GroupsApiImpl(groupRepository, pointRulesetRepository, userDirectoryPort,
+        GroupsApiImpl withoutRanking = new GroupsApiImpl(groupRepository, seasonMemberRepository, pointRulesetRepository,
+                userDirectoryPort,
                 Optional.empty());
 
         assertThat(withoutRanking.userGroups(USER_ID).getFirst().myRank())

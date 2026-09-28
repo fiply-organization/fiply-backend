@@ -11,7 +11,10 @@ record SaveGroupRequest(
         @NotBlank(message = "name is required")
         @Size(max = 120, message = "name is at most 120 characters")
         String name,
-        @Schema(description = "apiIds of tracked competitions; the list replaces whatever was there")
+        @Schema(description = "apiIds of the competitions to play; the group tracks each one's current season. "
+                + "The list replaces the active ones: a missing competition leaves the group unless its season "
+                + "is being played (409), a new one joins with its current season. Finished seasons are not in "
+                + "the list and always stay")
         List<Long> leagueApiIds
 ) {
 }

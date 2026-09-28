@@ -214,7 +214,7 @@ class PredictionNotifierTest {
     @Test
     void aPostponedMatchSaysSoRatherThanThatItWasCalledOff() {
         when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(new FixturePort.FixtureView(
-                FIXTURE, 39L, NOW.atOffset(ZoneOffset.UTC).plusDays(3), false, true)));
+                FIXTURE, 39L, 2026, NOW.atOffset(ZoneOffset.UTC).plusDays(3), false, true)));
 
         notifier().onFixtureSettled(new FixtureSettled(FIXTURE,
                 Map.of(BETTOR, new FixtureSettled.Settlement(0, true))));
