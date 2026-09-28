@@ -24,7 +24,8 @@ class ProductionConfigurationCheckTest {
                 .withProperty("app.oauth.apple.client-ids", "")
                 .withProperty("springdoc.api-docs.enabled", "false")
                 .withProperty("springdoc.swagger-ui.enabled", "false")
-                .withProperty("app.auth.cookie.secure", "true");
+                .withProperty("app.auth.cookie.secure", "true")
+                .withProperty("app.account.export.link-base", "https://typer.pl");
     }
 
     @Test
@@ -45,7 +46,9 @@ class ProductionConfigurationCheckTest {
             "app.oauth.google.client-ids|''|GOOGLE_CLIENT_IDS",
             "springdoc.api-docs.enabled|true|SPRINGDOC_API_DOCS_ENABLED",
             "springdoc.swagger-ui.enabled|true|SPRINGDOC_SWAGGER_UI_ENABLED",
-            "app.auth.cookie.secure|false|AUTH_COOKIE_SECURE"
+            "app.auth.cookie.secure|false|AUTH_COOKIE_SECURE",
+            "app.account.export.link-base|http://localhost:8080|PUBLIC_URL",
+            "app.account.export.link-base|http://typer.pl|PUBLIC_URL"
     })
     void aDevelopmentLeftoverStopsTheStartAndNamesTheVariable(String property, String value, String variable) {
         MockEnvironment environment = readyForProduction().withProperty(property, value);

@@ -91,6 +91,9 @@ class OpenApiContractTest {
         assertThat(demandsAToken("/api/competitions/{id}/standings", "get")).isFalse();
         assertThat(demandsAToken("/api/fixtures/{id}/lineups", "get")).isFalse();
         assertThat(demandsAToken("/api/auth/email/start", "post")).isFalse();
+        assertThat(demandsAToken("/api/account-export/{token}", "get"))
+                .as("the export link is opened from an email, usually in a browser; the link is the permission")
+                .isFalse();
     }
 
     @Test
@@ -208,6 +211,7 @@ class OpenApiContractTest {
     void everythingTouchingAPlayerStillAsksForOne() {
         assertThat(demandsAToken("/api/me/account", "get")).isTrue();
         assertThat(demandsAToken("/api/me/account/sign-up", "delete")).isTrue();
+        assertThat(demandsAToken("/api/me/account/export", "post")).isTrue();
         assertThat(demandsAToken("/api/me/rank", "get")).isTrue();
         assertThat(demandsAToken("/api/leaderboard", "get")).isTrue();
         assertThat(demandsAToken("/api/groups", "post")).isTrue();

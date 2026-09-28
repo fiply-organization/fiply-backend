@@ -859,12 +859,26 @@ Ujednolicone 2026-08-02; wcześniej połowa modułów zwracała własny rekord `
 jeden kształt, raz drugi — zależnie od tego, czy trafił w handler modułowy, czy przeleciał do
 catch-alla. **Nie wprowadzaj własnego typu błędu w nowym module.**
 
-### 7f. Eksport danych (RODO, decyzja 2026-08-29)
+### 7f. Eksport danych (RODO, decyzja 2026-09-24, wdrożone 2026-09-28)
 
-`GET /api/me/account/export` oddaje **wszystko w jednej odpowiedzi**, synchronicznie: bez pliku
-na dysku, bez podpisanego linku i bez terminu ważności. Dane jednego gracza to konto, typy i
-członkostwa — kilkadziesiąt kilobajtów, więc zadanie w tle byłoby architekturą pod problem,
-którego nie ma.
+**Eksport idzie mailem jako link do pliku JSON, nie w odpowiedzi.** `POST /api/me/account/export`
+(202) wysyła na adres z konta link `PUBLIC_URL/api/account-export/{token}`, a ten oddaje plik jako
+załącznik. Dawny synchroniczny `GET /api/me/account/export` **zniknął** i nie wracaj do niego: dawał
+całe konto każdemu, kto ma access token, a link w skrzynce to ta sama ochrona co kod na obecny adres
+przy zmianie e-maila (§7a) — skradziona sesja nie wyniesie danych bez skrzynki właściciela.
+Cztery rzeczy, które to trzymają:
+
+- **Pliku nie ma na dysku.** Link to token w Redisie (`account:export:link:<sha256>` → `userId`,
+  `app.account.export.link-ttl`, 48 h), a JSON powstaje przy każdym pobraniu. Nie ma storage'u do
+  sprzątania ani do zabezpieczenia; ceną jest dane „na chwilę pobrania", nie „na chwilę prośby".
+- **Link jest jedynym uprawnieniem** — `/api/account-export/*` jest `permitAll`, bo otwiera się go
+  w przeglądarce z maila. 256 bitów losowości zamyka zgadywanie; w Redisie leży tylko hash.
+  Działa wielokrotnie do wygaśnięcia; konto usunięte (`DELETED`) dostaje 404 jak link nieznany.
+- **Najwyżej jeden link na godzinę** (`app.account.export.cooldown`, 429 z `Retry-After`) — inaczej
+  endpoint byłby sposobem na zasypanie skrzynki. Gdy SMTP padnie, blokada i link są cofane, bo gracz
+  zobaczył błąd i spróbuje ponownie; mail idzie **poza transakcją** (§7a, pkt 2).
+- **`PUBLIC_URL` musi być publicznym https** — pilnuje tego `ProductionConfigurationCheck` (§9),
+  bo z localhost mail niósłby martwy link.
 
 **Kierunek zależności jest tu odwrócony, tak samo jak przy `notifications` (§7c).** `users` nie może
 sięgnąć do `predictions` ani `groups` — zależą one od `users`, więc strzałka w drugą stronę to cykl
@@ -1034,7 +1048,8 @@ i `COMPOSE_PROFILES=dev`, a kopiuje się go odruchowo. `SPRING_PROFILES_ACTIVE=p
 `application-prod.yaml` (Swagger wyłączony, ciastko `Secure`) i `config/ProductionConfigurationCheck`,
 który przerywa start **jednym błędem z pełną listą**, gdy: pusty klucz RSA, issuer `.local`, poczta na
 Mailpicie albo `localhost`, pusty klucz API-Football, URL albo ligi mocka (`1001`/`1002`), brak
-jakiegokolwiek client id Google/Apple, Swagger włączony albo ciastko bez `Secure`. Dotąd każda z tych
+jakiegokolwiek client id Google/Apple, Swagger włączony, ciastko bez `Secure` albo `PUBLIC_URL` inny niż
+publiczny https (link w mailu z eksportem, §7f). Dotąd każda z tych
 rzeczy kończyła się po cichu: WARN i tymczasowy klucz, kody logowania wysyłane w próżnię, pusta baza.
 ⚠️ **Zmienna środowiskowa wygrywa z `application-prod.yaml`** — compose przekazuje
 `SPRINGDOC_*_ENABLED` i `AUTH_COOKIE_SECURE` z domyślnymi wartościami, więc sam plik profilu ich nie
@@ -1362,7 +1377,8 @@ odłożenie „na potem bez terminu", tylko świadome cięcie zakresu:
 
 Reguły, które z pozostałych odpowiedzi zostają:
 
-- **Eksport RODO to synchroniczny JSON** z chronionego endpointu — bez pliku na dysku, bez linku
+- ~~**Eksport RODO to synchroniczny JSON**~~ — **nieaktualne od 2026-09-24/28**: eksport idzie mailem
+  jako link (§7f). Dawny zapis: z chronionego endpointu — bez pliku na dysku, bez linku
   z terminem ważności. Dane jednego gracza to kilkadziesiąt kilobajtów. Z makiety **znika obietnica
   „wiadomości"**, bo wiadomości w produkcie nie istnieją.
 - **Zaproszenie do grupy to krótki kod z rotacją**, nie UUID grupy. To jednocześnie jedyna

@@ -105,6 +105,10 @@ app:
   display-zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}
   account:
     login-change-interval: ${ACCOUNT_LOGIN_CHANGE_INTERVAL:30d}
+    export:
+      link-base: ${PUBLIC_URL:http://localhost:8080}
+      link-ttl: ${ACCOUNT_EXPORT_LINK_TTL:48h}
+      cooldown: ${ACCOUNT_EXPORT_COOLDOWN:1h}
   events:
     resubmit-interval: ${EVENTS_RESUBMIT_INTERVAL:5m}
     resubmit-min-age: ${EVENTS_RESUBMIT_MIN_AGE:5m}

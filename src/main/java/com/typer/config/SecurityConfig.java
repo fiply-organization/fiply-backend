@@ -38,6 +38,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/sports/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/scoring-rules").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/avatars").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/account-export/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/competitions/*/standings").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/competitions/*/bracket").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/competitions/*/leaders").permitAll()

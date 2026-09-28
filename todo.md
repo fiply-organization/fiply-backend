@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-09-25:** `795 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-09-28:** `811 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów, rangi, eksport RODO i kody zaproszeń — zrobione. **Przegląd całego kodu
 domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co niżej.
@@ -176,8 +176,10 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
   (K66, luki 56, 60); ranga z paska skuteczności i sezony rang, per sport (K43, K68, K70, K77, luki 48–50,
   53, 57–59, 61 — progi do zaproponowania przy implementacji); grup nie da się rozwiązać, usunięcie konta
   dopiero po przekazaniu grup (K65, K72); przełącznik per rodzaj pusha (K74).
-- [ ] **Zdecydowane 2026-09-24, do zrobienia — mniejsze:** mecz przełożony = `VOID` (K8); eksport mailem
-  (K41). Kartki 0 / 1–4 / 5+ na mecz (K49) — **zrobione 2026-09-28** (`ONE_TO_FOUR`, `FIVE_OR_MORE`).
+- [ ] **Zdecydowane 2026-09-24, do zrobienia — mniejsze:** mecz przełożony = `VOID` (K8) — **czeka na
+  potwierdzenie propozycji** „po nowej dacie typowanie otwiera się od nowa" (co z typami `VOID` przy tym
+  samym `fixture_api_id`). Zrobione 2026-09-28: kartki 0 / 1–4 / 5+ (K49) i eksport mailem jako link
+  (K41, `CLAUDE.md` §7f; na serwerze trzeba ustawić `PUBLIC_URL`).
 - [x] ~~Punktacja~~ — **zrobione 2026-09-25** (decyzja usera): 4 / 2 / 2 / 2 / 1 i tabela rynków sezonowych
   (`CLAUDE.md` §5); 2026-09-28 zniknęła całkiem punktacja per grupa (K62). Otwarte u autora aplikacji:
   K15, K17, K18, K29, K30, K33, K34 i push o odznace.

@@ -1,7 +1,6 @@
 package com.typer.users.internal.web;
 
 import com.typer.users.internal.AccountExportService;
-import com.typer.users.internal.AccountExport;
 import com.typer.users.internal.AccountUpdateService;
 import com.typer.users.internal.AccountView;
 import com.typer.users.internal.SignUpAbandonService;
@@ -59,14 +58,22 @@ class AccountController {
         return accountUpdateService.changeLogin(body.login());
     }
 
-    @Operation(summary = "Export everything held about me",
-            description = "One request, one JSON document, nothing written to disk and no link to expire: "
-                    + "a player's data here is small enough to hand over on the spot. Each part of the "
-                    + "product contributes its own section, so nothing is copied or guessed at from outside "
-                    + "the module that owns it.")
-    @GetMapping("/export")
-    AccountExport export() {
-        return accountExportService.export();
+    @Operation(summary = "Email me a link to everything held about me",
+            description = "Sends a download link to the address on the account instead of answering with the "
+                    + "data, so a stolen session cannot carry the whole account away. The link serves one "
+                    + "JSON file for app.account.export.link-ttl (48 hours by default), and can be opened as "
+                    + "often as needed within that time. One link per hour: asking again sooner answers 429 "
+                    + "with Retry-After. Each part of the product contributes its own section, so nothing is "
+                    + "copied or guessed at from outside the module that owns it.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "202", description = "Link sent to the address on the account"),
+            @ApiResponse(responseCode = "429", description = "A link was sent less than an hour ago"),
+            @ApiResponse(responseCode = "503", description = AuthController.MAIL_UNAVAILABLE)
+    })
+    @PostMapping("/export")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    void requestExport() {
+        accountExportService.requestLink();
     }
 
     @Operation(summary = "Choose the language of emails from this server",

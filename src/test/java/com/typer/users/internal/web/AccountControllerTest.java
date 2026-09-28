@@ -3,6 +3,7 @@ package com.typer.users.internal.web;
 import com.typer.users.internal.AccountExportService;
 import com.typer.users.internal.AccountUpdateService;
 import com.typer.users.internal.AccountView;
+import com.typer.users.internal.ExportRequestedTooSoonException;
 import com.typer.users.internal.SignUpAbandonService;
 import com.typer.users.internal.SignUpNotAbandonableException;
 import com.typer.users.internal.identity.exception.IdentityConflictException;
@@ -18,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -33,6 +35,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -186,6 +189,24 @@ class AccountControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(accountUpdateService);
+    }
+
+    @Test
+    void requestExport_returns202AndSendsTheLink() throws Exception {
+        mockMvc.perform(post("/api/me/account/export"))
+                .andExpect(status().isAccepted());
+
+        verify(accountExportService).requestLink();
+    }
+
+    @Test
+    void requestExport_tooSoon_returns429WithRetryAfter() throws Exception {
+        doThrow(new ExportRequestedTooSoonException(Duration.ofMinutes(42)))
+                .when(accountExportService).requestLink();
+
+        mockMvc.perform(post("/api/me/account/export"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "2520"));
     }
 
     @Test

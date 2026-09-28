@@ -2,6 +2,8 @@ package com.typer.users.internal.web;
 
 import com.typer.shared.LogMasking;
 import com.typer.users.internal.EmailChangeRefusedException;
+import com.typer.users.internal.ExportLinkNotFoundException;
+import com.typer.users.internal.ExportRequestedTooSoonException;
 import com.typer.users.internal.InvalidAccountUpdateException;
 import com.typer.users.internal.LoginChangeTooSoonException;
 import com.typer.users.internal.SignUpNotAbandonableException;
@@ -68,6 +70,19 @@ class AuthExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
         problem.setProperty("reason", e.reason().name());
         return problem;
+    }
+
+    @ExceptionHandler(ExportRequestedTooSoonException.class)
+    ResponseEntity<ProblemDetail> handleExportTooSoon(ExportRequestedTooSoonException e) {
+        long retryAfter = Math.max(1, e.retryAfter().toSeconds());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfter))
+                .body(ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage()));
+    }
+
+    @ExceptionHandler(ExportLinkNotFoundException.class)
+    ProblemDetail handleExportLinkNotFound(ExportLinkNotFoundException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
     @ExceptionHandler(SignUpNotAbandonableException.class)

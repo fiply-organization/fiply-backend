@@ -178,6 +178,10 @@ Content-Type: application/json
   "language": "PL"
 }
 
-### Export everything held about me (RODO) — one synchronous JSON, no file and no link
-GET {{host}}/api/me/account/export
+### Export everything held about me (RODO) — emails a download link (202); 429 within the hour.
+### The link lands in Mailpit (http://localhost:8025); paste its token below.
+POST {{host}}/api/me/account/export
 Authorization: Bearer {{token}}
+
+### Download the export from the emailed link — no token needed, the link is the permission
+GET {{host}}/api/account-export/PASTE_TOKEN_FROM_THE_EMAIL

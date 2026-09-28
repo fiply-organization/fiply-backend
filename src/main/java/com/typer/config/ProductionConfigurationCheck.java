@@ -62,6 +62,10 @@ class ProductionConfigurationCheck implements InitializingBean {
         if (!enabled("app.auth.cookie.secure", false)) {
             problems.add("AUTH_COOKIE_SECURE must be true");
         }
+        String publicUrl = value("app.account.export.link-base");
+        if (!publicUrl.startsWith("https://") || LOCAL_HOSTS.contains(host(publicUrl))) {
+            problems.add("PUBLIC_URL must be the public https address, or the data export email carries a dead link");
+        }
         return problems;
     }
 
