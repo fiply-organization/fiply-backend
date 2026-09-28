@@ -88,7 +88,29 @@ public class PredictionQueryService {
         List<HistoryEntry> entries = position.kickoffAt() == null
                 ? repository.findHistoryPage(userId, page)
                 : repository.findHistoryPageBefore(userId, position.kickoffAt(), position.fixtureApiId(), page);
-        long total = repository.countHistoryMatches(userId);
+        return historyPage(userId, entries, repository.countHistoryMatches(userId), pageSize);
+    }
+
+    @Transactional(readOnly = true)
+    public PredictionHistory settledHistoryOf(UUID playerId, Long leagueApiId, Integer limit, String cursor) {
+        UUID viewerId = currentUserPort.currentUserId();
+        if (!viewerId.equals(playerId) && !groupContextPort.groupPeers(viewerId).contains(playerId)) {
+            throw new UserNotVisibleException(playerId);
+        }
+        int pageSize = Pagination.pageSize(limit);
+        HistoryCursor position = HistoryCursor.parse(cursor);
+        Limit page = Limit.of(pageSize + 1);
+        boolean anyLeague = leagueApiId == null;
+        long league = anyLeague ? 0L : leagueApiId;
+        List<HistoryEntry> entries = position.kickoffAt() == null
+                ? repository.findSettledHistoryPage(playerId, anyLeague, league, page)
+                : repository.findSettledHistoryPageBefore(playerId, anyLeague, league,
+                        position.kickoffAt(), position.fixtureApiId(), page);
+        return historyPage(playerId, entries,
+                repository.countSettledHistoryMatches(playerId, anyLeague, league), pageSize);
+    }
+
+    private PredictionHistory historyPage(UUID userId, List<HistoryEntry> entries, long total, int pageSize) {
         if (entries.isEmpty()) {
             return new PredictionHistory(List.of(), total, null);
         }

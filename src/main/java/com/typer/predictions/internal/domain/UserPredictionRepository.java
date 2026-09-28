@@ -117,6 +117,49 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
                                              @Param("beforeApiId") Long beforeApiId,
                                              Limit limit);
 
+    @Query("""
+            select count(distinct p.fixtureApiId)
+            from UserPrediction p
+            where p.userId = :userId and p.fixtureApiId is not null
+              and p.result <> com.typer.predictions.internal.domain.PredictionResult.PENDING
+              and (:anyLeague = true or p.fixtureLeagueApiId = :leagueApiId)
+            """)
+    long countSettledHistoryMatches(@Param("userId") UUID userId,
+                                    @Param("anyLeague") boolean anyLeague,
+                                    @Param("leagueApiId") long leagueApiId);
+
+    @Query("""
+            select new com.typer.predictions.internal.domain.HistoryEntry(p.fixtureApiId, p.kickoffAt)
+            from UserPrediction p
+            where p.userId = :userId and p.fixtureApiId is not null
+              and p.result <> com.typer.predictions.internal.domain.PredictionResult.PENDING
+              and (:anyLeague = true or p.fixtureLeagueApiId = :leagueApiId)
+            group by p.fixtureApiId, p.kickoffAt
+            order by p.kickoffAt desc, p.fixtureApiId desc
+            """)
+    List<HistoryEntry> findSettledHistoryPage(@Param("userId") UUID userId,
+                                              @Param("anyLeague") boolean anyLeague,
+                                              @Param("leagueApiId") long leagueApiId,
+                                              Limit limit);
+
+    @Query("""
+            select new com.typer.predictions.internal.domain.HistoryEntry(p.fixtureApiId, p.kickoffAt)
+            from UserPrediction p
+            where p.userId = :userId and p.fixtureApiId is not null
+              and p.result <> com.typer.predictions.internal.domain.PredictionResult.PENDING
+              and (:anyLeague = true or p.fixtureLeagueApiId = :leagueApiId)
+              and (p.kickoffAt < :before
+                   or (p.kickoffAt = :before and p.fixtureApiId < :beforeApiId))
+            group by p.fixtureApiId, p.kickoffAt
+            order by p.kickoffAt desc, p.fixtureApiId desc
+            """)
+    List<HistoryEntry> findSettledHistoryPageBefore(@Param("userId") UUID userId,
+                                                    @Param("anyLeague") boolean anyLeague,
+                                                    @Param("leagueApiId") long leagueApiId,
+                                                    @Param("before") OffsetDateTime before,
+                                                    @Param("beforeApiId") Long beforeApiId,
+                                                    Limit limit);
+
     @Modifying
     @Query("update UserPrediction p set p.kickoffAt = :kickoffAt where p.fixtureApiId = :fixtureApiId")
     int moveKickoff(@Param("fixtureApiId") long fixtureApiId, @Param("kickoffAt") OffsetDateTime kickoffAt);

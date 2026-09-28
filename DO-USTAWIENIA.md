@@ -51,6 +51,8 @@ wysłać albo dodać do repozytorium.
 - [ ] Picker zawodników na rynku sezonowym powinien wysyłać **`market`**
       (`GET /api/competitions/{id}/players?market=MOST_CLEAN_SHEETS_GK`). Wtedy na rynkach czystych kont
       dostaje wyłącznie bramkarzy albo obrońców. Bez parametru działa jak dotąd.
+- [ ] Nowe, do podpięcia zamiast mocków: **`GET /api/users/{userId}/predictions`** (rozliczone typy
+      członka wspólnej grupy, luka 36).
 - [ ] „Przerwij” na kroku nazwy ma wołać **`DELETE /api/me/account/sign-up`**. Konto jest wtedy
       kasowane całkowicie, więc tekst „Twoje dane nie zostaną zapisane” staje się prawdą.
 

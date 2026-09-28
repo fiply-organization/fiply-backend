@@ -359,3 +359,7 @@ GET {{host}}/api/fixtures/{{fixtureId}}/my-prediction
 ### Head to head on lifetime numbers — only somebody from one of my groups; 404 otherwise
 GET {{host}}/api/me/compare/{{otherUserId}}
 Authorization: Bearer {{token}}
+
+### Another player's settled predictions — same cards as my history; group mates only, 404 otherwise
+GET {{host}}/api/users/{{otherUserId}}/predictions?leagueApiId=1001&limit=20
+Authorization: Bearer {{token}}
