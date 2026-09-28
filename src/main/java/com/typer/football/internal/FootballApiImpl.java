@@ -155,28 +155,36 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
-    public List<FixtureInfo> fixtures(long leagueApiId, LocalDate date) {
-        OffsetDateTime from = dayStart(date);
-        return fixtureRepository.findByLeagueAndKickoffRange(leagueApiId, from, from.plusDays(1)).stream()
-                .map(this::toFixtureInfo)
+    public List<FixtureInfo> fixtures(long leagueApiId, LocalDate date, ZoneId zone) {
+        ZoneId dayZone = dayZone(zone);
+        OffsetDateTime from = dayStart(date, dayZone);
+        return fixtureRepository.findByLeagueAndKickoffRange(leagueApiId, from, dayStart(date.plusDays(1), dayZone))
+                .stream()
+                .map(fixture -> toFixtureInfo(fixture, dayZone))
                 .toList();
     }
 
     @Override
-    public List<FixtureInfo> fixtures(LocalDate date) {
-        OffsetDateTime from = dayStart(date);
-        return fixtureRepository.findByKickoffRange(from, from.plusDays(1)).stream()
-                .map(this::toFixtureInfo)
+    public List<FixtureInfo> fixtures(LocalDate date, ZoneId zone) {
+        ZoneId dayZone = dayZone(zone);
+        return fixtureRepository.findByKickoffRange(dayStart(date, dayZone), dayStart(date.plusDays(1), dayZone))
+                .stream()
+                .map(fixture -> toFixtureInfo(fixture, dayZone))
                 .toList();
     }
 
     @Override
-    public List<FixtureInfo> fixtures(YearMonth month) {
-        OffsetDateTime from = dayStart(month.atDay(1));
-        OffsetDateTime to = dayStart(month.plusMonths(1).atDay(1));
+    public List<FixtureInfo> fixtures(YearMonth month, ZoneId zone) {
+        ZoneId dayZone = dayZone(zone);
+        OffsetDateTime from = dayStart(month.atDay(1), dayZone);
+        OffsetDateTime to = dayStart(month.plusMonths(1).atDay(1), dayZone);
         return fixtureRepository.findByKickoffRange(from, to).stream()
-                .map(this::toFixtureInfo)
+                .map(fixture -> toFixtureInfo(fixture, dayZone))
                 .toList();
+    }
+
+    private ZoneId dayZone(ZoneId requested) {
+        return requested == null ? displayZone : requested;
     }
 
     @Override
@@ -447,7 +455,7 @@ public class FootballApiImpl implements FootballApi {
         }
         return earliestKickoff
                 .filter(kickoff -> kickoff.atZoneSameInstant(displayZone).toLocalDate().equals(season.getStartDate()))
-                .orElseGet(() -> dayStart(season.getStartDate()));
+                .orElseGet(() -> dayStart(season.getStartDate(), displayZone));
     }
 
     private boolean hasEnded(Season season) {
@@ -728,8 +736,8 @@ public class FootballApiImpl implements FootballApi {
         });
     }
 
-    private OffsetDateTime dayStart(LocalDate date) {
-        return date.atStartOfDay(displayZone).toOffsetDateTime();
+    private static OffsetDateTime dayStart(LocalDate date, ZoneId zone) {
+        return date.atStartOfDay(zone).toOffsetDateTime();
     }
 
     private CompetitionInfo toCompetitionInfo(League league, Season currentSeason,
@@ -789,11 +797,15 @@ public class FootballApiImpl implements FootballApi {
     }
 
     private FixtureInfo toFixtureInfo(Fixture fixture) {
+        return toFixtureInfo(fixture, displayZone);
+    }
+
+    private FixtureInfo toFixtureInfo(Fixture fixture, ZoneId dayZone) {
         return new FixtureInfo(
                 fixture.getApiId(),
                 fixture.getSeason().getLeague().getApiId(),
                 fixture.getKickoffAt(),
-                fixture.getKickoffAt().atZoneSameInstant(displayZone).toLocalDate(),
+                fixture.getKickoffAt().atZoneSameInstant(dayZone).toLocalDate(),
                 fixture.getStatus(),
                 fixture.getElapsed(),
                 toTeamInfo(fixture.getHomeTeam()),

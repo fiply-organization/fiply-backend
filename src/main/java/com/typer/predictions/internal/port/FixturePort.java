@@ -5,6 +5,7 @@ import com.typer.shared.game.CardsBucket;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -17,11 +18,11 @@ public interface FixturePort {
 
     Set<Long> squadPlayerApiIds(long fixtureApiId);
 
-    List<FixtureListItem> listFixtures(long leagueApiId, LocalDate date);
+    List<FixtureListItem> listFixtures(long leagueApiId, LocalDate date, ZoneId zone);
 
-    List<FixtureListItem> listFixtures(LocalDate date);
+    List<FixtureListItem> listFixtures(LocalDate date, ZoneId zone);
 
-    List<FixtureListItem> listFixtures(YearMonth month);
+    List<FixtureListItem> listFixtures(YearMonth month, ZoneId zone);
 
     List<FixtureListItem> listFixtures(Collection<Long> apiIds);
 

@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +34,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class CompetitionCountsQueryTest {
+
+    private static final ZoneId ZONE = ZoneId.of("Europe/Warsaw");
 
     private static final long LA_LIGA = 1001L;
     private static final long PREMIER_LEAGUE = 1002L;
@@ -59,7 +62,7 @@ class CompetitionCountsQueryTest {
 
     private void stubWorld() {
         when(currentUserPort.currentUserId()).thenReturn(USER);
-        when(fixturePort.listFixtures(DATE)).thenReturn(List.of(
+        when(fixturePort.listFixtures(DATE, ZONE)).thenReturn(List.of(
                 item(100, LA_LIGA, FixtureState.UPCOMING, NOW.plusHours(2)),
                 item(200, LA_LIGA, FixtureState.UPCOMING, NOW.plusHours(2)),
                 item(300, LA_LIGA, FixtureState.LIVE, NOW.minusMinutes(30)),
@@ -74,7 +77,7 @@ class CompetitionCountsQueryTest {
     void withoutFilter_countsEveryFixturePerCompetition() {
         stubWorld();
 
-        assertThat(counts(service().competitionCounts(DATE, null, null)))
+        assertThat(counts(service().competitionCounts(DATE, null, null, ZONE)))
                 .containsExactlyInAnyOrderEntriesOf(Map.of(LA_LIGA, 3, PREMIER_LEAGUE, 1));
     }
 
@@ -82,7 +85,7 @@ class CompetitionCountsQueryTest {
     void toPredictFilter_dropsFixturesTheUserAlreadyBetOn() {
         stubWorld();
 
-        assertThat(counts(service().competitionCounts(DATE, FixtureFilter.TO_PREDICT, null)))
+        assertThat(counts(service().competitionCounts(DATE, FixtureFilter.TO_PREDICT, null, ZONE)))
                 .containsExactlyInAnyOrderEntriesOf(Map.of(LA_LIGA, 1));
     }
 
@@ -90,7 +93,7 @@ class CompetitionCountsQueryTest {
     void resolvedFilter_ignoresAFinishedFixtureTheUserNeverBetOn() {
         stubWorld();
 
-        assertThat(service().competitionCounts(DATE, FixtureFilter.RESOLVED, null))
+        assertThat(service().competitionCounts(DATE, FixtureFilter.RESOLVED, null, ZONE))
                 .as("the only finished fixture here carries no bet of mine, and this is the Typy tab")
                 .isEmpty();
     }
@@ -98,14 +101,14 @@ class CompetitionCountsQueryTest {
     @Test
     void resolvedFilter_countsAFinishedFixtureTheUserBetOn() {
         when(currentUserPort.currentUserId()).thenReturn(USER);
-        when(fixturePort.listFixtures(DATE)).thenReturn(List.of(
+        when(fixturePort.listFixtures(DATE, ZONE)).thenReturn(List.of(
                 item(400, PREMIER_LEAGUE, FixtureState.FINISHED, NOW.minusHours(3))
         ));
         when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection())).thenReturn(List.of(
                 UserPrediction.exactScore(USER, 400, 2, 1)
         ));
 
-        assertThat(counts(service().competitionCounts(DATE, FixtureFilter.RESOLVED, null)))
+        assertThat(counts(service().competitionCounts(DATE, FixtureFilter.RESOLVED, null, ZONE)))
                 .containsExactlyInAnyOrderEntriesOf(Map.of(PREMIER_LEAGUE, 1));
     }
 
@@ -114,13 +117,13 @@ class CompetitionCountsQueryTest {
         UUID groupId = UUID.randomUUID();
         when(currentUserPort.currentUserId()).thenReturn(USER);
         when(groupContextPort.leaguesTrackedByGroup(USER, groupId)).thenReturn(Optional.of(Set.of(PREMIER_LEAGUE)));
-        when(fixturePort.listFixtures(DATE)).thenReturn(List.of(
+        when(fixturePort.listFixtures(DATE, ZONE)).thenReturn(List.of(
                 item(100, LA_LIGA, FixtureState.UPCOMING, NOW.plusHours(2)),
                 item(400, PREMIER_LEAGUE, FixtureState.FINISHED, NOW.minusHours(3))
         ));
         when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection())).thenReturn(List.of());
 
-        assertThat(counts(service().competitionCounts(DATE, FixtureFilter.ALL, groupId)))
+        assertThat(counts(service().competitionCounts(DATE, FixtureFilter.ALL, groupId, ZONE)))
                 .containsExactlyInAnyOrderEntriesOf(Map.of(PREMIER_LEAGUE, 1));
     }
 
@@ -129,11 +132,11 @@ class CompetitionCountsQueryTest {
         UUID stranger = UUID.randomUUID();
         when(currentUserPort.currentUserId()).thenReturn(USER);
         when(groupContextPort.leaguesTrackedByGroup(USER, stranger)).thenReturn(Optional.empty());
-        when(fixturePort.listFixtures(DATE)).thenReturn(List.of(
+        when(fixturePort.listFixtures(DATE, ZONE)).thenReturn(List.of(
                 item(100, LA_LIGA, FixtureState.UPCOMING, NOW.plusHours(2))
         ));
 
-        assertThatThrownBy(() -> service().competitionCounts(DATE, FixtureFilter.ALL, stranger))
+        assertThatThrownBy(() -> service().competitionCounts(DATE, FixtureFilter.ALL, stranger, ZONE))
                 .as("an empty answer would be indistinguishable from a group tracking nothing")
                 .isInstanceOf(UnknownGroupException.class);
     }
@@ -143,18 +146,18 @@ class CompetitionCountsQueryTest {
         UUID groupId = UUID.randomUUID();
         when(currentUserPort.currentUserId()).thenReturn(USER);
         when(groupContextPort.leaguesTrackedByGroup(USER, groupId)).thenReturn(Optional.of(Set.of()));
-        when(fixturePort.listFixtures(DATE)).thenReturn(List.of(
+        when(fixturePort.listFixtures(DATE, ZONE)).thenReturn(List.of(
                 item(100, LA_LIGA, FixtureState.UPCOMING, NOW.plusHours(2))
         ));
 
-        assertThat(service().competitionCounts(DATE, FixtureFilter.ALL, groupId)).isEmpty();
+        assertThat(service().competitionCounts(DATE, FixtureFilter.ALL, groupId, ZONE)).isEmpty();
     }
 
     @Test
     void competitionWithNoMatchingFixture_isOmittedEntirely() {
         stubWorld();
 
-        assertThat(service().competitionCounts(DATE, FixtureFilter.LIVE, null))
+        assertThat(service().competitionCounts(DATE, FixtureFilter.LIVE, null, ZONE))
                 .extracting(CompetitionDayCount::leagueApiId)
                 .containsExactly(LA_LIGA);
     }

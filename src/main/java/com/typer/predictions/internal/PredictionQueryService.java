@@ -17,6 +17,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
@@ -52,12 +53,13 @@ public class PredictionQueryService {
     }
 
     @Transactional(readOnly = true)
-    public List<CompetitionFixture> competitionFixtures(long competitionApiId, LocalDate date, FixtureFilter filter, UUID groupId) {
+    public List<CompetitionFixture> competitionFixtures(long competitionApiId, LocalDate date, FixtureFilter filter,
+                                                        UUID groupId, ZoneId zone) {
         UUID userId = currentUserPort.currentUserId();
         if (groupId != null && !trackedLeaguesOf(userId, groupId).contains(competitionApiId)) {
             return List.of();
         }
-        List<FixturePort.FixtureListItem> fixtures = fixturePort.listFixtures(competitionApiId, date);
+        List<FixturePort.FixtureListItem> fixtures = fixturePort.listFixtures(competitionApiId, date, zone);
         if (fixtures.isEmpty()) {
             return List.of();
         }
@@ -110,10 +112,11 @@ public class PredictionQueryService {
     }
 
     @Transactional(readOnly = true)
-    public List<CompetitionDayCount> competitionCounts(LocalDate date, FixtureFilter filter, UUID groupId) {
+    public List<CompetitionDayCount> competitionCounts(LocalDate date, FixtureFilter filter, UUID groupId,
+                                                       ZoneId zone) {
         UUID userId = currentUserPort.currentUserId();
         List<FixturePort.FixtureListItem> fixtures =
-                restrictedToGroup(fixturePort.listFixtures(date), userId, groupId);
+                restrictedToGroup(fixturePort.listFixtures(date, zone), userId, groupId);
         if (fixtures.isEmpty()) {
             return List.of();
         }
@@ -133,10 +136,10 @@ public class PredictionQueryService {
     }
 
     @Transactional(readOnly = true)
-    public List<LocalDate> fixtureDays(YearMonth month, FixtureFilter filter, UUID groupId) {
+    public List<LocalDate> fixtureDays(YearMonth month, FixtureFilter filter, UUID groupId, ZoneId zone) {
         UUID userId = currentUserPort.currentUserId();
         List<FixturePort.FixtureListItem> fixtures =
-                restrictedToGroup(fixturePort.listFixtures(month), userId, groupId);
+                restrictedToGroup(fixturePort.listFixtures(month, zone), userId, groupId);
         if (fixtures.isEmpty()) {
             return List.of();
         }

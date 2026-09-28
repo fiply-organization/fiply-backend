@@ -17,6 +17,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -30,6 +31,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class FixtureDaysQueryTest {
+
+    private static final ZoneId ZONE = ZoneId.of("Europe/Warsaw");
 
     private static final long LA_LIGA = 1001L;
     private static final long PREMIER_LEAGUE = 1002L;
@@ -66,24 +69,24 @@ class FixtureDaysQueryTest {
     @Test
     void reportsEachDayOnceEvenWhenItHasSeveralMatches() {
         when(currentUserPort.currentUserId()).thenReturn(USER);
-        when(fixturePort.listFixtures(MONTH)).thenReturn(List.of(
+        when(fixturePort.listFixtures(MONTH, ZONE)).thenReturn(List.of(
                 item(100, LA_LIGA, "2026-08-02T18:00:00Z", "2026-08-02", FixtureState.UPCOMING),
                 item(200, PREMIER_LEAGUE, "2026-08-02T20:00:00Z", "2026-08-02", FixtureState.UPCOMING),
                 item(300, LA_LIGA, "2026-08-05T18:00:00Z", "2026-08-05", FixtureState.UPCOMING)));
         when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection())).thenReturn(List.of());
 
-        assertThat(service().fixtureDays(MONTH, null, null))
+        assertThat(service().fixtureDays(MONTH, null, null, ZONE))
                 .containsExactly(LocalDate.parse("2026-08-02"), LocalDate.parse("2026-08-05"));
     }
 
     @Test
     void aLateKickoffCountsAsTheDayTheDisplayZoneSaysNotUtc() {
         when(currentUserPort.currentUserId()).thenReturn(USER);
-        when(fixturePort.listFixtures(MONTH)).thenReturn(List.of(
+        when(fixturePort.listFixtures(MONTH, ZONE)).thenReturn(List.of(
                 item(100, LA_LIGA, "2026-08-02T23:30:00Z", "2026-08-03", FixtureState.UPCOMING)));
         when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection())).thenReturn(List.of());
 
-        assertThat(service().fixtureDays(MONTH, null, null))
+        assertThat(service().fixtureDays(MONTH, null, null, ZONE))
                 .as("23:30 UTC is already the next day in Europe/Warsaw, and the list agrees")
                 .containsExactly(LocalDate.parse("2026-08-03"));
     }
@@ -91,13 +94,13 @@ class FixtureDaysQueryTest {
     @Test
     void aDayWhoseOnlyMatchesTheFilterHidesCountsAsEmpty() {
         when(currentUserPort.currentUserId()).thenReturn(USER);
-        when(fixturePort.listFixtures(MONTH)).thenReturn(List.of(
+        when(fixturePort.listFixtures(MONTH, ZONE)).thenReturn(List.of(
                 item(100, LA_LIGA, "2026-08-02T18:00:00Z", "2026-08-02", FixtureState.UPCOMING),
                 item(300, LA_LIGA, "2026-08-05T18:00:00Z", "2026-08-05", FixtureState.UPCOMING)));
         when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection()))
                 .thenReturn(List.of(UserPrediction.exactScore(USER, 100, 2, 1)));
 
-        assertThat(service().fixtureDays(MONTH, FixtureFilter.TO_PREDICT, null))
+        assertThat(service().fixtureDays(MONTH, FixtureFilter.TO_PREDICT, null, ZONE))
                 .as("the day I already bet on drops out under TO_PREDICT")
                 .containsExactly(LocalDate.parse("2026-08-05"));
     }
@@ -107,20 +110,20 @@ class FixtureDaysQueryTest {
         UUID groupId = UUID.randomUUID();
         when(currentUserPort.currentUserId()).thenReturn(USER);
         when(groupContextPort.leaguesTrackedByGroup(USER, groupId)).thenReturn(Optional.of(Set.of(PREMIER_LEAGUE)));
-        when(fixturePort.listFixtures(MONTH)).thenReturn(List.of(
+        when(fixturePort.listFixtures(MONTH, ZONE)).thenReturn(List.of(
                 item(100, LA_LIGA, "2026-08-02T18:00:00Z", "2026-08-02", FixtureState.UPCOMING),
                 item(200, PREMIER_LEAGUE, "2026-08-09T18:00:00Z", "2026-08-09", FixtureState.UPCOMING)));
         when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection())).thenReturn(List.of());
 
-        assertThat(service().fixtureDays(MONTH, null, groupId))
+        assertThat(service().fixtureDays(MONTH, null, groupId, ZONE))
                 .containsExactly(LocalDate.parse("2026-08-09"));
     }
 
     @Test
     void aMonthWithNothingInItComesBackEmpty() {
         when(currentUserPort.currentUserId()).thenReturn(USER);
-        when(fixturePort.listFixtures(MONTH)).thenReturn(List.of());
+        when(fixturePort.listFixtures(MONTH, ZONE)).thenReturn(List.of());
 
-        assertThat(service().fixtureDays(MONTH, null, null)).isEmpty();
+        assertThat(service().fixtureDays(MONTH, null, null, ZONE)).isEmpty();
     }
 }

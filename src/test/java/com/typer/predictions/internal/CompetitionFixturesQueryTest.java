@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -30,6 +31,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class CompetitionFixturesQueryTest {
+
+    private static final ZoneId ZONE = ZoneId.of("Europe/Warsaw");
 
     private static final long LEAGUE = 1001L;
     private static final UUID USER = UUID.randomUUID();
@@ -55,7 +58,7 @@ class CompetitionFixturesQueryTest {
 
     private void stubWorld() {
         when(currentUserPort.currentUserId()).thenReturn(USER);
-        when(fixturePort.listFixtures(LEAGUE, DATE)).thenReturn(List.of(
+        when(fixturePort.listFixtures(LEAGUE, DATE, ZONE)).thenReturn(List.of(
                 item(100, FixtureState.UPCOMING, NOW.plusHours(2), null, null),
                 item(200, FixtureState.UPCOMING, NOW.plusHours(2), null, null),
                 item(300, FixtureState.LIVE, NOW.minusMinutes(30), 1, 0),
@@ -71,14 +74,14 @@ class CompetitionFixturesQueryTest {
     @Test
     void aTieDecidedFromTheSpotCarriesBothTheScoreAndTheShootOut() {
         when(currentUserPort.currentUserId()).thenReturn(USER);
-        when(fixturePort.listFixtures(LEAGUE, DATE)).thenReturn(List.of(
+        when(fixturePort.listFixtures(LEAGUE, DATE, ZONE)).thenReturn(List.of(
                 new FixtureListItem(500, LEAGUE, NOW.minusHours(3), DATE, FixtureState.FINISHED, null,
                         new TeamRef(5000, "Home", "HOM", "h"),
                         new TeamRef(5001, "Away", "AWY", "a"),
                         1, 1, "Final", 4, 5)));
         when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection())).thenReturn(List.of());
 
-        List<CompetitionFixture> cards = service().competitionFixtures(LEAGUE, DATE, FixtureFilter.ALL, null);
+        List<CompetitionFixture> cards = service().competitionFixtures(LEAGUE, DATE, FixtureFilter.ALL, null, ZONE);
 
         assertThat(cards).singleElement().satisfies(card -> {
             assertThat(card.round())
@@ -96,7 +99,7 @@ class CompetitionFixturesQueryTest {
     void all_returnsEveryFixtureWithSummaries() {
         stubWorld();
 
-        List<CompetitionFixture> cards = service().competitionFixtures(LEAGUE, DATE, FixtureFilter.ALL, null);
+        List<CompetitionFixture> cards = service().competitionFixtures(LEAGUE, DATE, FixtureFilter.ALL, null, ZONE);
 
         assertThat(ids(cards)).containsExactly(100L, 200L, 300L, 400L);
         assertThat(byId(cards, 100).prediction()).isNull();
@@ -114,35 +117,35 @@ class CompetitionFixturesQueryTest {
     @Test
     void toPredict_onlyUpcomingWithoutBets() {
         stubWorld();
-        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.TO_PREDICT, null)))
+        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.TO_PREDICT, null, ZONE)))
                 .containsExactly(100L);
     }
 
     @Test
     void placed_onlyBetsPlacedAndNotOver() {
         stubWorld();
-        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.PLACED, null)))
+        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.PLACED, null, ZONE)))
                 .containsExactly(200L);
     }
 
     @Test
     void live_onlyLiveFixtures() {
         stubWorld();
-        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.LIVE, null)))
+        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.LIVE, null, ZONE)))
                 .containsExactly(300L);
     }
 
     @Test
     void resolved_onlyFinishedOnesIBetOn() {
         stubWorld();
-        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.RESOLVED, null)))
+        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.RESOLVED, null, ZONE)))
                 .containsExactly(400L);
     }
 
     @Test
     void resolved_leavesOutAFinishedFixtureWithoutMyBet() {
         when(currentUserPort.currentUserId()).thenReturn(USER);
-        when(fixturePort.listFixtures(LEAGUE, DATE)).thenReturn(List.of(
+        when(fixturePort.listFixtures(LEAGUE, DATE, ZONE)).thenReturn(List.of(
                 item(400, FixtureState.FINISHED, NOW.minusHours(3), 2, 2),
                 item(500, FixtureState.FINISHED, NOW.minusHours(4), 1, 0)
         ));
@@ -150,7 +153,7 @@ class CompetitionFixturesQueryTest {
                 UserPrediction.exactScore(USER, 400, 1, 1)
         ));
 
-        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.RESOLVED, null)))
+        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.RESOLVED, null, ZONE)))
                 .as("symmetry with PLACED: the tab shows my bets, not everybody's finished matches")
                 .containsExactly(400L);
     }
@@ -158,7 +161,7 @@ class CompetitionFixturesQueryTest {
     @Test
     void nullFilter_defaultsToAll() {
         stubWorld();
-        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, null, null))).hasSize(4);
+        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, null, null, ZONE))).hasSize(4);
     }
 
     @Test
@@ -167,7 +170,7 @@ class CompetitionFixturesQueryTest {
         when(currentUserPort.currentUserId()).thenReturn(USER);
         when(groupContextPort.leaguesTrackedByGroup(USER, groupId)).thenReturn(Optional.of(Set.of(LEAGUE + 1)));
 
-        assertThat(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.ALL, groupId)).isEmpty();
+        assertThat(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.ALL, groupId, ZONE)).isEmpty();
     }
 
     @Test
@@ -176,7 +179,7 @@ class CompetitionFixturesQueryTest {
         when(currentUserPort.currentUserId()).thenReturn(USER);
         when(groupContextPort.leaguesTrackedByGroup(USER, stranger)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service().competitionFixtures(LEAGUE, DATE, FixtureFilter.ALL, stranger))
+        assertThatThrownBy(() -> service().competitionFixtures(LEAGUE, DATE, FixtureFilter.ALL, stranger, ZONE))
                 .isInstanceOf(UnknownGroupException.class);
     }
 
@@ -186,7 +189,7 @@ class CompetitionFixturesQueryTest {
         when(groupContextPort.leaguesTrackedByGroup(USER, groupId)).thenReturn(Optional.of(Set.of(LEAGUE)));
         stubWorld();
 
-        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.ALL, groupId))).hasSize(4);
+        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.ALL, groupId, ZONE))).hasSize(4);
     }
 
     private static FixtureListItem item(long id, FixtureState state, OffsetDateTime kickoff, Integer goalsHome, Integer goalsAway) {

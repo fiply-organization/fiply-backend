@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -36,7 +37,9 @@ class CompetitionFixturesController {
             @Parameter(description = "Lifecycle filter: ALL, TO_PREDICT, LIVE, PLACED, RESOLVED (default ALL)")
             @RequestParam(required = false) FixtureFilter status,
             @Parameter(description = "Restrict to fixtures tracked by this group of the user")
-            @RequestParam(required = false) UUID groupId) {
-        return queryService.competitionFixtures(competitionId, date, status, groupId);
+            @RequestParam(required = false) UUID groupId,
+            @Parameter(description = ZoneParameter.DESCRIPTION, example = ZoneParameter.EXAMPLE)
+            @RequestParam(required = false) ZoneId zone) {
+        return queryService.competitionFixtures(competitionId, date, status, groupId, zone);
     }
 }

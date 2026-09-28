@@ -43,6 +43,9 @@ wysłać albo dodać do repozytorium.
     `GET /api/me/account/export` zniknął.
   - `/api/groups/{id}/scoring-rules` zniknęło w całości. Zasady punktacji tylko z
     `GET /api/scoring-rules`. Z wyniku typu zniknęło `pointsPerGroup`.
+- [ ] Lista meczów rozgrywek, liczniki i kalendarz przyjmują parametr **`zone`** (strefa IANA z
+      telefonu, np. `Europe/London`). Aplikacja powinna go wysyłać zawsze; bez niego dzień liczy
+      się po polsku. Nie łamie to dzisiejszej aplikacji.
 - [ ] „Przerwij” na kroku nazwy ma wołać **`DELETE /api/me/account/sign-up`**. Konto jest wtedy
       kasowane całkowicie, więc tekst „Twoje dane nie zostaną zapisane” staje się prawdą.
 

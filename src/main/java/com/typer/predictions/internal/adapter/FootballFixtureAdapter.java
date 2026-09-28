@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -38,22 +39,22 @@ class FootballFixtureAdapter implements FixturePort {
     }
 
     @Override
-    public List<FixtureListItem> listFixtures(long leagueApiId, LocalDate date) {
-        return footballApi.fixtures(leagueApiId, date).stream()
+    public List<FixtureListItem> listFixtures(long leagueApiId, LocalDate date, ZoneId zone) {
+        return footballApi.fixtures(leagueApiId, date, zone).stream()
                 .map(this::toListItem)
                 .toList();
     }
 
     @Override
-    public List<FixtureListItem> listFixtures(LocalDate date) {
-        return footballApi.fixtures(date).stream()
+    public List<FixtureListItem> listFixtures(LocalDate date, ZoneId zone) {
+        return footballApi.fixtures(date, zone).stream()
                 .map(this::toListItem)
                 .toList();
     }
 
     @Override
-    public List<FixtureListItem> listFixtures(YearMonth month) {
-        return footballApi.fixtures(month).stream()
+    public List<FixtureListItem> listFixtures(YearMonth month, ZoneId zone) {
+        return footballApi.fixtures(month, zone).stream()
                 .map(this::toListItem)
                 .toList();
     }

@@ -14,10 +14,14 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -42,7 +46,8 @@ class CompetitionFixturesControllerTest {
     void fixtures_bindsParamsAndReturnsCards() throws Exception {
         UUID groupId = UUID.randomUUID();
         OffsetDateTime kickoff = OffsetDateTime.parse("2026-07-06T18:00:00Z");
-        when(queryService.competitionFixtures(eq(1001L), eq(LocalDate.parse("2026-07-06")), eq(FixtureFilter.LIVE), eq(groupId)))
+        when(queryService.competitionFixtures(eq(1001L), eq(LocalDate.parse("2026-07-06")), eq(FixtureFilter.LIVE),
+                eq(groupId), isNull()))
                 .thenReturn(List.of(new CompetitionFixture(
                         555L, 1001L,
                         new CompetitionFixture.TeamCard(10L, "Home", "HOM", "h"),
@@ -60,5 +65,29 @@ class CompetitionFixturesControllerTest {
                 .andExpect(jsonPath("$[0].liveMinute").value(30))
                 .andExpect(jsonPath("$[0].home.code").value("HOM"))
                 .andExpect(jsonPath("$[0].away.code").value("AWY"));
+    }
+
+    @Test
+    void fixtures_countTheDayInThePhonesZoneWhenItSendsOne() throws Exception {
+        when(queryService.competitionFixtures(eq(1001L), eq(LocalDate.parse("2026-07-06")), isNull(), isNull(),
+                eq(ZoneId.of("America/New_York")))).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/competitions/1001/fixtures")
+                        .param("date", "2026-07-06")
+                        .param("zone", "America/New_York"))
+                .andExpect(status().isOk());
+
+        verify(queryService).competitionFixtures(1001L, LocalDate.parse("2026-07-06"), null, null,
+                ZoneId.of("America/New_York"));
+    }
+
+    @Test
+    void fixtures_anUnknownZoneIsTheCallersMistake() throws Exception {
+        mockMvc.perform(get("/api/competitions/1001/fixtures")
+                        .param("date", "2026-07-06")
+                        .param("zone", "Mars/Olympus"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(queryService);
     }
 }

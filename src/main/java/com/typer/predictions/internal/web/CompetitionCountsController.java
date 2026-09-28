@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -27,7 +28,7 @@ class CompetitionCountsController {
 
     @Operation(summary = "Match counts per competition for a day",
             description = "Number of fixtures per competition kicking off on the given calendar day, interpreted "
-                    + "in the app display zone (default Europe/Warsaw). The counters honour the same list filter "
+                    + "in the zone the phone sends (the server's zone without one). The counters honour the same list filter "
                     + "as the fixture list, so the accordion header agrees with what it expands to. Competitions "
                     + "with no matching fixture are omitted.")
     @GetMapping
@@ -37,7 +38,9 @@ class CompetitionCountsController {
             @Parameter(description = "Lifecycle filter: ALL, TO_PREDICT, LIVE, PLACED, RESOLVED (default ALL)")
             @RequestParam(required = false) FixtureFilter status,
             @Parameter(description = "Restrict to competitions tracked by this group of the user")
-            @RequestParam(required = false) UUID groupId) {
-        return queryService.competitionCounts(date, status, groupId);
+            @RequestParam(required = false) UUID groupId,
+            @Parameter(description = ZoneParameter.DESCRIPTION, example = ZoneParameter.EXAMPLE)
+            @RequestParam(required = false) ZoneId zone) {
+        return queryService.competitionCounts(date, status, groupId, zone);
     }
 }

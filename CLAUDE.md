@@ -1920,8 +1920,12 @@ Pełne uzasadnienia w `todo.md` §7.
   rozsiane po serwisach.
 - **Empty-state to kontrakt, nie 404.** Endpointy, których dane pojawiają się w czasie
   (składy, statystyki), zwracają **200 z pustą treścią + `available`/`availableFrom`**.
-- **Parametr `date`** (liczniki, listy) interpretowany w strefie `app.display-zone`
-  (default `Europe/Warsaw`), nie UTC.
+- **Parametr `date`/`month`** (lista meczów rozgrywek, liczniki, kalendarz) liczy dzień w strefie
+  z parametru **`zone`** (IANA, zegar telefonu — decyzja 2026-09-24, K55), a bez niego w
+  `app.display-zone` (default `Europe/Warsaw`), nigdy w UTC. Strefę domyślną zna wyłącznie `football`
+  (`FootballApiImpl.dayZone`), `predictions` przekazuje `null` dalej. Koniec dnia to **początek
+  następnego dnia w tej strefie**, nie `+24 h` — w dzień zmiany czasu doba ma 23 albo 25 godzin.
+  Nieznana strefa to 400 (`TypeMismatch`), nie cichy powrót do Warszawy.
 - **`groups` to poprawna nazwa tabeli** w Postgresie — zarezerwowane jest `GROUP`, nie `GROUPS`.
 - **Hibernate porządkuje INSERT-y PRZED DELETE-ami.** „Skasuj wiersze i wstaw nowe" w jednej
   transakcji (`replaceLeagues` w grupach) wywala się na unique, mimo że kod czyta się poprawnie —
