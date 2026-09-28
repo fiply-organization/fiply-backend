@@ -6,6 +6,7 @@ import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.CompetitionPort;
 import com.typer.predictions.internal.port.CompetitionPort.CompetitionRef;
 import com.typer.predictions.internal.port.CurrentUserPort;
+import com.typer.predictions.internal.port.GroupContextPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,9 +14,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.Mockito.when;
 
@@ -32,12 +35,14 @@ class ProfileStatsServiceTest {
     CompetitionPort competitionPort;
     @Mock
     CurrentUserPort currentUserPort;
+    @Mock
+    GroupContextPort groupContextPort;
 
     ProfileStatsService service;
 
     @BeforeEach
     void setUp() {
-        service = new ProfileStatsService(repository, competitionPort, currentUserPort);
+        service = new ProfileStatsService(repository, competitionPort, currentUserPort, groupContextPort);
         when(currentUserPort.currentUserId()).thenReturn(PLAYER);
     }
 
@@ -80,8 +85,8 @@ class ProfileStatsServiceTest {
 
     @Test
     void competitionAccuracy_addsSeasonMarketsToTheMatchBetsOfTheSameCompetition() {
-        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 4L, 4L, 3L)));
-        when(repository.tallyByLeague(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 6L, 6L, 3L)));
+        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 4L, 4L, 3L, 0L)));
+        when(repository.tallyByLeague(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 6L, 6L, 3L, 0L)));
         catalogHasBothLeagues();
 
         List<CompetitionAccuracy> rows = service.competitionAccuracy();
@@ -95,8 +100,8 @@ class ProfileStatsServiceTest {
     @Test
     void competitionAccuracy_ordersTheBestCompetitionFirst() {
         when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(
-                new GroupedTally(LA_LIGA, 4L, 4L, 2L),
-                new GroupedTally(PREMIER_LEAGUE, 4L, 4L, 4L)));
+                new GroupedTally(LA_LIGA, 4L, 4L, 2L, 0L),
+                new GroupedTally(PREMIER_LEAGUE, 4L, 4L, 4L, 0L)));
         when(repository.tallyByLeague(PLAYER)).thenReturn(List.of());
         catalogHasBothLeagues();
 
@@ -108,7 +113,7 @@ class ProfileStatsServiceTest {
 
     @Test
     void competitionAccuracy_skipsCompetitionsWithNothingSettledYet() {
-        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 4L, 0L, 0L)));
+        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 4L, 0L, 0L, 0L)));
         when(repository.tallyByLeague(PLAYER)).thenReturn(List.of());
         catalogHasBothLeagues();
 
@@ -119,11 +124,40 @@ class ProfileStatsServiceTest {
 
     @Test
     void competitionAccuracy_ignoresCompetitionsTheCatalogNoLongerKnows() {
-        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(9999L, 4L, 4L, 4L)));
+        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(9999L, 4L, 4L, 4L, 0L)));
         when(repository.tallyByLeague(PLAYER)).thenReturn(List.of());
         when(competitionPort.competitions()).thenReturn(List.of());
 
         assertThat(service.competitionAccuracy()).isEmpty();
+    }
+
+    @Test
+    void competitionAccuracy_addsUpThePointsOfMatchBetsAndSeasonMarkets() {
+        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 4L, 4L, 3L, 9L)));
+        when(repository.tallyByLeague(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 1L, 1L, 1L, 30L)));
+        catalogHasBothLeagues();
+
+        assertThat(service.competitionAccuracy().getFirst().points())
+                .as("the rows of the points card add up to the points on the profile")
+                .isEqualTo(39);
+    }
+
+    @Test
+    void statsOf_aGroupMateIsReadable() {
+        UUID mate = UUID.randomUUID();
+        when(groupContextPort.groupPeers(PLAYER)).thenReturn(Set.of(mate));
+        when(repository.tallyByUser(mate)).thenReturn(new PredictionTally(10L, 5L, 20L));
+
+        assertThat(service.statsOf(mate).points()).isEqualTo(20);
+    }
+
+    @Test
+    void statsOf_somebodyOutsideMyGroupsIsNotFound() {
+        UUID stranger = UUID.randomUUID();
+        when(groupContextPort.groupPeers(PLAYER)).thenReturn(Set.of());
+
+        assertThatThrownBy(() -> service.competitionAccuracyOf(stranger))
+                .isInstanceOf(UserNotVisibleException.class);
     }
 
     @Test

@@ -72,8 +72,8 @@ class MeStatsControllerTest {
     @Test
     void competitions_listsBarsBestFirst() throws Exception {
         when(profileStatsService.competitionAccuracy()).thenReturn(List.of(
-                new CompetitionAccuracy(140, "La Liga", "laliga.png", 1.0, 12),
-                new CompetitionAccuracy(39, "Premier League", "pl.png", 0.85, 20)));
+                new CompetitionAccuracy(140, "La Liga", "laliga.png", 1.0, 12, 0),
+                new CompetitionAccuracy(39, "Premier League", "pl.png", 0.85, 20, 0)));
 
         mockMvc.perform(get("/api/me/stats/competitions"))
                 .andExpect(status().isOk())

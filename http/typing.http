@@ -363,3 +363,11 @@ Authorization: Bearer {{token}}
 ### Another player's settled predictions — same cards as my history; group mates only, 404 otherwise
 GET {{host}}/api/users/{{otherUserId}}/predictions?leagueApiId=1001&limit=20
 Authorization: Bearer {{token}}
+
+### Another player's profile figures and per-competition rows — group mates only
+GET {{host}}/api/users/{{otherUserId}}/stats?sport=football
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/api/users/{{otherUserId}}/stats/competitions?sport=football
+Authorization: Bearer {{token}}

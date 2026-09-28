@@ -103,6 +103,10 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/me/predictions")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/00000000-0000-0000-0000-000000000001/predictions"))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/users/00000000-0000-0000-0000-000000000001/stats"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/users/00000000-0000-0000-0000-000000000001/stats/competitions"))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/rank")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/rank/history")).andExpect(status().isUnauthorized());
         mockMvc.perform(delete("/api/me/account")

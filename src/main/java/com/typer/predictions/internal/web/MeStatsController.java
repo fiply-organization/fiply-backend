@@ -3,7 +3,6 @@ package com.typer.predictions.internal.web;
 import com.typer.predictions.internal.CompetitionAccuracy;
 import com.typer.predictions.internal.ProfileStats;
 import com.typer.predictions.internal.ProfileStatsService;
-import com.typer.predictions.internal.UnknownSportException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -24,16 +23,14 @@ import java.util.List;
 @RequiredArgsConstructor
 class MeStatsController {
 
-    private static final String FOOTBALL = "football";
-
     private final ProfileStatsService profileStatsService;
 
     @Operation(summary = "My lifetime numbers")
     @ApiResponse(responseCode = "400", description = "Unknown sport")
     @GetMapping
     ProfileStats stats(@Parameter(description = "Sport id; only \"football\" exists today")
-                       @RequestParam(defaultValue = FOOTBALL) String sport) {
-        requireKnownSport(sport);
+                       @RequestParam(defaultValue = Sports.FOOTBALL) String sport) {
+        Sports.requireKnown(sport);
         return profileStatsService.stats();
     }
 
@@ -43,14 +40,8 @@ class MeStatsController {
     @ApiResponse(responseCode = "400", description = "Unknown sport")
     @GetMapping("/competitions")
     List<CompetitionAccuracy> competitions(@Parameter(description = "Sport id; only \"football\" exists today")
-                                           @RequestParam(defaultValue = FOOTBALL) String sport) {
-        requireKnownSport(sport);
+                                           @RequestParam(defaultValue = Sports.FOOTBALL) String sport) {
+        Sports.requireKnown(sport);
         return profileStatsService.competitionAccuracy();
-    }
-
-    private static void requireKnownSport(String sport) {
-        if (!FOOTBALL.equals(sport)) {
-            throw new UnknownSportException("Unknown sport: " + sport);
-        }
     }
 }

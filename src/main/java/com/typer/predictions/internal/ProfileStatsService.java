@@ -6,6 +6,7 @@ import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.CompetitionPort;
 import com.typer.predictions.internal.port.CompetitionPort.CompetitionRef;
 import com.typer.predictions.internal.port.CurrentUserPort;
+import com.typer.predictions.internal.port.GroupContextPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,16 +26,43 @@ public class ProfileStatsService {
     private final UserPredictionRepository repository;
     private final CompetitionPort competitionPort;
     private final CurrentUserPort currentUserPort;
+    private final GroupContextPort groupContextPort;
 
     @Transactional(readOnly = true)
     public ProfileStats stats() {
-        PredictionTally tally = repository.tallyByUser(currentUserPort.currentUserId());
-        return new ProfileStats(tally.settled(), accuracy(tally.won(), tally.settled()), tally.points());
+        return statsFor(currentUserPort.currentUserId());
+    }
+
+    @Transactional(readOnly = true)
+    public ProfileStats statsOf(UUID playerId) {
+        requireVisible(playerId);
+        return statsFor(playerId);
     }
 
     @Transactional(readOnly = true)
     public List<CompetitionAccuracy> competitionAccuracy() {
-        UUID userId = currentUserPort.currentUserId();
+        return competitionAccuracyFor(currentUserPort.currentUserId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<CompetitionAccuracy> competitionAccuracyOf(UUID playerId) {
+        requireVisible(playerId);
+        return competitionAccuracyFor(playerId);
+    }
+
+    private void requireVisible(UUID playerId) {
+        UUID viewerId = currentUserPort.currentUserId();
+        if (!viewerId.equals(playerId) && !groupContextPort.groupPeers(viewerId).contains(playerId)) {
+            throw new UserNotVisibleException(playerId);
+        }
+    }
+
+    private ProfileStats statsFor(UUID userId) {
+        PredictionTally tally = repository.tallyByUser(userId);
+        return new ProfileStats(tally.settled(), accuracy(tally.won(), tally.settled()), tally.points());
+    }
+
+    private List<CompetitionAccuracy> competitionAccuracyFor(UUID userId) {
         Map<Long, Hits> byCompetition = new HashMap<>();
         collect(repository.tallyByFixtureCompetition(userId), byCompetition);
         collect(repository.tallyByLeague(userId), byCompetition);
@@ -56,21 +84,21 @@ public class ProfileStatsService {
 
     private static CompetitionAccuracy row(CompetitionRef competition, Hits hits) {
         return new CompetitionAccuracy(competition.apiId(), competition.name(), competition.logo(),
-                (double) hits.won() / hits.settled(), hits.settled());
+                (double) hits.won() / hits.settled(), hits.settled(), hits.points());
     }
 
     private static Double accuracy(long won, long settled) {
         return settled == 0 ? null : (double) won / settled;
     }
 
-    private record Hits(long settled, long won) {
+    private record Hits(long settled, long won, long points) {
 
         static Hits of(GroupedTally tally) {
-            return new Hits(tally.settled(), tally.won());
+            return new Hits(tally.settled(), tally.won(), tally.points());
         }
 
         Hits plus(Hits other) {
-            return new Hits(settled + other.settled, won + other.won);
+            return new Hits(settled + other.settled, won + other.won, points + other.points);
         }
     }
 }

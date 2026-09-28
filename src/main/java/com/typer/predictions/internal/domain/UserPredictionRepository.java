@@ -201,7 +201,8 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
                                                     com.typer.predictions.internal.domain.PredictionResult.LOST)
                                   then 1L else 0L end), 0L),
                 coalesce(sum(case when p.result = com.typer.predictions.internal.domain.PredictionResult.WON
-                                  then 1L else 0L end), 0L))
+                                  then 1L else 0L end), 0L),
+                coalesce(sum(p.globalPoints), 0L))
             from UserPrediction p
             where p.userId = :userId and p.fixtureLeagueApiId is not null
             group by p.fixtureLeagueApiId
@@ -216,7 +217,8 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
                                                     com.typer.predictions.internal.domain.PredictionResult.LOST)
                                   then 1L else 0L end), 0L),
                 coalesce(sum(case when p.result = com.typer.predictions.internal.domain.PredictionResult.WON
-                                  then 1L else 0L end), 0L))
+                                  then 1L else 0L end), 0L),
+                coalesce(sum(p.globalPoints), 0L))
             from UserPrediction p
             where p.userId = :userId and p.leagueApiId is not null
             group by p.leagueApiId

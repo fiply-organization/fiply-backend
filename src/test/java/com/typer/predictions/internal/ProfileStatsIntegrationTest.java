@@ -75,6 +75,9 @@ class ProfileStatsIntegrationTest {
                 .as("three settled match bets plus one settled season market")
                 .isEqualTo(4);
         assertThat(league.accuracy()).isEqualTo(0.75, within(1e-9));
+        assertThat(league.points())
+                .as("three and one from the match bets, five from the season market")
+                .isEqualTo(9);
 
         CompetitionAccuracy cup = rows.get(1);
         assertThat(cup.predictions()).as("the pending bet does not count").isEqualTo(1);
