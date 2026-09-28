@@ -166,6 +166,30 @@ class FootballApiImplCompetitionsTest {
     }
 
     @Test
+    void competitions_labelsASummerTournamentWithTheClubSeasonItCloses() {
+        League league = league(1L, "World Cup");
+        when(leagueRepository.findAllByOrderByCountryNameAscNameAsc()).thenReturn(List.of(league));
+        when(seasonRepository.findCurrentWithLeague()).thenReturn(List.of(
+                Season.fromApi(league, 2026, LocalDate.parse("2026-06-11"), LocalDate.parse("2026-07-19"), true)));
+
+        assertThat(api().competitions().getFirst().seasonLabel())
+                .as("the World Cup 2026 belongs to the club season 25/26 that it rounds off")
+                .isEqualTo("25/26");
+    }
+
+    @Test
+    void competitions_aSpringToAutumnLeagueKeepsItsPlainYear() {
+        League league = league(253L, "Major League Soccer");
+        when(leagueRepository.findAllByOrderByCountryNameAscNameAsc()).thenReturn(List.of(league));
+        when(seasonRepository.findCurrentWithLeague()).thenReturn(List.of(
+                Season.fromApi(league, 2026, LocalDate.parse("2026-02-21"), LocalDate.parse("2026-11-07"), true)));
+
+        assertThat(api().competitions().getFirst().seasonLabel())
+                .as("a league played within one calendar year is not a summer tournament")
+                .isEqualTo("2026");
+    }
+
+    @Test
     void competitions_leagueWithoutCurrentSeason_hasNullSeasonFields() {
         when(leagueRepository.findAllByOrderByCountryNameAscNameAsc()).thenReturn(List.of(league(1002L, "Puchar")));
         when(seasonRepository.findCurrentWithLeague()).thenReturn(List.of());

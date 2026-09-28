@@ -60,6 +60,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.Month;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -780,15 +781,29 @@ public class FootballApiImpl implements FootballApi {
         }
         int year = season.getYear();
         if (spansTwoCalendarYears(season)) {
-            return "%02d/%02d".formatted(year % 100, (year + 1) % 100);
+            return crossYearLabel(year);
+        }
+        if (isSummerTournament(season)) {
+            return crossYearLabel(year - 1);
         }
         return String.valueOf(year);
+    }
+
+    private static String crossYearLabel(int firstYear) {
+        return "%02d/%02d".formatted(firstYear % 100, (firstYear + 1) % 100);
     }
 
     private static boolean spansTwoCalendarYears(Season season) {
         return season.getStartDate() != null
                 && season.getEndDate() != null
                 && season.getStartDate().getYear() != season.getEndDate().getYear();
+    }
+
+    private static boolean isSummerTournament(Season season) {
+        return season.getStartDate() != null
+                && season.getEndDate() != null
+                && season.getStartDate().getMonthValue() >= Month.MAY.getValue()
+                && season.getEndDate().getMonthValue() <= Month.AUGUST.getValue();
     }
 
     private static void putName(Map<Long, String> names, Collection<Long> wanted, Long playerApiId, String name) {

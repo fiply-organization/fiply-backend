@@ -1743,6 +1743,18 @@ zer to nie pozycja, tylko kolejność alfabetyczna udająca wynik.
 sprawdzał członkostwo, pobierając **całą** listę moich grup; dziś ta lista liczy członków, czyta
 profile i pyta Redisa o pozycje. Pytanie o jeden `boolean` nie ma prawa tego uruchamiać.
 
+### Rozstrzygnięte i wdrożone 2026-09-28 (decyzja usera) — nie podważaj
+
+- **Punktacji grupy nie ma**, a punktacji nie zmienia nic poza migracją — §5.
+- **Przerwana rejestracja kasuje konto twardo** — §7e.
+- **Barażowicz nie trafia na rynku spadkowicza**; rynek ma zbiór zwycięzców — §5.
+- **Turniej letni podpisuje się sezonem klubowym, z którym się kończy** (K75): mundial 2026 to „25/26”,
+  nie „2026”. Turniej letni to sezon, który zaczyna się i kończy w jednym roku, **między majem
+  a sierpniem** (`FootballApiImpl.isSummerTournament`) — bez listy lig w konfiguracji, bo daty mówią
+  to same. Ligi grające w roku kalendarzowym (MLS, Brazylia, Skandynawia) zaczynają się wcześniej
+  i zostają przy „2026”; sezon przez Nowy Rok (Puchar Narodów Afryki) i tak dostaje dwie liczby.
+  ⚠️ Liczb zawodników z tamtego sezonu klubowego (K20) **dalej nie mamy** — zmienia się tylko etykieta.
+
 ### Rozstrzygnięte 2026-09-24, druga tura (decyzja usera, potrzeby aplikacji) — zmieniają starsze zapisy
 
 Odpowiedzi na `BACKEND-NEEDS.md` od autora aplikacji. **Każda z nich zastępuje wymieniony niżej starszy zapis
