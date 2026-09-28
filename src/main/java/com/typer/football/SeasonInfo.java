@@ -32,11 +32,17 @@ public record SeasonInfo(
                 + "knockout, to decide whether RUNNER_UP means the losing finalist or the second row of "
                 + "the table")
         boolean decidedByFinal,
-        @Schema(description = "First kickoff of the knockout phase, which is when picks on the markets a "
-                + "final settles close. Null until the bracket is drawn, and null for every competition "
-                + "that has no knockout phase, in which case those markets close at the season's start "
-                + "like everything else")
-        OffsetDateTime knockoutStartsAt
+        @Schema(description = "Only for a competition with a league phase: its first kickoff, which is when "
+                + "the table and player markets close, rather than the first qualifier weeks before it. Null "
+                + "until the league phase is drawn, and for every other competition")
+        OffsetDateTime leaguePhaseStartsAt,
+        @Schema(description = "Only for a competition with a league phase: the first kickoff of the last "
+                + "sixteen, which is when the two markets a final settles close. Null until it is drawn")
+        OffsetDateTime bracketStartsAt,
+        @Schema(description = "Only for a competition with a league phase: true once the knockout play-offs "
+                + "that follow the league phase are all played, or the last sixteen is drawn. The two markets "
+                + "a final settles open only then, when it is known who is still in")
+        boolean playOffsOver
 ) {
 
     public boolean leaguePhase() {

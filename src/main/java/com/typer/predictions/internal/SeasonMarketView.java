@@ -30,7 +30,9 @@ public record SeasonMarketView(
                 + "participants are known. Null when the date is not known yet, in which case the market "
                 + "counts as open")
         OffsetDateTime deadline,
-        @Schema(description = "OPEN while picks are accepted, CLOSED after the deadline, RESOLVED once settled")
+        @Schema(description = "UPCOMING before the market opens (only the two final markets of a competition "
+                + "with a league phase), OPEN while picks are accepted, CLOSED after the deadline, RESOLVED "
+                + "once settled")
         Status status,
         @Schema(description = "What the caller picked, null when nothing is picked") Pick myPick,
         @Schema(description = "Every candidate a pick hits with, empty until the market is resolved. Usually "
@@ -86,9 +88,12 @@ public record SeasonMarketView(
     ) {
     }
 
-    @Schema(name = "SeasonMarketStatus", description = "Lifecycle of a market.")
+    @Schema(name = "SeasonMarketStatus", description = "Lifecycle of a market. UPCOMING comes before OPEN "
+            + "only where a competition plays a league phase and then a bracket: the two markets a final "
+            + "settles open once the knockout play-offs are over, when it is known who is still in, and "
+            + "until then take no picks and count in no total.")
     public enum Status {
-        OPEN, CLOSED, RESOLVED
+        UPCOMING, OPEN, CLOSED, RESOLVED
     }
 
     @Schema(name = "SeasonMarketSummary",
@@ -101,7 +106,8 @@ public record SeasonMarketView(
             @Schema(description = "Markets that still count towards a full card: the ones open, the ones "
                     + "already resolved, and the ones the caller picked. A market whose deadline passed "
                     + "unpicked drops out of both numbers, so the pair never shows a total the caller can "
-                    + "no longer reach. The markets list itself is unfiltered")
+                    + "no longer reach, and an UPCOMING market is not counted until it opens. The markets list "
+                    + "itself is unfiltered")
             int betsTotal,
             @Schema(description = "The soonest deadline still ahead across the open markets, so a card can "
                     + "count down without reading every market. Null once nothing is open")

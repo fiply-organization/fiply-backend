@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-09-28:** `823 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-09-28:** `830 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów, rangi, eksport RODO i kody zaproszeń — zrobione. **Przegląd całego kodu
 domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co niżej.
@@ -191,11 +191,11 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
   grupy (`CLAUDE.md` §7e).
 - [ ] **Średnie, zgodne z modelem:** rozliczone typy innego gracza (luka 36); punkty per rozgrywki,
   profil i ranga innego gracza (51, 52); postęp sezonu i odmowa usunięcia członka w trakcie rozgrywek
-  (32, 55, K35, K36); rynek „jeszcze nieotwarty" z `opensAt`, rynki finału LM od baraży do 1/8, rynki
-  fazy ligowej od pierwszego gwizdka fazy ligowej zamiast eliminacji (26, K51, K58, K76); strefy fazy
-  grupowej, reguły tie-breaku per rozgrywki
-  (17 — przeczy §10, więc też decyzja). Strefa czasowa w endpointach z datą (K55), kandydaci pod rynek
-  czystych kont (K13) i etykieta turnieju „25/26" (K75) — **zrobione 2026-09-28**.
+  (32, 55, K35, K36); strefy fazy grupowej, reguły tie-breaku per rozgrywki
+  (17 — przeczy §10, więc też decyzja). Zrobione 2026-09-28: strefa czasowa w endpointach z datą (K55),
+  kandydaci pod rynek czystych kont (K13), etykieta turnieju „25/26" (K75) oraz rynki LM/LE/LK — status
+  `UPCOMING` do końca baraży, finał do 1/8, faza ligowa od jej pierwszego gwizdka (26, K51, K58, K76).
+  Brakuje pushu o otwarciu rynku.
 - [ ] **Brak źródła danych:** ranking FIFA i UEFA (K19, K52), liczby zawodników turnieju z sezonu
   klubowego (K20), liczby z poprzedniego sezonu przy kandydatach (K13–K18).
 

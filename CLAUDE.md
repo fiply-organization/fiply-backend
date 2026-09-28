@@ -1582,10 +1582,22 @@ pierwszym i ostatnim wierszem tabeli, więc nie potrzebują ani jednej nowej dan
 **Deadline zszedł z rozgrywki na pojedynczy rynek** i to jest cała treść zmiany, nie kosmetyka
 kontraktu. Do tej pory wszystko zamykało się startem sezonu, więc w sierpniu pytaliśmy o finalistę
 Ligi Mistrzów, zanim ktokolwiek wiedział, kto wyjdzie z fazy ligowej, a przez kolejne pół roku nie
-mieliśmy o co zapytać w rozgrywce, która właśnie trwała. Dziś rynki tabeli zamykają się startem
-sezonu, a **dwa rynki, które rozstrzyga finał, zamykają się pierwszym gwizdkiem fazy pucharowej**
-(`SeasonInfo.knockoutStartsAt`, `null` do losowania — a `null` znaczy **otwarty**, nie zamknięty).
-Wiersz rozgrywki niesie **najbliższy otwarty** termin.
+mieliśmy o co zapytać w rozgrywce, która właśnie trwała. Wiersz rozgrywki niesie **najbliższy otwarty**
+termin, a `null` terminu znaczy **otwarty**, nie zamknięty.
+⚠️ **W rozgrywce z fazą ligową (LM/LE/LK) terminy liczą się od rund, nie od startu sezonu** (decyzja
+aplikacji 87, K51/K58/K76, wdrożone 2026-09-28). Sezon u dostawcy zaczyna się eliminacjami w lipcu, więc
+dawne „startem sezonu" zamykało rynki, zanim ktokolwiek wiedział, kto zagra w fazie ligowej:
+- rynki fazy ligowej i zawodnicze zamykają się **pierwszym gwizdkiem rundy „League Stage”**
+  (`SeasonInfo.leaguePhaseStartsAt`, `null` do losowania fazy ligowej);
+- dwa rynki finału są **`UPCOMING`**, dopóki nie skończą się baraże fazy pucharowej (`playOffsOver`),
+  potem `OPEN` do **pierwszego gwizdka 1/8** (`bracketStartsAt`). Rynek `UPCOMING` nie przyjmuje typu
+  (409) i nie wlicza się do `betsTotal`, więc licznik czyta „x/6" do baraży i „x/8" po nich;
+- baraż fazy pucharowej odróżniamy od barażu eliminacji **tylko datą**: oba dostawca nazywa „Play-offs”,
+  więc liczy się wyłącznie baraż **po** pierwszym meczu fazy ligowej (`LeaguePhaseSchedule`).
+Poza fazą ligową wszystko zostaje po staremu: rynki zamykają się startem sezonu.
+⚠️ Nazwy rund („League Stage - 1”, „Knockout Round Play-offs”, „Round of 16”) to odczytanie dokumentacji
+dostawcy, nie zweryfikowany fakt — sprawdź przy pierwszym prawdziwym sezonie europejskim. Push
+o otwarciu rynku (decyzja 74) **jeszcze nie istnieje**.
 **Start sezonu to pierwszy gwizdek, nie północ** (poprawione 2026-09-24): termin to najwcześniejszy mecz
 sezonu, **o ile wypada w dniu startu z `/leagues`**; w przeciwnym razie północ tego dnia. Warunek dnia
 jest celowy: mecz z innego dnia znaczy, że sync zaczął się w trakcie sezonu albo pierwszego meczu jeszcze

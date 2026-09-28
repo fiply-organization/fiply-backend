@@ -109,6 +109,7 @@ class FootballCompetitionAdapter implements CompetitionPort {
     private static SeasonView toView(SeasonInfo season) {
         return new SeasonView(season.year(), season.label(), season.startsAt(),
                 season.singleTable(), season.relegationZone(), season.knockout(),
-                season.decidedByFinal(), season.knockoutStartsAt());
+                season.decidedByFinal(), season.leaguePhaseStartsAt(), season.bracketStartsAt(),
+                season.playOffsOver());
     }
 }

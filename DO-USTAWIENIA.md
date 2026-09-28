@@ -41,6 +41,8 @@ wysłać albo dodać do repozytorium.
     zwycięzców (każdy spadkowicz, remis liderów).
   - Eksport danych: **`POST /api/me/account/export`** (202, link przychodzi mailem).
     `GET /api/me/account/export` zniknął.
+  - `SeasonMarketView.status` ma nową wartość **`UPCOMING`** (rynki finału LM/LE/LK przed końcem baraży):
+    karta zablokowana, bez pickera.
   - `/api/groups/{id}/scoring-rules` zniknęło w całości. Zasady punktacji tylko z
     `GET /api/scoring-rules`. Z wyniku typu zniknęło `pointsPerGroup`.
 - [ ] Lista meczów rozgrywek, liczniki i kalendarz przyjmują parametr **`zone`** (strefa IANA z
@@ -60,6 +62,9 @@ Uzupełnienie listy „Dry-run” z `prod-readiness.md`:
       że baraż jest opisany inaczej niż bezpośredni spadek (spadkowcami są wiersze z tym samym
       opisem co ostatnie miejsce). Jeśli dostawca opisuje je tak samo, barażowicz dostanie
       punkty. Sprawdź przy pierwszym sezonie z barażem (np. Bundesliga, 16. miejsce).
+- [ ] **Nazwy rund w Lidze Mistrzów** (`fixtures.round`): kod zakłada „League Stage - N”,
+      „Knockout Round Play-offs” i „Round of 16”. Od nich zależy, kiedy zamykają się rynki fazy ligowej
+      i kiedy otwierają się rynki finału. Sprawdź przy pierwszym sezonie europejskim na prawdziwym API.
 
 ## 5. Decyzje, na które czeka praca
 

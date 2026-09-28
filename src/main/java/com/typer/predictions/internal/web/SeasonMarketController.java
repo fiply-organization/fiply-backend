@@ -59,7 +59,8 @@ class SeasonMarketController {
                     + "so nobody ends up with half their picks stored.")
     @ApiResponses({
             @ApiResponse(responseCode = "404", description = "Competition unknown or without a current season"),
-            @ApiResponse(responseCode = "409", description = "The season has already started, so picks are closed"),
+            @ApiResponse(responseCode = "409", description = "A market in the request is closed, or is UPCOMING "
+                    + "and does not take picks yet"),
             @ApiResponse(responseCode = "422", description = "A market is not offered here, repeats, or the candidate does not play this season. Send only the markets the GET above listed"),
             @ApiResponse(responseCode = "400", description = "Empty or malformed pick list")
     })

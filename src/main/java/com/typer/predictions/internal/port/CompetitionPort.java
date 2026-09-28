@@ -41,7 +41,7 @@ public interface CompetitionPort {
 
     record SeasonView(int year, String label, OffsetDateTime startsAt, boolean singleTable,
                       boolean relegationZone, boolean knockout, boolean decidedByFinal,
-                      OffsetDateTime knockoutStartsAt) {
+                      OffsetDateTime leaguePhaseStartsAt, OffsetDateTime bracketStartsAt, boolean playOffsOver) {
 
         public boolean leaguePhase() {
             return decidedByFinal && singleTable && !knockout;

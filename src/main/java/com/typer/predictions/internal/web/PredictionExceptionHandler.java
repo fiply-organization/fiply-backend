@@ -8,6 +8,7 @@ import com.typer.predictions.internal.PredictionLockedException;
 import com.typer.predictions.internal.PredictionResultNotReadyException;
 import com.typer.predictions.internal.PredictionsNotVisibleException;
 import com.typer.predictions.internal.SeasonMarketClosedException;
+import com.typer.predictions.internal.SeasonMarketNotOpenException;
 import com.typer.predictions.internal.UnknownSportException;
 import com.typer.predictions.internal.UnknownGroupException;
 import com.typer.predictions.internal.UserNotVisibleException;
@@ -40,7 +41,8 @@ class PredictionExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
-    @ExceptionHandler({PredictionLockedException.class, SeasonMarketClosedException.class})
+    @ExceptionHandler({PredictionLockedException.class, SeasonMarketClosedException.class,
+            SeasonMarketNotOpenException.class})
     ProblemDetail handleConflict(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }

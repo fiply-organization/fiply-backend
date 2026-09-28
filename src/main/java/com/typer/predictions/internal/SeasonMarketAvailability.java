@@ -29,11 +29,17 @@ final class SeasonMarketAvailability {
     }
 
     static OffsetDateTime deadlineFor(SeasonMarketType type, CompetitionPort.SeasonView season) {
-        return settledInTheBracket(type, season) ? season.knockoutStartsAt() : season.startsAt();
+        if (!season.leaguePhase()) {
+            return season.startsAt();
+        }
+        return settledInTheBracket(type) ? season.bracketStartsAt() : season.leaguePhaseStartsAt();
     }
 
-    private static boolean settledInTheBracket(SeasonMarketType type, CompetitionPort.SeasonView season) {
-        return season.leaguePhase()
-                && (type == SeasonMarketType.COMPETITION_WINNER || type == SeasonMarketType.RUNNER_UP);
+    static boolean opensLater(SeasonMarketType type, CompetitionPort.SeasonView season) {
+        return season.leaguePhase() && settledInTheBracket(type) && !season.playOffsOver();
+    }
+
+    private static boolean settledInTheBracket(SeasonMarketType type) {
+        return type == SeasonMarketType.COMPETITION_WINNER || type == SeasonMarketType.RUNNER_UP;
     }
 }

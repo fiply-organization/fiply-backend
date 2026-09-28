@@ -53,7 +53,7 @@ public class SeasonMarketService {
         Map<SeasonMarketType, List<Long>> results = resultsOf(leagueApiId, season.year());
         Set<SeasonMarketType> resolved = results.keySet();
         boolean anyClosed = offered.stream()
-                .anyMatch(type -> statusOf(type, season, resolved) != SeasonMarketView.Status.OPEN);
+                .anyMatch(type -> picksAreOver(statusOf(type, season, resolved)));
         Map<SeasonMarketType, MarketPicks> tallies = anyClosed ? tallyPicks(leagueApiId, season.year()) : Map.of();
 
         Refs refs = resolveRefs(offered, picks, results, tallies);
@@ -62,7 +62,7 @@ public class SeasonMarketService {
             SeasonMarketView.Status status = statusOf(type, season, resolved);
             markets.add(toView(leagueApiId, season, type, status, picks.get(type),
                     results.getOrDefault(type, List.of()),
-                    status == SeasonMarketView.Status.OPEN ? null : tallies.get(type), refs));
+                    picksAreOver(status) ? tallies.get(type) : null, refs));
         }
         List<SeasonMarketType> countable = countable(offered, season, resolved, picks.keySet());
         return new SeasonMarketView.Summary(
@@ -123,9 +123,16 @@ public class SeasonMarketService {
     private List<SeasonMarketType> countable(List<SeasonMarketType> offered, CompetitionPort.SeasonView season,
                                              Set<SeasonMarketType> resolved, Set<SeasonMarketType> picked) {
         return offered.stream()
-                .filter(type -> statusOf(type, season, resolved) != SeasonMarketView.Status.CLOSED
-                        || picked.contains(type))
+                .filter(type -> switch (statusOf(type, season, resolved)) {
+                    case UPCOMING -> false;
+                    case OPEN, RESOLVED -> true;
+                    case CLOSED -> picked.contains(type);
+                })
                 .toList();
+    }
+
+    private static boolean picksAreOver(SeasonMarketView.Status status) {
+        return status == SeasonMarketView.Status.CLOSED || status == SeasonMarketView.Status.RESOLVED;
     }
 
     private OffsetDateTime nearestOpenDeadline(List<SeasonMarketType> offered, CompetitionPort.SeasonView season,
@@ -142,6 +149,9 @@ public class SeasonMarketService {
                                              Set<SeasonMarketType> resolved) {
         if (resolved.contains(type)) {
             return SeasonMarketView.Status.RESOLVED;
+        }
+        if (SeasonMarketAvailability.opensLater(type, season)) {
+            return SeasonMarketView.Status.UPCOMING;
         }
         return statusFor(SeasonMarketAvailability.deadlineFor(type, season));
     }

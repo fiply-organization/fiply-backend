@@ -80,7 +80,8 @@ public class SeasonPredictionCommandService {
         resultRepository.findByLeagueApiIdAndSeasonYear(leagueApiId, season.year())
                 .forEach(result -> resolved.add(result.getMarketType()));
         return (int) offered.stream()
-                .filter(type -> resolved.contains(type) || picked.contains(type) || !isClosed(type, season))
+                .filter(type -> resolved.contains(type) || picked.contains(type)
+                        || (!isClosed(type, season) && !SeasonMarketAvailability.opensLater(type, season)))
                 .count();
     }
 
@@ -105,6 +106,9 @@ public class SeasonPredictionCommandService {
         }
         if (!seen.add(pick.type())) {
             throw new InvalidPredictionException("Market " + pick.type() + " appears twice in the same request");
+        }
+        if (SeasonMarketAvailability.opensLater(pick.type(), season)) {
+            throw new SeasonMarketNotOpenException(pick.type());
         }
         if (isClosed(pick.type(), season)) {
             throw new SeasonMarketClosedException(pick.type(),
