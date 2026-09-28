@@ -1,6 +1,7 @@
 package com.typer.leaderboard.internal;
 
 import com.typer.leaderboard.internal.port.CurrentUserPort;
+import com.typer.leaderboard.internal.port.FriendsPort;
 import com.typer.leaderboard.internal.port.GroupMembershipPort;
 import com.typer.leaderboard.internal.port.UserDirectoryPort;
 import org.junit.jupiter.api.Test;
@@ -41,10 +42,13 @@ class LeaderboardQueryServiceTest {
     GroupMembershipPort groupMembershipPort;
 
     @Mock
+    FriendsPort friendsPort;
+
+    @Mock
     CurrentUserPort currentUserPort;
 
     private LeaderboardQueryService service() {
-        return new LeaderboardQueryService(store, userDirectoryPort, groupMembershipPort, currentUserPort);
+        return new LeaderboardQueryService(store, userDirectoryPort, groupMembershipPort, friendsPort, currentUserPort);
     }
 
     private void profilesResolve() {
@@ -161,9 +165,9 @@ class LeaderboardQueryServiceTest {
     }
 
     @Test
-    void friendsAreEverybodyFromMyGroupsCountedOnce() {
+    void friendsAreMyAcceptedFriendsAndMe() {
         when(currentUserPort.currentUserId()).thenReturn(ME);
-        when(groupMembershipPort.peersOf(ME)).thenReturn(Set.of(ME, PEER, QUIET));
+        when(friendsPort.friendsOf(ME)).thenReturn(Set.of(PEER, QUIET));
         when(store.scoresOf(Set.of(ME, PEER, QUIET))).thenReturn(Map.of(PEER, 42, ME, 17));
         profilesResolve();
 
@@ -171,20 +175,25 @@ class LeaderboardQueryServiceTest {
 
         assertThat(leaderboard.groupId()).as("the friends standing is not one group").isNull();
         assertThat(leaderboard.rows()).extracting(Leaderboard.Row::points)
-                .as("a group mate who has not scored sits on zero rather than disappearing")
+                .as("a friend who has not scored sits on zero rather than disappearing")
                 .containsExactly(42, 17, 0);
         verify(groupMembershipPort, never()).membersOf(any());
     }
 
     @Test
-    void aPlayerWithoutGroupsSeesAnEmptyFriendsStanding() {
+    void aPlayerWithoutFriendsSeesThemselvesAlone() {
         when(currentUserPort.currentUserId()).thenReturn(ME);
-        when(groupMembershipPort.peersOf(ME)).thenReturn(Set.of());
+        when(friendsPort.friendsOf(ME)).thenReturn(Set.of());
+        when(store.scoresOf(Set.of(ME))).thenReturn(Map.of(ME, 17));
+        profilesResolve();
 
         Leaderboard leaderboard = service().standing(LeaderboardScope.FRIENDS, null, null, null);
 
-        assertThat(leaderboard.rows()).isEmpty();
-        verify(store, never()).scoresOf(anyCollection());
+        assertThat(leaderboard.rows()).singleElement()
+                .satisfies(row -> {
+                    assertThat(row.me()).isTrue();
+                    assertThat(row.rank()).isEqualTo(1);
+                });
     }
 
     @Test
@@ -196,13 +205,13 @@ class LeaderboardQueryServiceTest {
                 .isInstanceOf(ConflictingScopeException.class);
 
         verify(groupMembershipPort, never()).membersOf(GROUP);
-        verify(groupMembershipPort, never()).peersOf(ME);
+        verify(friendsPort, never()).friendsOf(ME);
     }
 
     @Test
     void aCursorNearTheIntegerLimitPagesPastTheEndInsteadOfCrashing() {
         when(currentUserPort.currentUserId()).thenReturn(ME);
-        when(groupMembershipPort.peersOf(ME)).thenReturn(Set.of(ME, PEER));
+        when(friendsPort.friendsOf(ME)).thenReturn(Set.of(PEER));
         when(store.scoresOf(Set.of(ME, PEER))).thenReturn(Map.of(PEER, 42, ME, 17));
         profilesResolve();
 

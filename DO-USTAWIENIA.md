@@ -12,8 +12,8 @@ wynikają z ostatnich zmian (plan API-Football, SES, kopie zapasowe, monitoring,
 ## 1. Lokalnie, na komputerze deweloperskim
 
 - [ ] **`docker compose down -v`** przed najbliższym `docker compose up`. Zmieniły się migracje
-      `V4` (zniknęło `groups.ruleset_id`) i `V5` (unikat `season_market_results`), więc Flyway
-      odrzuci starą bazę. Do tego stare typy kartek (`UNDER_3`, `OVER_3`) nie dadzą się odczytać.
+      `V4` (zniknęło `groups.ruleset_id`), `V5` (unikat `season_market_results`) i `V6` (przełącznik
+      `friends`), a doszła `V9` (znajomi), więc Flyway odrzuci starą bazę. Do tego stare typy kartek (`UNDER_3`, `OVER_3`) nie dadzą się odczytać.
       Uwaga: to kasuje lokalne dane, łącznie z kontami testowymi.
 - [ ] W `.env` możesz dopisać `PUBLIC_URL=http://localhost:8080`. To wartość domyślna, więc
       bez wpisu też działa. Mail z linkiem do eksportu danych zobaczysz w Mailpicie
@@ -60,6 +60,12 @@ wysłać albo dodać do repozytorium.
       **`CompetitionInfo.progress`** na karcie „Rozgrywki” w grupie (luka 32), a także
       **`GroupDetail.membersRemovable`** i **`leaguesInPlay`** do wyłączenia usuwania członków i rozgrywek
       w trakcie sezonu (luka 55).
+- [ ] **Znajomi:** podpiąć `/api/me/friends` (wiersz na profilu, lista, zaproszenia, osobisty link) i zakładkę
+      „Znajomi” na `GET /api/leaderboard?scope=FRIENDS`, która **zmieniła znaczenie**: to znajomi i gracz, nie
+      członkowie jego grup. Napisy dla pushy `push.friend.invited.*` i `push.friend.accepted.*` (argument: nick).
+      Do potwierdzenia przez autora aplikacji: otwarcie osobistego linku robi znajomych od razu, bez akceptacji.
+- [ ] **Ustawienia powiadomień:** `PUT /api/me/notification-settings` wymaga nowego pola **`friends`**. Stara
+      aplikacja wysyłająca trzy pola dostanie 400.
 - [ ] Napisy dla nowego pusha **`push.settled.postponed.title`** i **`.body`** (mecz przełożony, typy
       unieważnione, obstawisz ponownie po nowym terminie). Bez nich telefon pokaże surowy klucz.
 - [ ] „Przerwij” na kroku nazwy ma wołać **`DELETE /api/me/account/sign-up`**. Konto jest wtedy

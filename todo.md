@@ -173,11 +173,13 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
 - [ ] **Zdecydowane 2026-09-24 (druga tura, `CLAUDE.md` §11), do zrobienia — duże:** ranking grupy
   z aktywnych sezonów i zamrożone tabele zakończonych, grupa śledzi sezony (K61, K63, luki 35, 62, 64);
   kolejność w remisie po skuteczności (reszta K64 — same wspólne miejsca 1, 1, 3 **zrobione 2026-09-28**);
-  znajomi jako zaakceptowana relacja + zakładka „Znajomi" w rankingu
-  (K66, luki 56, 60); ranga z paska skuteczności i sezony rang, per sport (K43, K68, K70, K77, luki 48–50,
+  ranga z paska skuteczności i sezony rang, per sport (K43, K68, K70, K77, luki 48–50,
   53, 57–59, 61 — progi do zaproponowania przy implementacji); przełącznik per rodzaj pusha (K74 —
-  decyzja usera 2026-09-28: przełącznik wchodzi razem ze swoim pushem). **Zrobione 2026-09-28:** grup nie da
-  się rozwiązać, ostatni wychodzący zabiera grupę, usunięcie konta dopiero po przekazaniu grup (K65, K72).
+  decyzja usera 2026-09-28: przełącznik wchodzi razem ze swoim pushem; zostały kartka — czeka na P2-1 —
+  i dodanie do grupy — czeka na zaproszenia do grupy, potrzeba 192 aplikacji). **Zrobione 2026-09-28:** grup
+  nie da się rozwiązać, ostatni wychodzący zabiera grupę, usunięcie konta dopiero po przekazaniu grup (K65,
+  K72); znajomi jako zaakceptowana relacja z osobistym linkiem, zakładka „Znajomi" w rankingu, push
+  i przełącznik `friends` (K66, luki 56, 60).
 - [x] ~~**Zdecydowane 2026-09-24 — mniejsze**~~ — **zrobione 2026-09-28:** mecz przełożony = `VOID`,
   a po nowym terminie typy znikają i gracz typuje od nowa (K8, decyzja usera; `CLAUDE.md` §5); kartki
   0 / 1–4 / 5+ (K49) i eksport mailem jako link (K41, `CLAUDE.md` §7f; na serwerze trzeba ustawić

@@ -55,7 +55,8 @@ Moduły (`com.typer.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 | `groups` | `shared`, `users` | grupy, członkostwo, ligi grupy, `PointRuleset`. Zależność od `users` wyłącznie prezentacyjna (nick/avatar członka). |
 | `predictions` | `shared`, `football`, `groups`, `users`, `notifications` | typy usera; walidacja deadline'u, zamrażanie `oddSnapshot`. Warstwa społeczna ekranu meczu. |
 | `scoring` | `shared`, `predictions`, `football`, `groups` | rozliczanie po meczu, aktualizacja rankingów. |
-| `leaderboard` | `shared`, `users`, `groups` | rankingi na Redis (sorted set punktów **całkowitych**), zasilane `UserPointsRecalculatedEvent`. |
+| `leaderboard` | `shared`, `users`, `groups`, `friends` | rankingi na Redis (sorted set punktów **całkowitych**), zasilane `UserPointsRecalculatedEvent`. |
+| `friends` | `shared`, `users`, `notifications` | znajomi: zaproszenie, akceptacja, osobisty link. Daje **wyłącznie** zakładkę „Znajomi” w rankingu (decyzja aplikacji 50) — widoczności cudzych typów i profili nie zmienia, ta zostaje przy wspólnej grupie. |
 | `notifications` | `shared` | **wyłącznie dostarczanie**: rejestr device-tokenów + wysyłka push. Nie wie nic o meczach ani typach. |
 | `ranks` | `shared`, `predictions` | drabinka rang (27 progów) i **historia awansów/spadków**. Ranga liczona z **okna ostatnich 50 rozliczonych typów**, więc spada tak samo jak rośnie. |
 | `achievements` | `shared`, `predictions`, `notifications` | odznaki (12 progów na czterech licznikach). Nadawane po rozliczeniu, **bez punktów** — nie zmieniają gry. Zależność od `notifications` na tej samej zasadzie co w `predictions` (§7c): to moduł wiedzący *co* się stało decyduje, kogo powiadomić. |
@@ -64,9 +65,10 @@ Moduły (`com.typer.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 `config` to nie moduł Modulitha, tylko konfiguracja aplikacji (`SecurityConfig`,
 `ClockConfig`, `AppJwtAuthenticationConverter`, `OpenApiConfig`).
 
-**Zależność od `users` jest WYŁĄCZNIE prezentacyjna.** Mają ją `groups`, `predictions`
-i `leaderboard`, i w każdym z nich sprowadza się do jednego `UsersDirectoryAdapter`, który woła
-`UsersApi` po nick i avatar — nic więcej stamtąd nie przechodzi.
+**Zależność od `users` jest WYŁĄCZNIE prezentacyjna.** Mają ją `groups`, `predictions`,
+`leaderboard` i `friends`, i w każdym z nich sprowadza się do jednego `UsersDirectoryAdapter`, który woła
+`UsersApi` po nick i avatar — nic więcej stamtąd nie przechodzi. Jedyny dodatek to `UsersApi.isActive`
+(2026-09-28), którym `friends` odmawia zaproszenia do konta, którego nie ma albo które usunięto.
 **Tożsamości zalogowanego usera tą drogą NIE bierzemy**: kontekst idzie wprost z `sub` w JWT
 (`UUID.fromString(jwt.getSubject())` w adapterach `CurrentUserPort`) — `sub` **jest** `users.id`.
 Nie poszerzaj tej zależności „dla wygody"; `notifications` i `scoring` nie zależą od `users`
@@ -93,6 +95,7 @@ Kto czym włada w URL-ach:
 i `/api/me/notification-settings` (`NotificationSettingsController`) — **osobne kontrolery celowo**,
 żeby żaden nie mapował gołego `/api/me` i nie zagarniał cudzych podścieżek;
 `ranks` → `/api/me/rank/**`;
+`friends` → `/api/me/friends/**`;
 `leaderboard` → `/api/leaderboard`; `groups` dodatkowo `/api/scoring-rules` (publiczne, z rulesetu);
 `users` → `/api/auth/**`, `/api/avatars` (publiczna lista do wyboru) i `/api/me/account/**`
 (`AccountController` — konto zalogowanego gracza; **nie** goły `/api/me`, z tego samego powodu
@@ -187,7 +190,7 @@ wiedzieć:
 ## 4. Model domeny
 
 Pełny docelowy model w `db-uml.txt`. **Poniżej to, co realnie istnieje w bazie** —
-migracje `V1`–`V8`, 28 tabel (27 aplikacyjnych + `event_publication` Modulitha):
+migracje `V1`–`V9`, 30 tabel (29 aplikacyjnych + `event_publication` Modulitha):
 
 **Jeden plik migracji na moduł, w kolejności zależności** (uporządkowane 2026-08-02):
 
@@ -207,6 +210,9 @@ migracje `V1`–`V8`, 28 tabel (27 aplikacyjnych + `event_publication` Modulitha
 - **`V8` (achievements)** — `user_achievements` (`UNIQUE (user_id, code)`). **Tabeli odznak NIE MA**
   i nie powinno być: katalog to enum `Achievement`, dokładnie z tego samego powodu co przy
   `season_markets` (§4 wyżej) — tabela byłaby stanem do seedowania, który rozjeżdża się z kodem.
+- **`V9` (friends)** — `friendships` (jeden wiersz na parę: zaproszenie ma `accepted_at = NULL`,
+  znajomość ma datę; unikat na `(LEAST, GREATEST)` obu id, więc para nie ma dwóch wierszy w dwóch
+  kierunkach) i `friend_links` (kod osobistego linku, jeden na gracza, powstaje przy pierwszym odczycie).
 
 Dopisując tabelę, **dopisz ją do pliku swojego modułu** — nie twórz nowej wersji. Nowy moduł
 dostaje nowy plik na końcu (tak powstało `V7` razem z modułem `ranks`).
@@ -769,11 +775,15 @@ Samo „coś się zmieniło" nie wystarczyło: mecz przed gwizdkiem ma gole `nul
 `0:0` wyglądał jak gol i wysyłał „GOL!" na stanie bezbramkowym, a korekta VAR w dół (2:1 → 1:1)
 robiła to samo dla gola, którego cofnięto.
 
-**Co user dostaje, wybiera user.** `notification_settings` trzyma trzy przełączniki
-(`match_goals`, `match_results`, `achievements`), a `NotificationsApi.send` odsiewa po
-`PushCategory` **zanim** dotknie tokenów. Brak wiersza = wszystko włączone, więc świeże konto
-nie musi nic wołać. Dokładając kategorię, dokładasz **wartość enuma, kolumnę i pole w kontrakcie
-ustawień naraz** — `allows(...)` jest `switch`em bez `default`, więc kompilator przypomni o reszcie.
+**Co user dostaje, wybiera user — jeden przełącznik na rodzaj pusha.** `notification_settings` trzyma
+przełącznik per `PushCategory` (`match_goals`, `match_results`, `friends`, `achievements`), a
+`NotificationsApi.send` odsiewa po kategorii **zanim** dotknie tokenów. Brak wiersza = wszystko włączone,
+więc świeże konto nie musi nic wołać. **Przełącznik wchodzi razem ze swoim pushem, nie wcześniej**
+(decyzja usera 2026-09-28, K74): z sześciu rodzajów z decyzji aplikacji kartka czeka na zdarzenia na żywo
+(P2-1), a dodanie do grupy na zaproszenia do grupy, których nie ma — przełącznik bez pusha byłby
+obietnicą bez pokrycia. Dokładając kategorię, dokładasz **wartość enuma, kolumnę, pole w `PushSwitches`
+i w kontrakcie ustawień naraz** — `allows(...)` jest `switch`em bez `default`, więc kompilator przypomni
+o reszcie. Pola w `PUT` są wymagane wszystkie, więc nowy przełącznik zmienia kontrakt.
 Wyłączenie obu wycisza push **bez wyrejestrowywania urządzenia** — po ponownym włączeniu
 po prostu działa.
 
@@ -933,7 +943,8 @@ posypałyby się cudze rankingi.
 
 **Sprzątanie w innych modułach idzie zdarzeniem `UserDeletedEvent`, nie zapytaniem.** `users`
 tylko ogłasza fakt, a nasłuchujący sprzątają u siebie: `groups` kasuje członkostwa, a grupę, w której
-usunięty był sam, **kasuje razem z nim**, `notifications` kasuje device-tokeny i ustawienia,
+usunięty był sam, **kasuje razem z nim**, `friends` kasuje znajomości, zaproszenia i osobisty link,
+`notifications` kasuje device-tokeny i ustawienia,
 `ranks` kasuje rangę z historią, `achievements` kasuje odznaki, `leaderboard` usuwa wpis
 z sorted setu i znacznik.
 **Dokładając moduł z danymi per user, dopisz go do tej listy** — `leaderboard` wypadł z niej przy
@@ -1810,7 +1821,19 @@ w `todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi wyże
   globalnym, grupowym, znajomych, w `previousRank` i w `myRank`; kolejność wierszy wewnątrz remisu idzie
   jeszcze po nazwie, bo skuteczność w nowej definicji (punkty ÷ maksimum) przyjdzie z modelem rangi.
 - **Znajomi to zaakceptowana relacja**, nie członkowie wspólnych grup. Zastępuje 2026-07-28 („encji
-  friendship NIE budujemy").
+  friendship NIE budujemy"). **Wdrożone 2026-09-28** (moduł `friends`, §2). Zaprosić można **każdego** —
+  z grupy, z rankingu albo osobistym linkiem (decyzja usera 2026-09-28, K66). Trzy rzeczy, które trzeba
+  o tym wiedzieć:
+  - **Zaproszenie i akceptacja to ten sam `PUT /api/me/friends/{userId}`**: bez relacji wysyła zaproszenie,
+    przy zaproszeniu od drugiej strony je przyjmuje. Jeden `DELETE` kończy relację w każdym stanie
+    (usunięcie, wycofanie, odrzucenie). Aplikacja ma w makiecie jeden wiersz o trzech stanach, więc
+    rozbijanie tego na pięć endpointów mnożyłoby tylko przypadki do obsłużenia.
+  - **Osobisty link daje znajomość od razu, bez akceptacji** — udostępnienie linku *jest* zaproszeniem,
+    a otwarcie go jest przyjęciem. Link zatrzymuje rotacja kodu (`POST /api/me/friends/link`), jak kod grupy.
+    ⚠️ To propozycja backendu, nie decyzja aplikacji — opisana w `ODPOWIEDZI-BACKEND.md`.
+  - **`scope=FRIENDS` w `/api/leaderboard` znaczy teraz znajomych i mnie**, a nie członków moich grup;
+    gracz bez znajomych widzi sam siebie. Widoczność cudzych typów i profili **zostaje przy wspólnej
+    grupie** (`GroupsApi.groupPeers`) — znajomość daje wyłącznie zakładkę w rankingu (decyzja aplikacji 50).
 - **Ranga z paska skuteczności** (punkty ÷ maksimum z 50 ostatnich typów, awans po 100, spadek poniżej 0)
   **i sezony rang** (jesień 1.08–31.12, wiosna 1.01–30.06, pełny reset, osobno per sport). Zastępuje model
   z 2026-08-22 (rating = suma punktów z okna) i definicję skuteczności z §5 („odsetek trafionych").
@@ -1893,8 +1916,9 @@ Pełne uzasadnienia w `todo.md` §7.
 - **4 zakłady meczowe są NIEZALEŻNE** — szczegóły kontraktu w §5.
 - **Rozkład % typów: globalnie**, ale `groupId` w kontrakcie od początku (dziś ignorowany),
   żeby późniejsze wejście zakresu grupowego nie łamało frontu.
-- **„Znajomi" = członkowie moich grup** — encji `friendship` NIE budujemy. Przy kilku grupach
-  suma wszystkich, bez duplikatów.
+- ~~**„Znajomi" = członkowie moich grup**~~ — **nieaktualne od 2026-09-28**: znajomi to zaakceptowana
+  relacja z modułu `friends` (§11, druga tura 2026-09-24). Członkowie wspólnych grup zostali regułą
+  widoczności cudzych typów, nie znajomymi.
 - **Cudze typy widoczne PO LOCKU** (od gwizdka), nie po rozliczeniu — z wyjątkiem meczu przełożonego
   (2026-09-24, wyżej). Po locku nikt nie
   skopiuje cudzego typu, więc to bezpieczne. **Test bezpieczeństwa obowiązkowy.**

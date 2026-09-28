@@ -4,11 +4,14 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.OffsetDateTime;
 
-@Schema(description = "Which push notifications the player wants. Everything is on until they say otherwise.")
+@Schema(description = "Which push notifications the player wants, one switch per kind of push. Everything is on "
+        + "until they say otherwise.")
 public record NotificationSettingsView(
         @Schema(description = "Every goal in a match the player bet on") boolean matchGoals,
         @Schema(description = "How the player's bets on a match turned out, once it is settled")
         boolean matchResults,
+        @Schema(description = "Somebody invited the player to be friends, or accepted the player's invitation")
+        boolean friends,
         @Schema(description = "A badge the player has just earned") boolean achievements,
         @Schema(description = "Push is silenced right now, whatever the categories say") boolean muted,
         @Schema(description = "When the silence lifts by itself; null while muted means indefinitely")
@@ -16,6 +19,8 @@ public record NotificationSettingsView(
 ) {
 
     static NotificationSettingsView allowingEverything() {
-        return new NotificationSettingsView(true, true, true, false, null);
+        PushSwitches on = PushSwitches.allOn();
+        return new NotificationSettingsView(on.matchGoals(), on.matchResults(), on.friends(), on.achievements(),
+                false, null);
     }
 }

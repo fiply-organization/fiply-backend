@@ -1,6 +1,7 @@
 package com.typer.leaderboard.internal;
 
 import com.typer.leaderboard.internal.port.CurrentUserPort;
+import com.typer.leaderboard.internal.port.FriendsPort;
 import com.typer.leaderboard.internal.port.GroupMembershipPort;
 import com.typer.leaderboard.internal.port.UserDirectoryPort;
 import lombok.RequiredArgsConstructor;
@@ -9,6 +10,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -24,6 +26,7 @@ public class LeaderboardQueryService {
     private final LeaderboardStore store;
     private final UserDirectoryPort userDirectoryPort;
     private final GroupMembershipPort groupMembershipPort;
+    private final FriendsPort friendsPort;
     private final CurrentUserPort currentUserPort;
 
     public Leaderboard standing(LeaderboardScope scope, UUID groupId, Integer limit, String cursor) {
@@ -42,7 +45,9 @@ public class LeaderboardQueryService {
     }
 
     private Leaderboard friends(UUID userId, int offset, int pageSize) {
-        return standingOf(null, groupMembershipPort.peersOf(userId), userId, offset, pageSize);
+        Set<UUID> circle = new HashSet<>(friendsPort.friendsOf(userId));
+        circle.add(userId);
+        return standingOf(null, circle, userId, offset, pageSize);
     }
 
     private Leaderboard global(UUID userId, int offset, int pageSize) {

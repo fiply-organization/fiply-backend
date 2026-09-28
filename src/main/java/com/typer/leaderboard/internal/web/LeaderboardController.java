@@ -26,9 +26,10 @@ class LeaderboardController {
 
     @Operation(summary = "Standing by total points",
             description = "Three standings behind one endpoint. Default is global, which lists only players "
-                    + "who have scored at least once. \"scope=friends\" is everybody from all your groups "
-                    + "counted once, matching what \"friends\" means on the match ranking. \"groupId\" is "
-                    + "one group, where every member appears, players yet to score included, sitting on zero. "
+                    + "who have scored at least once. \"scope=friends\" is your accepted friends and you, the "
+                    + "Ranking tab's \"Znajomi\"; with no friends yet it is you alone. \"groupId\" is "
+                    + "one group, where every member appears, players yet to score included, sitting on zero; "
+                    + "friends do the same. "
                     + "Points are lifetime totals, unlike the per-match figures on the match ranking.")
     @ApiResponses({
             @ApiResponse(responseCode = "404", description = "No such group you belong to"),
@@ -37,7 +38,7 @@ class LeaderboardController {
     })
     @GetMapping
     Leaderboard standing(
-            @Parameter(description = "GLOBAL (default) or FRIENDS, everybody from all your groups")
+            @Parameter(description = "GLOBAL (default) or FRIENDS, your accepted friends and you")
             @RequestParam(required = false, defaultValue = "GLOBAL") LeaderboardScope scope,
             @Parameter(description = "Limit the standing to one of your groups; omit for the global one")
             @RequestParam(required = false) UUID groupId,

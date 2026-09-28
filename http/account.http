@@ -81,7 +81,7 @@ Content-Type: application/json
 GET {{host}}/api/me/notification-settings
 Authorization: Bearer {{token}}
 
-### 6. Notification categories — goals off, results on
+### 6. Notification switches — goals off, the rest on; every switch is required
 PUT {{host}}/api/me/notification-settings
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -89,6 +89,7 @@ Content-Type: application/json
 {
   "matchGoals": false,
   "matchResults": true,
+  "friends": true,
   "achievements": true
 }
 

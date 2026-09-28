@@ -7,4 +7,6 @@ import java.util.UUID;
 public interface UsersApi {
 
     List<UserRef> findByIds(Collection<UUID> userIds);
+
+    boolean isActive(UUID userId);
 }

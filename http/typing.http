@@ -343,7 +343,9 @@ Content-Type: application/json
 
 {
   "matchGoals": false,
-  "matchResults": true
+  "matchResults": true,
+  "friends": true,
+  "achievements": true
 }
 
 ### 13. Settled matches of the day — the "Rozstrzygnięte" filter

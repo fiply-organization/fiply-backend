@@ -28,6 +28,9 @@ public class NotificationSettings {
     @Column(name = "match_results", nullable = false)
     private boolean matchResults;
 
+    @Column(nullable = false)
+    private boolean friends;
+
     @Column(name = "achievements", nullable = false)
     private boolean achievements;
 
@@ -45,14 +48,17 @@ public class NotificationSettings {
         settings.userId = userId;
         settings.matchGoals = true;
         settings.matchResults = true;
+        settings.friends = true;
         settings.achievements = true;
         settings.updatedAt = now;
         return settings;
     }
 
-    public void change(boolean matchGoals, boolean matchResults, boolean achievements, OffsetDateTime now) {
+    public void change(boolean matchGoals, boolean matchResults, boolean friends, boolean achievements,
+                       OffsetDateTime now) {
         this.matchGoals = matchGoals;
         this.matchResults = matchResults;
+        this.friends = friends;
         this.achievements = achievements;
         this.updatedAt = now;
     }
@@ -84,6 +90,7 @@ public class NotificationSettings {
         return switch (category) {
             case MATCH_GOAL -> matchGoals;
             case MATCH_RESULT -> matchResults;
+            case FRIENDS -> friends;
             case ACHIEVEMENT_UNLOCKED -> achievements;
         };
     }

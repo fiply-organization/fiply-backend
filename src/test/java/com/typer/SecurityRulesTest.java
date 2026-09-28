@@ -138,6 +138,17 @@ class SecurityRulesTest {
                         + "00000000-0000-0000-0000-000000000002"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/achievements")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/friends")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/friends/invitations")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/friends/link")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/me/friends/00000000-0000-0000-0000-000000000002"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/me/friends/00000000-0000-0000-0000-000000000002"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/me/friends/by-link")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"7X3K9QMF\"}"))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/leaderboard").param("scope", "FRIENDS")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/groups")
                         .contentType(MediaType.APPLICATION_JSON)

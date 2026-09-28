@@ -8,6 +8,4 @@ public interface GroupMembershipPort {
     boolean isMember(UUID userId, UUID groupId);
 
     Set<UUID> membersOf(UUID groupId);
-
-    Set<UUID> peersOf(UUID userId);
 }

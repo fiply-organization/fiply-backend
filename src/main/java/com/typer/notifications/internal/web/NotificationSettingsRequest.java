@@ -1,5 +1,6 @@
 package com.typer.notifications.internal.web;
 
+import com.typer.notifications.internal.PushSwitches;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 
@@ -10,7 +11,13 @@ record NotificationSettingsRequest(
         Boolean matchGoals,
         @NotNull(message = "matchResults is required")
         Boolean matchResults,
+        @NotNull(message = "friends is required")
+        Boolean friends,
         @NotNull(message = "achievements is required")
         Boolean achievements
 ) {
+
+    PushSwitches switches() {
+        return new PushSwitches(matchGoals, matchResults, friends, achievements);
+    }
 }

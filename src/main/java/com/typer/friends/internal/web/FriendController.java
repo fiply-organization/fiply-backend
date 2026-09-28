@@ -1,0 +1,114 @@
+package com.typer.friends.internal.web;
+
+import com.typer.friends.internal.ConflictRetry;
+import com.typer.friends.internal.FriendInvitations;
+import com.typer.friends.internal.FriendLinkView;
+import com.typer.friends.internal.FriendService;
+import com.typer.friends.internal.FriendshipView;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.UUID;
+
+@Tag(name = "Friends", description = "Friends are players who accepted each other; the Ranking tab's "
+        + "\"Znajomi\" standing is them and the signed-in player.")
+@RestController
+@RequestMapping("/api/me/friends")
+@RequiredArgsConstructor
+class FriendController {
+
+    private final FriendService friendService;
+
+    @Operation(summary = "My friends",
+            description = "Accepted friendships only, the most recent first. Invitations still waiting are under "
+                    + "/invitations.")
+    @GetMapping
+    List<FriendshipView> friends() {
+        return friendService.friends();
+    }
+
+    @Operation(summary = "Invitations waiting for an answer",
+            description = "Both directions: the ones sent to me, to accept with PUT or decline with DELETE on "
+                    + "/api/me/friends/{userId}, and the ones I sent, to withdraw with that same DELETE.")
+    @GetMapping("/invitations")
+    FriendInvitations invitations() {
+        return friendService.invitations();
+    }
+
+    @Operation(summary = "My personal invitation link",
+            description = "The code to put in the link the player shares. It is issued on first request and "
+                    + "stays the same until rotated. Whoever opens the link becomes the player's friend at once, "
+                    + "because sharing it is the invitation.")
+    @GetMapping("/link")
+    FriendLinkView link() {
+        return ConflictRetry.call(friendService::myLink);
+    }
+
+    @Operation(summary = "Issue a new code for my invitation link",
+            description = "The previous link stops working immediately; friends made through it stay friends.")
+    @PostMapping("/link")
+    FriendLinkView rotateLink() {
+        return ConflictRetry.call(friendService::rotateLink);
+    }
+
+    @Operation(summary = "Open somebody's invitation link",
+            description = "Makes the signed-in player and the link's owner friends straight away, and tells the "
+                    + "owner by push. Opening it again changes nothing.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "404", description = "No player answers to that code"),
+            @ApiResponse(responseCode = "422", description = "The link is the caller's own")
+    })
+    @PostMapping("/by-link")
+    FriendshipView befriendByLink(@Valid @RequestBody FriendLinkRequest request) {
+        return ConflictRetry.call(() -> friendService.befriendByLink(request.code()));
+    }
+
+    @Operation(summary = "Where I stand with a player",
+            description = "NONE, INVITED_BY_ME, INVITED_ME or FRIENDS, for the row on another player's profile.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "404", description = "No such player"),
+            @ApiResponse(responseCode = "422", description = "The player asked about is the caller")
+    })
+    @GetMapping("/{userId}")
+    FriendshipView relation(@Parameter(description = "The other player") @PathVariable UUID userId) {
+        return friendService.relation(userId);
+    }
+
+    @Operation(summary = "Invite a player, or accept their invitation",
+            description = "Any player can be invited, from a group, from the ranking or anywhere else. With no "
+                    + "relation yet this sends an invitation and a push; when the other player has already "
+                    + "invited the caller, it accepts and they become friends. Calling it again changes nothing.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "404", description = "No such player"),
+            @ApiResponse(responseCode = "422", description = "The player invited is the caller")
+    })
+    @PutMapping("/{userId}")
+    FriendshipView befriend(@Parameter(description = "The other player") @PathVariable UUID userId) {
+        return ConflictRetry.call(() -> friendService.befriend(userId));
+    }
+
+    @Operation(summary = "End the relation with a player",
+            description = "Removes a friend, withdraws the invitation the caller sent or declines the one they "
+                    + "got, whichever there is. With no relation it does nothing, so it is safe to repeat.")
+    @DeleteMapping("/{userId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void unfriend(@Parameter(description = "The other player") @PathVariable UUID userId) {
+        friendService.unfriend(userId);
+    }
+}

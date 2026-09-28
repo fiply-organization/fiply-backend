@@ -29,6 +29,11 @@ class UsersApiImpl implements UsersApi {
                 .toList();
     }
 
+    @Override
+    public boolean isActive(UUID userId) {
+        return userRepository.findById(userId).filter(user -> !user.isDeleted()).isPresent();
+    }
+
     private static UserRef toRef(User user) {
         return new UserRef(user.getId(), user.getLogin(), user.getAvatarUrl());
     }
