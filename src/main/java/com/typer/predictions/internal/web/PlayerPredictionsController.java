@@ -38,10 +38,14 @@ class PlayerPredictionsController {
                               @PathVariable UUID userId,
                               @Parameter(description = "Only this competition's matches")
                               @RequestParam(required = false) Long leagueApiId,
+                              @Parameter(description = "Only matches of this season year; with leagueApiId it is "
+                                      + "one competition season, e.g. a finished one from GroupDetail.seasons",
+                                      example = "2025")
+                              @RequestParam(required = false) Integer season,
                               @Parameter(description = "Page size, 20 by default, 100 at most")
                               @RequestParam(required = false) Integer limit,
                               @Parameter(description = "Cursor from the previous page")
                               @RequestParam(required = false) String cursor) {
-        return predictionQueryService.settledHistoryOf(userId, leagueApiId, limit, cursor);
+        return predictionQueryService.settledHistoryOf(userId, leagueApiId, season, limit, cursor);
     }
 }

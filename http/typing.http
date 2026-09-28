@@ -270,6 +270,10 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/leaderboard?groupId={{groupId}}&leagueApiId=1001&season=2026
 Authorization: Bearer {{token}}
 
+### 12b-quater. A group mate's settled bets in one finished season — the member sheet of a final standing
+GET {{host}}/api/users/{{otherUserId}}/predictions?leagueApiId=1001&season=2026
+Authorization: Bearer {{token}}
+
 ### 12b-bis. Standing among friends — my accepted friends and me (see http/friends.http)
 GET {{host}}/api/leaderboard?scope=FRIENDS
 Authorization: Bearer {{token}}

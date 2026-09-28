@@ -46,7 +46,7 @@ class PlayerHistoryIntegrationTest {
     void aGroupMateSeesTheSettledMatchesAndNothingStillToBePlayed() {
         signedInAs(VIEWER);
 
-        PredictionHistory history = predictionQueryService.settledHistoryOf(PEER, null, null, null);
+        PredictionHistory history = predictionQueryService.settledHistoryOf(PEER, null, null, null, null);
 
         assertThat(history.rows()).extracting(CompetitionFixture::fixtureId)
                 .as("the bet on Sunday's match is not settled, so it could still be copied")
@@ -61,7 +61,7 @@ class PlayerHistoryIntegrationTest {
     void theCompetitionFilterNarrowsTheListAndItsTotal() {
         signedInAs(VIEWER);
 
-        PredictionHistory history = predictionQueryService.settledHistoryOf(PEER, HISTORY_LEAGUE, null, null);
+        PredictionHistory history = predictionQueryService.settledHistoryOf(PEER, HISTORY_LEAGUE, null, null, null);
 
         assertThat(history.rows()).extracting(CompetitionFixture::fixtureId)
                 .containsExactly(973102L, 973101L);
@@ -69,11 +69,23 @@ class PlayerHistoryIntegrationTest {
     }
 
     @Test
+    void aSeasonNarrowsTheListToOneCompetitionSeason() {
+        signedInAs(VIEWER);
+
+        assertThat(predictionQueryService.settledHistoryOf(PEER, HISTORY_LEAGUE, 2026, null, null).rows())
+                .extracting(CompetitionFixture::fixtureId)
+                .containsExactly(973102L, 973101L);
+        assertThat(predictionQueryService.settledHistoryOf(PEER, HISTORY_LEAGUE, 2025, null, null).rows())
+                .as("the player bet on nothing in the season before")
+                .isEmpty();
+    }
+
+    @Test
     void theHistoryPagesWithTheSameCursorAsMyOwn() {
         signedInAs(VIEWER);
 
-        PredictionHistory first = predictionQueryService.settledHistoryOf(PEER, null, 2, null);
-        PredictionHistory second = predictionQueryService.settledHistoryOf(PEER, null, 2, first.nextCursor());
+        PredictionHistory first = predictionQueryService.settledHistoryOf(PEER, null, null, 2, null);
+        PredictionHistory second = predictionQueryService.settledHistoryOf(PEER, null, null, 2, first.nextCursor());
 
         assertThat(first.rows()).extracting(CompetitionFixture::fixtureId).containsExactly(973201L, 973102L);
         assertThat(second.rows()).extracting(CompetitionFixture::fixtureId).containsExactly(973101L);
@@ -84,7 +96,7 @@ class PlayerHistoryIntegrationTest {
     void somebodyWhoSharesNoGroupCannotLookAtAll() {
         signedInAs(STRANGER);
 
-        assertThatThrownBy(() -> predictionQueryService.settledHistoryOf(PEER, null, null, null))
+        assertThatThrownBy(() -> predictionQueryService.settledHistoryOf(PEER, null, null, null, null))
                 .isInstanceOf(UserNotVisibleException.class);
     }
 }

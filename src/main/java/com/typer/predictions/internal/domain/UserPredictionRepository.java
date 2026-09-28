@@ -123,10 +123,13 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
             where p.userId = :userId and p.fixtureApiId is not null
               and p.result <> com.typer.predictions.internal.domain.PredictionResult.PENDING
               and (:anyLeague = true or p.fixtureLeagueApiId = :leagueApiId)
+              and (:anySeason = true or p.fixtureSeasonYear = :seasonYear)
             """)
     long countSettledHistoryMatches(@Param("userId") UUID userId,
                                     @Param("anyLeague") boolean anyLeague,
-                                    @Param("leagueApiId") long leagueApiId);
+                                    @Param("leagueApiId") long leagueApiId,
+                                    @Param("anySeason") boolean anySeason,
+                                    @Param("seasonYear") int seasonYear);
 
     @Query("""
             select new com.typer.predictions.internal.domain.HistoryEntry(p.fixtureApiId, p.kickoffAt)
@@ -134,12 +137,15 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
             where p.userId = :userId and p.fixtureApiId is not null
               and p.result <> com.typer.predictions.internal.domain.PredictionResult.PENDING
               and (:anyLeague = true or p.fixtureLeagueApiId = :leagueApiId)
+              and (:anySeason = true or p.fixtureSeasonYear = :seasonYear)
             group by p.fixtureApiId, p.kickoffAt
             order by p.kickoffAt desc, p.fixtureApiId desc
             """)
     List<HistoryEntry> findSettledHistoryPage(@Param("userId") UUID userId,
                                               @Param("anyLeague") boolean anyLeague,
                                               @Param("leagueApiId") long leagueApiId,
+                                              @Param("anySeason") boolean anySeason,
+                                              @Param("seasonYear") int seasonYear,
                                               Limit limit);
 
     @Query("""
@@ -148,6 +154,7 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
             where p.userId = :userId and p.fixtureApiId is not null
               and p.result <> com.typer.predictions.internal.domain.PredictionResult.PENDING
               and (:anyLeague = true or p.fixtureLeagueApiId = :leagueApiId)
+              and (:anySeason = true or p.fixtureSeasonYear = :seasonYear)
               and (p.kickoffAt < :before
                    or (p.kickoffAt = :before and p.fixtureApiId < :beforeApiId))
             group by p.fixtureApiId, p.kickoffAt
@@ -156,6 +163,8 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
     List<HistoryEntry> findSettledHistoryPageBefore(@Param("userId") UUID userId,
                                                     @Param("anyLeague") boolean anyLeague,
                                                     @Param("leagueApiId") long leagueApiId,
+                                                    @Param("anySeason") boolean anySeason,
+                                                    @Param("seasonYear") int seasonYear,
                                                     @Param("before") OffsetDateTime before,
                                                     @Param("beforeApiId") Long beforeApiId,
                                                     Limit limit);

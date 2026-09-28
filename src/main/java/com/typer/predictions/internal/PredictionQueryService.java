@@ -92,7 +92,8 @@ public class PredictionQueryService {
     }
 
     @Transactional(readOnly = true)
-    public PredictionHistory settledHistoryOf(UUID playerId, Long leagueApiId, Integer limit, String cursor) {
+    public PredictionHistory settledHistoryOf(UUID playerId, Long leagueApiId, Integer seasonYear, Integer limit,
+                                              String cursor) {
         UUID viewerId = currentUserPort.currentUserId();
         if (!viewerId.equals(playerId) && !groupContextPort.groupPeers(viewerId).contains(playerId)) {
             throw new UserNotVisibleException(playerId);
@@ -102,12 +103,14 @@ public class PredictionQueryService {
         Limit page = Limit.of(pageSize + 1);
         boolean anyLeague = leagueApiId == null;
         long league = anyLeague ? 0L : leagueApiId;
+        boolean anySeason = seasonYear == null;
+        int season = anySeason ? 0 : seasonYear;
         List<HistoryEntry> entries = position.kickoffAt() == null
-                ? repository.findSettledHistoryPage(playerId, anyLeague, league, page)
-                : repository.findSettledHistoryPageBefore(playerId, anyLeague, league,
+                ? repository.findSettledHistoryPage(playerId, anyLeague, league, anySeason, season, page)
+                : repository.findSettledHistoryPageBefore(playerId, anyLeague, league, anySeason, season,
                         position.kickoffAt(), position.fixtureApiId(), page);
         return historyPage(playerId, entries,
-                repository.countSettledHistoryMatches(playerId, anyLeague, league), pageSize);
+                repository.countSettledHistoryMatches(playerId, anyLeague, league, anySeason, season), pageSize);
     }
 
     private PredictionHistory historyPage(UUID userId, List<HistoryEntry> entries, long total, int pageSize) {

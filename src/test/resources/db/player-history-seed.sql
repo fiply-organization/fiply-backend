@@ -35,16 +35,16 @@ VALUES ('9ca00000-0000-0000-0000-000000000001', '9c000000-0000-0000-0000-0000000
        ('9ca00000-0000-0000-0000-000000000001', '9c000000-0000-0000-0000-000000000002', 'MEMBER', now())
 ON CONFLICT DO NOTHING;
 
-INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, fixture_league_api_id, bet_type,
+INSERT INTO user_predictions (id, user_id, scope, fixture_api_id, fixture_league_api_id, fixture_season_year, bet_type,
                               predicted_home_goals, predicted_away_goals, predicted_cards_bucket,
                               result, outcome, global_points, created_at, updated_at, kickoff_at)
 VALUES
-    ('9cb00000-0000-0000-0000-000000000001', '9c000000-0000-0000-0000-000000000002', 'MATCH', 973101, 973001,
+    ('9cb00000-0000-0000-0000-000000000001', '9c000000-0000-0000-0000-000000000002', 'MATCH', 973101, 973001, 2026,
      'EXACT_SCORE', 2, 1, NULL, 'WON', 'EXACT_HIT', 4, now(), now(), now() - interval '3 days'),
-    ('9cb00000-0000-0000-0000-000000000002', '9c000000-0000-0000-0000-000000000002', 'MATCH', 973102, 973001,
+    ('9cb00000-0000-0000-0000-000000000002', '9c000000-0000-0000-0000-000000000002', 'MATCH', 973102, 973001, 2026,
      'CARDS', NULL, NULL, 'NONE', 'LOST', 'MISS', 0, now(), now(), now() - interval '2 days'),
-    ('9cb00000-0000-0000-0000-000000000003', '9c000000-0000-0000-0000-000000000002', 'MATCH', 973201, 973002,
+    ('9cb00000-0000-0000-0000-000000000003', '9c000000-0000-0000-0000-000000000002', 'MATCH', 973201, 973002, 2026,
      'EXACT_SCORE', 1, 0, NULL, 'LOST', 'MISS', 0, now(), now(), now() - interval '1 day'),
-    ('9cb00000-0000-0000-0000-000000000004', '9c000000-0000-0000-0000-000000000002', 'MATCH', 973301, 973001,
+    ('9cb00000-0000-0000-0000-000000000004', '9c000000-0000-0000-0000-000000000002', 'MATCH', 973301, 973001, 2026,
      'EXACT_SCORE', 3, 0, NULL, 'PENDING', NULL, 0, now(), now(), now() + interval '2 days')
 ON CONFLICT DO NOTHING;

@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-09-28:** `873 testy, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-09-28:** `889 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów, rangi, eksport RODO i kody zaproszeń — zrobione. **Przegląd całego kodu
 domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co niżej.
@@ -183,8 +183,8 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
   K72); znajomi jako zaakceptowana relacja z osobistym linkiem, zakładka „Znajomi" w rankingu, push
   i przełącznik `friends` (K66, luki 56, 60); ranking grupy z aktywnych sezonów, grupa śledzi sezony,
   zamrożone tabele końcowe zakończonych, filtr sezonu, skuteczność w wierszu i remis po skuteczności
-  (K61, K63, K64, luki 35, 62, 64). Z luki 62 nie ma jeszcze punktu 4: cudzych typów z jednego
-  zakończonego sezonu (`/api/users/{userId}/predictions` przyjmuje dziś tylko `leagueApiId`).
+  (K61, K63, K64, luki 35, 62, 64), razem z cudzymi typami z jednego sezonu
+  (`/api/users/{userId}/predictions?leagueApiId=&season=`, punkt 4 luki 62).
 - [x] ~~**Zdecydowane 2026-09-24 — mniejsze**~~ — **zrobione 2026-09-28:** mecz przełożony = `VOID`,
   a po nowym terminie typy znikają i gracz typuje od nowa (K8, decyzja usera; `CLAUDE.md` §5); kartki
   0 / 1–4 / 5+ (K49) i eksport mailem jako link (K41, `CLAUDE.md` §7f; na serwerze trzeba ustawić
