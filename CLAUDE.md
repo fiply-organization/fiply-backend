@@ -407,8 +407,27 @@ kilka zapisów na gracza, stąd pora nocna i ograniczona pula listenerów (§2b)
 (marker live), użyj `FootballApi.resultSnapshot(...)` w warstwie odczytu — **nie ruszaj
 `ScoringService`**.
 
-Zdarzenia są **chude** (`com.typer.shared.events`, `fixtureApiId` + `occurredAt`) i jest ich siedem:
+**Mecz przełożony (`PST`) unieważnia typy, a po nowym terminie gracz typuje od nowa** (decyzja usera
+2026-09-28, K8). `FixtureSyncWriter` ogłasza wejście w `POSTPONED` zdarzeniem `FixturePostponedEvent`
+i powrót z `POSTPONED` do `UPCOMING` zdarzeniem `FixtureReopenedEvent`. Pierwsze voiduje typy w `scoring`
+(push `push.settled.postponed.*`, nie `void` — gracz ma wiedzieć, że wróci typować), drugie **kasuje** typy
+`VOID` tego meczu w `predictions`, więc karta jest pusta, a nowe typy liczą się normalnie. Punktów to nie
+zmienia (`VOID` = 0 i wypada z każdego licznika), więc nie leci `UserPointsRecalculatedEvent`.
+Trzy rzeczy trzymają to przy zdrowiu:
+
+- **Obaj odbiorcy sprawdzają bieżący stan, nie treść zdarzenia.** `voidPostponed` voiduje wyłącznie mecz,
+  który **wciąż** jest przełożony, a kasowanie rusza tylko mecz, który **jest** `UPCOMING` — ponowienie
+  (§2b) przychodzi po kilku minutach i bez tego unieważniłoby typy postawione już na nowy termin.
+- **Zapis typu sam sprząta resztki.** Mecz otwarty z typem `VOID` może być wyłącznie przełożonym, więc
+  `PredictionCommandService` kasuje takie wiersze przed zapisem. Inaczej gracz szybszy niż listener
+  aktualizowałby wiersz `VOID`, który listener chwilę później by skasował.
+- **Przejście `PST` → na żywo albo `FT` z pominięciem `NS` NIE otwiera meczu.** Nikt nie miał jak typować
+  od nowa, więc stare typy zostają `VOID` do gwizdka i rozliczają się normalnie z wynikiem — to ta sama
+  ścieżka co każde rozliczenie, bez wyścigu kasowania z rozliczeniem.
+
+Zdarzenia są **chude** (`com.typer.shared.events`, `fixtureApiId` + `occurredAt`) i jest ich dziewięć:
 `FixtureFinishedEvent`, `FixtureResultCorrectedEvent`, `FixtureCancelledEvent`,
+`FixturePostponedEvent` i `FixtureReopenedEvent` (mecz przełożony i jego nowy termin, wyżej),
 `FixtureScoreChangedEvent` (gol na żywo, §7c), `FixtureRescheduledEvent` (przesunięty gwizdek, §6),
 `UserPointsRecalculatedEvent(userId, totalPoints, calculatedAt)` oraz
 `UserDeletedEvent(userId, occurredAt)` (§7e). Konsument dociąga
@@ -1802,7 +1821,8 @@ w `todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi wyże
 - **Każdy rodzaj pusha ma własny przełącznik**: gol, start meczu, koniec meczu z wynikiem, kartka, dodanie
   do grupy, dodanie do znajomych. Zastępuje trzy kategorie z §7c.
 - **Mecz przełożony unieważnia typy (`VOID`).** Zastępuje decyzję z porannej tury o `PST` (blokada bez
-  odsłaniania i ponowne otwarcie); mecz przerwany zostaje przy 3 dniach oczekiwania.
+  odsłaniania i ponowne otwarcie); mecz przerwany zostaje przy 3 dniach oczekiwania. **Wdrożone 2026-09-28**
+  (§5): po nowym terminie typy `VOID` znikają i gracz typuje od nowa (decyzja usera 2026-09-28).
 - **Eksport danych mailem, jako link do pliku JSON.** Zastępuje 2026-08-29 (synchroniczny JSON).
 - **Kartki na cały mecz, progi 0 / 1–4 / 5+** — wdrożone 2026-09-28 (§5).
 
@@ -1817,8 +1837,8 @@ Cztery pytania z `prod-readiness.md`, wszystkie według rekomendacji:
 - **`/api/auth/refresh` bez limitu per IP** — uzasadnienie w §7.
 - **Co noc pełne uzgodnienie punktów** — §5, `PointsReconciliation`.
 - **Mecz przerwany czeka 3 dni, zanim zostanie unieważniony** — §5. **Mecz przełożony (`PST`) nie
-  odsłania cudzych typów**, choć jest zablokowany: po wyznaczeniu nowej daty typowanie otwiera się
-  ponownie, więc podejrzany wcześniej typ dałoby się skopiować. Rozróżnia to
+  odsłania cudzych typów**, choć jest zablokowany (a od 2026-09-28 także unieważniony, §5): po wyznaczeniu
+  nowej daty typowanie otwiera się ponownie, więc podejrzany wcześniej typ dałoby się skopiować. Rozróżnia to
   `PredictionLock.othersCanSee` (blokada **i** nie `POSTPONED`) obok `isLocked`, które nadal decyduje
   wyłącznie o zapisie. Wariant „raz zablokowany mecz się nie otwiera" odpadł: zabierałby graczom
   typowanie przełożonego meczu.

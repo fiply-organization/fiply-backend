@@ -191,6 +191,10 @@ public class UserPrediction {
         this.predictedCardsBucket = cardsBucket;
     }
 
+    public boolean isVoided() {
+        return result == PredictionResult.VOID;
+    }
+
     public void applyScoring(PredictionOutcome outcome, PredictionResult result, int globalPoints,
                              OffsetDateTime settledAt) {
         this.outcome = outcome;

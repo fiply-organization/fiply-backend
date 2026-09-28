@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -34,7 +35,10 @@ public class PredictionCommandService {
 
         UUID userId = currentUserPort.currentUserId();
         Map<BetType, UserPrediction> existing = new EnumMap<>(BetType.class);
-        repository.findByUserIdAndFixtureApiId(userId, fixtureApiId)
+        List<UserPrediction> mine = repository.findByUserIdAndFixtureApiId(userId, fixtureApiId);
+        clearLeftoversOfAPostponement(mine);
+        mine.stream()
+                .filter(prediction -> !prediction.isVoided())
                 .forEach(prediction -> existing.put(prediction.getBetType(), prediction));
 
         upsertExactScore(existing, userId, fixture, command);
@@ -43,6 +47,15 @@ public class PredictionCommandService {
         upsertCards(existing, userId, fixture, command);
 
         return PredictionSummary.of(fixtureApiId, existing);
+    }
+
+    private void clearLeftoversOfAPostponement(List<UserPrediction> mine) {
+        List<UserPrediction> voided = mine.stream().filter(UserPrediction::isVoided).toList();
+        if (voided.isEmpty()) {
+            return;
+        }
+        repository.deleteAll(voided);
+        repository.flush();
     }
 
     private void validatePlayers(long fixtureApiId, SavePredictionCommand command) {

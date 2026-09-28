@@ -17,6 +17,8 @@ import com.typer.football.internal.mapper.FixtureEventMapper;
 import com.typer.football.internal.mapper.FixtureMapper;
 import com.typer.shared.events.FixtureCancelledEvent;
 import com.typer.shared.events.FixtureFinishedEvent;
+import com.typer.shared.events.FixturePostponedEvent;
+import com.typer.shared.events.FixtureReopenedEvent;
 import com.typer.shared.events.FixtureRescheduledEvent;
 import com.typer.shared.events.FixtureScoreChangedEvent;
 import com.typer.shared.events.FixtureResultCorrectedEvent;
@@ -53,6 +55,7 @@ class FixtureSyncWriter {
             Integer goalsHomeBefore = fixture.getGoalsHome();
             Integer goalsAwayBefore = fixture.getGoalsAway();
             OffsetDateTime kickoffBefore = fixture.getKickoffAt();
+            FixtureStatus statusBefore = fixture.getStatus();
             fixtureMapper.update(fixture, dto);
             if (goalWasScored(goalsHomeBefore, goalsAwayBefore, fixture.getGoalsHome(), fixture.getGoalsAway())) {
                 eventPublisher.publishEvent(new FixtureScoreChangedEvent(fixture.getApiId(), Instant.now()));
@@ -62,6 +65,7 @@ class FixtureSyncWriter {
                 log.info("Fixture apiId={} moved from {} to {}",
                         fixture.getApiId(), kickoffBefore, fixture.getKickoffAt());
             }
+            announcePostponement(fixture, statusBefore);
         });
     }
 
@@ -72,13 +76,27 @@ class FixtureSyncWriter {
                 return;
             }
             OffsetDateTime kickoffBefore = fixture.getKickoffAt();
+            FixtureStatus statusBefore = fixture.getStatus();
             fixtureMapper.update(fixture, dto);
             if (kickoffMoved(kickoffBefore, fixture.getKickoffAt())) {
                 eventPublisher.publishEvent(new FixtureRescheduledEvent(fixture.getApiId(), Instant.now()));
                 log.info("Fixture apiId={} moved from {} to {}",
                         fixture.getApiId(), kickoffBefore, fixture.getKickoffAt());
             }
+            announcePostponement(fixture, statusBefore);
         });
+    }
+
+    private void announcePostponement(Fixture fixture, FixtureStatus before) {
+        FixtureStatus after = fixture.getStatus();
+        if (before != FixtureStatus.POSTPONED && after == FixtureStatus.POSTPONED) {
+            eventPublisher.publishEvent(new FixturePostponedEvent(fixture.getApiId(), Instant.now()));
+            log.info("Fixture apiId={} postponed, its bets are void", fixture.getApiId());
+        } else if (before == FixtureStatus.POSTPONED && after == FixtureStatus.UPCOMING) {
+            eventPublisher.publishEvent(new FixtureReopenedEvent(fixture.getApiId(), Instant.now()));
+            log.info("Fixture apiId={} is back on the calendar for {}, betting starts afresh",
+                    fixture.getApiId(), fixture.getKickoffAt());
+        }
     }
 
     private static boolean kickoffMoved(OffsetDateTime before, OffsetDateTime after) {

@@ -164,6 +164,14 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
     @Query("update UserPrediction p set p.kickoffAt = :kickoffAt where p.fixtureApiId = :fixtureApiId")
     int moveKickoff(@Param("fixtureApiId") long fixtureApiId, @Param("kickoffAt") OffsetDateTime kickoffAt);
 
+    @Modifying
+    @Query("""
+            delete from UserPrediction p
+            where p.fixtureApiId = :fixtureApiId
+              and p.result = com.typer.predictions.internal.domain.PredictionResult.VOID
+            """)
+    int deleteVoidedOfFixture(@Param("fixtureApiId") long fixtureApiId);
+
     @Query("""
             select new com.typer.predictions.PlayerRecordApi$PlayerRecord(
                 coalesce(sum(case when p.result in (com.typer.predictions.internal.domain.PredictionResult.WON,

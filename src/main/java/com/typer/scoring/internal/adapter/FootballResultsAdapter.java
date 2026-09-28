@@ -20,6 +20,13 @@ class FootballResultsAdapter implements FootballResultsPort {
         return footballApi.resultSnapshot(fixtureApiId).map(this::toMatchResult);
     }
 
+    @Override
+    public boolean isPostponed(long fixtureApiId) {
+        return footballApi.fixture(fixtureApiId)
+                .map(fixture -> fixture.status() == FixtureStatus.POSTPONED)
+                .orElse(false);
+    }
+
     private MatchResult toMatchResult(FixtureResultSnapshot snapshot) {
         return new MatchResult(
                 snapshot.status() == FixtureStatus.FINISHED,

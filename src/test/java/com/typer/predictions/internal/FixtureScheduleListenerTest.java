@@ -2,6 +2,7 @@ package com.typer.predictions.internal;
 
 import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.FixturePort;
+import com.typer.shared.events.FixtureReopenedEvent;
 import com.typer.shared.events.FixtureRescheduledEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,6 +43,26 @@ class FixtureScheduleListenerTest {
         listener.onFixtureRescheduled(new FixtureRescheduledEvent(FIXTURE, Instant.now()));
 
         verify(repository).moveKickoff(FIXTURE, MOVED);
+    }
+
+    @Test
+    void aPostponedMatchBackOnTheCalendarClearsItsVoidBets() {
+        when(fixturePort.find(FIXTURE))
+                .thenReturn(Optional.of(new FixturePort.FixtureView(FIXTURE, LEAGUE, MOVED, true, false)));
+
+        listener.onFixtureReopened(new FixtureReopenedEvent(FIXTURE, Instant.now()));
+
+        verify(repository).deleteVoidedOfFixture(FIXTURE);
+    }
+
+    @Test
+    void aReopeningHeardAfterTheMatchWasPostponedAgainClearsNothing() {
+        when(fixturePort.find(FIXTURE))
+                .thenReturn(Optional.of(new FixturePort.FixtureView(FIXTURE, LEAGUE, MOVED, false, true)));
+
+        listener.onFixtureReopened(new FixtureReopenedEvent(FIXTURE, Instant.now()));
+
+        verifyNoInteractions(repository);
     }
 
     @Test

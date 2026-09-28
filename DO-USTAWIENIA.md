@@ -60,6 +60,8 @@ wysłać albo dodać do repozytorium.
       **`CompetitionInfo.progress`** na karcie „Rozgrywki” w grupie (luka 32), a także
       **`GroupDetail.membersRemovable`** i **`leaguesInPlay`** do wyłączenia usuwania członków i rozgrywek
       w trakcie sezonu (luka 55).
+- [ ] Napisy dla nowego pusha **`push.settled.postponed.title`** i **`.body`** (mecz przełożony, typy
+      unieważnione, obstawisz ponownie po nowym terminie). Bez nich telefon pokaże surowy klucz.
 - [ ] „Przerwij” na kroku nazwy ma wołać **`DELETE /api/me/account/sign-up`**. Konto jest wtedy
       kasowane całkowicie, więc tekst „Twoje dane nie zostaną zapisane” staje się prawdą.
 

@@ -21,6 +21,8 @@ import com.typer.football.internal.mapper.FixtureEventMapper;
 import com.typer.football.internal.mapper.FixtureMapper;
 import com.typer.shared.events.FixtureCancelledEvent;
 import com.typer.shared.events.FixtureFinishedEvent;
+import com.typer.shared.events.FixturePostponedEvent;
+import com.typer.shared.events.FixtureReopenedEvent;
 import com.typer.shared.events.FixtureRescheduledEvent;
 import com.typer.shared.events.FixtureResultCorrectedEvent;
 import org.junit.jupiter.api.BeforeEach;
@@ -214,6 +216,54 @@ class FixtureSyncWriterTest {
         writer.voidAbandoned(9001L);
 
         verify(eventPublisher, never()).publishEvent(any(FixtureCancelledEvent.class));
+    }
+
+    private FixtureDto postponedDto(OffsetDateTime kickoff) {
+        return new FixtureDto(
+                new FixtureDto.Fixture(9001L, null, "UTC", kickoff, null, null, null,
+                        new FixtureDto.Status("Match Postponed", "PST", null, null)),
+                new LeagueRef(1001L, "Mock Premier League", "Mockland", null, null, 2026, "Regular Season - 5"),
+                new FixtureDto.Teams(
+                        new FixtureDto.Team(2001L, "Mock United", null, null),
+                        new FixtureDto.Team(2002L, "Mock City", null, null)),
+                new GoalsDto(null, null),
+                null
+        );
+    }
+
+    @Test
+    void aPostponementIsAnnouncedOnceAndOnlyOnTheWayIn() {
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(fixture));
+
+        writer.upsertFixture(postponedDto(fixture.getKickoffAt()));
+        writer.upsertFixture(postponedDto(fixture.getKickoffAt()));
+        writer.upsertSchedule(postponedDto(fixture.getKickoffAt()));
+
+        verify(eventPublisher, times(1)).publishEvent(any(FixturePostponedEvent.class));
+        verify(eventPublisher, never()).publishEvent(any(FixtureReopenedEvent.class));
+    }
+
+    @Test
+    void aPostponedMatchWithANewDateReopensForBetting() {
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(fixture));
+        OffsetDateTime newDate = OffsetDateTime.parse("2026-08-19T18:45:00+00:00");
+        writer.upsertFixture(postponedDto(fixture.getKickoffAt()));
+
+        writer.upsertSchedule(scheduledDto(newDate));
+
+        verify(eventPublisher).publishEvent(any(FixtureReopenedEvent.class));
+        verify(eventPublisher).publishEvent(any(FixtureRescheduledEvent.class));
+    }
+
+    @Test
+    void aPostponedMatchThatIsCalledOffIsNotReopened() {
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(fixture));
+        writer.upsertFixture(postponedDto(fixture.getKickoffAt()));
+
+        writer.applyCancelled(cancelledDto());
+
+        verify(eventPublisher, never()).publishEvent(any(FixtureReopenedEvent.class));
+        verify(eventPublisher).publishEvent(any(FixtureCancelledEvent.class));
     }
 
     @Test

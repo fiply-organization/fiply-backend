@@ -1,11 +1,13 @@
 package com.typer.predictions.internal;
 
+import com.typer.predictions.internal.domain.PredictionResult;
 import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.CurrentUserPort;
 import com.typer.predictions.internal.port.FixturePort;
 import com.typer.shared.game.BetType;
 import com.typer.shared.game.CardsBucket;
+import com.typer.shared.game.PredictionOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -167,5 +169,26 @@ class PredictionCommandServiceTest {
         verify(repository).save(saved.capture());
         assertThat(saved.getValue().getPredictedCardsBucket()).isEqualTo(CardsBucket.FIVE_OR_MORE);
         assertThat(summary.betsPlaced()).isEqualTo(3);
+    }
+
+    @Test
+    void betsVoidedByAPostponementDoNotCarryOverOnceTheMatchIsOpenAgain() {
+        UserPrediction voidedScore = UserPrediction.exactScore(USER_ID, FIXTURE, 0, 0);
+        voidedScore.applyScoring(PredictionOutcome.VOID, PredictionResult.VOID, 0, NOW);
+        UserPrediction voidedCards = UserPrediction.cards(USER_ID, FIXTURE, CardsBucket.NONE);
+        voidedCards.applyScoring(PredictionOutcome.VOID, PredictionResult.VOID, 0, NOW);
+        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of(voidedScore, voidedCards));
+
+        PredictionSummary summary = service().savePrediction(FIXTURE, exactScoreOnly());
+
+        verify(repository).deleteAll(List.of(voidedScore, voidedCards));
+        ArgumentCaptor<UserPrediction> saved = ArgumentCaptor.forClass(UserPrediction.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().getPredictedHomeGoals()).isEqualTo(2);
+        assertThat(summary.betsPlaced())
+                .as("the player bets afresh; the void card bet is not kept just because it was left out")
+                .isEqualTo(1);
     }
 }
