@@ -15,6 +15,7 @@ kłamać w tygodniu, w którym ktoś zmieni kod i zapomni o pliku.
 | Jak budujemy, co zdecydowaliśmy | ten plik |
 | Co zostało do zbudowania i w jakiej kolejności | `todo.md` |
 | Co trzeba naprawić przed pierwszym wdrożeniem (ma pierwszeństwo) | `prod-readiness.md` |
+| Co człowiek musi ustawić sam: zmienne, reset bazy, zmiany w aplikacji, czekające decyzje | `DO-USTAWIENIA.md` |
 | Jak działa auth, jakie decyzje za nim stoją | `auth-plan.md` |
 | Czego oczekuje front w zakładce „Typy" | `api-widoki.md` + `widoki.pdf` (makiety) |
 | Czego front oczekuje w zakładce „Profil" | `api-widoki-profil.md` + `api-widoki-profil.pdf` |
