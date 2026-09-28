@@ -25,6 +25,8 @@ public record CompetitionInfo(
                 + "from the first day of the season, before any bracket exists. Read it to word a question "
                 + "about second place: where this is true second place means the losing finalist, where it "
                 + "is false it means the runner-up of the table")
-        boolean decidedByFinal
+        boolean decidedByFinal,
+        @Schema(description = "How far the current season has got, null when no season is marked current")
+        SeasonProgress progress
 ) {
 }

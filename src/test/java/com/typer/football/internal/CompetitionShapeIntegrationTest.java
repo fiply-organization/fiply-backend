@@ -3,6 +3,7 @@ package com.typer.football.internal;
 import com.typer.IntegrationTest;
 import com.typer.football.CompetitionInfo;
 import com.typer.football.FootballApi;
+import com.typer.football.KnockoutRound;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.jdbc.Sql;
@@ -45,5 +46,10 @@ class CompetitionShapeIntegrationTest {
                         + "from type; it comes from the rounds the fixtures actually carry")
                 .isTrue();
         assertThat(cup.hasTable()).isFalse();
+        assertThat(cup.progress().stage())
+                .as("the only fixture is the final, still to be played")
+                .isEqualTo(KnockoutRound.FINAL);
+        assertThat(cup.progress().played()).isZero();
+        assertThat(cup.progress().endsOn()).isNotNull();
     }
 }

@@ -91,6 +91,23 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
     List<SeasonRoundKickoff> findRoundSchedules(@Param("seasons") Collection<Season> seasons);
 
     @Query("""
+            select new com.typer.football.internal.domain.RoundTally(
+                f.season.id,
+                f.round,
+                count(f),
+                sum(case when f.status in (com.typer.football.FixtureStatus.FINISHED,
+                                           com.typer.football.FixtureStatus.CANCELLED) then 1L else 0L end),
+                min(case when f.status not in (com.typer.football.FixtureStatus.FINISHED,
+                                               com.typer.football.FixtureStatus.CANCELLED) then f.kickoffAt end),
+                max(f.kickoffAt))
+            from Fixture f
+            where f.season in :seasons
+              and f.round is not null
+            group by f.season.id, f.round
+            """)
+    List<RoundTally> findRoundTallies(@Param("seasons") Collection<Season> seasons);
+
+    @Query("""
             select f from Fixture f
             where f.kickoffAt >= :notBefore
               and (f.status = :live or (f.status = :upcoming and f.kickoffAt <= :now))

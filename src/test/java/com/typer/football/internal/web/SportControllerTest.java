@@ -2,6 +2,7 @@ package com.typer.football.internal.web;
 
 import com.typer.football.CompetitionInfo;
 import com.typer.football.FootballApi;
+import com.typer.football.SeasonProgress;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,6 +12,7 @@ import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.Mockito.when;
@@ -46,7 +48,8 @@ class SportControllerTest {
     void competitions_returnsFootballCompetitions() throws Exception {
         when(footballApi.competitions()).thenReturn(List.of(
                 new CompetitionInfo(1001L, "Mock League A", "League", "logoA", "Mockland", "flagA", 2026,
-                        "26/27", true, false, false)
+                        "26/27", true, false, false,
+                        new SeasonProgress(0.66, 25, 38, null, null, LocalDate.parse("2027-05-30")))
         ));
 
         mockMvc.perform(get("/api/sports/football/competitions"))
@@ -54,7 +57,10 @@ class SportControllerTest {
                 .andExpect(jsonPath("$[0].apiId").value(1001))
                 .andExpect(jsonPath("$[0].name").value("Mock League A"))
                 .andExpect(jsonPath("$[0].seasonYear").value(2026))
-                .andExpect(jsonPath("$[0].seasonLabel").value("26/27"));
+                .andExpect(jsonPath("$[0].seasonLabel").value("26/27"))
+                .andExpect(jsonPath("$[0].progress.roundsPlayed").value(25))
+                .andExpect(jsonPath("$[0].progress.roundsTotal").value(38))
+                .andExpect(jsonPath("$[0].progress.endsOn").value("2027-05-30"));
     }
 
     @Test

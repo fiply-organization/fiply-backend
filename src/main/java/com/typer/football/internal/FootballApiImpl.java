@@ -37,6 +37,7 @@ import com.typer.football.internal.domain.LeagueRepository;
 import com.typer.football.internal.domain.Player;
 import com.typer.football.internal.domain.PlayerCleanSheetCount;
 import com.typer.football.internal.domain.PlayerEventCount;
+import com.typer.football.internal.domain.RoundTally;
 import com.typer.football.internal.domain.SeasonRoundKickoff;
 import com.typer.football.internal.domain.PlayerRepository;
 import com.typer.football.internal.domain.PlayerSeasonTotal;
@@ -151,8 +152,12 @@ public class FootballApiImpl implements FootballApi {
                 .collect(Collectors.toMap(season -> season.getLeague().getApiId(), Function.identity(), (first, second) -> first));
         Map<Long, SeasonTableShape> shapes = tableShapes(currentSeasons.values());
         Set<Long> withKnockout = fixtureRepository.findSeasonIdsWithKnockoutRounds(currentSeasons.values());
+        Map<Long, List<RoundTally>> rounds = currentSeasons.isEmpty() ? Map.of()
+                : fixtureRepository.findRoundTallies(currentSeasons.values()).stream()
+                        .collect(Collectors.groupingBy(RoundTally::seasonId));
         return leagueRepository.findAllByOrderByCountryNameAscNameAsc().stream()
-                .map(league -> toCompetitionInfo(league, currentSeasons.get(league.getApiId()), shapes, withKnockout))
+                .map(league -> toCompetitionInfo(league, currentSeasons.get(league.getApiId()), shapes, withKnockout,
+                        rounds))
                 .toList();
     }
 
@@ -769,7 +774,8 @@ public class FootballApiImpl implements FootballApi {
     }
 
     private CompetitionInfo toCompetitionInfo(League league, Season currentSeason,
-                                              Map<Long, SeasonTableShape> shapes, Set<Long> withKnockout) {
+                                              Map<Long, SeasonTableShape> shapes, Set<Long> withKnockout,
+                                              Map<Long, List<RoundTally>> rounds) {
         Long seasonId = currentSeason == null ? null : currentSeason.getId();
         return new CompetitionInfo(
                 league.getApiId(),
@@ -782,7 +788,10 @@ public class FootballApiImpl implements FootballApi {
                 seasonLabel(currentSeason),
                 seasonId != null && shapes.containsKey(seasonId),
                 seasonId != null && withKnockout.contains(seasonId),
-                isDecidedByFinal(league)
+                isDecidedByFinal(league),
+                currentSeason == null ? null : SeasonProgressCalculator.of(
+                        seasonId == null ? List.of() : rounds.getOrDefault(seasonId, List.of()),
+                        currentSeason.getEndDate())
         );
     }
 
