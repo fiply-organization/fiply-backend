@@ -21,6 +21,7 @@ import com.typer.football.internal.mapper.FixtureEventMapper;
 import com.typer.football.internal.mapper.FixtureMapper;
 import com.typer.shared.events.FixtureCancelledEvent;
 import com.typer.shared.events.FixtureFinishedEvent;
+import com.typer.shared.events.FixtureKickedOffEvent;
 import com.typer.shared.events.FixturePostponedEvent;
 import com.typer.shared.events.FixtureReopenedEvent;
 import com.typer.shared.events.FixtureRescheduledEvent;
@@ -264,6 +265,29 @@ class FixtureSyncWriterTest {
 
         verify(eventPublisher, never()).publishEvent(any(FixtureReopenedEvent.class));
         verify(eventPublisher).publishEvent(any(FixtureCancelledEvent.class));
+    }
+
+    private FixtureDto liveDto(int goalsHome, int goalsAway) {
+        return new FixtureDto(
+                new FixtureDto.Fixture(9001L, null, "UTC", fixture.getKickoffAt(), null, null, null,
+                        new FixtureDto.Status("First Half", "1H", 3, null)),
+                new LeagueRef(1001L, "Mock Premier League", "Mockland", null, null, 2026, "Regular Season - 5"),
+                new FixtureDto.Teams(
+                        new FixtureDto.Team(2001L, "Mock United", null, null),
+                        new FixtureDto.Team(2002L, "Mock City", null, null)),
+                new GoalsDto(goalsHome, goalsAway),
+                null
+        );
+    }
+
+    @Test
+    void theKickOffIsAnnouncedOnceWhenTheMatchGoesLive() {
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(fixture));
+
+        writer.upsertFixture(liveDto(0, 0));
+        writer.upsertFixture(liveDto(1, 0));
+
+        verify(eventPublisher, times(1)).publishEvent(any(FixtureKickedOffEvent.class));
     }
 
     @Test

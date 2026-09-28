@@ -7,6 +7,7 @@ import java.time.OffsetDateTime;
 @Schema(description = "Which push notifications the player wants, one switch per kind of push. Everything is on "
         + "until they say otherwise.")
 public record NotificationSettingsView(
+        @Schema(description = "A match the player bet on has kicked off") boolean matchStart,
         @Schema(description = "Every goal in a match the player bet on") boolean matchGoals,
         @Schema(description = "How the player's bets on a match turned out, once it is settled")
         boolean matchResults,
@@ -20,7 +21,7 @@ public record NotificationSettingsView(
 
     static NotificationSettingsView allowingEverything() {
         PushSwitches on = PushSwitches.allOn();
-        return new NotificationSettingsView(on.matchGoals(), on.matchResults(), on.friends(), on.achievements(),
-                false, null);
+        return new NotificationSettingsView(on.matchStart(), on.matchGoals(), on.matchResults(), on.friends(),
+                on.achievements(), false, null);
     }
 }

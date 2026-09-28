@@ -34,7 +34,8 @@ class NotificationSettingsController {
     }
 
     @Operation(summary = "Choose which push notifications to get",
-            description = "Goals fire on every goal of a match the player bet on, which is the chatty one; "
+            description = "Kick-off fires once when a match the player bet on starts; "
+                    + "goals fire on every goal of a match the player bet on, which is the chatty one; "
                     + "results fire once per match, when it is settled; friends fire when somebody invites the "
                     + "player or accepts their invitation; badges fire when one is earned, which is rare. "
                     + "Turning them all off silences push without unregistering the device.")

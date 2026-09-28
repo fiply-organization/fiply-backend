@@ -17,6 +17,7 @@ import com.typer.football.internal.mapper.FixtureEventMapper;
 import com.typer.football.internal.mapper.FixtureMapper;
 import com.typer.shared.events.FixtureCancelledEvent;
 import com.typer.shared.events.FixtureFinishedEvent;
+import com.typer.shared.events.FixtureKickedOffEvent;
 import com.typer.shared.events.FixturePostponedEvent;
 import com.typer.shared.events.FixtureReopenedEvent;
 import com.typer.shared.events.FixtureRescheduledEvent;
@@ -57,6 +58,9 @@ class FixtureSyncWriter {
             OffsetDateTime kickoffBefore = fixture.getKickoffAt();
             FixtureStatus statusBefore = fixture.getStatus();
             fixtureMapper.update(fixture, dto);
+            if (kickedOff(statusBefore, fixture.getStatus())) {
+                eventPublisher.publishEvent(new FixtureKickedOffEvent(fixture.getApiId(), Instant.now()));
+            }
             if (goalWasScored(goalsHomeBefore, goalsAwayBefore, fixture.getGoalsHome(), fixture.getGoalsAway())) {
                 eventPublisher.publishEvent(new FixtureScoreChangedEvent(fixture.getApiId(), Instant.now()));
             }
@@ -97,6 +101,11 @@ class FixtureSyncWriter {
             log.info("Fixture apiId={} is back on the calendar for {}, betting starts afresh",
                     fixture.getApiId(), fixture.getKickoffAt());
         }
+    }
+
+    private static boolean kickedOff(FixtureStatus before, FixtureStatus after) {
+        return after == FixtureStatus.LIVE
+                && (before == FixtureStatus.UPCOMING || before == FixtureStatus.POSTPONED);
     }
 
     private static boolean kickoffMoved(OffsetDateTime before, OffsetDateTime after) {

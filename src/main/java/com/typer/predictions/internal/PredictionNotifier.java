@@ -6,6 +6,7 @@ import com.typer.notifications.PushMessage;
 import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.FixturePort;
+import com.typer.shared.events.FixtureKickedOffEvent;
 import com.typer.shared.events.FixtureScoreChangedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -26,6 +27,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 class PredictionNotifier {
 
+    private static final String KICKOFF_TITLE_KEY = "push.kickoff.title";
+    private static final String KICKOFF_BODY_KEY = "push.kickoff.body";
     private static final String GOAL_TITLE_KEY = "push.goal.title";
     private static final String GOAL_BODY_KEY = "push.goal.body";
     private static final String SETTLED_WON_TITLE_KEY = "push.settled.won.title";
@@ -36,7 +39,7 @@ class PredictionNotifier {
     private static final String SETTLED_VOID_BODY_KEY = "push.settled.void.body";
     private static final String SETTLED_POSTPONED_TITLE_KEY = "push.settled.postponed.title";
     private static final String SETTLED_POSTPONED_BODY_KEY = "push.settled.postponed.body";
-    private static final Duration GOAL_PUSH_DEADLINE = Duration.ofMinutes(3);
+    private static final Duration LIVE_PUSH_DEADLINE = Duration.ofMinutes(3);
 
     private final UserPredictionRepository repository;
     private final FixturePort fixturePort;
@@ -46,7 +49,7 @@ class PredictionNotifier {
 
     @ApplicationModuleListener
     void onScoreChanged(FixtureScoreChangedEvent event) {
-        if (event.occurredAt().plus(GOAL_PUSH_DEADLINE).isBefore(clock.instant())) {
+        if (event.occurredAt().plus(LIVE_PUSH_DEADLINE).isBefore(clock.instant())) {
             return;
         }
         long fixtureApiId = event.fixtureApiId();
@@ -60,6 +63,36 @@ class PredictionNotifier {
         }
         eventPublisher.publishEvent(new FixtureGoalDetected(fixtureApiId,
                 String.valueOf(truth.goalsHome()), String.valueOf(truth.goalsAway()), bettors));
+    }
+
+    @ApplicationModuleListener
+    void onKickedOff(FixtureKickedOffEvent event) {
+        if (event.occurredAt().plus(LIVE_PUSH_DEADLINE).isBefore(clock.instant())) {
+            return;
+        }
+        long fixtureApiId = event.fixtureApiId();
+        Set<UUID> bettors = bettorsOf(fixtureApiId);
+        if (bettors.isEmpty()) {
+            return;
+        }
+        fixturePort.listFixtures(List.of(fixtureApiId)).stream().findFirst().ifPresent(fixture ->
+                eventPublisher.publishEvent(new FixtureKickoffDetected(fixtureApiId,
+                        teamName(fixture.home()), teamName(fixture.away()), bettors)));
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    void onKickoffDetected(FixtureKickoffDetected event) {
+        List<PushMessage> messages = event.bettors().stream()
+                .map(userId -> PushMessage.to(userId, PushCategory.MATCH_START, KICKOFF_TITLE_KEY, KICKOFF_BODY_KEY,
+                        List.of(event.homeTeam(), event.awayTeam()),
+                        Map.of("type", "KICKED_OFF",
+                                "fixtureId", String.valueOf(event.fixtureApiId()))))
+                .toList();
+        notifications.send(messages);
+    }
+
+    private static String teamName(FixturePort.TeamRef team) {
+        return team == null || team.name() == null ? "" : team.name();
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)

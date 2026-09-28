@@ -66,8 +66,7 @@ public class DeviceRegistrationService {
     public NotificationSettingsView changeSettings(PushSwitches switches) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         NotificationSettings settings = existingOrDefaults(now);
-        settings.change(switches.matchGoals(), switches.matchResults(), switches.friends(), switches.achievements(),
-                now);
+        settings.change(switches, now);
         return view(settings, now);
     }
 
@@ -94,7 +93,7 @@ public class DeviceRegistrationService {
     }
 
     private static NotificationSettingsView view(NotificationSettings settings, OffsetDateTime now) {
-        return new NotificationSettingsView(settings.isMatchGoals(), settings.isMatchResults(), settings.isFriends(),
-                settings.isAchievements(), settings.isMutedAt(now), settings.mutedUntilAt(now));
+        return new NotificationSettingsView(settings.isMatchStart(), settings.isMatchGoals(), settings.isMatchResults(),
+                settings.isFriends(), settings.isAchievements(), settings.isMutedAt(now), settings.mutedUntilAt(now));
     }
 }

@@ -5,6 +5,7 @@ import com.typer.notifications.PushMessage;
 import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.FixturePort;
+import com.typer.shared.events.FixtureKickedOffEvent;
 import com.typer.shared.events.FixtureScoreChangedEvent;
 import com.typer.shared.game.CardsBucket;
 import org.junit.jupiter.api.Test;
@@ -177,6 +178,37 @@ class PredictionNotifierTest {
                 .extracting(PushMessage::titleKey)
                 .as("telling somebody they lost a bet on a game nobody played is simply untrue")
                 .isEqualTo("push.settled.void.title");
+    }
+
+    @Test
+    void aKickOffReachesEverybodyWhoBetWithTheTeamsNamed() {
+        when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of(
+                UserPrediction.exactScore(BETTOR, FIXTURE, 3, 1),
+                UserPrediction.exactScore(OTHER_BETTOR, FIXTURE, 1, 1)));
+        when(fixturePort.listFixtures(List.of(FIXTURE))).thenReturn(List.of(new FixturePort.FixtureListItem(
+                FIXTURE, 39L, NOW.atOffset(ZoneOffset.UTC), null, FixturePort.FixtureState.LIVE, 1,
+                new FixturePort.TeamRef(1L, "Legia", "LEG", null),
+                new FixturePort.TeamRef(2L, "Lech", "LPO", null),
+                0, 0, null, null, null)));
+        PredictionNotifier notifier = notifier();
+
+        notifier.onKickedOff(new FixtureKickedOffEvent(FIXTURE, NOW));
+        ArgumentCaptor<FixtureKickoffDetected> captor = ArgumentCaptor.forClass(FixtureKickoffDetected.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        notifier.onKickoffDetected(captor.getValue());
+
+        List<PushMessage> sent = captureSent();
+        assertThat(sent).extracting(PushMessage::userId).containsExactlyInAnyOrder(BETTOR, OTHER_BETTOR);
+        assertThat(sent.getFirst().category()).isEqualTo(com.typer.notifications.PushCategory.MATCH_START);
+        assertThat(sent.getFirst().titleKey()).isEqualTo("push.kickoff.title");
+        assertThat(sent.getFirst().bodyArgs()).containsExactly("Legia", "Lech");
+    }
+
+    @Test
+    void aKickOffRetriedMinutesLaterIsNotPushed() {
+        notifier().onKickedOff(new FixtureKickedOffEvent(FIXTURE, NOW.minusSeconds(600)));
+
+        verify(eventPublisher, never()).publishEvent(any());
     }
 
     @Test

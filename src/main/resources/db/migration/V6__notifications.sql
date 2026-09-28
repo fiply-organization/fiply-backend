@@ -13,6 +13,7 @@ CREATE INDEX idx_device_tokens_user ON device_tokens (user_id);
 
 CREATE TABLE notification_settings (
     user_id      UUID        NOT NULL,
+    match_start  BOOLEAN     NOT NULL DEFAULT TRUE,
     match_goals  BOOLEAN     NOT NULL DEFAULT TRUE,
     match_results BOOLEAN    NOT NULL DEFAULT TRUE,
     friends      BOOLEAN     NOT NULL DEFAULT TRUE,

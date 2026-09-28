@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotNull;
 @Schema(description = "Which push notifications to send. Every flag is required, so a client always "
         + "states the full picture rather than patching one of them blind.")
 record NotificationSettingsRequest(
+        @NotNull(message = "matchStart is required")
+        Boolean matchStart,
         @NotNull(message = "matchGoals is required")
         Boolean matchGoals,
         @NotNull(message = "matchResults is required")
@@ -18,6 +20,6 @@ record NotificationSettingsRequest(
 ) {
 
     PushSwitches switches() {
-        return new PushSwitches(matchGoals, matchResults, friends, achievements);
+        return new PushSwitches(matchStart, matchGoals, matchResults, friends, achievements);
     }
 }

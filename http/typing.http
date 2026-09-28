@@ -342,6 +342,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
+  "matchStart": true,
   "matchGoals": false,
   "matchResults": true,
   "friends": true,

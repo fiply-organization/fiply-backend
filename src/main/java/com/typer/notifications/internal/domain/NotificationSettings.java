@@ -1,6 +1,7 @@
 package com.typer.notifications.internal.domain;
 
 import com.typer.notifications.PushCategory;
+import com.typer.notifications.internal.PushSwitches;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -21,6 +22,9 @@ public class NotificationSettings {
     @Id
     @Column(name = "user_id", nullable = false, updatable = false)
     private UUID userId;
+
+    @Column(name = "match_start", nullable = false)
+    private boolean matchStart;
 
     @Column(name = "match_goals", nullable = false)
     private boolean matchGoals;
@@ -46,20 +50,16 @@ public class NotificationSettings {
     public static NotificationSettings defaultsFor(UUID userId, OffsetDateTime now) {
         NotificationSettings settings = new NotificationSettings();
         settings.userId = userId;
-        settings.matchGoals = true;
-        settings.matchResults = true;
-        settings.friends = true;
-        settings.achievements = true;
-        settings.updatedAt = now;
+        settings.change(PushSwitches.allOn(), now);
         return settings;
     }
 
-    public void change(boolean matchGoals, boolean matchResults, boolean friends, boolean achievements,
-                       OffsetDateTime now) {
-        this.matchGoals = matchGoals;
-        this.matchResults = matchResults;
-        this.friends = friends;
-        this.achievements = achievements;
+    public void change(PushSwitches switches, OffsetDateTime now) {
+        this.matchStart = switches.matchStart();
+        this.matchGoals = switches.matchGoals();
+        this.matchResults = switches.matchResults();
+        this.friends = switches.friends();
+        this.achievements = switches.achievements();
         this.updatedAt = now;
     }
 
@@ -88,6 +88,7 @@ public class NotificationSettings {
             return false;
         }
         return switch (category) {
+            case MATCH_START -> matchStart;
             case MATCH_GOAL -> matchGoals;
             case MATCH_RESULT -> matchResults;
             case FRIENDS -> friends;

@@ -175,7 +175,8 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
   kolejność w remisie po skuteczności (reszta K64 — same wspólne miejsca 1, 1, 3 **zrobione 2026-09-28**);
   ranga z paska skuteczności i sezony rang, per sport (K43, K68, K70, K77, luki 48–50,
   53, 57–59, 61 — progi do zaproponowania przy implementacji); przełącznik per rodzaj pusha (K74 —
-  decyzja usera 2026-09-28: przełącznik wchodzi razem ze swoim pushem; zostały kartka — czeka na P2-1 —
+  decyzja usera 2026-09-28: przełącznik wchodzi razem ze swoim pushem; start meczu **zrobiony 2026-09-28**
+  (`push.kickoff.*`, przełącznik `matchStart`); zostały kartka — czeka na P2-1 —
   i dodanie do grupy — czeka na zaproszenia do grupy, potrzeba 192 aplikacji). **Zrobione 2026-09-28:** grup
   nie da się rozwiązać, ostatni wychodzący zabiera grupę, usunięcie konta dopiero po przekazaniu grup (K65,
   K72); znajomi jako zaakceptowana relacja z osobistym linkiem, zakładka „Znajomi" w rankingu, push

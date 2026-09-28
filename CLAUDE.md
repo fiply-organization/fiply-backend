@@ -145,8 +145,9 @@ Cztery rzeczy trzymają to dziś razem:
 - **Zakończona publikacja jest kasowana** (`completion-mode: delete`), więc `event_publication`
   trzyma wyłącznie to, co jeszcze czeka albo padło.
 - ⚠️ **Listener ze skutkiem zewnętrznym musi być idempotentny albo odrzucić spóźnione wejście.**
-  Jedyny taki w rejestrze to `PredictionNotifier.onScoreChanged` — sam nie wysyła, ale wyzwala push
-  o golu, więc zdarzenie starsze niż 3 minuty pomija (ponowienie przychodzi najwcześniej po 5).
+  Takie w rejestrze są dwa: `PredictionNotifier.onScoreChanged` i `onKickedOff` (2026-09-28) — same nie
+  wysyłają, ale wyzwalają push o golu i o starcie meczu, więc zdarzenie starsze niż 3 minuty pomijają
+  (ponowienie przychodzi najwcześniej po 5).
   Dokładając `@ApplicationModuleListener`, który wysyła maila, push albo cokolwiek poza naszą bazą,
   **zdecyduj to samo**; ponowienie przyjdzie na pewno, pytanie tylko kiedy.
 
@@ -431,9 +432,10 @@ Trzy rzeczy trzymają to przy zdrowiu:
   od nowa, więc stare typy zostają `VOID` do gwizdka i rozliczają się normalnie z wynikiem — to ta sama
   ścieżka co każde rozliczenie, bez wyścigu kasowania z rozliczeniem.
 
-Zdarzenia są **chude** (`com.typer.shared.events`, `fixtureApiId` + `occurredAt`) i jest ich dziewięć:
+Zdarzenia są **chude** (`com.typer.shared.events`, `fixtureApiId` + `occurredAt`) i jest ich dziesięć:
 `FixtureFinishedEvent`, `FixtureResultCorrectedEvent`, `FixtureCancelledEvent`,
 `FixturePostponedEvent` i `FixtureReopenedEvent` (mecz przełożony i jego nowy termin, wyżej),
+`FixtureKickedOffEvent` (pierwszy gwizdek, push o starcie meczu, §7c),
 `FixtureScoreChangedEvent` (gol na żywo, §7c), `FixtureRescheduledEvent` (przesunięty gwizdek, §6),
 `UserPointsRecalculatedEvent(userId, totalPoints, calculatedAt)` oraz
 `UserDeletedEvent(userId, occurredAt)` (§7e). Konsument dociąga
@@ -775,11 +777,17 @@ Samo „coś się zmieniło" nie wystarczyło: mecz przed gwizdkiem ma gole `nul
 `0:0` wyglądał jak gol i wysyłał „GOL!" na stanie bezbramkowym, a korekta VAR w dół (2:1 → 1:1)
 robiła to samo dla gola, którego cofnięto.
 
+**Start meczu to przejście `UPCOMING`/`POSTPONED` → `LIVE` w `upsertFixture`** (2026-09-28,
+`FixtureKickedOffEvent`), czyli ta sama ścieżka co gol, więc push przychodzi z opóźnieniem pollingu na
+żywo (do minuty). Mecz wznowiony po przerwaniu (`ABANDONED` → `LIVE`) startu nie ogłasza. Push niesie
+nazwy obu drużyn jako argumenty (`push.kickoff.*`), a wychodzi tylko do obstawiających.
+
 **Co user dostaje, wybiera user — jeden przełącznik na rodzaj pusha.** `notification_settings` trzyma
-przełącznik per `PushCategory` (`match_goals`, `match_results`, `friends`, `achievements`), a
+przełącznik per `PushCategory` (`match_start`, `match_goals`, `match_results`, `friends`, `achievements`), a
 `NotificationsApi.send` odsiewa po kategorii **zanim** dotknie tokenów. Brak wiersza = wszystko włączone,
 więc świeże konto nie musi nic wołać. **Przełącznik wchodzi razem ze swoim pushem, nie wcześniej**
-(decyzja usera 2026-09-28, K74): z sześciu rodzajów z decyzji aplikacji kartka czeka na zdarzenia na żywo
+(decyzja usera 2026-09-28, K74): z sześciu rodzajów z decyzji aplikacji są gol, start meczu, wynik
+i znajomi; kartka czeka na zdarzenia na żywo
 (P2-1), a dodanie do grupy na zaproszenia do grupy, których nie ma — przełącznik bez pusha byłby
 obietnicą bez pokrycia. Dokładając kategorię, dokładasz **wartość enuma, kolumnę, pole w `PushSwitches`
 i w kontrakcie ustawień naraz** — `allows(...)` jest `switch`em bez `default`, więc kompilator przypomni
