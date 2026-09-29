@@ -65,14 +65,12 @@ import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -91,7 +89,6 @@ public class FootballApiImpl implements FootballApi {
     private static final Duration LINEUPS_AVAILABLE_BEFORE_KICKOFF = Duration.ofHours(1);
     private static final String GOALKEEPER_POSITION = "Goalkeeper";
     private static final String DEFENDER_POSITION = "Defender";
-    private static final String KNOCKOUT_TYPE = "Cup";
 
     private static final Set<String> EXTRA_TIME_STATUSES = Set.of("ET", "BT", "P", "AET", "PEN");
     private static final Comparator<FixtureEvent> TIMELINE_ORDER =
@@ -333,7 +330,7 @@ public class FootballApiImpl implements FootballApi {
                     boolean singleTable = shape != null && shape.singleTable();
                     Fixture decider = finalOf(season);
                     boolean decidedByFinal = isDecidedByFinal(season.getLeague());
-                    boolean leaguePhase = singleTable && !isKnockout(season.getLeague()) && decidedByFinal;
+                    boolean leaguePhase = singleTable && hasLeaguePhase(season.getLeague());
                     return new SeasonOutcome(
                             leagueApiId,
                             seasonYear,
@@ -351,10 +348,7 @@ public class FootballApiImpl implements FootballApi {
     }
 
     private Fixture finalOf(Season season) {
-        return fixtureRepository.findFinishedFinalCandidates(season).stream()
-                .filter(FootballApiImpl::isFinal)
-                .findFirst()
-                .orElse(null);
+        return CompetitionFormat.playedFinal(fixtureRepository, season).orElse(null);
     }
 
     private Long seasonWinner(long leagueApiId, Season season, Fixture decider, List<Standing> table,
@@ -411,14 +405,6 @@ public class FootballApiImpl implements FootballApi {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
-    private static boolean isFinal(Fixture fixture) {
-        if (fixture.getRound() == null) {
-            return false;
-        }
-        return Arrays.stream(fixture.getRound().toLowerCase(Locale.ROOT).split("[^a-z]+"))
-                .anyMatch("final"::equals);
-    }
-
     private Map<Long, SeasonTableShape> tableShapes(Collection<Season> seasons) {
         return standingRepository.findTableShapes(seasons).stream()
                 .collect(Collectors.toMap(SeasonTableShape::seasonId, shape -> shape));
@@ -447,7 +433,7 @@ public class FootballApiImpl implements FootballApi {
 
     private Map<Long, LeaguePhaseSchedule> leaguePhaseSchedules(Collection<Season> seasons) {
         List<Season> withLeaguePhase = seasons.stream()
-                .filter(season -> !isKnockout(season.getLeague()) && isDecidedByFinal(season.getLeague()))
+                .filter(season -> hasLeaguePhase(season.getLeague()))
                 .toList();
         if (withLeaguePhase.isEmpty()) {
             return Map.of();
@@ -457,12 +443,16 @@ public class FootballApiImpl implements FootballApi {
                         Collectors.collectingAndThen(Collectors.toList(), LeaguePhaseSchedule::of)));
     }
 
-    private static boolean isKnockout(League league) {
-        return KNOCKOUT_TYPE.equalsIgnoreCase(league.getType());
+    private boolean isKnockout(League league) {
+        return CompetitionFormat.isKnockout(league, knockoutLeagueApiIds);
+    }
+
+    private boolean hasLeaguePhase(League league) {
+        return CompetitionFormat.hasLeaguePhase(league, knockoutLeagueApiIds);
     }
 
     private boolean isDecidedByFinal(League league) {
-        return isKnockout(league) || knockoutLeagueApiIds.contains(league.getApiId());
+        return CompetitionFormat.isDecidedByFinal(league, knockoutLeagueApiIds);
     }
 
     private OffsetDateTime seasonStart(Season season) {
@@ -476,7 +466,8 @@ public class FootballApiImpl implements FootballApi {
     }
 
     private boolean hasEnded(Season season) {
-        return season.getEndDate() != null && season.getEndDate().isBefore(LocalDate.now(clock));
+        return season.getEndDate() != null && season.getEndDate().isBefore(LocalDate.now(clock))
+                && (!isDecidedByFinal(season.getLeague()) || finalOf(season) != null);
     }
 
     @Override

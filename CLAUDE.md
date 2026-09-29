@@ -1520,8 +1520,8 @@ Trzy rzeczy trzymają to razem:
 - **Przed pierwszą kolejką tabeli NIE MA**, a to jest dokładnie okno, w którym typuje się rynki
   sezonowe (deadline = pierwszy gwizdek). Dlatego dopóki nie ma wierszy, kształt bierzemy z typu
   rozgrywki u dostawcy (`leagues.type`), a `standings` tylko go koryguje, gdy już są.
-  Stąd Liga Mistrzów, którą dostawca nazywa `League`, traci spadkowicza dopiero po opublikowaniu
-  tabeli fazy ligowej — nie ma w niej strefy spadkowej, a `relegationZone` czyta się z niej wprost.
+  Rozgrywki z `knockout-league-ids` (LM/LE/LK) spadkowicza nie dostają w ogóle, także przed tabelą
+  (2026-09-29) — inaczej rynek znikał z pierwszą tabelą fazy ligowej i typ zostawał nierozliczony.
 
 **Rozkład typów sezonowych wchodzi do `R2`, nie do osobnego endpointu**, i jest `null` dopóki rynek
 jest `OPEN` — przed deadlinem pasek popularności to pomoc w kopiowaniu cudzego typu (ta sama reguła
@@ -1583,7 +1583,7 @@ lądowało zagnieżdżone pod `properties`. Rozszerzenia `ProblemDetail` dokład
 odpowiedź idzie przez konwerter Springa (`AuthExceptionHandler`, `GlobalExceptionHandler`).
 
 **`CompetitionInfo.hasTable`/`hasKnockout` liczą się z danych, nie z `leagues.type`.** Dostawca
-nazywa Ligę Mistrzów `League`, więc typ nie mówi nic o tym, czy jest tabela albo drabinka.
+nazywa Ligę Mistrzów `Cup`, więc typ nie mówi nic o tym, czy jest tabela albo drabinka.
 `hasTable` = są wiersze `standings`, `hasKnockout` = istnieje mecz z rundą pucharową
 (`%final%`/`%knockout%`/`%round of%`). Przed losowaniem drabinki `hasKnockout` jest `false` i to
 jest poprawna odpowiedź — rund uczymy się z meczów.
@@ -1663,10 +1663,18 @@ filtrowany jest wyłącznie licznik.
 **`decidedByFinal` bierze się z konfiguracji, bo dostawca tego nie mówi.**
 `app.football.knockout-league-ids` (domyślnie `2,3,848`) plus typ `Cup` od dostawcy. To jedyny
 sposób, żeby w sierpniu odróżnić Ligę Mistrzów od Ekstraklasy: `hasKnockout` jest wtedy jeszcze
-`false` (rund uczymy się z meczów), a dostawca nazywa LM `League`. Bez tego front nie umie napisać
+`false` (rund uczymy się z meczów). Bez tego front nie umie napisać
 treści pytania o drugie miejsce — raz to wicemistrz, raz przegrany finalista.
 **Zmieniając listę, pamiętaj, że steruje ona trzema rzeczami naraz**: ofertą rynków fazy ligowej,
 terminem rynków pucharowych i pasmami tabeli.
+⚠️ **Prawdziwy dostawca nazywa LM, LE i LK `Cup`, nie `League`** (sprawdzone na `/leagues` 2026-09-29;
+wcześniejsze zapisy tutaj zakładały `League` z dokumentacji). Dlatego lista **wygrywa z typem**
+(`CompetitionFormat`): rozgrywka z listy nigdy nie jest „zwykłym pucharem”, więc ma rynki fazy ligowej,
+terminy od rund i drabinkę bez kolejek fazy ligowej. Z tego samego powodu **sezon rozstrzygany finałem
+kończy się dopiero rozegranym finałem**, a nie datą końca z `/leagues`: dostawca podaje jako koniec
+ostatni znany mecz (dla LM 2026/27 to 27.01.2027, koniec fazy ligowej), więc do losowania fazy pucharowej
+rynki zawodnicze rozstrzygnęłyby się w styczniu, a grupy zamroziłyby sezon. Finał nierozpoznany po nazwie
+rundy zostawia sezon otwarty — to celowy fail-closed, jak brak zwycięzcy finału wyżej.
 
 **Pasma tabeli fazy ligowej liczą się na odczycie, tylko dla tych rozgrywek.** `KNOCKOUT_DIRECT`,
 `KNOCKOUT_PLAYOFF` i `ELIMINATED` powstają w `FootballApiImpl.standings` z opisu dostawcy; encja

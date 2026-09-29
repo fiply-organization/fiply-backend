@@ -14,8 +14,8 @@ public record CompetitionInfo(
         @Schema(description = "Season label: 26/27 for cross-year seasons, 2026 for calendar-year ones",
                 example = "26/27") String seasonLabel,
         @Schema(description = "True when the current season publishes a table, so the standings tab has "
-                + "something to show. Read this rather than type: the provider calls the Champions League "
-                + "a League and a domestic cup a Cup, which says nothing about what has been published")
+                + "something to show. Read this rather than type: the provider calls both the Champions League "
+                + "and a domestic cup a Cup, which says nothing about what has been published")
         boolean hasTable,
         @Schema(description = "True when the current season already has knockout fixtures, named by the "
                 + "provider's round. False before the bracket is drawn, which is the honest answer: we "

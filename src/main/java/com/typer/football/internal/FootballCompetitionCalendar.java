@@ -33,13 +33,16 @@ class FootballCompetitionCalendar implements CompetitionCalendar {
     private final FixtureRepository fixtureRepository;
     private final Clock clock;
     private final ZoneId displayZone;
+    private final Set<Long> leaguePhaseApiIds;
 
     FootballCompetitionCalendar(SeasonRepository seasonRepository, FixtureRepository fixtureRepository, Clock clock,
-                                @Value("${app.display-zone:Europe/Warsaw}") String displayZone) {
+                                @Value("${app.display-zone:Europe/Warsaw}") String displayZone,
+                                @Value("${app.football.knockout-league-ids:}") Set<Long> leaguePhaseApiIds) {
         this.seasonRepository = seasonRepository;
         this.fixtureRepository = fixtureRepository;
         this.clock = clock;
         this.displayZone = ZoneId.of(displayZone);
+        this.leaguePhaseApiIds = Set.copyOf(leaguePhaseApiIds);
     }
 
     @Override
@@ -112,7 +115,13 @@ class FootballCompetitionCalendar implements CompetitionCalendar {
             return Phase.UPCOMING;
         }
         boolean stillPlayed = fixtureRepository.existsBySeasonAndStatusNotIn(season, PLAYED_OR_CALLED_OFF)
-                || (season.getEndDate() != null && !season.getEndDate().isBefore(today));
+                || (season.getEndDate() != null && !season.getEndDate().isBefore(today))
+                || awaitsItsFinal(season);
         return stillPlayed ? Phase.IN_PLAY : Phase.FINISHED;
+    }
+
+    private boolean awaitsItsFinal(Season season) {
+        return CompetitionFormat.isDecidedByFinal(season.getLeague(), leaguePhaseApiIds)
+                && CompetitionFormat.playedFinal(fixtureRepository, season).isEmpty();
     }
 }

@@ -27,8 +27,8 @@ public record SeasonInfo(
         boolean knockout,
         @Schema(description = "True when this competition ends in a final, whether or not the bracket has "
                 + "been drawn yet. A cup gets it from the provider's own type; the European competitions "
-                + "get it from configuration, because the provider calls the Champions League a League and "
-                + "would leave it indistinguishable from a domestic table all autumn. Read this, not "
+                + "get it from configuration, because the provider calls the Champions League a Cup and "
+                + "would leave it indistinguishable from a plain knockout cup. Read this, not "
                 + "knockout, to decide whether RUNNER_UP means the losing finalist or the second row of "
                 + "the table")
         boolean decidedByFinal,

@@ -204,7 +204,7 @@ class FootballApiImplBracketTest {
 
     @Test
     void aLeaguePhaseIsNotPartOfTheBracketOfACompetitionThatPlaysBoth() {
-        Season season = cupSeason("League");
+        Season season = cupSeason("Cup");
         seasonWith(season, List.of(
                 played(400L, season, BAR, REA, "League Stage - 1", "2026-09-16T19:00:00Z", 1, 0, null, null, FixtureSide.HOME),
                 played(500L, season, BAR, ATL, "Round of 16", "2026-03-10T19:00:00Z", 2, 0, null, null, FixtureSide.HOME)));
@@ -212,6 +212,19 @@ class FootballApiImplBracketTest {
         BracketView bracket = api(Set.of(CUP)).bracket(CUP);
 
         assertThat(bracket.rounds()).extracting(BracketRound::code).containsExactly(KnockoutRound.ROUND_OF_16);
+    }
+
+    @Test
+    void aSeasonDecidedByAFinalHasNotEndedWhileItsFinalIsStillToBePlayed() {
+        League league = League.fromApi(CUP, "UEFA Champions League", "Cup", "logo", "World", null, "flag");
+        Season season = Season.fromApi(league, 2025, LocalDate.parse("2025-07-08"), LocalDate.parse("2026-01-28"), true);
+        when(seasonRepository.findByLeague_ApiIdAndYear(CUP, 2025)).thenReturn(Optional.of(season));
+        when(fixtureRepository.findFinishedFinalCandidates(season)).thenReturn(List.of());
+
+        assertThat(api(Set.of(CUP)).finishedSeasonOutcome(CUP, 2025))
+                .as("the provider ends the season on the last fixture it knows, which is the end of the league "
+                        + "phase until the knockout draw, and settling the scorer markets there would be wrong")
+                .isEmpty();
     }
 
     @Test
