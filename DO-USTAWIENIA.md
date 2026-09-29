@@ -28,7 +28,6 @@ wynikają z ostatnich zmian (plan API-Football, SES, kopie zapasowe, monitoring,
       (`ProductionConfigurationCheck`), bo mail z eksportem danych niósłby martwy link.
 - [ ] Plik `.env` na serwer twórz ze wzoru **`.env.production.example`**, nie z `.env.example`.
       Pozostałe wymagane zmienne są we wzorze, a walidator przy starcie wypisze, czego brakuje.
-- [ ] **`git push`** — commity z 2026-09-28 i 2026-09-29 są na razie tylko lokalnie, na `master`.
 - [ ] Przed deployem: sekcja **O** w `prod-readiness.md`.
 
 ## 3. Aplikacja mobilna — do przekazania autorowi aplikacji
