@@ -78,14 +78,21 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
                                              @Param("fixtureApiId") long fixtureApiId);
 
     @Query("""
-            select new com.typer.predictions.internal.domain.SettledBetRow(p.globalPoints, p.result)
+            select new com.typer.predictions.internal.domain.SettledBetRow(
+                p.id, p.betType, p.globalPoints, p.maxPoints, p.settledAt)
             from UserPrediction p
             where p.userId = :userId
+              and p.fixtureApiId is not null
               and p.result in (com.typer.predictions.internal.domain.PredictionResult.WON,
                                com.typer.predictions.internal.domain.PredictionResult.LOST)
-            order by p.settledAt desc, p.id desc
+              and p.settledAt is not null
+              and p.maxPoints > 0
+              and p.kickoffAt >= :kickoffFrom and p.kickoffAt < :kickoffTo
+            order by p.settledAt, p.id
             """)
-    List<SettledBetRow> findRecentSettledBets(@Param("userId") UUID userId, Limit limit);
+    List<SettledBetRow> findSettledMatchBets(@Param("userId") UUID userId,
+                                             @Param("kickoffFrom") OffsetDateTime kickoffFrom,
+                                             @Param("kickoffTo") OffsetDateTime kickoffTo);
 
     @Query("""
             select count(distinct p.fixtureApiId)

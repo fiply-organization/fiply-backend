@@ -401,7 +401,7 @@ Staging z prawdziwym kluczem przez **jeden pełny dzień meczowy**. Sprawdź w l
 - [ ] `ApiFootballAccountProbe` loguje plan, `active=true` i zużycie doby.
 - [ ] `leagues` i `seasons` mają `current` i sensowne flagi `covers_*` dla każdej ligi z `FOOTBALL_SYNC_LEAGUES`.
 - [ ] `fixtures` pokrywa okno −1/+7 dni, a harmonogram sezonu zawiera przyszłe rundy.
-- [ ] Mecz przechodzi `NS → 1H → HT → 2H → FT`, jest ogłoszony, rozliczony, a punkty są w `users`, w Redisie i w `player_ranks`.
+- [ ] Mecz przechodzi `NS → 1H → HT → 2H → FT`, jest ogłoszony, rozliczony, a punkty są w `users`, w Redisie i w `player_rank_seasons`.
 - [ ] `/players` zbiera wszystkie strony, bez WARN-a o obcięciu.
 - [ ] Nie ma odpowiedzi z `errors`, które trafiły w gołe `ApiFootballException`. Każdy nowy klucz błędu dopisz do klasyfikacji (§10).
 - [ ] Dzienne zużycie zgadza się z szacunkiem i mieści w planie.

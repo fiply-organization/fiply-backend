@@ -58,7 +58,8 @@ class ConcurrentSettlementIntegrationTest {
     void cleanUp() {
         jdbcTemplate.update("delete from user_predictions where user_id = ?", PLAYER);
         jdbcTemplate.update("delete from rank_changes where user_id = ?", PLAYER);
-        jdbcTemplate.update("delete from player_ranks where user_id = ?", PLAYER);
+        jdbcTemplate.update("delete from rank_days where user_id = ?", PLAYER);
+        jdbcTemplate.update("delete from player_rank_seasons where user_id = ?", PLAYER);
         jdbcTemplate.update("delete from user_achievements where user_id = ?", PLAYER);
         jdbcTemplate.update("delete from users where id = ?", PLAYER);
         redis.opsForZSet().remove("leaderboard:global", PLAYER.toString());
@@ -80,10 +81,12 @@ class ConcurrentSettlementIntegrationTest {
             Double ranked = redis.opsForZSet().score("leaderboard:global", PLAYER.toString());
             assertThat(ranked).isNotNull();
             assertThat(ranked.intValue()).isEqualTo(6);
-            assertThat(jdbcTemplate.queryForObject(
-                    "select settled_predictions from player_ranks where user_id = ?", Integer.class, PLAYER))
+            assertThat(jdbcTemplate.queryForObject("""
+                    select count(*) from event_publication
+                    where listener_id like '%RankListener%' and serialized_event like ?
+                    """, Integer.class, "%" + PLAYER + "%"))
                     .as("both rank recalculations went through instead of colliding on the first insert")
-                    .isEqualTo(2);
+                    .isZero();
         });
     }
 

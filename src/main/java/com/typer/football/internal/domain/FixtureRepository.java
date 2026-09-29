@@ -53,6 +53,9 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
     @Query("select min(f.kickoffAt) from Fixture f where f.season = :season")
     Optional<OffsetDateTime> findEarliestKickoff(@Param("season") Season season);
 
+    @Query("select max(f.kickoffAt) from Fixture f where f.season = :season")
+    Optional<OffsetDateTime> findLatestKickoff(@Param("season") Season season);
+
     boolean existsBySeasonAndStatusNotIn(Season season, Collection<FixtureStatus> statuses);
 
     @Query("""

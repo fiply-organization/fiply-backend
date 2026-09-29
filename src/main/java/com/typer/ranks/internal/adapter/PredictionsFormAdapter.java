@@ -5,6 +5,7 @@ import com.typer.ranks.internal.port.PlayerFormPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -15,9 +16,14 @@ class PredictionsFormAdapter implements PlayerFormPort {
     private final PlayerFormApi playerFormApi;
 
     @Override
-    public List<SettledBet> recentSettledBets(UUID userId, int limit) {
-        return playerFormApi.recentSettledBets(userId, limit).stream()
-                .map(bet -> new SettledBet(bet.points(), bet.won()))
+    public List<SettledBet> settledMatchBets(UUID userId, Instant kickoffFrom, Instant kickoffTo) {
+        return playerFormApi.settledMatchBets(userId, kickoffFrom, kickoffTo).stream()
+                .map(bet -> new SettledBet(bet.id(), bet.betType(), bet.points(), bet.maxPoints(), bet.settledAt()))
                 .toList();
+    }
+
+    @Override
+    public boolean isVisibleTo(UUID viewerId, UUID playerId) {
+        return playerFormApi.isVisibleTo(viewerId, playerId);
     }
 }

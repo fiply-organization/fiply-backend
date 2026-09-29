@@ -12,13 +12,13 @@ domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co 
 
 ⚠️ **Migracje `V2`–`V7` były edytowane w miejscu** → przed startem stacku deweloperskiego
 **`docker compose down -v`**, inaczej Flyway wywali się na checksumie. Ostatnie zmiany:
-przełączniki `match_start` i `friends` w `V6`, `user_predictions.max_points` i `fixture_season_year`
+`V7` napisane od nowa pod sezony rang (`rank_seasons`, `player_rank_seasons`, `rank_days`; 2026-09-29), przełączniki `match_start` i `friends` w `V6`, `user_predictions.max_points` i `fixture_season_year`
 w `V5`, sezony grupy (`group_leagues.season_year`, `finished_at`, `group_season_members`) w `V4` oraz nowa
 `V9` (znajomi) (2026-09-28),
 zniknięcie `groups.ruleset_id` z `V4` i unikat `season_market_results` na zwycięzcę w `V5` (2026-09-28),
 nowa punktacja w seedzie `V4` i zniknięcie `point_rulesets.season_market_points` (2026-09-25),
 unikat `users.email`, `users.login` i tożsamości `EMAIL` na `lower(...)` oraz `users.login_changed_at` (2026-09-24),
-`player_ranks.won_predictions` (2026-09-13, skuteczność w kafelku rangi), wcześniej
+wcześniej
 `fixtures.penalty_home`/`penalty_away` (2026-09-05) i `fixtures.winner_side` — wcześniej
 `notification_settings.achievements`, `user_predictions.kickoff_at` (kolumna, CHECK i indeks
 historii), `user_predictions.fixture_league_api_id`, `users.language`,
@@ -174,8 +174,10 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
 (K71), okres gry i seria karnych na osi czasu (luka 65), forma sprzed meczu (K11).
 
 - [ ] **Zdecydowane 2026-09-24 (druga tura, `CLAUDE.md` §11), do zrobienia — duże:**
-  ranga z paska skuteczności i sezony rang, per sport (K43, K68, K77, luki 48–50,
-  53, 57–59, 61 — progi do zaproponowania przy implementacji); przełącznik per rodzaj pusha (K74 —
+  tabela graczy według rangi (luki 57–59) i najdłuższa seria meczów z punktami (reszta luki 49).
+  **Zrobione 2026-09-29:** ranga z paska skuteczności w sezonach rang, per sport, model analityka przyjęty
+  bez zmian (K43, K44–K46, K23, K68, K77, luki 48, 50, 52, 53, 61 i sezony z luki 49; `CLAUDE.md` §11
+  „Rozstrzygnięte 2026-09-29”). ⚠️ `V7` napisane od nowa → `docker compose down -v`. Przełącznik per rodzaj pusha (K74 —
   decyzja usera 2026-09-28: przełącznik wchodzi razem ze swoim pushem; start meczu **zrobiony 2026-09-28**
   (`push.kickoff.*`, przełącznik `matchStart`); zostały kartka — czeka na P2-1 —
   i dodanie do grupy — czeka na zaproszenia do grupy, potrzeba 192 aplikacji). **Zrobione 2026-09-28:** grup
@@ -189,7 +191,7 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
   a po nowym terminie typy znikają i gracz typuje od nowa (K8, decyzja usera; `CLAUDE.md` §5); kartki
   0 / 1–4 / 5+ (K49) i eksport mailem jako link (K41, `CLAUDE.md` §7f; na serwerze trzeba ustawić
   `PUBLIC_URL`). Aplikacja potrzebuje napisu dla `push.settled.postponed.*`. Skuteczność jako punkty ÷
-  maksimum możliwe (K70) — też zrobione 2026-09-28, poza kafelkiem rangi, który zmieni się z modelem rangi.
+  maksimum możliwe (K70) — też zrobione 2026-09-28, a w kafelku rangi razem z nowym modelem 2026-09-29.
 - [x] ~~Punktacja~~ — **zrobione 2026-09-25** (decyzja usera): 4 / 2 / 2 / 2 / 1 i tabela rynków sezonowych
   (`CLAUDE.md` §5); 2026-09-28 zniknęła całkiem punktacja per grupa (K62). Otwarte u autora aplikacji:
   K15, K17, K18, K29, K30, K33, K34. Push o odznace zostaje ze swoim przełącznikiem (decyzja usera 2026-09-28).
@@ -199,8 +201,8 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
 - [x] ~~Przerwana rejestracja (K1, K2, K53)~~ — **zrobione 2026-09-28** (decyzja usera):
   `DELETE /api/me/account/sign-up` kasuje konto twardo, póki gracz nie wybrał nicku i nie ma typu ani
   grupy (`CLAUDE.md` §7e).
-- [ ] **Średnie, zgodne z modelem:** ranga innego gracza (reszta luki 52 — czeka na nowy model rangi)
-  — **zrobione 2026-09-28:** rozliczone typy innego gracza (36), punkty per rozgrywki (51) i statystyki
+- [ ] **Średnie, zgodne z modelem:** ranga innego gracza — **zrobione 2026-09-29** (`/api/users/{userId}/rank/**`,
+  reszta luki 52); **zrobione 2026-09-28:** rozliczone typy innego gracza (36), punkty per rozgrywki (51) i statystyki
   innego gracza (52), pod `/api/users/{userId}/…`, oraz postęp sezonu (32, `CompetitionInfo.progress`);
   odmowa usunięcia członka i rozgrywek w trakcie sezonu (55, K35, K36) — **zrobione 2026-09-28**; strefy fazy grupowej, reguły tie-breaku per rozgrywki
   (17 — przeczy §10, więc też decyzja). Zrobione 2026-09-28: strefa czasowa w endpointach z datą (K55),

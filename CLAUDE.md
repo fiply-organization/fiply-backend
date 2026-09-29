@@ -58,7 +58,7 @@ Moduły (`com.typer.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 | `leaderboard` | `shared`, `users`, `groups`, `friends`, `predictions` | ranking globalny i znajomych na Redis (sorted set punktów **całkowitych**, zasilany `UserPointsRecalculatedEvent`); ranking grupy liczony z sezonów grupy przez `PlayerTallyApi` z `predictions` (§11, 2026-09-28). |
 | `friends` | `shared`, `users`, `notifications` | znajomi: zaproszenie, akceptacja, osobisty link. Daje **wyłącznie** zakładkę „Znajomi” w rankingu (decyzja aplikacji 50) — widoczności cudzych typów i profili nie zmienia, ta zostaje przy wspólnej grupie. |
 | `notifications` | `shared` | **wyłącznie dostarczanie**: rejestr device-tokenów + wysyłka push. Nie wie nic o meczach ani typach. |
-| `ranks` | `shared`, `predictions` | drabinka rang (27 progów) i **historia awansów/spadków**. Ranga liczona z **okna ostatnich 50 rozliczonych typów**, więc spada tak samo jak rośnie. |
+| `ranks` | `shared`, `predictions` | drabinka rang (27 progów) w **sezonach rang** (jesień/wiosna), pasek dywizji, historia awansów/spadków i wykres dnia. Pasek rusza się ze **skutecznością z okna ostatnich 50 rozliczonych typów meczowych** względem oczekiwań dywizji, więc spada tak samo jak rośnie (§11, 2026-09-29). |
 | `achievements` | `shared`, `predictions`, `notifications` | odznaki (12 progów na czterech licznikach). Nadawane po rozliczeniu, **bez punktów** — nie zmieniają gry. Zależność od `notifications` na tej samej zasadzie co w `predictions` (§7c): to moduł wiedzący *co* się stało decyduje, kogo powiadomić. |
 | `shared` | — | wspólne typy bazowe i typy zdarzeń. BEZ logiki domenowej. |
 
@@ -94,7 +94,7 @@ Kto czym włada w URL-ach:
 `notifications` → `/api/me/devices` (`DeviceController`)
 i `/api/me/notification-settings` (`NotificationSettingsController`) — **osobne kontrolery celowo**,
 żeby żaden nie mapował gołego `/api/me` i nie zagarniał cudzych podścieżek;
-`ranks` → `/api/me/rank/**`;
+`ranks` → `/api/me/rank/**` i `/api/users/{userId}/rank/**` (współczłonek grupy albo ja; obcy dostaje 404);
 `friends` → `/api/me/friends/**`;
 `leaderboard` → `/api/leaderboard`; `groups` dodatkowo `/api/scoring-rules` (publiczne, z rulesetu);
 `users` → `/api/auth/**`, `/api/avatars` (publiczna lista do wyboru) i `/api/me/account/**`
@@ -209,7 +209,10 @@ migracje `V1`–`V9`, 30 tabel (29 aplikacyjnych + `event_publication` Modulitha
   snapshot sezonu meczu), `season_market_results`.
 - **`V6` (notifications)** — `device_tokens`, `notification_settings` (przełącznik per rodzaj pusha:
   `match_start`, `match_goals`, `match_results`, `friends`, `achievements` — wszystkie `DEFAULT TRUE`).
-- **`V7` (ranks)** — `player_ranks` (bieżący próg gracza), `rank_changes` (historia, tylko rośnie).
+- **`V7` (ranks)** — `rank_seasons` (sezon rang: daty i `frozen_at`), `player_rank_seasons` (stan gracza
+  w sezonie: dywizja, pasek, tarcza, skuteczność, szczyt), `rank_changes` (awanse i spadki) i `rank_days`
+  (stan na koniec każdego dnia z typami, do wykresu). Wszystkie trzy tabele gracza są **wynikiem przeliczenia
+  od zera** (§11, 2026-09-29), więc zmiana wzoru nie wymaga migracji danych.
 - **`V8` (achievements)** — `user_achievements` (`UNIQUE (user_id, code)`). **Tabeli odznak NIE MA**
   i nie powinno być: katalog to enum `Achievement`, dokładnie z tego samego powodu co przy
   `season_markets` (§4 wyżej) — tabela byłaby stanem do seedowania, który rozjeżdża się z kodem.
@@ -339,8 +342,8 @@ Kluczowe decyzje modelowe:
   liczone na odczycie, bo cena rynku zależy od kształtu rozgrywek, a stawki może kiedyś zmienić migracja —
   stary typ zostaje wtedy z maksimum, z którym go rozliczono. `VOID` i typ nierozliczony wypadają z obu
   stron ułamka; brak rozliczonych typów = `accuracy` **`null`**, nie `0`.
-  ⚠️ **Kafelek rangi (`RankView.accuracy`) liczy jeszcze po staremu** (trafione ÷ rozliczone z okna
-  rangi) — zmieni się razem z nowym modelem rangi, w którym skuteczność staje się paskiem.
+  Kafelek rangi (`RankView.accuracy`) liczy tę samą skuteczność, ale **wyłącznie z typów meczowych
+  z okna 50 ostatnich w sezonie rang** (§11, 2026-09-29) — rynki sezonowe do rangi nie wchodzą.
   **Liczba typów na profilu (`ProfileStats.predictions`) ma tę samą podstawę** — tylko rozliczone,
   `WON` + `LOST` (decyzja produktowa 2026-09-24). Wcześniej liczyła każdy postawiony typ, a wiersze
   per rozgrywki tylko rozliczone, więc karta „Liczba typów" nie sumowała się do „Wytypowano łącznie".
@@ -403,9 +406,9 @@ następnego rozliczenia gracza, a po ostatniej kolejce na zawsze. Dziś `applyOu
 `pg_advisory_xact_lock(hashtext('points-settlement'))` **pierwszą instrukcją**, a `SeasonMarketResolver`
 tę samą blokadę przed `publishPoints`, więc następne rozliczenie czyta sumę z poprzednim w środku,
 a `calculatedAt` powstaje dopiero po jej uzyskaniu. Blokada jest globalna, bo rozliczeń jest
-kilkadziesiąt na dobę. `RankService.recalculate` bierze osobną, **per gracz**, zanim przeczyta okno —
-inaczej dwa pierwsze przeliczenia kolidowały na PK `player_ranks`, a późniejsze nadpisywały się
-nieaktualnym oknem. **Każdy nowy kod, który publikuje `UserPointsRecalculatedEvent`, liczy sumę pod
+kilkadziesiąt na dobę. `RankService.recalculate` bierze osobną, **per gracz**, zanim przeczyta typy —
+inaczej dwa pierwsze przeliczenia kolidowały na unikacie `player_rank_seasons`, a późniejsze nadpisywały
+się nieaktualnym stanem. **Każdy nowy kod, który publikuje `UserPointsRecalculatedEvent`, liczy sumę pod
 tą samą blokadą**; pilnuje tego `ConcurrentSettlementIntegrationTest`.
 
 **Co noc wszystkie sumy są publikowane od nowa** (decyzja usera 2026-09-24, `PointsReconciliation`,
@@ -1400,15 +1403,11 @@ Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycię
 - **Zakres „Grupy"**: CRUD grup **wszedł i jest kompletny** — tworzenie, edycja, wejście po kodzie,
   przekazanie własności, usunięcie członka, wyjście i rotacja kodu. Pytanie zamknięte
   przez kod, nie przez decyzję. Rozwiązania grupy **już nie ma** (2026-09-28, niżej).
-- ~~**Model rang**~~ — **ROZSTRZYGNIĘTE 2026-08-22 (decyzja usera).** Drabinka: `UNRANKED`,
-  Brąz/Srebro/Złoto/Platyna/Diament po 5 dywizji, `MASTER` — **27 progów**. Rangę napędza
-  **okno ostatnich 50 rozliczonych typów** (nie suma życiowa), więc **można spaść** i po to jest
-  historia. Progi liczy **wzór z konfiguracji** (`app.rank.{window-size,min-predictions,top-rating,
-  curve}`), nie stałe w kodzie — balans stroi się bez migracji i bez wdrożenia.
-  Poniżej `min-predictions` (default 10 rozliczonych typów) gracz jest `UNRANKED`, a pasek liczy
-  typy do progu wejścia, nie punkty.
-  **Historia zapisuje wyłącznie zmiany progu**, w obie strony: przebieg meczów, który nie ruszył
-  rangi, nie zostawia wiersza — dzięki temu `GET /api/me/rank/history` czyta się jak sama wspinaczka.
+- **Model rang** — drabinka z tego dnia zostaje (`UNRANKED`, Brąz/Srebro/Złoto/Platyna/Diament po
+  5 dywizji, `MASTER` — **27 progów**), a z reszty zostały dwie rzeczy: rangę napędza **okno ostatnich
+  50 rozliczonych typów**, więc **można spaść**, i **historia zapisuje wyłącznie zmiany progu**.
+  Rating jako suma punktów z okna i progi z krzywej **zniknęły** — model z paskiem jest w
+  „Rozstrzygnięte 2026-09-29” niżej.
 
 ### Rozstrzygnięte 2026-08-29 (decyzja usera) — nie podważaj
 
@@ -1878,7 +1877,7 @@ w `todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi wyże
 - **Ranga z paska skuteczności** (punkty ÷ maksimum z 50 ostatnich typów, awans po 100, spadek poniżej 0)
   **i sezony rang** (jesień 1.08–31.12, wiosna 1.01–30.06, pełny reset, osobno per sport). Zastępuje model
   z 2026-08-22 (rating = suma punktów z okna) i definicję skuteczności z §5 („odsetek trafionych").
-  **Wdrożona 2026-09-28 jest sama definicja skuteczności** (§5) — ranga czeka na progi (K43/K77).
+  **Wdrożone 2026-09-29** — model w „Rozstrzygnięte 2026-09-29” niżej.
 - **Grupy nie da się rozwiązać, a konta nie da się usunąć, dopóki gracz prowadzi grupę z innymi** — najpierw
   przekazuje ją innemu członkowi. **Wdrożone 2026-09-28** (§7e): `DELETE /api/groups/{id}` zniknął, a ostatni
   członek wychodzący z grupy zabiera ją ze sobą (decyzja usera 2026-09-28, K65) — tak samo przy usunięciu
@@ -1892,8 +1891,52 @@ w `todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi wyże
 - **Kartki na cały mecz, progi 0 / 1–4 / 5+** — wdrożone 2026-09-28 (§5).
 
 **Punktacja rozstrzygnięta 2026-09-25 i zaimplementowana** — §5 (dokładny 4, rezultat 2, strzelec 2, asysta 2,
-kartki 1, bez progu za różnicę bramek; rynki sezonowe z własnej tabeli). Czy punkty z rynków sezonowych
-wchodzą do rangi (K23), rozstrzygnie projekt nowej rangi.
+kartki 1, bez progu za różnicę bramek; rynki sezonowe z własnej tabeli). Punkty z rynków sezonowych
+**do rangi nie wchodzą** (K23, rozstrzygnięte 2026-09-29 niżej).
+
+### Rozstrzygnięte 2026-09-29 (decyzja usera: model rangi od analityka) — nie podważaj
+
+User zlecił zaprojektowanie rangi analitykowi od zakładów i kazał wdrożyć jego projekt bez zmian. Stoi to
+w `ranks` (`RankEngine`, `RankCalendar`, `RankService`), a każda liczba jest w `app.rank.*` (zmienne
+`RANK_*`), więc balans stroi się bez migracji i bez wdrożenia kodu.
+
+- **Pasek dywizji zamiast ratingu.** Gracz stoi w dywizji z paskiem 0–100. Po każdym rozliczonym typie
+  meczowym pasek zmienia się o `S·ΔZ + D·boost·(Z − w_d)`: `Z` to skuteczność okna 50 ostatnich typów
+  **minus skuteczność bazowa rynku** w punktach procentowych, `ΔZ` jej zmiana tym typem, a `w_d` to forma,
+  jakiej oczekuje dywizja `d` (`target-min + target-step·d`). Pierwszy człon oddaje świeżą zmianę formy,
+  drugi ciągnie gracza do dywizji, która do tej formy pasuje; `boost` przyspiesza go przez pierwsze
+  100 typów po umieszczeniu. Bazowa jest **per rodzaj zakładu** (`baseline-bp`: wynik 29%, strzelec 32%,
+  asysta 18%, kartki 54%) — bez niej gracz typujący same kartki wyglądałby na mistrza.
+- **Umieszczenie po 15 rozliczonych typach** (`min-predictions`): dywizja z `Z` skurczonego o połowę,
+  **nie wyżej niż Złoto 5**, pasek 50. Do tego czasu `UNRANKED`, a karta liczy typy „x/15”.
+- **Awans przy 100** → wyższa dywizja z paskiem 0 i **tarczą na 8 typów** (w tym czasie pasek poniżej zera
+  zatrzymuje się na 0). **Spadek poniżej 0** → niższa dywizja z paskiem 75, żeby jeden słabszy dzień nie
+  odbijał gracza w tę i z powrotem. Brąz 1 to dno (pasek stoi na 0), `MASTER` (u analityka „Legenda”) to
+  sufit z paskiem najwyżej 100.
+- **Sezony rang**: jesień 1.08–31.12, wiosna 1.01–30.06, **lipiec to przerwa** (karta pokazuje zakończoną
+  wiosnę z `season.running = false`). Wiosna wydłuża się do dnia finału turnieju z `extending-league-ids`
+  (1, 4, 9: mundial, Euro, Copa América), najdalej do 31.07 — inaczej mundial grałby się w przerwie. Każdy
+  sezon zaczyna się od zera (**pełny reset**), a typ należy do sezonu **po dniu gwizdka** w strefie
+  `season.zone`, nie po dniu rozliczenia.
+- **Rynki sezonowe do rangi nie wchodzą** (K23) — jeden typ za 20–30 punktów rozstrzygany raz w sezonie
+  przewracałby pasek, który ma mierzyć regularną formę. `VOID` i typ bez maksimum też nie.
+- **Stan jest wynikiem przeliczenia od zera, nie przyrostów.** Każdy `UserPointsRecalculatedEvent`
+  przelicza wszystkie **otwarte** sezony gracza z typów ułożonych w SQL-u po `settled_at, id`
+  i zastępuje wiersz gracza, historię zmian i dni tego sezonu. Dzięki temu korekta VAR, duplikat zdarzenia
+  i nocna rekoncyliacja (§5) lądują dokładnie tam, gdzie ranga liczona typ po typie, a zmiana parametrów
+  działa od najbliższego przeliczenia. **Nie przerabiaj tego na aktualizację przyrostową** — kolejność
+  rozliczeń to nie kolejność dostaw zdarzeń.
+- **Sezon zamyka się 4 dni po końcu** (`season.freeze-grace`, job `season.freeze-cron` o 5:30): do tego
+  czasu korekty wyniku wciąż go przeliczają, potem `rank_seasons.frozen_at` i przeliczenie go nie dotyka.
+  Zamknięte sezony z wynikiem gracza oddaje `/seasons`.
+- **Cudzą rangę widzi ten sam krąg co cudzy profil** — współczłonek grupy (§11, 2026-07-28); obcy dostaje
+  404, nie 403, żeby nie zdradzać, że konto istnieje. Parametr `sport` przyjmuje dziś tylko `football`
+  (inny to 400); w bazie kolumna `sport` jest od początku, bo sezony rang mają być osobne per sport.
+
+Endpointy: `GET /api/me/rank` (karta), `/history` (zmiany progu, najnowsze pierwsze), `/form` (7 dni do
+wykresu, `null` poza sezonem), `/seasons` (zamknięte sezony) i to samo pod `/api/users/{userId}/rank/**`.
+**Nie ma jeszcze** tabeli graczy według rangi (luki 57–59 z `API-GAPS.md`) — indeks
+`idx_player_rank_seasons_ladder` jest pod nią przygotowany.
 
 ### Rozstrzygnięte 2026-09-24 (decyzja usera, przegląd przed wdrożeniem) — nie podważaj
 

@@ -96,40 +96,46 @@ Makieta: odznaka, nazwa rangi, „64/100 Subtitle", pasek postępu, a pod tym tr
 **50 Ostatnie Typy · 51% Skuteczność · 340 Punkty**.
 
 ```
-GET /api/me/rank
-→ { tier, rating, progress: { current, target }, settledPredictions, accuracy, changedAt }
+GET /api/me/rank?sport=football
+→ { sport, tier, rating, progress: { current, target }, settledPredictions, accuracy, changedAt,
+    peakTier, season: { key, kind, year, startsOn, endsOn, running }, nextSeasonStartsOn }
 
-GET /api/me/rank/history
-→ [ { previousTier, tier, direction: FIRST|UP|DOWN, rating, changedAt } ]
+GET /api/me/rank/history   → [ { seasonKey, previousTier, tier, direction: FIRST|UP|DOWN, rating, changedAt } ]
+GET /api/me/rank/form      → 7 × { date, tier, progress }   (ostatni dzień = dziś; poza sezonem tier i progress null)
+GET /api/me/rank/seasons   → [ { season, tier, peakTier, settledPredictions, accuracy } ]   (zamknięte sezony)
+GET /api/users/{userId}/rank/**   → to samo dla współczłonka grupy; obcy dostaje 404
 ```
 
-**Zrobione 2026-08-22** (decyzje usera, `D-11`). Drabinka ma **27 progów**: `UNRANKED`,
-Brąz/Srebro/Złoto/Platyna/Diament po pięć dywizji, `MASTER`.
+**Model od 2026-09-29** (projekt analityka przyjęty przez usera bez zmian, `CLAUDE.md` §11
+„Rozstrzygnięte 2026-09-29”). Drabinka ma dalej **27 progów**: `UNRANKED`, Brąz/Srebro/Złoto/Platyna/
+Diament po pięć dywizji, `MASTER`.
 
-**`accuracy` weszło 2026-09-13** i domyka trzecią liczbę z kafla („51% Skuteczność"). Liczy się
-**z tego samego okna co `rating`**, więc trzy liczby obok siebie mówią o tym samym zbiorze typów —
-gdyby procent szedł z `P3` (dorobek życiowy), kafel zaprzeczałby sam sobie. Definicja jest ta sama
-co w `P3`: trafione / rozliczone, `VOID` poza mianownikiem (`D-8`), i **`null`**, dopóki w oknie nic
-nie jest rozliczone. Trzyma go `player_ranks.won_predictions`, zapisywane razem z `rating`
-i `settled_predictions` — jedno źródło, jeden moment, zero szans na rozjazd.
+**`rating` to pasek w dywizji, 0–100**, i jest tą samą liczbą co `progress.current`. Rośnie, gdy
+skuteczność gracza z okna 50 ostatnich rozliczonych typów meczowych bije to, czego oczekuje jego
+dywizja, i spada, gdy nie bije. Przy 100 gracz wchodzi dywizję wyżej z paskiem 0 (i przez 8 typów
+nie spadnie), poniżej 0 schodzi dywizję niżej z paskiem 75.
 
-**Rangę napędza okno ostatnich 50 rozliczonych typów, nie suma życiowa** — czyli forma, a nie
-staż. To pociąga za sobą dwie rzeczy: ranga **spada**, gdy słabe typy wypchną dobre z okna, i
-właśnie dlatego historia ma sens jako osobny byt.
+**Do 15 rozliczonych typów w sezonie gracz jest `UNRANKED`**, a `progress` liczy typy „x/15”, nie
+pasek. Piętnasty typ umieszcza go w dywizji (najwyżej Złoto 5) z paskiem 50.
 
-**Progi liczy wzór z konfiguracji**, nie stałe w kodzie: `app.rank.{window-size, min-predictions,
-top-rating, curve}`. Balans stroi się bez migracji i bez nowego wdrożenia. Poniżej
-`min-predictions` (domyślnie 10) gracz jest `UNRANKED`, a pasek pokazuje **typy do progu wejścia**,
-nie punkty — to jedyny moment, gdy `progress` liczy co innego niż punkty w dywizji.
+**`accuracy` to punkty ÷ maksimum z tego samego okna** (`P3` liczy tak samo, ale z całego dorobku),
+więc trzy liczby kafla mówią o tym samym zbiorze typów. `null`, dopóki w sezonie nic nie jest rozliczone.
+Rynki sezonowe i `VOID` do rangi nie wchodzą.
 
-**Historia zapisuje wyłącznie zmiany progu**, w obie strony. Seria meczów, która nie ruszyła rangi,
-nie zostawia wiersza — inaczej „historia" byłaby dziennikiem rozliczeń, a nie wspinaczką.
-`direction` mówi wprost `FIRST`/`UP`/`DOWN`, żeby front nie porównywał enumów po `ordinal`.
+**Ranga żyje w sezonach**: jesień 1.08–31.12, wiosna 1.01–30.06 (w roku mundialu, Euro albo Copa
+América wiosna trwa do dnia finału, najdalej do 31.07). Lipiec to przerwa: karta pokazuje zakończoną
+wiosnę z `season.running = false`, a `nextSeasonStartsOn` mówi, kiedy rusza jesień. Każdy sezon zaczyna
+się od `UNRANKED`. `season.key` („2026-AUTUMN”) jest identyfikatorem, napis „Sezon jesienny 2026” składa
+aplikacja z `kind` i `year`.
 
-**Dlaczego to osobny moduł `ranks`, a nie `users`:** okno typów należy do `predictions`, a `users`
+**Historia zapisuje wyłącznie zmiany progu**, w obie strony, i niesie `seasonKey`, bo obejmuje wszystkie
+sezony. `direction` mówi wprost `FIRST`/`UP`/`DOWN`, żeby front nie porównywał enumów po `ordinal`.
+`peakTier` to najwyższa ranga **w bieżącym sezonie**; najwyższą z poprzednich daje `/seasons`.
+
+**Dlaczego to osobny moduł `ranks`, a nie `users`:** typy należą do `predictions`, a `users`
 nie może o nie zapytać, bo `predictions` już zależy od `users` i strzałka z powrotem zamknęłaby
 cykl. `ranks` zależy od `predictions` acyklicznie i czyta jedną wąską metodę
-`PlayerFormApi.recentSettledBets`. Przeliczenie wisi na istniejącym `UserPointsRecalculatedEvent`,
+`PlayerFormApi.settledMatchBets`. Przeliczenie wisi na istniejącym `UserPointsRecalculatedEvent`,
 a `UserDeletedEvent` kasuje rangę razem z kontem.
 
 ### `P3` — Statystyki (życiowe, per sport) 🔒 ✅
@@ -471,7 +477,7 @@ Wersja aplikacji, w całości front.
 | `D-8` | **Skuteczność liczymy per zakład, a VOID wypada z mianownika** (decyzja usera 2026-08-22) | mecz odwołany nie jest błędem gracza; „trafione" = `result = WON`, czyli `EXACT_HIT`, `WINNER_HIT` i `HIT` razem |
 | `D-9` | **Historia typów sortowana po dacie meczu** (decyzja usera 2026-08-22), stronicowana keysetem po stronie `football` | „historia" znaczy dla gracza kolejność rozgrywania, nie kolejność klikania; kickoff zostaje w module, który nim włada |
 | `D-10` | **Usunięcie konta: front blokuje, zdarzenie sprząta** (decyzja usera 2026-08-22) | nikt nie traci grupy przez cudze kliknięcie, a API i tak nie zostawia grupy bez właściciela, gdy front zostanie pominięty |
-| `D-11` | **Ranga z okna 50 ostatnich typów, progi z wzoru w konfiguracji** (decyzja usera 2026-08-22) | ranga ma mówić o formie, nie o stażu; skoro może spaść, historia zmian jest osobnym bytem, a wzór pozwala stroić balans bez migracji |
+| `D-11` | **Ranga z okna 50 ostatnich typów** (decyzja usera 2026-08-22); od 2026-09-29 pasek dywizji i sezony rang zamiast progów z wzoru | ranga ma mówić o formie, nie o stażu; skoro może spaść, historia zmian jest osobnym bytem, a parametry w konfiguracji pozwalają stroić balans bez migracji |
 
 ### Otwarte — dopytaj przed implementacją
 

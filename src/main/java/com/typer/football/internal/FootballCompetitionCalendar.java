@@ -14,9 +14,11 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -63,6 +65,43 @@ class FootballCompetitionCalendar implements CompetitionCalendar {
                             new SeasonFacts(phase(season, now, today), SeasonLabels.of(season))));
         }
         return Map.copyOf(facts);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SeasonSpan> spansOverlapping(Collection<Long> leagueApiIds, LocalDate from, LocalDate to) {
+        if (leagueApiIds.isEmpty()) {
+            return List.of();
+        }
+        List<SeasonSpan> spans = new ArrayList<>();
+        for (Season season : seasonRepository.findByLeague_ApiIdIn(leagueApiIds)) {
+            if (season.getYear() == null) {
+                continue;
+            }
+            LocalDate startsOn = season.getStartDate() != null ? season.getStartDate()
+                    : fixtureRepository.findEarliestKickoff(season).map(this::day).orElse(null);
+            LocalDate lastDay = latest(season.getEndDate(),
+                    fixtureRepository.findLatestKickoff(season).map(this::day).orElse(null));
+            if (startsOn == null || lastDay == null || startsOn.isAfter(to) || lastDay.isBefore(from)) {
+                continue;
+            }
+            spans.add(new SeasonSpan(season.getLeague().getApiId(), season.getYear(), startsOn, lastDay));
+        }
+        return List.copyOf(spans);
+    }
+
+    private LocalDate day(OffsetDateTime instant) {
+        return instant.atZoneSameInstant(displayZone).toLocalDate();
+    }
+
+    private static LocalDate latest(LocalDate first, LocalDate second) {
+        if (first == null) {
+            return second;
+        }
+        if (second == null) {
+            return first;
+        }
+        return first.isAfter(second) ? first : second;
     }
 
     private Phase phase(Season season, OffsetDateTime now, LocalDate today) {

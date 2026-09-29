@@ -136,9 +136,29 @@ app:
       same-site: ${AUTH_COOKIE_SAME_SITE:Strict}
   rank:
     window-size: ${RANK_WINDOW_SIZE:50}
-    min-predictions: ${RANK_MIN_PREDICTIONS:10}
-    top-rating: ${RANK_TOP_RATING:120}
-    curve: ${RANK_CURVE:1.6}
+    min-predictions: ${RANK_MIN_PREDICTIONS:15}
+    baseline-bp:
+      EXACT_SCORE: ${RANK_BASELINE_EXACT_SCORE:2900}
+      SCORER: ${RANK_BASELINE_SCORER:3200}
+      ASSIST: ${RANK_BASELINE_ASSIST:1800}
+      CARDS: ${RANK_BASELINE_CARDS:5400}
+    target-min: ${RANK_TARGET_MIN:-10.0}
+    target-step: ${RANK_TARGET_STEP:0.9}
+    tracking-gain: ${RANK_TRACKING_GAIN:4.0}
+    drift-gain: ${RANK_DRIFT_GAIN:0.5}
+    drift-boost: ${RANK_DRIFT_BOOST:1.0}
+    drift-boost-bets: ${RANK_DRIFT_BOOST_BETS:100}
+    placement-shrink: ${RANK_PLACEMENT_SHRINK:0.5}
+    placement-max-tier: ${RANK_PLACEMENT_MAX_TIER:GOLD_5}
+    placement-bar: ${RANK_PLACEMENT_BAR:50}
+    demotion-bar: ${RANK_DEMOTION_BAR:75}
+    promotion-shield-bets: ${RANK_PROMOTION_SHIELD_BETS:8}
+    legend-bar-cap: ${RANK_LEGEND_BAR_CAP:100}
+    season:
+      zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}
+      extending-league-ids: ${RANK_EXTENDING_LEAGUE_IDS:1,4,9}
+      freeze-grace: ${RANK_FREEZE_GRACE:4d}
+      freeze-cron: ${RANK_FREEZE_CRON:0 30 5 * * *}
   oauth:
     google:
       client-ids: ${GOOGLE_CLIENT_IDS:}

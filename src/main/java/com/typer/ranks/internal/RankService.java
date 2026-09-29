@@ -1,10 +1,14 @@
 package com.typer.ranks.internal;
 
 import com.typer.ranks.RankTier;
-import com.typer.ranks.internal.domain.PlayerRank;
-import com.typer.ranks.internal.domain.PlayerRankRepository;
+import com.typer.ranks.internal.domain.PlayerRankSeason;
+import com.typer.ranks.internal.domain.PlayerRankSeasonRepository;
 import com.typer.ranks.internal.domain.RankChange;
 import com.typer.ranks.internal.domain.RankChangeRepository;
+import com.typer.ranks.internal.domain.RankDay;
+import com.typer.ranks.internal.domain.RankDayRepository;
+import com.typer.ranks.internal.domain.RankSeasonRecord;
+import com.typer.ranks.internal.domain.RankSeasonRecordRepository;
 import com.typer.ranks.internal.port.CurrentUserPort;
 import com.typer.ranks.internal.port.PlayerFormPort;
 import lombok.RequiredArgsConstructor;
@@ -13,80 +17,244 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class RankService {
 
     private static final int HISTORY_LIMIT = 50;
+    private static final int FORM_DAYS = 7;
 
-    private final PlayerRankRepository rankRepository;
+    private final PlayerRankSeasonRepository playerSeasons;
     private final RankChangeRepository changeRepository;
+    private final RankDayRepository dayRepository;
+    private final RankSeasonRecordRepository seasonRecords;
     private final PlayerFormPort playerFormPort;
     private final CurrentUserPort currentUserPort;
-    private final RankLadder ladder;
+    private final RankCalendar calendar;
+    private final RankEngine engine;
     private final Clock clock;
 
     @Transactional
     public void recalculate(UUID userId) {
-        rankRepository.lockPlayer(userId);
-        List<PlayerFormPort.SettledBet> window = playerFormPort.recentSettledBets(userId, ladder.windowSize());
-        int rating = window.stream().mapToInt(PlayerFormPort.SettledBet::points).sum();
-        int won = (int) window.stream().filter(PlayerFormPort.SettledBet::won).count();
-        RankLadder.Standing standing = ladder.standingFor(window.size(), rating);
-        OffsetDateTime now = OffsetDateTime.now(clock);
-
-        Optional<PlayerRank> current = rankRepository.findById(userId);
-        if (current.isEmpty()) {
-            rankRepository.save(PlayerRank.first(userId, standing.tier(), standing.rating(), window.size(), won, now));
-            if (standing.tier().isRanked()) {
-                changeRepository.save(RankChange.record(userId, null, standing.tier(), standing.rating(), now));
+        playerSeasons.lockPlayer(userId);
+        String sport = RankSport.STORED_FOOTBALL;
+        LocalDate today = calendar.today();
+        for (RankSeason season : calendar.openSeasons(today, seasonRecords.findFrozenKeys(sport))) {
+            if (openRecord(sport, season).isFrozen()) {
+                continue;
             }
-            return;
+            List<RankEngine.Bet> bets = playerFormPort.settledMatchBets(userId, calendar.startOf(season),
+                            calendar.endOf(season)).stream()
+                    .map(bet -> new RankEngine.Bet(bet.id(), bet.betType(), bet.points(), bet.maxPoints(),
+                            bet.settledAt()))
+                    .toList();
+            persist(userId, sport, season.key(), engine.replay(bets, calendar.zone()));
         }
-        PlayerRank rank = current.get();
-        RankTier previous = rank.getTier();
-        if (!rank.isAt(standing.tier())) {
-            changeRepository.save(RankChange.record(userId, previous, standing.tier(), standing.rating(), now));
+    }
+
+    @Transactional
+    public int freezeFinishedSeasons() {
+        LocalDate today = calendar.today();
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        int frozen = 0;
+        for (RankSeasonRecord record : seasonRecords.findByFrozenAtIsNull()) {
+            if (calendar.graceOver(seasonOf(record), today)) {
+                record.freeze(now);
+                frozen++;
+            }
         }
-        rank.update(standing.tier(), standing.rating(), window.size(), won, now);
+        return frozen;
     }
 
     @Transactional(readOnly = true)
-    public RankView myRank() {
-        return rankOf(currentUserPort.currentUserId());
+    public RankView myRank(String sport) {
+        return rankFor(currentUserPort.currentUserId(), RankSport.require(sport));
     }
 
     @Transactional(readOnly = true)
-    public RankView rankOf(UUID userId) {
-        return rankRepository.findById(userId)
-                .map(rank -> view(rank, ladder.standingFor(rank.getSettledPredictions(), rank.getRating())))
-                .orElseGet(() -> view(null, ladder.standingFor(0, 0)));
+    public RankView rankOf(UUID playerId, String sport) {
+        String stored = RankSport.require(sport);
+        requireVisible(playerId);
+        return rankFor(playerId, stored);
     }
 
     @Transactional(readOnly = true)
-    public List<RankHistoryEntry> myHistory() {
-        return historyOf(currentUserPort.currentUserId());
+    public List<RankHistoryEntry> myHistory(String sport) {
+        return historyFor(currentUserPort.currentUserId(), RankSport.require(sport));
     }
 
     @Transactional(readOnly = true)
-    public List<RankHistoryEntry> historyOf(UUID userId) {
-        List<RankChange> changes = changeRepository.findByUserIdOrderByChangedAtDescIdDesc(
-                userId, Limit.of(HISTORY_LIMIT));
-        return changes.stream()
-                .map(change -> new RankHistoryEntry(change.getPreviousTier(), change.getTier(),
-                        direction(change), change.getRating(), change.getChangedAt()))
-                .toList();
+    public List<RankHistoryEntry> historyOf(UUID playerId, String sport) {
+        String stored = RankSport.require(sport);
+        requireVisible(playerId);
+        return historyFor(playerId, stored);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RankFormDay> myForm(String sport) {
+        return formFor(currentUserPort.currentUserId(), RankSport.require(sport));
+    }
+
+    @Transactional(readOnly = true)
+    public List<RankFormDay> formOf(UUID playerId, String sport) {
+        String stored = RankSport.require(sport);
+        requireVisible(playerId);
+        return formFor(playerId, stored);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RankSeasonResult> mySeasons(String sport) {
+        return seasonsFor(currentUserPort.currentUserId(), RankSport.require(sport));
+    }
+
+    @Transactional(readOnly = true)
+    public List<RankSeasonResult> seasonsOf(UUID playerId, String sport) {
+        String stored = RankSport.require(sport);
+        requireVisible(playerId);
+        return seasonsFor(playerId, stored);
+    }
+
+    @Transactional(readOnly = true)
+    public PersonalRecord personalRecord(UUID userId) {
+        String sport = RankSport.STORED_FOOTBALL;
+        return new PersonalRecord(rankFor(userId, sport), historyFor(userId, sport), seasonsFor(userId, sport));
     }
 
     @Transactional
     public void forget(UUID userId) {
-        changeRepository.deleteByUserId(userId);
-        rankRepository.deleteById(userId);
+        changeRepository.deleteAllOf(userId);
+        dayRepository.deleteAllOf(userId);
+        playerSeasons.deleteAllOf(userId);
+    }
+
+    private void requireVisible(UUID playerId) {
+        if (!playerFormPort.isVisibleTo(currentUserPort.currentUserId(), playerId)) {
+            throw new RankNotVisibleException(playerId);
+        }
+    }
+
+    private RankSeasonRecord openRecord(String sport, RankSeason season) {
+        seasonRecords.insertIfAbsent(sport, season.key(), season.startsOn(), season.endsExclusive());
+        RankSeasonRecord record = seasonRecords.findBySportAndSeasonKey(sport, season.key()).orElseThrow();
+        record.reschedule(season.startsOn(), season.endsExclusive());
+        return record;
+    }
+
+    private void persist(UUID userId, String sport, String seasonKey, RankEngine.Result result) {
+        changeRepository.deleteSeason(userId, sport, seasonKey);
+        dayRepository.deleteSeason(userId, sport, seasonKey);
+        Optional<PlayerRankSeason> existing = playerSeasons.findByUserIdAndSportAndSeasonKey(userId, sport, seasonKey);
+        if (result.settledCount() == 0) {
+            existing.ifPresent(playerSeasons::delete);
+            return;
+        }
+        PlayerRankSeason row = existing.orElseGet(() -> PlayerRankSeason.of(userId, sport, seasonKey));
+        row.apply(new PlayerRankSeason.Snapshot(result.settledCount(), result.tier(),
+                        result.division() == null ? -1 : result.division(), result.bar(), result.shieldLeft(),
+                        result.betsSincePlacement(), result.accuracy(), result.form(),
+                        result.peak() == null ? null : RankEngine.tierOf(result.peak()), result.changedAt(),
+                        result.lastSettledAt(), result.lastBetId()),
+                OffsetDateTime.now(clock));
+        playerSeasons.save(row);
+        result.changes().forEach(change -> changeRepository.save(RankChange.record(userId, sport, seasonKey,
+                change.from() == null ? null : RankEngine.tierOf(change.from()), RankEngine.tierOf(change.to()),
+                change.barAfter(), change.betId(), change.at())));
+        result.days().forEach(day -> dayRepository.save(RankDay.of(userId, sport, seasonKey, day.day(),
+                RankEngine.tierOf(day.division()), day.bar(), day.settledCount(), day.accuracy())));
+    }
+
+    private RankView rankFor(UUID userId, String sport) {
+        LocalDate today = calendar.today();
+        RankSeason season = calendar.latestStarted(today);
+        boolean running = calendar.seasonOn(today).isPresent();
+        Optional<PlayerRankSeason> row = playerSeasons.findByUserIdAndSportAndSeasonKey(userId, sport, season.key());
+        RankSeasonView seasonView = RankSeasonView.of(season, running);
+        LocalDate next = calendar.nextStart(today);
+        if (row.isEmpty()) {
+            return new RankView(RankSport.FOOTBALL, RankTier.UNRANKED, 0,
+                    new RankView.Progress(0, engine.minPredictions()), 0, null, null, null, seasonView, next);
+        }
+        PlayerRankSeason rank = row.get();
+        return new RankView(RankSport.FOOTBALL, rank.getTier(), rank.getTier().isRanked() ? displayed(rank.getBar()) : 0,
+                progress(rank.getTier(), rank.getBar(), rank.getSettledCount()), rank.getSettledCount(),
+                rank.getAccuracy(), rank.getChangedAt(), rank.getPeakTier(), seasonView, next);
+    }
+
+    private List<RankHistoryEntry> historyFor(UUID userId, String sport) {
+        return changeRepository.findByUserIdAndSportOrderByChangedAtDescIdDesc(userId, sport, Limit.of(HISTORY_LIMIT))
+                .stream()
+                .map(change -> new RankHistoryEntry(change.getSeasonKey(), change.getPreviousTier(), change.getTier(),
+                        direction(change), displayed(change.getBar()), change.getChangedAt()))
+                .toList();
+    }
+
+    private List<RankFormDay> formFor(UUID userId, String sport) {
+        LocalDate today = calendar.today();
+        RankSeason season = calendar.latestStarted(today);
+        List<RankDay> days = dayRepository.findByUserIdAndSportAndSeasonKeyOrderByDay(userId, sport, season.key());
+        List<RankFormDay> form = new ArrayList<>(FORM_DAYS);
+        for (LocalDate date = today.minusDays(FORM_DAYS - 1L); !date.isAfter(today); date = date.plusDays(1)) {
+            if (!season.contains(date)) {
+                form.add(new RankFormDay(date, null, null));
+                continue;
+            }
+            RankDay last = null;
+            for (RankDay day : days) {
+                if (day.getDay().isAfter(date)) {
+                    break;
+                }
+                last = day;
+            }
+            if (last == null) {
+                form.add(new RankFormDay(date, RankTier.UNRANKED,
+                        new RankView.Progress(0, engine.minPredictions())));
+            } else {
+                form.add(new RankFormDay(date, last.getTier(),
+                        progress(last.getTier(), last.getBar(), last.getSettledCount())));
+            }
+        }
+        return List.copyOf(form);
+    }
+
+    private List<RankSeasonResult> seasonsFor(UUID userId, String sport) {
+        Map<String, PlayerRankSeason> rows = playerSeasons.findByUserIdAndSport(userId, sport).stream()
+                .collect(Collectors.toMap(PlayerRankSeason::getSeasonKey, Function.identity()));
+        List<RankSeasonResult> results = new ArrayList<>();
+        for (RankSeasonRecord record : seasonRecords.findBySportAndFrozenAtIsNotNullOrderByStartsOnDesc(sport)) {
+            PlayerRankSeason row = rows.get(record.getSeasonKey());
+            if (row == null) {
+                continue;
+            }
+            results.add(new RankSeasonResult(RankSeasonView.of(seasonOf(record), false), row.getTier(),
+                    row.getPeakTier(), row.getSettledCount(), row.getAccuracy()));
+        }
+        return List.copyOf(results);
+    }
+
+    private RankView.Progress progress(RankTier tier, double bar, int settledCount) {
+        return tier.isRanked()
+                ? new RankView.Progress(displayed(bar), 100)
+                : new RankView.Progress(settledCount, engine.minPredictions());
+    }
+
+    private static int displayed(double bar) {
+        return (int) Math.floor(bar);
+    }
+
+    private static RankSeason seasonOf(RankSeasonRecord record) {
+        String[] parts = record.getSeasonKey().split("-", 2);
+        return new RankSeason(RankSeason.Kind.valueOf(parts[1]), Integer.parseInt(parts[0]), record.getStartsOn(),
+                record.getEndsOn());
     }
 
     private static RankDirection direction(RankChange change) {
@@ -98,20 +266,6 @@ public class RankService {
                 : RankDirection.DOWN;
     }
 
-    private static RankView view(PlayerRank rank, RankLadder.Standing standing) {
-        return new RankView(
-                standing.tier(),
-                standing.rating(),
-                new RankView.Progress(standing.progress(), standing.target()),
-                rank == null ? 0 : rank.getSettledPredictions(),
-                rank == null ? null : accuracy(rank),
-                rank == null ? null : rank.getChangedAt());
-    }
-
-    private static Double accuracy(PlayerRank rank) {
-        if (rank.getSettledPredictions() == 0) {
-            return null;
-        }
-        return (double) rank.getWonPredictions() / rank.getSettledPredictions();
+    public record PersonalRecord(RankView current, List<RankHistoryEntry> history, List<RankSeasonResult> seasons) {
     }
 }

@@ -3,6 +3,7 @@ package com.typer.ranks.internal.web;
 import com.typer.ranks.RankTier;
 import com.typer.ranks.internal.RankDirection;
 import com.typer.ranks.internal.RankHistoryEntry;
+import com.typer.ranks.internal.RankSeasonView;
 import com.typer.ranks.internal.RankService;
 import com.typer.ranks.internal.RankView;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +15,7 @@ import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -27,6 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class RankControllerTest {
 
     private static final OffsetDateTime WHEN = OffsetDateTime.of(2026, 8, 12, 20, 0, 0, 0, ZoneOffset.UTC);
+    private static final RankSeasonView AUTUMN = new RankSeasonView("2026-AUTUMN", "AUTUMN", 2026,
+            LocalDate.of(2026, 8, 1), LocalDate.of(2026, 12, 31), true);
 
     @Mock
     RankService rankService;
@@ -41,40 +45,46 @@ class RankControllerTest {
     }
 
     @Test
-    void rank_showsTheTierAndHowFarIntoItThePlayerIs() throws Exception {
-        when(rankService.myRank()).thenReturn(new RankView(RankTier.GOLD_3, 64,
-                new RankView.Progress(4, 6), 50, 0.62, WHEN));
+    void rank_showsTheTierTheBarAndTheSeason() throws Exception {
+        when(rankService.myRank("football")).thenReturn(new RankView("football", RankTier.GOLD_3, 64,
+                new RankView.Progress(64, 100), 50, 0.31, WHEN, RankTier.GOLD_4, AUTUMN,
+                LocalDate.of(2027, 1, 1)));
 
         mockMvc.perform(get("/api/me/rank"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tier").value("GOLD_3"))
                 .andExpect(jsonPath("$.rating").value(64))
-                .andExpect(jsonPath("$.progress.current").value(4))
-                .andExpect(jsonPath("$.progress.target").value(6));
+                .andExpect(jsonPath("$.progress.current").value(64))
+                .andExpect(jsonPath("$.progress.target").value(100))
+                .andExpect(jsonPath("$.season.key").value("2026-AUTUMN"))
+                .andExpect(jsonPath("$.nextSeasonStartsOn").value("2027-01-01"));
     }
 
     @Test
-    void rank_beforeTheTenthSettledBetTheBarCountsBets() throws Exception {
-        when(rankService.myRank()).thenReturn(new RankView(RankTier.UNRANKED, 12,
-                new RankView.Progress(4, 10), 4, 0.25, null));
+    void rank_beforeTheFifteenthSettledBetTheBarCountsBets() throws Exception {
+        when(rankService.myRank("football")).thenReturn(new RankView("football", RankTier.UNRANKED, 0,
+                new RankView.Progress(9, 15), 9, 0.25, null, null, AUTUMN, LocalDate.of(2027, 1, 1)));
 
-        mockMvc.perform(get("/api/me/rank"))
+        mockMvc.perform(get("/api/me/rank").param("sport", "football"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tier").value("UNRANKED"))
-                .andExpect(jsonPath("$.progress.target").value(10))
+                .andExpect(jsonPath("$.progress.current").value(9))
+                .andExpect(jsonPath("$.progress.target").value(15))
                 .andExpect(jsonPath("$.changedAt").doesNotExist());
     }
 
     @Test
     void history_readsAsTheClimbNewestFirst() throws Exception {
-        when(rankService.myHistory()).thenReturn(List.of(
-                new RankHistoryEntry(RankTier.SILVER_5, RankTier.GOLD_1, RankDirection.UP, 48, WHEN),
-                new RankHistoryEntry(null, RankTier.BRONZE_1, RankDirection.FIRST, 6, WHEN.minusMonths(1))));
+        when(rankService.myHistory("football")).thenReturn(List.of(
+                new RankHistoryEntry("2026-AUTUMN", RankTier.SILVER_5, RankTier.GOLD_1, RankDirection.UP, 0, WHEN),
+                new RankHistoryEntry("2026-AUTUMN", null, RankTier.SILVER_4, RankDirection.FIRST, 50,
+                        WHEN.minusMonths(1))));
 
         mockMvc.perform(get("/api/me/rank/history"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].tier").value("GOLD_1"))
                 .andExpect(jsonPath("$[0].direction").value("UP"))
+                .andExpect(jsonPath("$[0].seasonKey").value("2026-AUTUMN"))
                 .andExpect(jsonPath("$[1].previousTier").doesNotExist())
                 .andExpect(jsonPath("$[1].direction").value("FIRST"));
     }

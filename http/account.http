@@ -4,6 +4,7 @@
 
 @host = http://localhost:8080
 @token = PASTE_ACCESS_TOKEN
+@otherUserId = PASTE_A_GROUP_MATES_USER_ID
 
 ### 1. My account — what the "Twoje konto" screen shows
 ### loginGenerated is still true while the nickname is the one we built from the email address,
@@ -146,12 +147,37 @@ Content-Type: application/json
   "confirm": true
 }
 
-### 16. My rank — tier, rating from the last 50 settled bets, progress inside the tier
-GET {{host}}/api/me/rank
+### 16. My rank in the current rank season — tier, the bar out of 100 (bets out of 15 while unranked),
+### accuracy over the last 50 settled match bets, peak tier and when the next season starts
+GET {{host}}/api/me/rank?sport=football
 Authorization: Bearer {{token}}
 
-### 17. How the rank changed over time — one row per change, newest first
+### 17. How the rank changed over time — one row per change, newest first, across seasons
 GET {{host}}/api/me/rank/history
+Authorization: Bearer {{token}}
+
+### 17a. The last seven days, one point per day, for the chart on the rank card
+GET {{host}}/api/me/rank/form
+Authorization: Bearer {{token}}
+
+### 17b. Finished rank seasons — the tier each one ended on and the peak
+GET {{host}}/api/me/rank/seasons
+Authorization: Bearer {{token}}
+
+### 17c. Someone else's rank — a group mate or yourself; anyone else is 404
+GET {{host}}/api/users/{{otherUserId}}/rank
+Authorization: Bearer {{token}}
+
+### 17d. Their history, chart and past seasons — the same rule
+GET {{host}}/api/users/{{otherUserId}}/rank/history
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/api/users/{{otherUserId}}/rank/form
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/api/users/{{otherUserId}}/rank/seasons
 Authorization: Bearer {{token}}
 
 ### 18. My badges — every badge there is, each with unlocked, unlockedAt and progress/target.

@@ -1,6 +1,6 @@
 # Do ustawienia — czego kod nie zrobi sam
 
-Stan na 2026-09-28. Lista dla człowieka: konfiguracja, reset bazy, zmiany po stronie aplikacji
+Stan na 2026-09-29. Lista dla człowieka: konfiguracja, reset bazy, zmiany po stronie aplikacji
 i decyzje, na które czeka praca. Po wykonaniu punktu odhacz go albo usuń.
 
 Szczegóły techniczne są w `CLAUDE.md`, lista pracy w `todo.md`. Sprawy sprzed wdrożenia, które nie
@@ -13,8 +13,9 @@ wynikają z ostatnich zmian (plan API-Football, SES, kopie zapasowe, monitoring,
 
 - [ ] **`docker compose down -v`** przed najbliższym `docker compose up`. Zmieniły się migracje
       `V4` (zniknęło `groups.ruleset_id`, grupa śledzi sezony), `V5` (unikat `season_market_results`,
-      `user_predictions.max_points` i `fixture_season_year`) i `V6` (przełączniki
-      `match_start` i `friends`), a doszła `V9` (znajomi), więc Flyway odrzuci starą bazę. Do tego stare typy kartek (`UNDER_3`, `OVER_3`) nie dadzą się odczytać.
+      `user_predictions.max_points` i `fixture_season_year`), `V6` (przełączniki
+      `match_start` i `friends`) i `V7` (ranga napisana od nowa pod sezony rang), a doszła `V9` (znajomi),
+      więc Flyway odrzuci starą bazę. Do tego stare typy kartek (`UNDER_3`, `OVER_3`) nie dadzą się odczytać.
       Uwaga: to kasuje lokalne dane, łącznie z kontami testowymi.
 - [ ] W `.env` możesz dopisać `PUBLIC_URL=http://localhost:8080`. To wartość domyślna, więc
       bez wpisu też działa. Mail z linkiem do eksportu danych zobaczysz w Mailpicie
@@ -27,7 +28,7 @@ wynikają z ostatnich zmian (plan API-Football, SES, kopie zapasowe, monitoring,
       (`ProductionConfigurationCheck`), bo mail z eksportem danych niósłby martwy link.
 - [ ] Plik `.env` na serwer twórz ze wzoru **`.env.production.example`**, nie z `.env.example`.
       Pozostałe wymagane zmienne są we wzorze, a walidator przy starcie wypisze, czego brakuje.
-- [ ] **`git push`** — commity z 2026-09-28 są na razie tylko lokalnie, na `master`.
+- [ ] **`git push`** — commity z 2026-09-28 i 2026-09-29 są na razie tylko lokalnie, na `master`.
 - [ ] Przed deployem: sekcja **O** w `prod-readiness.md`.
 
 ## 3. Aplikacja mobilna — do przekazania autorowi aplikacji
@@ -73,6 +74,11 @@ wysłać albo dodać do repozytorium.
       `LeaderboardRow.accuracy` w wierszu. `leagueApiIds` w grupie to już tylko rozgrywki aktywne.
 - [ ] **Skuteczność zmieniła znaczenie** (K70): `accuracy` to punkty ÷ maksimum możliwe, nie odsetek trafień.
       Kształt się nie zmienia (0..1), ale opisy w aplikacji („X% trafionych”) trzeba dopasować.
+- [ ] **Ranga po nowemu** (2026-09-29): `RankView.rating` to pasek 0–100 w dywizji, nie punkty; do rangi
+      trzeba **15** rozliczonych typów meczowych (było 10). Nowe pola `sport`, `peakTier`, `season`,
+      `nextSeasonStartsOn`, a w historii `seasonKey`. Nowe endpointy do podpięcia zamiast mocków:
+      `/api/me/rank/form` (wykres 7 dni), `/api/me/rank/seasons` (poprzednie sezony) i `/api/users/{userId}/rank/**`.
+      Szczegóły i odpowiedzi na K43–K46, K23, K77 w `ODPOWIEDZI-BACKEND.md`, sekcja 3.
 - [ ] Napisy dla nowego pusha **`push.settled.postponed.title`** i **`.body`** (mecz przełożony, typy
       unieważnione, obstawisz ponownie po nowym terminie). Bez nich telefon pokaże surowy klucz.
 - [ ] „Przerwij” na kroku nazwy ma wołać **`DELETE /api/me/account/sign-up`**. Konto jest wtedy
@@ -97,7 +103,7 @@ Tego nie zbuduję bez odpowiedzi:
 Rozstrzygnięte 2026-09-28: K8 (typy przełożonego meczu gracz ustawia od nowa), K65/K72 (ostatni wychodzi
 i grupa znika), K74 (przełącznik razem ze swoim pushem), K66 (do znajomych można zaprosić każdego: linkiem,
 z grupy albo z rankingu), push o odznace zostaje ze swoim przełącznikiem, push o otwarciu rynku wypada.
-Model rangi (K43/K77, K44/K45) projektuje agent-analityk na polecenie usera; backend wdraża jego propozycję.
+Rozstrzygnięte 2026-09-29: model rangi (K43, K44, K45, K46, K23, K77) zaprojektował agent-analityk na polecenie usera i jest wdrożony bez zmian. Liczby siedzą w `app.rank.*` w `application.yaml` (zmienne `RANK_*`), więc da się je stroić bez nowego kodu.
 - [ ] **Otwarte po stronie aplikacji:** K15, K17, K18 (liczby przy kandydatach), K29, K30 (limity),
       K33, K34 (zgłoszenia).
 - [ ] **Brak źródła danych:** ranking FIFA i UEFA (K19, K52), liczby zawodników turnieju

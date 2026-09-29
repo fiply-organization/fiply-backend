@@ -29,6 +29,12 @@ public class RankChange {
     @Column(name = "user_id", nullable = false, updatable = false)
     private UUID userId;
 
+    @Column(nullable = false, updatable = false)
+    private String sport;
+
+    @Column(name = "season_key", nullable = false, updatable = false)
+    private String seasonKey;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "previous_tier", updatable = false)
     private RankTier previousTier;
@@ -38,18 +44,24 @@ public class RankChange {
     private RankTier tier;
 
     @Column(nullable = false, updatable = false)
-    private int rating;
+    private double bar;
+
+    @Column(name = "bet_id", nullable = false, updatable = false)
+    private UUID betId;
 
     @Column(name = "changed_at", nullable = false, updatable = false)
     private OffsetDateTime changedAt;
 
-    public static RankChange record(UUID userId, RankTier previousTier, RankTier tier, int rating,
-                                    OffsetDateTime changedAt) {
+    public static RankChange record(UUID userId, String sport, String seasonKey, RankTier previousTier,
+                                    RankTier tier, double bar, UUID betId, OffsetDateTime changedAt) {
         RankChange change = new RankChange();
         change.userId = userId;
+        change.sport = sport;
+        change.seasonKey = seasonKey;
         change.previousTier = previousTier;
         change.tier = tier;
-        change.rating = rating;
+        change.bar = bar;
+        change.betId = betId;
         change.changedAt = changedAt;
         return change;
     }
