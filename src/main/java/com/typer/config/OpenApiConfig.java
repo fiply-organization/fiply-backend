@@ -139,15 +139,15 @@ class OpenApiConfig {
                                 + "violated constraint, sorted"))
                 .addProperty("attemptsLeft", new IntegerSchema()
                         .format("int32")
-                        .description("Only on a 401 from a sign-in code: how many further tries this address "
-                                + "has before the code is burned. Counts down for every address, including "
-                                + "ones we deliberately sent no code to, so the number never says whether an "
-                                + "address exists"))
+                        .description("Only on a 401 from a sign-in or e-mail-change code: how many further "
+                                + "tries this address has before the code is burned, 0 once it is. Counts down "
+                                + "for every address, including ones we deliberately sent no code to, so the "
+                                + "number never says whether an address exists"))
                 .addProperty("codeExpired", new BooleanSchema()
-                        .description("Only on a 401 from a sign-in code: true when a code was issued for this "
-                                + "address and its ten minutes ran out, false when the digits were simply "
-                                + "wrong. The two ask the player for different things, one for a fresh code "
-                                + "and one for a correction"))
+                        .description("Only on a 401 from a sign-in or e-mail-change code: true when a code was "
+                                + "issued for this address and its ten minutes ran out, false when the digits "
+                                + "were simply wrong. The two ask the player for different things, one for a "
+                                + "fresh code and one for a correction"))
                 .addProperty("reason", new StringSchema()
                         .description("Only on a 409 that has more than one cause, so a client can tell them apart "
                                 + "without reading detail: CURRENT_EMAIL_NOT_CONFIRMED and PROVIDER_OWNS_EMAIL "

@@ -78,6 +78,10 @@ wysłać albo dodać do repozytorium.
       `nextSeasonStartsOn`, a w historii `seasonKey`. Nowe endpointy do podpięcia zamiast mocków:
       `/api/me/rank/form` (wykres 7 dni), `/api/me/rank/seasons` (poprzednie sezony) i `/api/users/{userId}/rank/**`.
       Szczegóły i odpowiedzi na K43–K46, K23, K77 w `ODPOWIEDZI-BACKEND.md`, sekcja 3.
+- [ ] **Odpowiedź na plik kolegi z 2026-09-28** jest w `ODPOWIEDZI-BACKEND.md`, sekcja 5a: `codeExpired`
+      i `attemptsLeft` już są w kontrakcie (wystarczy odświeżyć `openapi.json`), a do odliczania doszły
+      `RankView.season.endsAt` i `RankView.nextSeasonStartsAt`. Poprosić o aktualny `BACKEND-NEEDS.md` —
+      w naszej kopii nie ma K78 i K79.
 - [ ] **Zakładka „Ranking”:** tabela graczy według rangi z `GET /api/leaderboard/ladder` (`around=ME`, kursory
       w obie strony, `scope=FRIENDS` dla „Znajomych”) zamiast mocka, a na ekranie rangi **najdłuższa seria**
       z `ProfileStats.longestPointsStreak`. Ostatnim kryterium kolejności jest stały identyfikator gracza,

@@ -180,16 +180,17 @@ public class RankService {
         RankSeason season = calendar.latestStarted(today);
         boolean running = calendar.seasonOn(today).isPresent();
         Optional<PlayerRankSeason> row = playerSeasons.findByUserIdAndSportAndSeasonKey(userId, sport, season.key());
-        RankSeasonView seasonView = RankSeasonView.of(season, running);
+        RankSeasonView seasonView = RankSeasonView.of(season, running, calendar.zone());
         LocalDate next = calendar.nextStart(today);
+        OffsetDateTime nextAt = next.atStartOfDay(calendar.zone()).toOffsetDateTime();
         if (row.isEmpty()) {
             return new RankView(RankSport.FOOTBALL, RankTier.UNRANKED, 0,
-                    new RankView.Progress(0, engine.minPredictions()), 0, null, null, null, seasonView, next);
+                    new RankView.Progress(0, engine.minPredictions()), 0, null, null, null, seasonView, next, nextAt);
         }
         PlayerRankSeason rank = row.get();
         return new RankView(RankSport.FOOTBALL, rank.getTier(), rank.getTier().isRanked() ? displayed(rank.getBar()) : 0,
                 progress(rank.getTier(), rank.getBar(), rank.getSettledCount()), rank.getSettledCount(),
-                rank.getAccuracy(), rank.getChangedAt(), rank.getPeakTier(), seasonView, next);
+                rank.getAccuracy(), rank.getChangedAt(), rank.getPeakTier(), seasonView, next, nextAt);
     }
 
     private List<RankHistoryEntry> historyFor(UUID userId, String sport) {
@@ -237,7 +238,7 @@ public class RankService {
             if (row == null) {
                 continue;
             }
-            results.add(new RankSeasonResult(RankSeasonView.of(seasonOf(record), false), row.getTier(),
+            results.add(new RankSeasonResult(RankSeasonView.of(seasonOf(record), false, calendar.zone()), row.getTier(),
                     row.getPeakTier(), row.getSettledCount(), row.getAccuracy()));
         }
         return List.copyOf(results);

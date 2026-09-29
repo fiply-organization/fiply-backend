@@ -1939,6 +1939,10 @@ w `ranks` (`RankEngine`, `RankCalendar`, `RankService`), a każda liczba jest w 
 
 Endpointy: `GET /api/me/rank` (karta), `/history` (zmiany progu, najnowsze pierwsze), `/form` (7 dni do
 wykresu, `null` poza sezonem), `/seasons` (zamknięte sezony) i to samo pod `/api/users/{userId}/rank/**`.
+**Odliczanie („za 3 dni”, „za 48 h”) liczy aplikacja** (jej decyzje 107–111), więc karta niesie obok dat do
+napisów (`endsOn`, `nextSeasonStartsOn`) chwile ze strefą: `season.endsAt` i `nextSeasonStartsAt`, obie
+o północy czasu warszawskiego. Sama data nie wystarcza — poniżej 48 h aplikacja liczy godziny i minuty.
+`endsAt` przychodzi też w przerwie, bo wtedy karta pokazuje „Sezon zakończony”.
 
 **Tabela graczy według rangi** (`GET /api/leaderboard/ladder`, luki 57–59) stoi w `leaderboard`, ale kolejność
 i pozycje liczy `ranks` (`RankLadderApi`), bo tylko on ma te dane; `leaderboard` dokłada nicki i krąg znajomych.

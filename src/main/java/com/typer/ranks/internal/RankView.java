@@ -26,7 +26,9 @@ public record RankView(
         OffsetDateTime changedAt,
         @Schema(description = "Highest tier reached this season, null before the first rank") RankTier peakTier,
         RankSeasonView season,
-        @Schema(description = "When the next rank season starts") LocalDate nextSeasonStartsOn
+        @Schema(description = "The day the next rank season starts, for labels") LocalDate nextSeasonStartsOn,
+        @Schema(description = "The moment the next rank season starts, midnight Warsaw time, for counting down",
+                example = "2027-01-01T00:00:00+01:00") OffsetDateTime nextSeasonStartsAt
 ) {
 
     @Schema(description = "Progress inside the current tier.")
