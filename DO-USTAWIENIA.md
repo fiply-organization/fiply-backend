@@ -79,6 +79,10 @@ wysłać albo dodać do repozytorium.
       `nextSeasonStartsOn`, a w historii `seasonKey`. Nowe endpointy do podpięcia zamiast mocków:
       `/api/me/rank/form` (wykres 7 dni), `/api/me/rank/seasons` (poprzednie sezony) i `/api/users/{userId}/rank/**`.
       Szczegóły i odpowiedzi na K43–K46, K23, K77 w `ODPOWIEDZI-BACKEND.md`, sekcja 3.
+- [ ] **Zakładka „Ranking”:** tabela graczy według rangi z `GET /api/leaderboard/ladder` (`around=ME`, kursory
+      w obie strony, `scope=FRIENDS` dla „Znajomych”) zamiast mocka, a na ekranie rangi **najdłuższa seria**
+      z `ProfileStats.longestPointsStreak`. Ostatnim kryterium kolejności jest stały identyfikator gracza,
+      nie nazwa — opisane w `ODPOWIEDZI-BACKEND.md`.
 - [ ] Napisy dla nowego pusha **`push.settled.postponed.title`** i **`.body`** (mecz przełożony, typy
       unieważnione, obstawisz ponownie po nowym terminie). Bez nich telefon pokaże surowy klucz.
 - [ ] „Przerwij” na kroku nazwy ma wołać **`DELETE /api/me/account/sign-up`**. Konto jest wtedy

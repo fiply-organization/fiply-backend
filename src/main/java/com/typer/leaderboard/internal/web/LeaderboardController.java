@@ -1,8 +1,11 @@
 package com.typer.leaderboard.internal.web;
 
+import com.typer.leaderboard.internal.LadderAround;
 import com.typer.leaderboard.internal.Leaderboard;
 import com.typer.leaderboard.internal.LeaderboardQueryService;
 import com.typer.leaderboard.internal.LeaderboardScope;
+import com.typer.leaderboard.internal.RankLadder;
+import com.typer.leaderboard.internal.RankLadderQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -16,13 +19,15 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
-@Tag(name = "Leaderboard", description = "Standings by points, globally, among friends or inside a group.")
+@Tag(name = "Leaderboard", description = "Standings by points, globally, among friends or inside a group, "
+        + "and the rank ladder.")
 @RestController
 @RequestMapping("/api/leaderboard")
 @RequiredArgsConstructor
 class LeaderboardController {
 
     private final LeaderboardQueryService queryService;
+    private final RankLadderQueryService ladderService;
 
     @Operation(summary = "Standing by points",
             description = "Three standings behind one endpoint. Default is global, lifetime points, listing only "
@@ -57,5 +62,31 @@ class LeaderboardController {
             @Parameter(description = "Opaque cursor from the previous page's nextCursor")
             @RequestParam(required = false) String cursor) {
         return queryService.standing(scope, groupId, leagueApiId, season, limit, cursor);
+    }
+
+    @Operation(summary = "Players by rank",
+            description = "The rank ladder of the current rank season, the Ranking tab's list cut into tiers: "
+                    + "best tier first, inside a tier by the bar the rank card shows, then by accuracy. Players "
+                    + "with fewer than 15 settled match bets in the season come last as UNRANKED, ordered by how "
+                    + "many they have. \"scope=friends\" narrows it to your accepted friends and you, positions "
+                    + "counted inside that set. \"around=ME\" opens on the page with your own row in the middle; "
+                    + "from any page, previousCursor goes up and nextCursor goes down. Your own row is always on "
+                    + "the ladder, at the bottom while you have no settled bet in the season.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "Unknown sport, or a cursor this endpoint did not issue")
+    })
+    @GetMapping("/ladder")
+    RankLadder ladder(
+            @Parameter(description = "Sport id; only \"football\" exists today")
+            @RequestParam(required = false, defaultValue = "football") String sport,
+            @Parameter(description = "GLOBAL (default) or FRIENDS, your accepted friends and you")
+            @RequestParam(required = false, defaultValue = "GLOBAL") LeaderboardScope scope,
+            @Parameter(description = "ME to open on the page around your own row; ignored with a cursor")
+            @RequestParam(required = false) LadderAround around,
+            @Parameter(description = "Rows per page, 20 by default and 100 at most")
+            @RequestParam(required = false) Integer limit,
+            @Parameter(description = "Opaque cursor from the previous response's previousCursor or nextCursor")
+            @RequestParam(required = false) String cursor) {
+        return ladderService.ladder(sport, scope, around, limit, cursor);
     }
 }

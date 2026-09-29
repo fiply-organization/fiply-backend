@@ -40,18 +40,19 @@ class MeStatsControllerTest {
 
     @Test
     void stats_defaultsToFootball() throws Exception {
-        when(profileStatsService.stats()).thenReturn(new ProfileStats(156, 0.57, 2340));
+        when(profileStatsService.stats()).thenReturn(new ProfileStats(156, 0.57, 2340, 7));
 
         mockMvc.perform(get("/api/me/stats"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.predictions").value(156))
                 .andExpect(jsonPath("$.accuracy").value(0.57))
-                .andExpect(jsonPath("$.points").value(2340));
+                .andExpect(jsonPath("$.points").value(2340))
+                .andExpect(jsonPath("$.longestPointsStreak").value(7));
     }
 
     @Test
     void stats_nothingSettledYet_reportsNullAccuracy() throws Exception {
-        when(profileStatsService.stats()).thenReturn(new ProfileStats(4, null, 0));
+        when(profileStatsService.stats()).thenReturn(new ProfileStats(4, null, 0, 0));
 
         mockMvc.perform(get("/api/me/stats"))
                 .andExpect(status().isOk())

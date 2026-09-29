@@ -278,6 +278,15 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/leaderboard?scope=FRIENDS
 Authorization: Bearer {{token}}
 
+### 12c. The rank ladder (Ranking tab) — by tier, then the bar, then accuracy; opens with my own row in the
+### middle; previousCursor goes up, nextCursor goes down. scope=FRIENDS for the "Znajomi" tab
+GET {{host}}/api/leaderboard/ladder?sport=football&around=ME&limit=20
+Authorization: Bearer {{token}}
+
+### 12c-bis. The next rows below — paste nextCursor (or previousCursor for the rows above)
+GET {{host}}/api/leaderboard/ladder?scope=FRIENDS&cursor=PASTE_A_CURSOR
+Authorization: Bearer {{token}}
+
 ### 12b-bis. The knockout bracket, public — rounds earliest first, ties with their legs and edges
 ### Two-legged ties carry the aggregate already computed, because adding the columns up gets it
 ### backwards: the second leg is played the other way round. feeders are the previous round's tie

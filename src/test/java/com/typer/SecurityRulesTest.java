@@ -80,6 +80,7 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/fixtures/555/predictions/compare/00000000-0000-0000-0000-000000000001"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/leaderboard")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/leaderboard/ladder")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/compare/00000000-0000-0000-0000-000000000001"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/auth/social"))

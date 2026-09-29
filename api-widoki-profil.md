@@ -144,8 +144,12 @@ Makieta: **156 Typy · 57% Skuteczność · 2 340 Punkty** + wejście w „Histo
 
 ```
 GET /api/me/stats?sport=football
-→ { predictions: 156, accuracy: 0.57, points: 2340 }
+→ { predictions: 156, accuracy: 0.57, points: 2340, longestPointsStreak: 7 }
 ```
+
+**Aktualne definicje są w `CLAUDE.md` §5** — akapit niżej opisuje stan z 2026-08-22: od tamtej pory
+`predictions` liczy tylko rozliczone typy, `accuracy` to punkty ÷ maksimum (K70), a `longestPointsStreak`
+(2026-09-29) to najdłuższa seria meczów, na których typy dały razem co najmniej punkt.
 
 **Zrobione 2026-08-22.** `predictions` liczy to trzema agregatami w SQL (`tallyByUser`,
 `tallyByFixture`, `tallyByLeague`), nie wciąganiem typów do pamięci.

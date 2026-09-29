@@ -173,11 +173,12 @@ zaproszenia bez myślnika (K60), typowane odpowiedzi tworzenia i dołączania do
 minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylogowuje inne urządzenia
 (K71), okres gry i seria karnych na osi czasu (luka 65), forma sprzed meczu (K11).
 
-- [ ] **Zdecydowane 2026-09-24 (druga tura, `CLAUDE.md` §11), do zrobienia — duże:**
-  tabela graczy według rangi (luki 57–59) i najdłuższa seria meczów z punktami (reszta luki 49).
+- [ ] **Zdecydowane 2026-09-24 (druga tura, `CLAUDE.md` §11), do zrobienia — duże:** z rangi nic.
   **Zrobione 2026-09-29:** ranga z paska skuteczności w sezonach rang, per sport, model analityka przyjęty
   bez zmian (K43, K44–K46, K23, K68, K77, luki 48, 50, 52, 53, 61 i sezony z luki 49; `CLAUDE.md` §11
-  „Rozstrzygnięte 2026-09-29”). ⚠️ `V7` napisane od nowa → `docker compose down -v`. Przełącznik per rodzaj pusha (K74 —
+  „Rozstrzygnięte 2026-09-29”), tabela graczy według rangi (`/api/leaderboard/ladder`, luki 57–59)
+  i najdłuższa seria meczów z punktami (`ProfileStats.longestPointsStreak`, reszta luki 49).
+  ⚠️ `V7` napisane od nowa → `docker compose down -v`. Przełącznik per rodzaj pusha (K74 —
   decyzja usera 2026-09-28: przełącznik wchodzi razem ze swoim pushem; start meczu **zrobiony 2026-09-28**
   (`push.kickoff.*`, przełącznik `matchStart`); zostały kartka — czeka na P2-1 —
   i dodanie do grupy — czeka na zaproszenia do grupy, potrzeba 192 aplikacji). **Zrobione 2026-09-28:** grup

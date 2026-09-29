@@ -1,6 +1,10 @@
 package com.typer.ranks.internal;
 
 import com.typer.IntegrationTest;
+import com.typer.leaderboard.internal.LadderAround;
+import com.typer.leaderboard.internal.LeaderboardScope;
+import com.typer.leaderboard.internal.RankLadder;
+import com.typer.leaderboard.internal.RankLadderQueryService;
 import com.typer.ranks.RankTier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +38,9 @@ class RankIntegrationTest {
     private static final UUID PLAYER = UUID.fromString("a7e00000-0000-0000-0000-000000000001");
     private static final UUID MATE = UUID.fromString("a7e00000-0000-0000-0000-000000000002");
     private static final UUID STRANGER = UUID.fromString("a7e00000-0000-0000-0000-000000000003");
+    private static final UUID ROOKIE = UUID.fromString("a7e00000-0000-0000-0000-000000000004");
+    private static final UUID NEWBIE = UUID.fromString("a7e00000-0000-0000-0000-000000000005");
+    private static final String SEEDED = "a7e00000-%";
     private static final long LEAGUE = 977001L;
     private static final String AUTUMN = "2026-AUTUMN";
     private static final String SPRING = "2026-SPRING";
@@ -50,6 +57,9 @@ class RankIntegrationTest {
 
     @Autowired
     RankService rankService;
+
+    @Autowired
+    RankLadderQueryService ladderService;
 
     @Autowired
     JdbcTemplate jdbcTemplate;
@@ -76,9 +86,10 @@ class RankIntegrationTest {
     void cleanUp() {
         SecurityContextHolder.clearContext();
         jdbcTemplate.update("delete from user_predictions where user_id = ?", PLAYER);
-        jdbcTemplate.update("delete from rank_changes where user_id = ?", PLAYER);
-        jdbcTemplate.update("delete from rank_days where user_id = ?", PLAYER);
-        jdbcTemplate.update("delete from player_rank_seasons where user_id = ?", PLAYER);
+        jdbcTemplate.update("delete from rank_changes where user_id::text like ?", SEEDED);
+        jdbcTemplate.update("delete from rank_days where user_id::text like ?", SEEDED);
+        jdbcTemplate.update("delete from player_rank_seasons where user_id::text like ?", SEEDED);
+        jdbcTemplate.update("delete from friendships where inviter_id::text like ?", SEEDED);
         jdbcTemplate.update("delete from rank_seasons where season_key = ?", SPRING);
     }
 
@@ -206,5 +217,120 @@ class RankIntegrationTest {
             assertThat(result.tier()).isEqualTo(RankTier.SILVER_3);
             assertThat(result.peakTier()).isEqualTo(RankTier.SILVER_4);
         });
+    }
+
+    private void ladderRow(UUID userId, RankTier tier, int tierIndex, double bar, int settled, Double accuracy) {
+        jdbcTemplate.update("""
+                insert into player_rank_seasons (user_id, sport, season_key, settled_count, tier, tier_index, bar,
+                                                 shield_left, bets_since_placement, accuracy, updated_at)
+                values (?, 'FOOTBALL', ?, ?, ?, ?, ?, 0, 0, ?, now())
+                """, userId, AUTUMN, settled, tier.name(), tierIndex, bar, accuracy);
+    }
+
+    private void yesterday(UUID userId, LocalDate day, RankTier tier, int tierIndex, double bar) {
+        jdbcTemplate.update("""
+                insert into rank_days (user_id, sport, season_key, day, tier, tier_index, bar, settled_count, accuracy)
+                values (?, 'FOOTBALL', ?, ?, ?, ?, ?, 40, 0.3)
+                """, userId, AUTUMN, day, tier.name(), tierIndex, bar);
+    }
+
+    private void friends(UUID inviter, UUID invitee) {
+        jdbcTemplate.update("""
+                insert into friendships (id, inviter_id, invitee_id, created_at, accepted_at)
+                values (?, ?, ?, now(), now())
+                """, UUID.randomUUID(), inviter, invitee);
+    }
+
+    private void aSmallLadder() {
+        ladderRow(PLAYER, RankTier.GOLD_2, 11, 40.9, 60, 0.30);
+        ladderRow(MATE, RankTier.GOLD_2, 11, 40.2, 70, 0.50);
+        ladderRow(STRANGER, RankTier.SILVER_1, 5, 90.0, 30, 0.20);
+        ladderRow(ROOKIE, RankTier.UNRANKED, -1, 0.0, 9, 0.25);
+        LocalDate before = LocalDate.of(2026, 9, 28);
+        yesterday(PLAYER, before, RankTier.GOLD_3, 12, 10.0);
+        yesterday(PLAYER, LocalDate.of(2026, 9, 29), RankTier.GOLD_2, 11, 40.9);
+        yesterday(MATE, before, RankTier.GOLD_2, 11, 60.0);
+        yesterday(STRANGER, before, RankTier.SILVER_1, 5, 50.0);
+        friends(PLAYER, MATE);
+        friends(STRANGER, PLAYER);
+        friends(PLAYER, ROOKIE);
+        friends(NEWBIE, PLAYER);
+    }
+
+    @Test
+    void theLadderGoesByTierThenByTheBarAsShownThenByAccuracy() {
+        aSmallLadder();
+        signedInAs(PLAYER);
+
+        RankLadder ladder = ladderService.ladder("football", LeaderboardScope.FRIENDS, null, null, null);
+
+        assertThat(ladder.seasonKey()).isEqualTo(AUTUMN);
+        assertThat(ladder.total()).as("the newbie has no settled bet and is not the one asking").isEqualTo(4);
+        assertThat(ladder.rows()).extracting(RankLadder.Row::userId)
+                .as("both on a bar of 40 in Gold 2, so the higher accuracy goes first")
+                .containsExactly(MATE, PLAYER, STRANGER, ROOKIE);
+        assertThat(ladder.rows()).extracting(RankLadder.Row::position).containsExactly(1, 2, 3, 4);
+        assertThat(ladder.rows()).extracting(RankLadder.Row::placeInTier).containsExactly(1, 2, 1, 1);
+        assertThat(ladder.rows()).extracting(RankLadder.Row::previousPosition)
+                .as("yesterday the player was a tier higher; today's day row does not count; the rookie was "
+                        + "not on it")
+                .containsExactly(2, 1, 3, null);
+        RankLadder.Row me = ladder.rows().get(1);
+        assertThat(me.me()).isTrue();
+        assertThat(me.login()).isEqualTo("rankplayer");
+        assertThat(me.progress()).isEqualTo(new RankLadder.Progress(40, 100));
+        assertThat(ladder.rows().get(3).progress())
+                .as("unranked rows count settled bets towards the first rank")
+                .isEqualTo(new RankLadder.Progress(9, 15));
+        assertThat(ladder.previousCursor()).isNull();
+        assertThat(ladder.nextCursor()).isNull();
+    }
+
+    @Test
+    void theLadderOpensOnTheCallerAndPagesBothWays() {
+        aSmallLadder();
+        signedInAs(PLAYER);
+
+        RankLadder around = ladderService.ladder("football", LeaderboardScope.FRIENDS, LadderAround.ME, 1, null);
+
+        assertThat(around.rows()).extracting(RankLadder.Row::userId).containsExactly(PLAYER);
+        assertThat(around.previousCursor()).isNotNull();
+        assertThat(around.nextCursor()).isNotNull();
+        assertThat(ladderService.ladder("football", LeaderboardScope.FRIENDS, null, 1, around.previousCursor())
+                .rows()).extracting(RankLadder.Row::userId).containsExactly(MATE);
+        assertThat(ladderService.ladder("football", LeaderboardScope.FRIENDS, null, 1, around.nextCursor())
+                .rows()).extracting(RankLadder.Row::userId).containsExactly(STRANGER);
+    }
+
+    @Test
+    void aCallerWithoutASettledBetStillSeesThemselvesAtTheBottom() {
+        aSmallLadder();
+        signedInAs(NEWBIE);
+
+        RankLadder ladder = ladderService.ladder("football", LeaderboardScope.FRIENDS, LadderAround.ME, null, null);
+
+        assertThat(ladder.rows()).extracting(RankLadder.Row::userId).containsExactly(PLAYER, NEWBIE);
+        RankLadder.Row me = ladder.rows().getLast();
+        assertThat(me.me()).isTrue();
+        assertThat(me.tier()).isEqualTo(RankTier.UNRANKED);
+        assertThat(me.position()).isEqualTo(2);
+        assertThat(me.placeInTier()).isEqualTo(1);
+        assertThat(me.progress()).isEqualTo(new RankLadder.Progress(0, 15));
+        assertThat(me.previousPosition()).isNull();
+    }
+
+    @Test
+    void theGlobalLadderHoldsTheSameOrderAmongEveryone() {
+        aSmallLadder();
+        signedInAs(PLAYER);
+
+        RankLadder ladder = ladderService.ladder("football", LeaderboardScope.GLOBAL, LadderAround.ME, 100, null);
+
+        List<UUID> order = ladder.rows().stream().map(RankLadder.Row::userId)
+                .filter(id -> id.equals(MATE) || id.equals(PLAYER) || id.equals(STRANGER))
+                .toList();
+        assertThat(order).containsExactly(MATE, PLAYER, STRANGER);
+        assertThat(ladder.rows()).filteredOn(RankLadder.Row::me).singleElement()
+                .satisfies(row -> assertThat(row.userId()).isEqualTo(PLAYER));
     }
 }

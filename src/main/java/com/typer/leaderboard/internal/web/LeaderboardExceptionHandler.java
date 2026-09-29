@@ -5,6 +5,7 @@ import com.typer.leaderboard.internal.GroupNotVisibleException;
 import com.typer.leaderboard.internal.InvalidCursorException;
 import com.typer.leaderboard.internal.InvalidSeasonFilterException;
 import com.typer.leaderboard.internal.SeasonNotTrackedException;
+import com.typer.leaderboard.internal.UnknownLadderSportException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -22,7 +23,7 @@ class LeaderboardExceptionHandler {
     }
 
     @ExceptionHandler({InvalidCursorException.class, ConflictingScopeException.class,
-            InvalidSeasonFilterException.class})
+            InvalidSeasonFilterException.class, UnknownLadderSportException.class})
     ProblemDetail handleBadRequest(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }

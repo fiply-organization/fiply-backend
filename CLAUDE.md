@@ -55,7 +55,7 @@ Moduły (`com.typer.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 | `groups` | `shared`, `users` | grupy, członkostwo, ligi grupy, `PointRuleset`. Zależność od `users` wyłącznie prezentacyjna (nick/avatar członka). |
 | `predictions` | `shared`, `football`, `groups`, `users`, `notifications` | typy usera; walidacja deadline'u, zamrażanie `oddSnapshot`. Warstwa społeczna ekranu meczu. |
 | `scoring` | `shared`, `predictions`, `football`, `groups` | rozliczanie po meczu, aktualizacja rankingów. |
-| `leaderboard` | `shared`, `users`, `groups`, `friends`, `predictions` | ranking globalny i znajomych na Redis (sorted set punktów **całkowitych**, zasilany `UserPointsRecalculatedEvent`); ranking grupy liczony z sezonów grupy przez `PlayerTallyApi` z `predictions` (§11, 2026-09-28). |
+| `leaderboard` | `shared`, `users`, `groups`, `friends`, `predictions`, `ranks` | ranking globalny i znajomych na Redis (sorted set punktów **całkowitych**, zasilany `UserPointsRecalculatedEvent`); ranking grupy liczony z sezonów grupy przez `PlayerTallyApi` z `predictions` (§11, 2026-09-28); tabela graczy według rangi przez `RankLadderApi` z `ranks` (§11, 2026-09-29). |
 | `friends` | `shared`, `users`, `notifications` | znajomi: zaproszenie, akceptacja, osobisty link. Daje **wyłącznie** zakładkę „Znajomi” w rankingu (decyzja aplikacji 50) — widoczności cudzych typów i profili nie zmienia, ta zostaje przy wspólnej grupie. |
 | `notifications` | `shared` | **wyłącznie dostarczanie**: rejestr device-tokenów + wysyłka push. Nie wie nic o meczach ani typach. |
 | `ranks` | `shared`, `predictions` | drabinka rang (27 progów) w **sezonach rang** (jesień/wiosna), pasek dywizji, historia awansów/spadków i wykres dnia. Pasek rusza się ze **skutecznością z okna ostatnich 50 rozliczonych typów meczowych** względem oczekiwań dywizji, więc spada tak samo jak rośnie (§11, 2026-09-29). |
@@ -96,7 +96,7 @@ i `/api/me/notification-settings` (`NotificationSettingsController`) — **osobn
 żeby żaden nie mapował gołego `/api/me` i nie zagarniał cudzych podścieżek;
 `ranks` → `/api/me/rank/**` i `/api/users/{userId}/rank/**` (współczłonek grupy albo ja; obcy dostaje 404);
 `friends` → `/api/me/friends/**`;
-`leaderboard` → `/api/leaderboard`; `groups` dodatkowo `/api/scoring-rules` (publiczne, z rulesetu);
+`leaderboard` → `/api/leaderboard` i `/api/leaderboard/ladder` (tabela rangi); `groups` dodatkowo `/api/scoring-rules` (publiczne, z rulesetu);
 `users` → `/api/auth/**`, `/api/avatars` (publiczna lista do wyboru) i `/api/me/account/**`
 (`AccountController` — konto zalogowanego gracza; **nie** goły `/api/me`, z tego samego powodu
 co przy `notifications`).
@@ -211,7 +211,7 @@ migracje `V1`–`V9`, 30 tabel (29 aplikacyjnych + `event_publication` Modulitha
   `match_start`, `match_goals`, `match_results`, `friends`, `achievements` — wszystkie `DEFAULT TRUE`).
 - **`V7` (ranks)** — `rank_seasons` (sezon rang: daty i `frozen_at`), `player_rank_seasons` (stan gracza
   w sezonie: dywizja, pasek, tarcza, skuteczność, szczyt), `rank_changes` (awanse i spadki) i `rank_days`
-  (stan na koniec każdego dnia z typami, do wykresu). Wszystkie trzy tabele gracza są **wynikiem przeliczenia
+  (stan na koniec każdego dnia z typami, do wykresu i do wczorajszej pozycji w tabeli rangi). Wszystkie trzy tabele gracza są **wynikiem przeliczenia
   od zera** (§11, 2026-09-29), więc zmiana wzoru nie wymaga migracji danych.
 - **`V8` (achievements)** — `user_achievements` (`UNIQUE (user_id, code)`). **Tabeli odznak NIE MA**
   i nie powinno być: katalog to enum `Achievement`, dokładnie z tego samego powodu co przy
@@ -347,6 +347,10 @@ Kluczowe decyzje modelowe:
   **Liczba typów na profilu (`ProfileStats.predictions`) ma tę samą podstawę** — tylko rozliczone,
   `WON` + `LOST` (decyzja produktowa 2026-09-24). Wcześniej liczyła każdy postawiony typ, a wiersze
   per rozgrywki tylko rozliczone, więc karta „Liczba typów" nie sumowała się do „Wytypowano łącznie".
+  **Najdłuższa seria (`ProfileStats.longestPointsStreak`, decyzja aplikacji z 2026-09-23)** liczy **mecze**,
+  nie typy: mecz jest w serii, gdy typy gracza na nim dały razem co najmniej punkt. Kolejność po gwizdku,
+  mecz odwołany albo przełożony (same `VOID`) ani się nie liczy, ani serii nie przerywa, a nierozliczony
+  jeszcze w niej nie jest. Seria jest życiowa, nie z okna rangi.
 - **Dorobek zawodnika w sezonie to SUMA po klubach, nie pojedynczy wiersz** (poprawione 2026-08-30).
   `player_statistics` ma wiersz na `(sezon, klub, zawodnik)`, więc transfer w obrębie jednej ligi
   rozbija dorobek na dwa: bez `group by` 12 + 10 przegrywało z 15 i rynek `TOP_SCORER` (20 pkt)
@@ -1935,8 +1939,24 @@ w `ranks` (`RankEngine`, `RankCalendar`, `RankService`), a każda liczba jest w 
 
 Endpointy: `GET /api/me/rank` (karta), `/history` (zmiany progu, najnowsze pierwsze), `/form` (7 dni do
 wykresu, `null` poza sezonem), `/seasons` (zamknięte sezony) i to samo pod `/api/users/{userId}/rank/**`.
-**Nie ma jeszcze** tabeli graczy według rangi (luki 57–59 z `API-GAPS.md`) — indeks
-`idx_player_rank_seasons_ladder` jest pod nią przygotowany.
+
+**Tabela graczy według rangi** (`GET /api/leaderboard/ladder`, luki 57–59) stoi w `leaderboard`, ale kolejność
+i pozycje liczy `ranks` (`RankLadderApi`), bo tylko on ma te dane; `leaderboard` dokłada nicki i krąg znajomych.
+Cztery rzeczy, które trzeba o niej wiedzieć:
+
+- **Kolejność: dywizja, pasek tak, jak go widać (`floor`), skuteczność, a na końcu `user_id`, nie nazwa.**
+  Aplikacja prosiła o nazwę jako ostatnie kryterium, ale nick mieszka w `users`, a `ranks` nie może go
+  złączyć (§2a.1). Remis pasków i skuteczności zdarza się praktycznie tylko wśród `UNRANKED` — ta sama
+  świadoma różnica co w rankingu globalnym (§11, druga tura 2026-09-24). Bez rangi idą na końcu, po liczbie
+  rozliczonych typów.
+- **Na tabeli jest każdy z rozliczonym typem meczowym w sezonie rang, a pytający zawsze** — gdy nie ma
+  jeszcze żadnego, dopisuje go serwer na samym dole jako `UNRANKED` 0/15.
+- **Miejsce jest dwa razy**: `position` na całej tabeli i `placeInTier`, liczone od 1 w każdej dywizji
+  (tak rysuje makieta). `previousPosition` to pozycja **na koniec wczoraj** w tym samym zakresie, liczona
+  z `rank_days` (stąd `rank_days.tier_index`), więc tabela rangi nie potrzebuje osobnej migawki.
+- **Kursor idzie w obie strony**: `nextCursor` to pierwszy wiersz pod stroną, `previousCursor` („-N”) kończy
+  się tuż nad nią i przy górze tabeli daje krótszą stronę zamiast powtarzać wiersze; `around=ME` otwiera
+  stronę z pytającym na środku.
 
 ### Rozstrzygnięte 2026-09-24 (decyzja usera, przegląd przed wdrożeniem) — nie podważaj
 

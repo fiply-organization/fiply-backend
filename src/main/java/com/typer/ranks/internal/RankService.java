@@ -33,6 +33,7 @@ public class RankService {
 
     private static final int HISTORY_LIMIT = 50;
     private static final int FORM_DAYS = 7;
+    static final int UNRANKED_INDEX = -1;
 
     private final PlayerRankSeasonRepository playerSeasons;
     private final RankChangeRepository changeRepository;
@@ -160,7 +161,7 @@ public class RankService {
         }
         PlayerRankSeason row = existing.orElseGet(() -> PlayerRankSeason.of(userId, sport, seasonKey));
         row.apply(new PlayerRankSeason.Snapshot(result.settledCount(), result.tier(),
-                        result.division() == null ? -1 : result.division(), result.bar(), result.shieldLeft(),
+                        result.division() == null ? UNRANKED_INDEX : result.division(), result.bar(), result.shieldLeft(),
                         result.betsSincePlacement(), result.accuracy(), result.form(),
                         result.peak() == null ? null : RankEngine.tierOf(result.peak()), result.changedAt(),
                         result.lastSettledAt(), result.lastBetId()),
@@ -170,7 +171,8 @@ public class RankService {
                 change.from() == null ? null : RankEngine.tierOf(change.from()), RankEngine.tierOf(change.to()),
                 change.barAfter(), change.betId(), change.at())));
         result.days().forEach(day -> dayRepository.save(RankDay.of(userId, sport, seasonKey, day.day(),
-                RankEngine.tierOf(day.division()), day.bar(), day.settledCount(), day.accuracy())));
+                RankEngine.tierOf(day.division()), day.division() == null ? UNRANKED_INDEX : day.division(), day.bar(),
+                day.settledCount(), day.accuracy())));
     }
 
     private RankView rankFor(UUID userId, String sport) {

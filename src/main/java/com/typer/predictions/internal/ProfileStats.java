@@ -9,6 +9,10 @@ public record ProfileStats(
                 + "a winner-only hit on the score counts as half of an exact one. Cancelled matches are left out "
                 + "entirely, and the field is null until something is settled", example = "0.57")
         Double accuracy,
-        @Schema(description = "Points from every settled bet", example = "2340") long points
+        @Schema(description = "Points from every settled bet", example = "2340") long points,
+        @Schema(description = "The longest run of settled matches in a row, by kickoff, in which the player's bets "
+                + "on the match earned at least one point between them. A cancelled or postponed match neither "
+                + "counts nor breaks the run; 0 until a settled match earned something", example = "7")
+        int longestPointsStreak
 ) {
 }

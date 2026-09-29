@@ -56,6 +56,7 @@ CREATE TABLE rank_days (
     season_key     VARCHAR(16)      NOT NULL,
     day            DATE             NOT NULL,
     tier           VARCHAR(16)      NOT NULL,
+    tier_index     INTEGER          NOT NULL,
     bar            DOUBLE PRECISION NOT NULL,
     settled_count  INTEGER          NOT NULL,
     accuracy       DOUBLE PRECISION,

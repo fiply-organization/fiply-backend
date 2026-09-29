@@ -251,6 +251,26 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
             """)
     PredictionTally tallyByUser(@Param("userId") UUID userId);
 
+    @Query(value = """
+            with matches as (
+                select p.fixture_api_id, min(p.kickoff_at) as kickoff_at, sum(p.global_points) as points
+                from user_predictions p
+                where p.user_id = :userId
+                  and p.fixture_api_id is not null
+                  and p.result in ('WON', 'LOST')
+                group by p.fixture_api_id
+            ),
+            runs as (
+                select points > 0 as scored,
+                       count(*) filter (where points = 0)
+                           over (order by kickoff_at, fixture_api_id) as run
+                from matches
+            )
+            select coalesce(max(streak_length), 0)
+            from (select count(*) as streak_length from runs where scored group by run) streaks
+            """, nativeQuery = true)
+    int longestPointsStreak(@Param("userId") UUID userId);
+
     @Query("""
             select new com.typer.predictions.internal.domain.GroupedTally(
                 p.fixtureLeagueApiId,

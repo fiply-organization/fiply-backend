@@ -191,7 +191,7 @@ public class LeaderboardQueryService {
         return accuracy;
     }
 
-    private static int pageSize(Integer limit) {
+    static int pageSize(Integer limit) {
         if (limit == null || limit <= 0) {
             return DEFAULT_LIMIT;
         }

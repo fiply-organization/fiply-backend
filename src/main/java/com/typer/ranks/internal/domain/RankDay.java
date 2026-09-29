@@ -42,6 +42,9 @@ public class RankDay {
     @Column(nullable = false, updatable = false)
     private RankTier tier;
 
+    @Column(name = "tier_index", nullable = false, updatable = false)
+    private int tierIndex;
+
     @Column(nullable = false, updatable = false)
     private double bar;
 
@@ -51,7 +54,7 @@ public class RankDay {
     @Column(updatable = false)
     private Double accuracy;
 
-    public static RankDay of(UUID userId, String sport, String seasonKey, LocalDate day, RankTier tier, double bar,
+    public static RankDay of(UUID userId, String sport, String seasonKey, LocalDate day, RankTier tier, int tierIndex, double bar,
                              int settledCount, Double accuracy) {
         RankDay rankDay = new RankDay();
         rankDay.userId = userId;
@@ -59,6 +62,7 @@ public class RankDay {
         rankDay.seasonKey = seasonKey;
         rankDay.day = day;
         rankDay.tier = tier;
+        rankDay.tierIndex = tierIndex;
         rankDay.bar = bar;
         rankDay.settledCount = settledCount;
         rankDay.accuracy = accuracy;

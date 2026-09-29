@@ -59,7 +59,8 @@ public class ProfileStatsService {
 
     private ProfileStats statsFor(UUID userId) {
         PredictionTally tally = repository.tallyByUser(userId);
-        return new ProfileStats(tally.settled(), tally.accuracy(), tally.points());
+        return new ProfileStats(tally.settled(), tally.accuracy(), tally.points(),
+                repository.longestPointsStreak(userId));
     }
 
     private List<CompetitionAccuracy> competitionAccuracyFor(UUID userId) {
