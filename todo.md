@@ -126,14 +126,12 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
   `DELETE /api/me/account/sign-up` (konto kasowane twardo, `CLAUDE.md` §7e).
 - [ ] **Typ na rynku, który znika z oferty, zostaje `PENDING` na zawsze.** Kształt sezonu przed
   pierwszą kolejką bierze się z typu rozgrywki u dostawcy, a `standings` koryguje go później
-  (`CLAUDE.md` §11, „Rozstrzygnięte 2026-09-03"). Jedyny realny przypadek: Liga Mistrzów, którą
-  dostawca nazywa `League` — do czasu opublikowania tabeli fazy ligowej oferuje spadkowicza, a potem
-  przestaje. Licznik „x/6" już tego nie pokazuje (liczy wyłącznie rynki oferowane), ale sam wiersz
-  w `user_predictions` zostaje nierozliczony. Do domknięcia, gdy wejdzie pierwsza taka rozgrywka:
-  albo `VOID` przy zniknięciu rynku, albo kasowanie typu. **Nie zgadujemy dziś** — obie drogi zabierają
-  graczowi typ, a nie ma na czym sprawdzić, która mniej boli. Rynki fazy ligowej dodane 2026-09-06
-  tego problemu **nie mają**: `decidedByFinal` idzie z konfiguracji, a nie z danych, więc oferta jest
-  ta sama w sierpniu i w maju.
+  (`CLAUDE.md` §11, „Rozstrzygnięte 2026-09-03"). Liga Mistrzów, LE i LK **tego już nie mają**
+  (2026-09-29): spadkowicza nie dostaje żadna rozgrywka z `decidedByFinal`, bo to wiemy z konfiguracji
+  od pierwszego dnia, a najgorszą drużynę fazy ligowej obstawia się `LEAGUE_PHASE_LAST`. Zostaje liga
+  bez spadków, którą dostawca nazywa `League` (np. MLS): do pierwszej tabeli oferuje spadkowicza, potem
+  przestaje, a wiersz w `user_predictions` zostaje nierozliczony. Do domknięcia: albo `VOID` przy
+  zniknięciu rynku, albo kasowanie typu — obie drogi zabierają graczowi typ.
 - [x] ~~**Drabinka pucharowa: dwumecz i krawędzie par**~~ — **weszła 2026-09-06** razem z makietą
   „Faza pucharowa". Mój wcześniejszy wniosek („krawędzi nie da się zbudować, bo dostawca nie ma pola
   ta-para-zasila-tamtą") był **za mocny**: ekran nie potrzebuje pozycji z losowania, tylko linii do

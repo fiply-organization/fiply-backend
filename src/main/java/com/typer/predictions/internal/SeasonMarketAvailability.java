@@ -22,7 +22,7 @@ final class SeasonMarketAvailability {
         return switch (type) {
             case COMPETITION_WINNER -> season.singleTable() || season.knockout();
             case RUNNER_UP -> season.decidedByFinal() && (season.singleTable() || season.knockout());
-            case WORST_RELEGATED -> season.singleTable() && season.relegationZone();
+            case WORST_RELEGATED -> season.singleTable() && season.relegationZone() && !season.decidedByFinal();
             case LEAGUE_PHASE_WINNER, LEAGUE_PHASE_LAST -> season.leaguePhase();
             case TOP_SCORER, TOP_ASSISTS, MOST_CLEAN_SHEETS_GK, MOST_CLEAN_SHEETS_DEF -> true;
         };
