@@ -163,7 +163,22 @@ if [[ ${#ghosts[@]} -gt 0 ]]; then
 fi
 
 counts "$live_db" | awk -F'|' '{ printf "  %-18s %s\n", $1, $2 }'
+
+deleted_before="$(psql_in "$kept_db" <<'SQL' || true
+select id from users where status = 'DELETED';
+SQL
+)"
+active_now="$(psql_in "$live_db" <<'SQL'
+select id from users where status <> 'DELETED';
+SQL
+)"
+undone="$(comm -12 <(sort <<< "$deleted_before") <(sort <<< "$active_now") | sed '/^$/d')"
+if [[ -n "$undone" ]]; then
+    log "WARNING: these accounts were deleted after the dump and are active again; delete them again (GDPR):"
+    sed 's/^/  /' <<< "$undone"
+fi
+
 log "live database restored; the old one is kept as $kept_db until you drop it:"
 log "  docker exec $CONTAINER dropdb -U <user> $kept_db"
 log "points in the rankings are republished at the nightly reconciliation (04:45)"
-log "accounts deleted after the dump are back: delete them again (see DO-USTAWIENIA.md)"
+log "deletions the old database no longer shows (a lost disk) are only in the app log: \"Account <id> deleted\""

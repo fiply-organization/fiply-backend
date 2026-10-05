@@ -39,22 +39,37 @@ wynikają z ostatnich zmian (plan API-Football, SES, kopie zapasowe, monitoring,
       Pozostałe wymagane zmienne są we wzorze, a walidator przy starcie wypisze, czego brakuje.
 - [ ] Przed deployem: sekcja **O** w `prod-readiness.md`.
 - [ ] **Kopie zapasowe bazy (O-3)** — skrypty `deploy/backup-postgres.sh` i `deploy/restore-postgres.sh`:
-  1. Zewnętrzny storage w `rclone` (np. Hetzner Storage Box po SFTP albo bucket S3): `rclone config`, nazwij
-     remote np. `storagebox`. Bez tego kopie leżą tylko na tym samym dysku co baza.
+  1. Zewnętrzny storage w `rclone` (np. Hetzner Storage Box po SFTP albo bucket S3): `rclone config`.
+     **Na nim zrób remote typu `crypt`** (np. `typer-crypt` wskazujący na `storagebox:typer`) i jego używaj
+     w cronie — kopia zawiera e-maile graczy, a bez szyfrowania leży jawnym tekstem u obcego dostawcy (RODO).
+     Hasła `crypt` zapisz poza serwerem: bez nich kopie są bezużyteczne. Bez rclone kopie leżą tylko na
+     tym samym dysku co baza.
   2. Opcjonalnie monitor „dead man's switch” (np. healthchecks.io): skrypt pinguje adres po sukcesie,
      a `/fail` po błędzie, więc brak kopii przyjdzie jako alert, nie jako niespodzianka przy awarii.
   3. Cron na serwerze, przed nocnymi jobami (04:00–04:50):
      ```
-     30 3 * * * BACKUP_RCLONE_REMOTE=storagebox:typer BACKUP_PING_URL=https://hc-ping.com/<uuid> /srv/typer/deploy/backup-postgres.sh >> /var/log/typer-backup.log 2>&1
+     30 3 * * * BACKUP_RCLONE_REMOTE=typer-crypt: BACKUP_PING_URL=https://hc-ping.com/<uuid> /srv/typer/deploy/backup-postgres.sh >> /var/log/typer-backup.log 2>&1
+     0 6 * * 1 /srv/typer/deploy/restore-postgres.sh >> /var/log/typer-backup.log 2>&1
      ```
+     Druga linia to **cotygodniowa próba odtworzenia** (poniedziałek 06:00): sprawdzenie w samym skrypcie
+     kopii czyta tylko spis treści zrzutu, a uszkodzone dane wychodzą dopiero przy prawdziwym odtworzeniu.
+     Próba nie dotyka żywej bazy; jej błąd widać w logu (warto podpiąć pod alerty z O-4).
      Zmienne: `BACKUP_DIR` (domyślnie `/var/backups/typer`), `BACKUP_KEEP_DAYS` (14 dni lokalnie),
      `BACKUP_REMOTE_KEEP_DAYS` (60 dni zdalnie), `BACKUP_PG_CONTAINER` (`typer-postgres`).
   4. **Próba odtworzenia** po pierwszej nocy: `deploy/restore-postgres.sh` odtwarza najnowszą kopię do bazy
      `typer_restore_check`, porównuje liczbę wierszy z żywą bazą i ją kasuje. Żywej bazy nie dotyka.
      Warto to powtarzać raz w miesiącu.
-  5. Prawdziwe odtworzenie po awarii: `deploy/restore-postgres.sh --into-live --yes <plik.dump>` — zatrzymuje
-     aplikację, podmienia bazę i uruchamia aplikację z powrotem. Ranking w Redisie dogoni bazę przy nocnym
-     uzgadnianiu punktów (04:45).
+  5. Prawdziwe odtworzenie po awarii: `deploy/restore-postgres.sh --into-live --yes <plik.dump>`.
+     - Najpierw odtwarza kopię obok (`typer_restore_incoming`); gdy to się nie uda, żywa baza zostaje nietknięta.
+     - Dopiero potem zamienia bazy nazwami w jednej transakcji; stara zostaje jako `typer_before_<czas>`,
+       dopóki jej sam nie skasujesz.
+     - Wylogowuje wszystkich (unieważnia tokeny odświeżania) i usuwa z rankingu w Redisie graczy, których kopia
+       nie zna. Punkty w rankingu wyrównają się przy nocnym uzgadnianiu (04:45).
+     - ⚠️ **Konta usunięte po wykonaniu kopii wracają.** Skrypt sam wypisuje te, które stara baza pokazuje jako
+       usunięte (`WARNING: these accounts were deleted after the dump…`). Gdy starej bazy nie ma (padł dysk),
+       jedynym śladem jest log aplikacji: `Account <id> deleted at the player's request`. Takie konta trzeba
+       usunąć ponownie — to obowiązek z RODO, a endpointu admina do tego nie ma, więc to dziś ręczna operacja
+       w bazie (anonimizacja jak w `User.anonymize`).
   6. Snapshoty wolumenu u dostawcy serwera (Hetzner: backup serwera, +20% ceny) jako druga, niezależna warstwa.
 
 ## 3. Aplikacja mobilna — do przekazania autorowi aplikacji

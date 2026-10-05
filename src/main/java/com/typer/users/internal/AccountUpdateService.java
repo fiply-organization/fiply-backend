@@ -14,6 +14,7 @@ import com.typer.users.internal.identity.Provider;
 import com.typer.users.internal.identity.exception.IdentityConflictException;
 import com.typer.users.internal.port.CurrentUserPort;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AccountUpdateService {
 
     private final UserRepository userRepository;
@@ -165,6 +167,7 @@ public class AccountUpdateService {
         refreshTokenRepository.findByUserIdAndRevokedAtIsNull(userId).forEach(token -> token.revoke(now));
         user.anonymize();
         eventPublisher.publishEvent(new UserDeletedEvent(userId, now.toInstant()));
+        log.info("Account {} deleted at the player's request", userId);
     }
 
     private void repointEmailIdentity(UUID userId, String email) {
