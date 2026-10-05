@@ -109,6 +109,7 @@ public class FootballApiImpl implements FootballApi {
     private final FixtureLineupRepository lineupRepository;
     private final FixtureStatisticRepository fixtureStatisticRepository;
     private final FixtureFormAssembler formAssembler;
+    private final PickerHistory pickerHistory;
     private final Clock clock;
     private final ZoneId displayZone;
     private final Set<Long> knockoutLeagueApiIds;
@@ -124,6 +125,7 @@ public class FootballApiImpl implements FootballApi {
                            FixtureLineupRepository lineupRepository,
                            FixtureStatisticRepository fixtureStatisticRepository,
                            FixtureFormAssembler formAssembler,
+                           PickerHistory pickerHistory,
                            Clock clock,
                            @Value("${app.display-zone:Europe/Warsaw}") String displayZone,
                            @Value("${app.football.knockout-league-ids:}") Set<Long> knockoutLeagueApiIds) {
@@ -139,6 +141,7 @@ public class FootballApiImpl implements FootballApi {
         this.lineupRepository = lineupRepository;
         this.fixtureStatisticRepository = fixtureStatisticRepository;
         this.formAssembler = formAssembler;
+        this.pickerHistory = pickerHistory;
         this.clock = clock;
         this.displayZone = ZoneId.of(displayZone);
     }
@@ -232,7 +235,9 @@ public class FootballApiImpl implements FootballApi {
                         goals.getOrDefault(player.getApiId(), 0L).intValue(),
                         assists.getOrDefault(player.getApiId(), 0L).intValue(),
                         cleanSheets.getOrDefault(player.getApiId(), 0),
-                        seasonLabel
+                        seasonLabel,
+                        null,
+                        null
                 ))
                 .sorted(Comparator.comparing(PlayerCandidate::teamApiId)
                         .thenComparing(PlayerCandidate::shirtNumber, Comparator.nullsLast(Comparator.naturalOrder())))
@@ -638,26 +643,36 @@ public class FootballApiImpl implements FootballApi {
 
     @Override
     public List<PlayerCandidate> competitionPlayers(long leagueApiId, String search, SeasonMarketType market) {
-        List<PlayerSeasonTotal> totals = pickerRanking(leagueApiId, normalize(search), market);
-        Map<Long, List<PlayerStatistic>> rows = seasonRowsByPlayer(leagueApiId,
-                totals.stream().map(PlayerSeasonTotal::playerApiId).collect(Collectors.toSet()));
-        return totals.stream()
-                .map(total -> toCandidate(rows.get(total.playerApiId())))
+        Optional<Season> previous = pickerHistory.previousOf(leagueApiId);
+        List<PlayerSeasonTotal> totals = pickerRanking(leagueApiId, normalize(search), market,
+                previous.isPresent() ? Limit.unlimited() : PICKER_SIZE);
+        Set<Long> playerApiIds = totals.stream().map(PlayerSeasonTotal::playerApiId).collect(Collectors.toSet());
+        Map<Long, List<PlayerStatistic>> rows = seasonRowsByPlayer(leagueApiId, playerApiIds);
+        String previousLabel = previous.map(FootballApiImpl::seasonLabel).orElse(null);
+        Map<Long, PlayerCandidate.PastFigures> past = previous
+                .map(season -> pickerHistory.playerFigures(season, playerApiIds))
+                .orElse(Map.of());
+        List<PlayerCandidate> candidates = totals.stream()
+                .map(total -> toCandidate(rows.get(total.playerApiId()), previousLabel, past.get(total.playerApiId())))
                 .filter(Objects::nonNull)
                 .toList();
+        return previous.isPresent()
+                ? PickerHistory.orderPlayers(candidates, market, PICKER_SIZE.max())
+                : candidates;
     }
 
-    private List<PlayerSeasonTotal> pickerRanking(long leagueApiId, String search, SeasonMarketType market) {
+    private List<PlayerSeasonTotal> pickerRanking(long leagueApiId, String search, SeasonMarketType market,
+                                                  Limit limit) {
         if (market == null) {
-            return playerStatisticRepository.searchPlayers(leagueApiId, search, PICKER_SIZE);
+            return playerStatisticRepository.searchPlayers(leagueApiId, search, limit);
         }
         return switch (market) {
-            case TOP_SCORER -> playerStatisticRepository.searchByGoals(leagueApiId, search, PICKER_SIZE);
-            case TOP_ASSISTS -> playerStatisticRepository.searchByAssists(leagueApiId, search, PICKER_SIZE);
+            case TOP_SCORER -> playerStatisticRepository.searchByGoals(leagueApiId, search, limit);
+            case TOP_ASSISTS -> playerStatisticRepository.searchByAssists(leagueApiId, search, limit);
             case MOST_CLEAN_SHEETS_GK ->
-                    playerStatisticRepository.searchByCleanSheets(leagueApiId, GOALKEEPER_POSITION, search, PICKER_SIZE);
+                    playerStatisticRepository.searchByCleanSheets(leagueApiId, GOALKEEPER_POSITION, search, limit);
             case MOST_CLEAN_SHEETS_DEF ->
-                    playerStatisticRepository.searchByCleanSheets(leagueApiId, DEFENDER_POSITION, search, PICKER_SIZE);
+                    playerStatisticRepository.searchByCleanSheets(leagueApiId, DEFENDER_POSITION, search, limit);
             case COMPETITION_WINNER, RUNNER_UP, WORST_RELEGATED, LEAGUE_PHASE_WINNER, LEAGUE_PHASE_LAST ->
                     throw new IllegalArgumentException(market + " is a team market, so it has no player candidates");
         };
@@ -672,22 +687,28 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
-    public List<TeamCandidate> competitionTeams(long leagueApiId, String search) {
+    public List<TeamCandidate> competitionTeams(long leagueApiId, String search, SeasonMarketType market) {
         Map<Long, Integer> ranks = standingRepository.findCurrentByLeagueApiId(leagueApiId).stream()
                 .collect(Collectors.toMap(standing -> standing.getTeam().getApiId(), Standing::getRank,
                         (first, second) -> first));
         String seasonLabel = seasonRepository.findByLeague_ApiIdAndCurrentTrue(leagueApiId)
                 .map(FootballApiImpl::seasonLabel)
                 .orElse(null);
-        return teamRepository.searchByCompetition(leagueApiId, normalize(search)).stream()
+        Optional<Season> previous = pickerHistory.previousOf(leagueApiId);
+        String previousLabel = previous.map(FootballApiImpl::seasonLabel).orElse(null);
+        Map<Long, TeamCandidate.PastResult> past = previous.map(pickerHistory::teamResults).orElse(Map.of());
+        List<TeamCandidate> teams = teamRepository.searchByCompetition(leagueApiId, normalize(search)).stream()
                 .map(team -> new TeamCandidate(
                         team.getApiId(),
                         team.getName(),
                         team.getCode(),
                         team.getLogo(),
                         ranks.get(team.getApiId()),
-                        seasonLabel))
+                        seasonLabel,
+                        previousLabel,
+                        past.get(team.getApiId())))
                 .toList();
+        return previous.isPresent() ? PickerHistory.orderTeams(teams, market) : teams;
     }
 
     @Override
@@ -843,7 +864,8 @@ public class FootballApiImpl implements FootballApi {
         return SearchText.fold(search);
     }
 
-    private static PlayerCandidate toCandidate(List<PlayerStatistic> rows) {
+    private static PlayerCandidate toCandidate(List<PlayerStatistic> rows, String previousLabel,
+                                               PlayerCandidate.PastFigures previous) {
         PlayerStatistic primary = primaryRow(rows, row -> known(row.getGoals()) + known(row.getAssists()));
         if (primary == null) {
             return null;
@@ -859,7 +881,9 @@ public class FootballApiImpl implements FootballApi {
                 totalOrNull(rows, PlayerStatistic::getGoals),
                 totalOrNull(rows, PlayerStatistic::getAssists),
                 rows.stream().mapToInt(PlayerStatistic::getCleanSheets).sum(),
-                seasonLabel(primary.getSeason()));
+                seasonLabel(primary.getSeason()),
+                previousLabel,
+                previous);
     }
 
     private static List<CompetitionLeaders.PlayerLeader> board(List<PlayerSeasonTotal> totals,

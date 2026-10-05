@@ -39,4 +39,6 @@ public interface StandingRepository extends JpaRepository<Standing, Long> {
             order by s.groupLabel nulls first, s.rank
             """)
     List<Standing> findCurrentByLeagueApiId(@Param("leagueApiId") long leagueApiId);
+
+    boolean existsBySeason(Season season);
 }

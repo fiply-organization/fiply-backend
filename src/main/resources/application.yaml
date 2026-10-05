@@ -100,6 +100,7 @@ football:
     reference-cron: ${FOOTBALL_SYNC_REFERENCE_CRON:0 0 4 * * *}
     player-statistics-cron: ${FOOTBALL_SYNC_PLAYER_STATS_CRON:0 30 4 * * *}
     season-schedule-cron: ${FOOTBALL_SYNC_SEASON_SCHEDULE_CRON:0 15 4 * * *}
+    previous-season-cron: ${FOOTBALL_SYNC_PREVIOUS_SEASON_CRON:0 40 4 * * *}
 
 app:
   display-zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}

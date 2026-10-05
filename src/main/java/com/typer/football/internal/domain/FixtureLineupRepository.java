@@ -36,4 +36,6 @@ public interface FixtureLineupRepository extends JpaRepository<FixtureLineup, Lo
             """)
     List<PlayerCleanSheetRow> countCleanSheets(@Param("season") Season season,
                                                @Param("finished") FixtureStatus finished);
+
+    boolean existsByFixture_Season(Season season);
 }

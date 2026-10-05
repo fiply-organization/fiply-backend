@@ -52,14 +52,14 @@ Moduły (`com.typer.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 |---|---|---|
 | `football` | `shared` | sync + odczyt danych z API-Football; scheduler, cache. Profil I/O-heavy. **Pierwszy kandydat do wydzielenia** — trzymaj najczystiej. |
 | `users` | `shared` | profil, punkty, rangi. Tożsamość passwordless (§7a). |
-| `groups` | `shared`, `users` | grupy, członkostwo, ligi grupy, `PointRuleset`. Zależność od `users` wyłącznie prezentacyjna (nick/avatar członka). |
+| `groups` | `shared`, `users`, `notifications` | grupy, członkostwo, ligi grupy, `PointRuleset`. Zależność od `users` wyłącznie prezentacyjna (nick/avatar członka); od `notifications` dla pusha do właściciela, gdy ktoś dołączy kodem (§7c). |
 | `predictions` | `shared`, `football`, `groups`, `users`, `notifications` | typy usera; walidacja deadline'u, zamrażanie `oddSnapshot`. Warstwa społeczna ekranu meczu. |
 | `scoring` | `shared`, `predictions`, `football`, `groups` | rozliczanie po meczu, aktualizacja rankingów. |
 | `leaderboard` | `shared`, `users`, `groups`, `friends`, `predictions`, `ranks` | ranking globalny i znajomych na Redis (sorted set punktów **całkowitych**, zasilany `UserPointsRecalculatedEvent`); ranking grupy liczony z sezonów grupy przez `PlayerTallyApi` z `predictions` (§11, 2026-09-28); tabela graczy według rangi przez `RankLadderApi` z `ranks` (§11, 2026-09-29). |
 | `friends` | `shared`, `users`, `notifications` | znajomi: zaproszenie, akceptacja, osobisty link. Daje **wyłącznie** zakładkę „Znajomi” w rankingu (decyzja aplikacji 50) — widoczności cudzych typów i profili nie zmienia, ta zostaje przy wspólnej grupie. |
 | `notifications` | `shared` | **wyłącznie dostarczanie**: rejestr device-tokenów + wysyłka push. Nie wie nic o meczach ani typach. |
 | `ranks` | `shared`, `predictions` | drabinka rang (27 progów) w **sezonach rang** (jesień/wiosna), pasek dywizji, historia awansów/spadków i wykres dnia. Pasek rusza się ze **skutecznością z okna ostatnich 50 rozliczonych typów meczowych** względem oczekiwań dywizji, więc spada tak samo jak rośnie (§11, 2026-09-29). |
-| `achievements` | `shared`, `predictions`, `notifications` | odznaki (12 progów na czterech licznikach). Nadawane po rozliczeniu, **bez punktów** — nie zmieniają gry. Zależność od `notifications` na tej samej zasadzie co w `predictions` (§7c): to moduł wiedzący *co* się stało decyduje, kogo powiadomić. |
+| `achievements` | `shared`, `predictions` | odznaki (12 progów na czterech licznikach). Nadawane po rozliczeniu, **bez punktów** — nie zmieniają gry. Pusha o odznace **nie ma** (decyzja aplikacji 71, przyjęta przez usera 2026-10-05), więc moduł nie zależy od `notifications`. |
 | `shared` | — | wspólne typy bazowe i typy zdarzeń. BEZ logiki domenowej. |
 
 `config` to nie moduł Modulitha, tylko konfiguracja aplikacji (`SecurityConfig`,
@@ -198,17 +198,18 @@ migracje `V1`–`V9`, 30 tabel (29 aplikacyjnych + `event_publication` Modulitha
 - **`V1`** — `event_publication` (Modulith).
 - **`V2` (users)** — `users` (z `points_calculated_at`), `user_identities`, `refresh_tokens`,
   `email_login_codes`.
-- **`V3` (football)** — `leagues`, `seasons` (+ pięć flag `covers_*`, §10), `teams`, `players`, `fixtures`
+- **`V3` (football)** — `leagues`, `seasons` (+ pięć flag `covers_*`, §10, i `history_synced_at`),
+  `teams` i `players` (+ generowane `search_name`, §10), `fixtures`
   (+ `version` = optimistic locking, `winner_side`, `penalty_home`/`penalty_away`),
-  `fixture_events`, `standings`, `player_statistics`,
+  `fixture_events`, `season_team_results` (etap poprzedniego sezonu, §10), `standings`, `player_statistics`,
   `fixture_lineups`, `fixture_lineup_players`, `fixture_statistics`, `fixture_predictions`.
 - **`V4` (groups)** — `point_rulesets` (+ seed domyślnego), `groups`, `group_members`,
   `group_leagues` (wiersz na **sezon**, `finished_at` po jego końcu; najwyżej jeden aktywny na rozgrywki),
   `group_season_members` (skład grupy zamrożony w chwili końca sezonu).
-- **`V5` (predictions)** — `user_predictions` (+ `max_points` do skuteczności i `fixture_season_year`,
-  snapshot sezonu meczu), `season_market_results`.
+- **`V5` (predictions)** — `user_predictions` (+ `max_points` do skuteczności, `fixture_season_year`,
+  snapshot sezonu meczu, i `held_at`, typ wstrzymany przez przełożenie, §5), `season_market_results`.
 - **`V6` (notifications)** — `device_tokens`, `notification_settings` (przełącznik per rodzaj pusha:
-  `match_start`, `match_goals`, `match_results`, `friends`, `achievements` — wszystkie `DEFAULT TRUE`).
+  `match_start`, `match_goals`, `match_results`, `friends`, `groups` — wszystkie `DEFAULT TRUE`).
 - **`V7` (ranks)** — `rank_seasons` (sezon rang: daty i `frozen_at`), `player_rank_seasons` (stan gracza
   w sezonie: dywizja, pasek, tarcza, skuteczność, szczyt), `rank_changes` (awanse i spadki) i `rank_days`
   (stan na koniec każdego dnia z typami, do wykresu i do wczorajszej pozycji w tabeli rangi). Wszystkie trzy tabele gracza są **wynikiem przeliczenia
@@ -429,23 +430,25 @@ kilka zapisów na gracza, stąd pora nocna i ograniczona pula listenerów (§2b)
 (marker live), użyj `FootballApi.resultSnapshot(...)` w warstwie odczytu — **nie ruszaj
 `ScoringService`**.
 
-**Mecz przełożony (`PST`) unieważnia typy, a po nowym terminie gracz typuje od nowa** (decyzja usera
-2026-09-28, K8). `FixtureSyncWriter` ogłasza wejście w `POSTPONED` zdarzeniem `FixturePostponedEvent`
-i powrót z `POSTPONED` do `UPCOMING` zdarzeniem `FixtureReopenedEvent`. Pierwsze voiduje typy w `scoring`
-(push `push.settled.postponed.*`, nie `void` — gracz ma wiedzieć, że wróci typować), drugie **kasuje** typy
-`VOID` tego meczu w `predictions`, więc karta jest pusta, a nowe typy liczą się normalnie. Punktów to nie
-zmienia (`VOID` = 0 i wypada z każdego licznika), więc nie leci `UserPointsRecalculatedEvent`.
-Trzy rzeczy trzymają to przy zdrowiu:
+**Mecz przełożony (`PST`) WSTRZYMUJE typy, nie unieważnia ich; po nowym terminie gracz typuje od nowa**
+(decyzja aplikacji 9, przyjęta przez usera 2026-10-05; zastępuje `VOID` z 2026-09-28). `FixtureSyncWriter`
+ogłasza wejście w `POSTPONED` zdarzeniem `FixturePostponedEvent` i powrót z `POSTPONED` do `UPCOMING`
+zdarzeniem `FixtureReopenedEvent`. Oba słucha `predictions` (`FixtureScheduleListener`); `scoring` przełożenia
+nie widzi wcale. Pierwsze stempluje `user_predictions.held_at` na typach `PENDING` tego meczu i wysyła
+obstawiającym `push.postponed.*` (`data.type = FIXTURE_POSTPONED`, przełącznik wyniku) — nic nie jest
+rozliczone, więc aplikacja pokazuje „Wstrzymany”, a nie „Odwołane”. Drugie **kasuje** wstrzymane typy, więc
+karta jest pusta, a nowe typy liczą się normalnie. Punktów to nie zmienia, więc nie leci
+`UserPointsRecalculatedEvent`. Trzy rzeczy trzymają to przy zdrowiu:
 
-- **Obaj odbiorcy sprawdzają bieżący stan, nie treść zdarzenia.** `voidPostponed` voiduje wyłącznie mecz,
-  który **wciąż** jest przełożony, a kasowanie rusza tylko mecz, który **jest** `UPCOMING` — ponowienie
-  (§2b) przychodzi po kilku minutach i bez tego unieważniłoby typy postawione już na nowy termin.
-- **Zapis typu sam sprząta resztki.** Mecz otwarty z typem `VOID` może być wyłącznie przełożonym, więc
-  `PredictionCommandService` kasuje takie wiersze przed zapisem. Inaczej gracz szybszy niż listener
-  aktualizowałby wiersz `VOID`, który listener chwilę później by skasował.
+- **Obaj odbiorcy sprawdzają bieżący stan, nie treść zdarzenia.** Wstrzymanie rusza wyłącznie mecz, który
+  **wciąż** jest przełożony, a kasowanie tylko mecz, który **jest** `UPCOMING` — ponowienie (§2b) przychodzi
+  po kilku minutach. Typ postawiony na nowy termin nigdy nie ma `held_at`, więc spóźnione kasowanie go nie
+  dotknie. Push leci tylko za wiersze, które ten przebieg faktycznie ostemplował, więc druga dostawa milczy.
+- **Zapis typu sam sprząta resztki.** Mecz otwarty z typem wstrzymanym może być wyłącznie przełożonym, więc
+  `PredictionCommandService` kasuje takie wiersze przed zapisem.
 - **Przejście `PST` → na żywo albo `FT` z pominięciem `NS` NIE otwiera meczu.** Nikt nie miał jak typować
-  od nowa, więc stare typy zostają `VOID` do gwizdka i rozliczają się normalnie z wynikiem — to ta sama
-  ścieżka co każde rozliczenie, bez wyścigu kasowania z rozliczeniem.
+  od nowa, więc wstrzymane typy rozliczają się normalnie z wynikiem — `scoring` bierze każdy typ meczu
+  i o `held_at` nie wie.
 
 Zdarzenia są **chude** (`com.typer.shared.events`, `fixtureApiId` + `occurredAt`) i jest ich dziesięć:
 `FixtureFinishedEvent`, `FixtureResultCorrectedEvent`, `FixtureCancelledEvent`,
@@ -798,14 +801,15 @@ robiła to samo dla gola, którego cofnięto.
 nazwy obu drużyn jako argumenty (`push.kickoff.*`), a wychodzi tylko do obstawiających.
 
 **Co user dostaje, wybiera user — jeden przełącznik na rodzaj pusha.** `notification_settings` trzyma
-przełącznik per `PushCategory` (`match_start`, `match_goals`, `match_results`, `friends`, `achievements`), a
+przełącznik per `PushCategory` (`match_start`, `match_goals`, `match_results`, `friends`, `groups`), a
 `NotificationsApi.send` odsiewa po kategorii **zanim** dotknie tokenów. Brak wiersza = wszystko włączone,
 więc świeże konto nie musi nic wołać. **Przełącznik wchodzi razem ze swoim pushem, nie wcześniej**
 (decyzja usera 2026-09-28, K74): z sześciu rodzajów z decyzji aplikacji są gol, start meczu, wynik
-i znajomi; kartka czeka na zdarzenia na żywo
-(P2-1), a dodanie do grupy na zaproszenia do grupy, których nie ma — przełącznik bez pusha byłby
-obietnicą bez pokrycia. Push o odznace **zostaje** ze swoim przełącznikiem, a pusha o otwarciu rynku
-**nie będzie** (obie decyzje usera 2026-09-28). Dokładając kategorię, dokładasz **wartość enuma, kolumnę, pole w `PushSwitches`
+i znajomi, a od 2026-10-05 także **grupa: push A do właściciela, gdy ktoś sam dołączy kodem**
+(`push.group.joined.*`, argumenty: nick i nazwa grupy; `GroupNotifier` w `groups`, po commicie). Kartka
+czeka na zdarzenia na żywo (P2-1), a push B (zaproszenie konkretnego gracza do grupy) na zaproszenia do
+grupy, których nie ma. **Pusha o odznace nie ma** (decyzja aplikacji 71, przyjęta 2026-10-05 — jego
+przełącznik `achievements` zastąpił `groups`), a pusha o otwarciu rynku **nie będzie**. Dokładając kategorię, dokładasz **wartość enuma, kolumnę, pole w `PushSwitches`
 i w kontrakcie ustawień naraz** — `allows(...)` jest `switch`em bez `default`, więc kompilator przypomni
 o reszcie. Pola w `PUT` są wymagane wszystkie, więc nowy przełącznik zmienia kontrakt.
 Wyłączenie obu wycisza push **bez wyrejestrowywania urządzenia** — po ponownym włączeniu
@@ -1389,6 +1393,25 @@ okno jest krótkie, paczka mała, a kandydatów zawęża `covers_lineups` — be
 której dostawca nigdy nie da składów, kosztowałaby 12 zapytań **na każdy mecz**, w kółko.
 Przy zdrowym syncu zapytanie nie zwraca nic i przebieg kosztuje **zero**.
 
+**Poprzedni sezon pobieramy raz, dla pickera rynków sezonowych** (decyzja aplikacji 22, wdrożone 2026-10-05).
+Rynki sezonowe zamykają się przed pierwszą kolejką, więc picker nie ma z czego liczyć kolejności ani podpisu
+poza poprzednim sezonem albo poprzednią edycją („26 goli w sezonie 25/26”, „Beniaminek”, „Półfinał w 2022”).
+`PreviousSeasonSyncService` (cron `previous-season-cron`, 04:40) bierze dla każdej ligi najnowszy sezon
+starszy od bieżącego i pobiera tylko to, czego nie ma: tabelę (1 zapytanie), statystyki zawodników (do
+~35 stron) i cały terminarz (1 zapytanie). Terminarza **nie zapisujemy jako meczów** — liczymy z niego tylko
+etap, do którego doszła każda drużyna, i miejsca 1–4 z finału i meczu o 3. miejsce (`SeasonTeamResults`
+→ `season_team_results`). Wstawione mecze sprzed roku wpadałyby w formę, rozliczenia i ścieżki ogłaszania
+końca meczu, a do etapu nic więcej nie trzeba. Koniec ustawia `seasons.history_synced_at` i odtąd sezon
+kosztuje **zero**; odczyt (`PickerHistory`) traktuje sezon bez tego znacznika jak nieobecny.
+⚠️ **Czystych kont z poprzedniego sezonu zwykle nie znamy** — liczymy je ze składów, a składów sezonu,
+którego nie śledziliśmy na żywo, nie ma. Wtedy `previousSeason.cleanSheets` jest `null`, nie `0`; dociąganie
+składów całego sezonu to ~380 zapytań na ligę i świadomie go nie robimy.
+
+**Wyszukiwanie po nazwie ignoruje wielkość liter i znaki diakrytyczne** (2026-10-05). `players` i `teams`
+mają generowaną kolumnę `search_name` (`translate(lower(name), …)` w `V3`), a `SearchText.fold` składa
+wejście **tą samą tabelą znaków** — test czyta migrację i porównuje. Dokładając literę, dopisz ją w obu
+miejscach naraz, inaczej każde nazwisko z nią przestanie się wyszukiwać.
+
 ---
 
 ## 11. OTWARTE DECYZJE (dopytaj usera przed implementacją)
@@ -1490,10 +1513,8 @@ Cztery rzeczy, które o nim trzeba wiedzieć:
 - **Zdobytej odznaki nie odbieramy.** `unlocked_at` zostaje, nawet gdy licznik później spadnie —
   inaczej korekta VAR potrafiłaby zabrać komuś odznakę sprzed roku.
 
-**Push przy zdobyciu odznaki idzie tą samą drogą co reszta** (§7c): `unlockEarned` tylko pisze
-i publikuje wewnętrzne `AchievementsUnlocked`, a `AchievementNotifier` wysyła w `AFTER_COMMIT` —
-nigdy z otwartą transakcją. Ogłaszamy **wyłącznie wiersze, które faktycznie powstały** (`unlock`
-zwraca liczbę wstawionych), więc druga dostawa tego samego zdarzenia nie wyśle drugiego pusha.
+~~**Push przy zdobyciu odznaki**~~ — **usunięty 2026-10-05** (decyzja aplikacji 71): odznaki się nadaje,
+ale nie ogłasza, a moduł nie zależy już od `notifications`.
 
 ### Rozstrzygnięte 2026-09-03 (decyzja usera) — nie podważaj
 
@@ -1655,10 +1676,11 @@ sezonu, **o ile wypada w dniu startu z `/leagues`**; w przeciwnym razie północ
 jest celowy: mecz z innego dnia znaczy, że sync zaczął się w trakcie sezonu albo pierwszego meczu jeszcze
 nie mamy, i wtedy „najstarszy znany mecz" otworzyłby rynki sezonu, który już trwa.
 
-**`betsPlaced`/`betsTotal` liczą tylko to, co gracz może jeszcze zrobić**, plus rozstrzygnięte
-i już obstawione. Rynek, którego termin minął nieobstawiony, wypada z **obu** liczb — inaczej
-w październiku licznik zostawałby na „2/8" bez szansy na komplet. Lista rynków jest pełna;
-filtrowany jest wyłącznie licznik.
+**`betsTotal` liczy każdy rynek, który się otworzył — otwarty, zamknięty i rozstrzygnięty** (decyzja
+aplikacji 87, przyjęta 2026-10-05; zastępuje „tylko to, co gracz może jeszcze zrobić”). Rynek zamknięty bez
+typu zostaje w liczniku, bo wiersz ma czytać „0/6 — Brak typów, czas minął”; poza licznikiem jest wyłącznie
+rynek `UPCOMING`, do otwarcia. Wiersz niesie też `deadlineUnknown` (otwarte, ale bez znanego terminu — K83)
+oraz `resolved`, `hits` i `points` po rozliczeniu.
 
 **`decidedByFinal` bierze się z konfiguracji, bo dostawca tego nie mówi.**
 `app.football.knockout-league-ids` (domyślnie `2,3,848`) plus typ `Cup` od dostawcy. To jedyny
@@ -1828,12 +1850,9 @@ profile i pyta Redisa o pozycje. Pytanie o jeden `boolean` nie ma prawa tego uru
   `shared` i `users`), więc pytanie odwraca **`shared.CompetitionCalendar`**, implementowany przez
   `football` — ta sama sztuczka co `PlayerActivity` (§7e). Wyjście z grupy i przekazanie jej są dozwolone
   zawsze, a `UserDeletedEvent` kasuje członkostwa bez tej blokady.
-- **Turniej letni podpisuje się sezonem klubowym, z którym się kończy** (K75): mundial 2026 to „25/26”,
-  nie „2026”. Turniej letni to sezon, który zaczyna się i kończy w jednym roku, **między majem
-  a sierpniem** (`FootballApiImpl.isSummerTournament`) — bez listy lig w konfiguracji, bo daty mówią
-  to same. Ligi grające w roku kalendarzowym (MLS, Brazylia, Skandynawia) zaczynają się wcześniej
-  i zostają przy „2026”; sezon przez Nowy Rok (Puchar Narodów Afryki) i tak dostaje dwie liczby.
-  ⚠️ Liczb zawodników z tamtego sezonu klubowego (K20) **dalej nie mamy** — zmienia się tylko etykieta.
+- ~~**Turniej letni podpisuje się sezonem klubowym**~~ — **odwrócone 2026-10-05** (decyzja aplikacji 85,
+  K75): turniej reprezentacji pokazuje swój rok, „2026”. Sezon w jednym roku kalendarzowym ma po prostu rok;
+  dwie liczby dostaje tylko sezon przez Nowy Rok.
 
 ### Rozstrzygnięte 2026-09-24, druga tura (decyzja usera, potrzeby aplikacji) — zmieniają starsze zapisy
 
@@ -1869,7 +1888,8 @@ w `todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi wyże
 - **Wspólne miejsca 1, 1, 3**, remis rozstrzyga skuteczność, potem nazwa. Zastępuje `standingOrder`
   (punkty, potem login) z 2026-09-07. **Wdrożone 2026-09-28:** miejsca są wspólne w rankingu globalnym,
   grupowym, znajomych, w `previousRank` i w `myRank`, a wiersze wewnątrz remisu idą po skuteczności
-  (punkty ÷ maksimum, §5), potem po nazwie — w grupie i u znajomych. Ranking globalny zostaje przy
+  (punkty ÷ maksimum, §5), potem po **stałym id gracza**, nie po nazwie (decyzja aplikacji 37, przyjęta
+  2026-10-05 — zmiana nicku nie może przestawiać remisu) — w grupie i u znajomych. Ranking globalny zostaje przy
   kolejności z Redisa; skuteczność niesie w wierszu, ale remisów nią nie przestawia, bo strona po stronie
   nie da się tego zrobić spójnie.
 - **Znajomi to zaakceptowana relacja**, nie członkowie wspólnych grup. Zastępuje 2026-07-28 („encji
@@ -1941,8 +1961,10 @@ w `ranks` (`RankEngine`, `RankCalendar`, `RankService`), a każda liczba jest w 
 - **Sezon zamyka się 4 dni po końcu** (`season.freeze-grace`, job `season.freeze-cron` o 5:30): do tego
   czasu korekty wyniku wciąż go przeliczają, potem `rank_seasons.frozen_at` i przeliczenie go nie dotyka.
   Zamknięte sezony z wynikiem gracza oddaje `/seasons`.
-- **Cudzą rangę widzi ten sam krąg co cudzy profil** — współczłonek grupy (§11, 2026-07-28); obcy dostaje
-  404, nie 403, żeby nie zdradzać, że konto istnieje. Parametr `sport` przyjmuje dziś tylko `football`
+- **Cudzą rangę, profil i statystyki widzi każdy zalogowany** (decyzja aplikacji 46, K80, przyjęta 2026-10-05;
+  zastępuje „tylko współczłonek grupy”): otwiera się je z rankingu globalnego. 404 dostaje wyłącznie konto
+  nieistniejące albo usunięte (`UsersApi.isActive`). **Rozliczone typy innego gracza i porównanie zostają
+  przy wspólnej grupie** (decyzja 79). Parametr `sport` przyjmuje dziś tylko `football`
   (inny to 400); w bazie kolumna `sport` jest od początku, bo sezony rang mają być osobne per sport.
 
 Endpointy: `GET /api/me/rank` (karta), `/history` (zmiany progu, najnowsze pierwsze), `/form` (7 dni do

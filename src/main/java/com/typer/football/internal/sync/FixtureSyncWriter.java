@@ -95,7 +95,7 @@ class FixtureSyncWriter {
         FixtureStatus after = fixture.getStatus();
         if (before != FixtureStatus.POSTPONED && after == FixtureStatus.POSTPONED) {
             eventPublisher.publishEvent(new FixturePostponedEvent(fixture.getApiId(), Instant.now()));
-            log.info("Fixture apiId={} postponed, its bets are void", fixture.getApiId());
+            log.info("Fixture apiId={} postponed, its bets are on hold", fixture.getApiId());
         } else if (before == FixtureStatus.POSTPONED && after == FixtureStatus.UPCOMING) {
             eventPublisher.publishEvent(new FixtureReopenedEvent(fixture.getApiId(), Instant.now()));
             log.info("Fixture apiId={} is back on the calendar for {}, betting starts afresh",

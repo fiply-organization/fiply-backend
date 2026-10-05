@@ -176,4 +176,17 @@ public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic
             """)
     List<PlayerStatistic> findCurrentSeasonRows(@Param("leagueApiId") long leagueApiId,
                                                 @Param("playerApiIds") Collection<Long> playerApiIds);
+
+    boolean existsBySeason(Season season);
+
+    @Query("""
+            select new com.typer.football.internal.domain.PlayerPastTotals(p.apiId,
+                    sum(s.goals), sum(s.assists), sum(s.cleanSheets))
+            from PlayerStatistic s
+            join s.player p
+            where s.season = :season and p.apiId in :playerApiIds
+            group by p.apiId
+            """)
+    List<PlayerPastTotals> pastTotals(@Param("season") Season season,
+                                      @Param("playerApiIds") java.util.Collection<Long> playerApiIds);
 }

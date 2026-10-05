@@ -14,6 +14,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 
 @Entity
 @Table(name = "seasons")
@@ -56,6 +57,9 @@ public class Season {
     @Column(name = "covers_predictions", nullable = false)
     private boolean coversPredictions = true;
 
+    @Column(name = "history_synced_at")
+    private OffsetDateTime historySyncedAt;
+
     private Season(League league, Integer year, LocalDate startDate, LocalDate endDate, boolean current) {
         this.league = league;
         this.year = year;
@@ -66,6 +70,14 @@ public class Season {
 
     public static Season fromApi(League league, Integer year, LocalDate startDate, LocalDate endDate, boolean current) {
         return new Season(league, year, startDate, endDate, current);
+    }
+
+    public void markHistorySynced(OffsetDateTime at) {
+        this.historySyncedAt = at;
+    }
+
+    public boolean isHistorySynced() {
+        return historySyncedAt != null;
     }
 
     public void updateFromApi(LocalDate startDate, LocalDate endDate, boolean current) {

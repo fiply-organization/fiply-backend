@@ -5,13 +5,16 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-09-29:** `902 testy, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie).
+**Stan na 2026-10-05:** `919 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie). Serwerowa część
+`BACKEND-NEEDS.md` z 2026-10-05 jest zrobiona; co zostało po stronie człowieka i aplikacji — `DO-USTAWIENIA.md`.
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów, rangi, eksport RODO i kody zaproszeń — zrobione. **Przegląd całego kodu
 domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co niżej.
 
 ⚠️ **Migracje `V2`–`V7` były edytowane w miejscu** → przed startem stacku deweloperskiego
 **`docker compose down -v`**, inaczej Flyway wywali się na checksumie. Ostatnie zmiany:
+`V3` (`search_name`, `history_synced_at`, `season_team_results`), `V5` (`held_at`) i `V6` (`groups` zamiast
+`achievements`) (2026-10-05),
 `V7` napisane od nowa pod sezony rang (`rank_seasons`, `player_rank_seasons`, `rank_days`; 2026-09-29), przełączniki `match_start` i `friends` w `V6`, `user_predictions.max_points` i `fixture_season_year`
 w `V5`, sezony grupy (`group_leagues.season_year`, `finished_at`, `group_season_members`) w `V4` oraz nowa
 `V9` (znajomi) (2026-09-28),

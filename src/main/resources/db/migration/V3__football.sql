@@ -23,6 +23,7 @@ CREATE TABLE seasons (
     covers_players             BOOLEAN NOT NULL DEFAULT TRUE,
     covers_standings           BOOLEAN NOT NULL DEFAULT TRUE,
     covers_predictions         BOOLEAN NOT NULL DEFAULT TRUE,
+    history_synced_at          TIMESTAMPTZ,
     CONSTRAINT pk_seasons PRIMARY KEY (id),
     CONSTRAINT fk_seasons_league FOREIGN KEY (league_id) REFERENCES leagues (id),
     CONSTRAINT uq_seasons_league_year UNIQUE (league_id, year)
@@ -113,6 +114,18 @@ CREATE TABLE fixture_events (
 CREATE INDEX idx_fixture_events_fixture ON fixture_events (fixture_id);
 CREATE INDEX idx_fixture_events_player ON fixture_events (player_api_id);
 CREATE INDEX idx_fixture_events_assist ON fixture_events (assist_player_api_id);
+
+CREATE TABLE season_team_results (
+    id           BIGINT GENERATED ALWAYS AS IDENTITY,
+    season_id    BIGINT      NOT NULL,
+    team_api_id  BIGINT      NOT NULL,
+    stage        VARCHAR(24) NOT NULL,
+    stage_label  VARCHAR(80),
+    final_place  INTEGER,
+    CONSTRAINT pk_season_team_results PRIMARY KEY (id),
+    CONSTRAINT fk_season_team_results_season FOREIGN KEY (season_id) REFERENCES seasons (id),
+    CONSTRAINT uq_season_team_results UNIQUE (season_id, team_api_id)
+);
 
 CREATE TABLE standings (
     id             BIGINT GENERATED ALWAYS AS IDENTITY,

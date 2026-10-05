@@ -55,8 +55,8 @@ class CatalogCacheTest {
     @Test
     void squadsSurviveTheRoundTrip() {
         List<PlayerCandidate> squad = List.of(
-                new PlayerCandidate(7001L, "R. Lewandowski", "Attacker", 9, "photo", 2001L, 26, 7, 0, "26/27"),
-                new PlayerCandidate(7002L, "Unknown Reserve", null, null, null, 2001L, null, null, 0, "26/27"));
+                new PlayerCandidate(7001L, "R. Lewandowski", "Attacker", 9, "photo", 2001L, 26, 7, 0, "26/27", null, null),
+                new PlayerCandidate(7002L, "Unknown Reserve", null, null, null, 2001L, null, null, 0, "26/27", null, null));
 
         assertThat(roundTrip("catalog-fixture-squads", squad))
                 .as("a player the provider reported nothing about keeps his nulls, he does not come back as zero")

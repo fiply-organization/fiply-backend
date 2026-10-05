@@ -69,7 +69,7 @@ class FootballApiImplBracketTest {
     private FootballApiImpl api(Set<Long> knockoutLeagues) {
         return new FootballApiImpl(leagueRepository, seasonRepository, fixtureRepository,
                 fixtureEventRepository, playerRepository, standingRepository, playerStatisticRepository,
-                teamRepository, lineupRepository, fixtureStatisticRepository, formAssembler, CLOCK,
+                teamRepository, lineupRepository, fixtureStatisticRepository, formAssembler, null, CLOCK,
                 "Europe/Warsaw", knockoutLeagues);
     }
 

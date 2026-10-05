@@ -64,10 +64,13 @@ class CompetitionController {
 
     @Operation(summary = "Player picker for the competition",
             description = "Players of the current season for season-long markets, capped at 50 rows. Without "
-                    + "a search this doubles as the suggested list. Name the market to get the candidates it "
-                    + "is about: TOP_SCORER ranks by goals, TOP_ASSISTS by assists, and the two clean-sheet "
-                    + "markets list only goalkeepers or only defenders, ranked by clean sheets. Without a "
-                    + "market the list ranks by goals and assists together, across every position.")
+                    + "a search this doubles as the suggested list: the first seven are \"Proponowane\". Name "
+                    + "the market to get the candidates it is about: TOP_SCORER ranks by goals, TOP_ASSISTS by "
+                    + "assists, and the two clean-sheet markets list only goalkeepers or only defenders, ranked "
+                    + "by clean sheets. Without a market the list ranks by goals and assists together, across "
+                    + "every position. Once we hold the previous season or edition, the ranking uses its numbers "
+                    + "(picks close before the new season has any), players without them last, and every row "
+                    + "carries them in previousSeason for the picker's line.")
     @ApiResponse(responseCode = "400", description = "The market is a team market, which has no player candidates")
     @GetMapping("/{id}/players")
     List<PlayerCandidate> players(@Parameter(description = "Competition apiId") @PathVariable long id,
@@ -82,12 +85,24 @@ class CompetitionController {
     }
 
     @Operation(summary = "Team picker for the competition",
-            description = "Teams playing the current season of the competition, ordered by name. Each row carries "
-                    + "its position in the current table, null for competitions without one (cups).")
+            description = "Teams playing the current season of the competition. Each row carries its position in "
+                    + "the current table, null for competitions without one (cups), and, once we hold the "
+                    + "previous season or edition, how it did there. With the previous season the order follows "
+                    + "it and the market: best first for COMPETITION_WINNER, RUNNER_UP and LEAGUE_PHASE_WINNER "
+                    + "(a league by its table, a cup or tournament by the final, then the stage reached), "
+                    + "newcomers last; worst first for WORST_RELEGATED and LEAGUE_PHASE_LAST, newcomers first. "
+                    + "The league-phase markets go by the previous league-phase place. Without a previous season "
+                    + "the list is ordered by name.")
+    @ApiResponse(responseCode = "400", description = "The market is a player market, which has no team candidates")
     @GetMapping("/{id}/teams")
     List<TeamCandidate> teams(@Parameter(description = "Competition apiId") @PathVariable long id,
                               @Parameter(description = "Name fragment, matched ignoring case and accents, so \"lodz\" finds \"Łódź\"")
-                              @RequestParam(required = false) String search) {
-        return footballApi.competitionTeams(id, search);
+                              @RequestParam(required = false) String search,
+                              @Parameter(description = "Team market the picker is for; decides the order")
+                              @RequestParam(required = false) SeasonMarketType market) {
+        if (market != null && market.candidate() != SeasonMarketType.Candidate.TEAM) {
+            throw new NotATeamMarketException(market);
+        }
+        return footballApi.competitionTeams(id, search, market);
     }
 }

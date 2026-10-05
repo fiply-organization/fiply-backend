@@ -1,6 +1,6 @@
 # Do ustawienia — czego kod nie zrobi sam
 
-Stan na 2026-09-29. Lista dla człowieka: konfiguracja, reset bazy, zmiany po stronie aplikacji
+Stan na 2026-10-05. Lista dla człowieka: konfiguracja, reset bazy, zmiany po stronie aplikacji
 i decyzje, na które czeka praca. Po wykonaniu punktu odhacz go albo usuń.
 
 Szczegóły techniczne są w `CLAUDE.md`, lista pracy w `todo.md`. Sprawy sprzed wdrożenia, które nie
@@ -10,6 +10,10 @@ wynikają z ostatnich zmian (plan API-Football, SES, kopie zapasowe, monitoring,
 ---
 
 ## 1. Lokalnie, na komputerze deweloperskim
+
+- [ ] **`docker compose down -v` jeszcze raz** — 2026-10-05 zmieniły się `V3` (`search_name`,
+      `history_synced_at`, `season_team_results`), `V5` (`held_at`) i `V6` (przełącznik `groups` zamiast
+      `achievements`).
 
 - [ ] **`docker compose down -v`** przed najbliższym `docker compose up`. Zmieniły się migracje
       `V4` (zniknęło `groups.ruleset_id`, grupa śledzi sezony), `V5` (unikat `season_market_results`,
@@ -23,6 +27,11 @@ wynikają z ostatnich zmian (plan API-Football, SES, kopie zapasowe, monitoring,
 
 ## 2. Serwer produkcyjny
 
+- [ ] **`APPLE_TEAM_ID` i `ANDROID_CERT_SHA256`** w `.env` serwera, gdy Patryk je poda (K32). Bez nich
+      linki `https://<domena>/join/KOD` i `/friend/KOD` otworzą się w przeglądarce, a nie w aplikacji.
+      `APP_BUNDLE_ID` ma domyślnie `com.fiply.app`. Sprawdzenie po wdrożeniu:
+      `curl https://<domena>/.well-known/apple-app-site-association`.
+
 - [ ] **`PUBLIC_URL=https://<twoja-domena>`** w `.env` serwera. To ta sama domena co
       `SITE_ADDRESS`, z przedrostkiem `https://`. Bez tego profil `prod` **nie wystartuje**
       (`ProductionConfigurationCheck`), bo mail z eksportem danych niósłby martwy link.
@@ -31,6 +40,52 @@ wynikają z ostatnich zmian (plan API-Football, SES, kopie zapasowe, monitoring,
 - [ ] Przed deployem: sekcja **O** w `prod-readiness.md`.
 
 ## 3. Aplikacja mobilna — do przekazania autorowi aplikacji
+
+**Odpowiedź na BACKEND-NEEDS.md z 2026-10-05** (wszystko poniżej jest już na serwerze; wygenerować typy od nowa):
+
+- [ ] **Łamie dzisiejszą aplikację:**
+  - `PUT /api/me/notification-settings`: pole **`groups`** zamiast `achievements` (K74). Push o odznace zniknął;
+    nowy push do właściciela grupy, gdy ktoś dołączy kodem: `push.group.joined.title`/`.body`, argumenty: nick
+    i nazwa grupy, `data.type = GROUP_JOINED`.
+  - Mecz przełożony (K8, decyzja 9): typy są **wstrzymane, nie `VOID`**; push `push.postponed.title`/`.body`
+    (argumenty: gospodarz, gość), `data.type = FIXTURE_POSTPONED`. Klucze `push.settled.postponed.*` zniknęły.
+  - Filtr `status` (K81): `TO_PREDICT` = przed gwizdkiem i nie wszystkie rynki obstawione, `PLACED` = wszystkie
+    rynki obstawione, w każdej fazie, nigdy mecz odwołany. Lista meczów dnia idzie po godzinie, potem po id.
+  - `SeasonMarketRow.betsTotal` i `SeasonMarketSummary.betsTotal` liczą rynki zamknięte (decyzja 87).
+  - Ranking grupy i znajomych: remis po skuteczności, potem po **id gracza** (decyzja 37).
+  - Profil, statystyki i ranga **każdego** gracza (K80); 404 tylko dla konta nieistniejącego albo usuniętego.
+  - Turniej reprezentacji podpisany rokiem, „2026” (K75).
+  - `LineupPlayer.seasonGoals`/`seasonAssists`/`seasonCleanSheets` są `null`, gdy nieznane (potrzeba 231).
+- [ ] **Nowe, nie łamie:**
+  - `zone` jest wreszcie w kontrakcie (K55) przy liście meczów, licznikach i kalendarzu.
+  - `MatchPredictionSummary` przychodzi **zawsze** (`betsPlaced` 0, gdy nic nie obstawiono) i niesie `hits`
+    (potrzeby 31, 32). `MyPrediction` niesie `summary` oraz `scorer`/`assist` z nazwiskiem i zdjęciem (42, 44).
+  - `FixtureDays.markers`: dla każdego dnia `inMyGroups` i `elsewhere`, czyli dwa kolory kropek (25).
+  - `SeasonMarketRow`: `deadlineUnknown` (K83), `resolved`, `hits`, `points` (40).
+  - `ProblemDetail.reason` przy 409 zapisu typu (`PREDICTION_LOCKED`, `CONCURRENT_UPDATE`) i typów
+    sezonowych (`MARKET_CLOSED`, `MARKET_NOT_OPEN`), a przy 422 sprzecznych typów `CONTRADICTORY_PICKS` (K84, 79, 243).
+  - Wyszukiwanie zawodników i drużyn ignoruje polskie znaki (47, 74); `GET /api/fixtures/{id}/players?market=ASSIST`
+    układa pod asystę (46).
+  - `GET /api/leaderboard`: `around=ME` i `previousCursor`, jak na tabeli rangi (118).
+  - `GET /api/leaderboard/ladder?family=GOLD` (także `MASTER`, `UNRANKED`…) (146, 150).
+  - `RankView.windowPredictions` i `windowSize` — „Ostatnie typy” i liczba 50 (157, K85).
+  - Picker sezonowy (decyzja 22): `PlayerCandidate.previousSeasonLabel` + `previousSeason`
+    (`goals`, `assists`, `cleanSheets`), `TeamCandidate.previousSeasonLabel` + `previousSeason`
+    (`place`, `stage`, `stageLabel`, `finalPlace`); kolejność kandydatów idzie za poprzednim sezonem, a
+    `GET /api/competitions/{id}/teams` przyjmuje `market` (mistrz od góry tabeli, spadkowicz od beniaminków).
+    `previousSeason == null` przy niepustym `previousSeasonLabel` = „Nowy w lidze” / „Beniaminek” / „Brak w …”.
+    Czyste konta z poprzedniego sezonu są zwykle `null` (nieznane) — patrz niżej.
+  - `AccountView.loginMethods`: `EMAIL`, `APPLE`, `GOOGLE` (K86).
+- [ ] **Odpowiedzi na pytania K bez zmian w kodzie:**
+  - K78: mecz przełożony z nowym terminem to **ten sam mecz** (to samo id) — API-Football przesuwa datę,
+    nie zakłada nowego meczu; serwer na tym polega.
+  - K79: tak, wygenerowaną nazwę widać w rankingach, dopóki gracz nie przejdzie kroku nazwy. Decyzja 1 mówi,
+    że nie może — **do decyzji** (rozwiązanie po stronie serwera: ukryć konto z `loginGenerated` w rankingach).
+  - K82: serwer nie podaje dziś przerwy ani doliczonego czasu na liście — `liveMinute` to goła minuta.
+    Status dostawcy (`HT` itd.) zapisujemy w `fixtures.api_status`, doliczonego czasu (`status.extra`) nie;
+    przerwa to mała zmiana, doliczony czas wymaga nowej kolumny. Do decyzji, czy aplikacja tego chce.
+  - Potrzeba 91 (pary drabinki z nieznanymi drużynami): **nie zrobimy** — puchar krajowy losuje przed każdą
+    rundą, więc przyszłych par nie ma u dostawcy (CLAUDE.md §11, 2026-09-06).
 
 Pełny opis w `ODPOWIEDZI-BACKEND.md`, sekcja 0. Ten plik **nie jest w repo**, więc trzeba go
 wysłać albo dodać do repozytorium.
@@ -113,5 +168,10 @@ z grupy albo z rankingu), push o odznace zostaje ze swoim przełącznikiem, push
 Rozstrzygnięte 2026-09-29: model rangi (K43, K44, K45, K46, K23, K77) zaprojektował agent-analityk na polecenie usera i jest wdrożony bez zmian. Liczby siedzą w `app.rank.*` w `application.yaml` (zmienne `RANK_*`), więc da się je stroić bez nowego kodu.
 - [ ] **Otwarte po stronie aplikacji:** K15, K17, K18 (liczby przy kandydatach), K29, K30 (limity),
       K33, K34 (zgłoszenia).
-- [ ] **Brak źródła danych:** ranking FIFA i UEFA (K19, K52), liczby zawodników turnieju
-      z sezonu klubowego (K20). Ręczna tabela czy inne źródło?
+- [ ] ~~**Brak źródła danych:** ranking FIFA i UEFA (K19, K52), liczby zawodników turnieju
+      z sezonu klubowego (K20).~~ Zamknięte decyzją aplikacji 22: rankingi niepotrzebne, liczby z poprzedniej edycji.
+- [ ] **Czyste konta z poprzedniego sezonu** (decyzja 22): znamy je tylko dla sezonów, w których zbieraliśmy
+      składy na żywo. Dociągnięcie składów całego sezonu to ~380 zapytań na ligę — czy płacimy (plan PRO),
+      czy aplikacja pokazuje przy czystych kontach brak liczby?
+- [ ] **K79** — ukryć konto z niewybraną nazwą w rankingach i grupach? (Dziś jest widoczne z nazwą z maila.)
+- [ ] **Push o kartce** (K74) czeka na P2-1 z `prod-readiness.md`; **push B** (zaproszenie do grupy) na potrzebę 192.

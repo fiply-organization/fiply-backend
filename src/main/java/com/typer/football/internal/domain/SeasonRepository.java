@@ -15,6 +15,8 @@ public interface SeasonRepository extends JpaRepository<Season, Long> {
 
     Optional<Season> findByLeague_ApiIdAndYear(Long leagueApiId, Integer year);
 
+    Optional<Season> findFirstByLeague_ApiIdAndYearLessThanOrderByYearDesc(Long leagueApiId, Integer year);
+
     List<Season> findByLeague_ApiIdIn(Collection<Long> leagueApiIds);
 
     @Query("select s from Season s join fetch s.league where s.current = true")

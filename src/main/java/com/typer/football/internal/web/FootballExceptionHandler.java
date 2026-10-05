@@ -21,8 +21,8 @@ class FootballExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
-    @ExceptionHandler(NotAPlayerMarketException.class)
-    ProblemDetail handleNotAPlayerMarket(NotAPlayerMarketException e) {
+    @ExceptionHandler({NotAPlayerMarketException.class, NotATeamMarketException.class})
+    ProblemDetail handleWrongPickerMarket(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 }

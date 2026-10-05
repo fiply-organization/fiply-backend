@@ -77,7 +77,7 @@ class FootballApiImplCompetitionsTest {
     private FootballApiImpl api() {
         return new FootballApiImpl(leagueRepository, seasonRepository, fixtureRepository,
                 fixtureEventRepository, playerRepository, standingRepository, playerStatisticRepository,
-                teamRepository, lineupRepository, fixtureStatisticRepository, formAssembler, CLOCK, "Europe/Warsaw", Set.of());
+                teamRepository, lineupRepository, fixtureStatisticRepository, formAssembler, null, CLOCK, "Europe/Warsaw", Set.of());
     }
 
     private static League league(long apiId, String name) {

@@ -51,7 +51,7 @@ public interface FootballApi {
 
     List<PlayerCandidate> competitionPlayers(long leagueApiId, String search, SeasonMarketType market);
 
-    List<TeamCandidate> competitionTeams(long leagueApiId, String search);
+    List<TeamCandidate> competitionTeams(long leagueApiId, String search, SeasonMarketType market);
 
     Map<Long, String> playerNames(long fixtureApiId, Collection<Long> playerApiIds);
 
