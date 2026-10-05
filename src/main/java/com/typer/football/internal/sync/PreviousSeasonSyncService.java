@@ -68,17 +68,28 @@ public class PreviousSeasonSyncService {
         int year = previous.getYear();
         if (previous.isCoversStandings() && !standingRepository.existsBySeason(previous)) {
             List<StandingsResponseDto.Standing> rows = standingApiClient.standingsByLeagueSeason(leagueApiId, year);
-            if (!rows.isEmpty()) {
-                standingWriter.upsertStandings(previous, rows);
+            if (rows.isEmpty()) {
+                log.warn("Previous season {} of league apiId={}: no table yet, trying again tomorrow", year, leagueApiId);
+                return;
             }
+            standingWriter.upsertStandings(previous, rows);
         }
         if (previous.isCoversPlayers() && !playerStatisticRepository.existsBySeason(previous)) {
             List<PlayerStatisticsDto> players = playerStatisticsApiClient.playersByLeagueSeason(leagueApiId, year);
-            if (!players.isEmpty()) {
-                playerWriter.upsertPlayerStatistics(leagueApiId, previous, players);
+            if (players.isEmpty()) {
+                log.warn("Previous season {} of league apiId={}: no player statistics yet, trying again tomorrow",
+                        year, leagueApiId);
+                return;
             }
+            playerWriter.upsertPlayerStatistics(leagueApiId, previous, players);
+            playerWriter.recalculateCleanSheets(previous);
         }
         List<FixtureDto> fixtures = fixtureApiClient.fixturesByLeagueSeason(leagueApiId, year);
+        if (fixtures.isEmpty()) {
+            log.warn("Previous season {} of league apiId={}: no fixtures came back, trying again tomorrow",
+                    year, leagueApiId);
+            return;
+        }
         List<SeasonTeamResults.Result> results = SeasonTeamResults.of(fixtures);
         List<SeasonTeamResults.PlayedMatch> backlog = List.of();
         if (previous.isCoversLineups()) {

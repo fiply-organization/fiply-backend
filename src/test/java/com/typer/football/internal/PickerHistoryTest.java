@@ -15,6 +15,29 @@ class PickerHistoryTest {
     }
 
     @Test
+    void aLeagueGoesByLastSeasonsTableEvenForTeamsThatPlayedAPlayOffAfterIt() {
+        List<TeamCandidate> teams = List.of(
+                team("Third", new TeamCandidate.PastResult(3, "PLAY_OFF", null, null)),
+                team("Champion", new TeamCandidate.PastResult(1, "REGULAR_SEASON", null, null)),
+                team("Promoted", null));
+
+        assertThat(PickerHistory.orderTeams(teams, SeasonMarketType.COMPETITION_WINNER, false))
+                .extracting(TeamCandidate::name)
+                .containsExactly("Champion", "Third", "Promoted");
+    }
+
+    @Test
+    void aTeamOutInQualifyingRanksBelowEveryTeamThatPlayedTheTableStage() {
+        List<TeamCandidate> teams = List.of(
+                team("Qualifier", new TeamCandidate.PastResult(null, "QUALIFYING", "Play-offs", null)),
+                team("Phase", new TeamCandidate.PastResult(30, "LEAGUE_PHASE", null, null)));
+
+        assertThat(PickerHistory.orderTeams(teams, SeasonMarketType.COMPETITION_WINNER, true))
+                .extracting(TeamCandidate::name)
+                .containsExactly("Phase", "Qualifier");
+    }
+
+    @Test
     void aCupGoesByTheFinalThenByHowFarATeamGot() {
         List<TeamCandidate> teams = List.of(
                 team("Quarter", new TeamCandidate.PastResult(3, "QUARTER_FINALS", null, null)),
@@ -23,14 +46,14 @@ class PickerHistoryTest {
                 team("Phase", new TeamCandidate.PastResult(1, "LEAGUE_PHASE", null, null)),
                 team("Winner", new TeamCandidate.PastResult(5, "FINAL", null, 1)));
 
-        assertThat(PickerHistory.orderTeams(teams, SeasonMarketType.COMPETITION_WINNER))
+        assertThat(PickerHistory.orderTeams(teams, SeasonMarketType.COMPETITION_WINNER, true))
                 .extracting(TeamCandidate::name)
                 .containsExactly("Winner", "Runner", "Quarter", "Phase", "Absent");
-        assertThat(PickerHistory.orderTeams(teams, SeasonMarketType.LEAGUE_PHASE_WINNER))
+        assertThat(PickerHistory.orderTeams(teams, SeasonMarketType.LEAGUE_PHASE_WINNER, true))
                 .extracting(TeamCandidate::name)
                 .as("the league-phase markets read the previous league-phase table")
                 .containsExactly("Phase", "Quarter", "Winner", "Runner", "Absent");
-        assertThat(PickerHistory.orderTeams(teams, SeasonMarketType.LEAGUE_PHASE_LAST).getFirst().name())
+        assertThat(PickerHistory.orderTeams(teams, SeasonMarketType.LEAGUE_PHASE_LAST, true).getFirst().name())
                 .isEqualTo("Absent");
     }
 }

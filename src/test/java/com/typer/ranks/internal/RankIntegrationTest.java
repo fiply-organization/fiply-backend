@@ -314,6 +314,23 @@ class RankIntegrationTest {
     }
 
     @Test
+    void yesterdaysPlaceInAFamilyComesFromEachPlayersLatestDayNotTheirLatestDayInThatFamily() {
+        aSmallLadder();
+        yesterday(MATE, LocalDate.of(2026, 9, 25), RankTier.SILVER_1, 5, 99.0);
+        signedInAs(PLAYER);
+
+        RankLadder silver = ladderService.ladder("football", LeaderboardScope.FRIENDS, RankFamily.SILVER, null, null,
+                null);
+
+        assertThat(silver.rows()).singleElement().satisfies(row -> {
+            assertThat(row.userId()).isEqualTo(STRANGER);
+            assertThat(row.previousPosition())
+                    .as("the mate was gold yesterday; a silver day from last week must not push the stranger down")
+                    .isEqualTo(1);
+        });
+    }
+
+    @Test
     void theLadderOpensOnTheCallerAndPagesBothWays() {
         aSmallLadder();
         signedInAs(PLAYER);

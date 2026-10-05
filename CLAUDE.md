@@ -1432,6 +1432,12 @@ straciła gola. Cztery rzeczy trzymają to w ryzach:
 - Starter bez wiersza statystyk w tej drużynie (transfer w trakcie sezonu) traci to czyste konto — logujemy
   to na INFO, bo innego źródła nie ma.
 
+Pusta odpowiedź dostawcy (tabela, statystyki, terminarz) **nie zamyka** pobierania poprzedniego sezonu:
+przebieg kończy się WARN-em i wraca następnego dnia, bo `history_synced_at` jest jednorazowe. Etap drużyny
+liczymy od daty: runda pucharowa rozegrana przed pierwszym meczem fazy tabeli to `QUALIFYING`, a finał
+dwumeczowy rozstrzyga suma bramek. W lidze (bez finału) picker układa drużyny po miejscu w tabeli, nie po
+etapie — inaczej baraż po sezonie zasadniczym wyprzedzałby mistrza.
+
 Po opróżnieniu kolejki sezon dostaje `clean_sheets_counted_at` i dopiero wtedy `previousSeason.cleanSheets`
 przestaje być `null` — liczba z połowy kolejki byłaby zaniżona, nie nieznana. Sezon, którego mecze mamy
 wszystkie, dostaje znacznik od razu.

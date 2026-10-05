@@ -86,8 +86,7 @@ public class SeasonPredictionCommandService {
         resultRepository.findByLeagueApiIdAndSeasonYear(leagueApiId, season.year())
                 .forEach(result -> resolved.add(result.getMarketType()));
         return (int) offered.stream()
-                .filter(type -> resolved.contains(type) || picked.contains(type)
-                        || !SeasonMarketAvailability.opensLater(type, season))
+                .filter(type -> SeasonMarketAvailability.countsTowardsTotal(type, season, resolved))
                 .count();
     }
 

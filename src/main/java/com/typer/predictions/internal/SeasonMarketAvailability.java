@@ -6,6 +6,7 @@ import com.typer.shared.game.SeasonMarketType;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 final class SeasonMarketAvailability {
 
@@ -33,6 +34,11 @@ final class SeasonMarketAvailability {
             return season.startsAt();
         }
         return settledInTheBracket(type) ? season.bracketStartsAt() : season.leaguePhaseStartsAt();
+    }
+
+    static boolean countsTowardsTotal(SeasonMarketType type, CompetitionPort.SeasonView season,
+                                      Set<SeasonMarketType> resolved) {
+        return resolved.contains(type) || !opensLater(type, season);
     }
 
     static boolean opensLater(SeasonMarketType type, CompetitionPort.SeasonView season) {

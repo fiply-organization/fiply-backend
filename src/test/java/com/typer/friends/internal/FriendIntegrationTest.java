@@ -40,6 +40,20 @@ class FriendIntegrationTest {
         SecurityContextHolder.clearContext();
         jdbcTemplate.update("delete from friendships where inviter_id::text like 'f1e%' or invitee_id::text like 'f1e%'");
         jdbcTemplate.update("delete from friend_links where user_id::text like 'f1e%'");
+        jdbcTemplate.update("update users set login_generated = false where id::text like 'f1e%'");
+    }
+
+    @Test
+    void aPlayerWithoutAChosenNicknameCannotHandOutALinkNorBeFoundThroughOne() {
+        signedInAs(ALA);
+        String code = friendService.myLink().code();
+        jdbcTemplate.update("update users set login_generated = true where id = ?", ALA);
+
+        assertThatThrownBy(() -> friendService.myLink()).isInstanceOf(NicknameRequiredException.class);
+        signedInAs(CELINA);
+        assertThatThrownBy(() -> friendService.befriendByLink(code))
+                .as("opening the link would show the generated nickname in the friends list")
+                .isInstanceOf(FriendLinkNotFoundException.class);
     }
 
     private void signedInAs(UUID userId) {

@@ -29,6 +29,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 class PickerHistory {
 
+    private static final int QUALIFYING = -1;
     private static final int TABLE_STAGE = 0;
     private static final int EARLY_ROUND = 1;
 
@@ -78,35 +79,23 @@ class PickerHistory {
                 stage == null ? null : stage.getFinalPlace());
     }
 
-    static List<PlayerCandidate> orderPlayers(List<PlayerCandidate> inCurrentOrder, SeasonMarketType market,
-                                              int size) {
-        Function<PlayerCandidate.PastFigures, Integer> metric = playerMetric(market);
-        Comparator<PlayerCandidate> byPast = Comparator.comparing(
-                (PlayerCandidate candidate) -> candidate.previousSeason() == null ? null
-                        : metric.apply(candidate.previousSeason()),
-                Comparator.nullsLast(Comparator.reverseOrder()));
-        return inCurrentOrder.stream()
-                .sorted(byPast)
-                .limit(size)
-                .toList();
-    }
-
-    private static Function<PlayerCandidate.PastFigures, Integer> playerMetric(SeasonMarketType market) {
+    static String metricFor(SeasonMarketType market, Season previous) {
         if (market == null) {
-            return figures -> figures.goals() == null && figures.assists() == null ? null
-                    : known(figures.goals()) + known(figures.assists());
+            return "GOALS_AND_ASSISTS";
         }
         return switch (market) {
-            case TOP_SCORER -> PlayerCandidate.PastFigures::goals;
-            case TOP_ASSISTS -> PlayerCandidate.PastFigures::assists;
-            case MOST_CLEAN_SHEETS_GK, MOST_CLEAN_SHEETS_DEF -> PlayerCandidate.PastFigures::cleanSheets;
+            case TOP_SCORER -> "GOALS";
+            case TOP_ASSISTS -> "ASSISTS";
+            case MOST_CLEAN_SHEETS_GK, MOST_CLEAN_SHEETS_DEF ->
+                    previous.isCleanSheetsCounted() ? "CLEAN_SHEETS" : "CLEAN_SHEETS_UNKNOWN";
             case COMPETITION_WINNER, RUNNER_UP, WORST_RELEGATED, LEAGUE_PHASE_WINNER, LEAGUE_PHASE_LAST ->
-                    figures -> null;
+                    throw new IllegalArgumentException(market + " is a team market, so it has no player candidates");
         };
     }
 
-    static List<TeamCandidate> orderTeams(List<TeamCandidate> teams, SeasonMarketType market) {
-        boolean byPlaceFirst = market == SeasonMarketType.LEAGUE_PHASE_WINNER
+    static List<TeamCandidate> orderTeams(List<TeamCandidate> teams, SeasonMarketType market, boolean decidedByFinal) {
+        boolean byPlaceFirst = !decidedByFinal
+                || market == SeasonMarketType.LEAGUE_PHASE_WINNER
                 || market == SeasonMarketType.LEAGUE_PHASE_LAST;
         Comparator<TeamCandidate.PastResult> strongestFirst = byPlaceFirst
                 ? Comparator.comparing(TeamCandidate.PastResult::place, Comparator.nullsLast(Comparator.naturalOrder()))
@@ -128,6 +117,9 @@ class PickerHistory {
         if (stage == null) {
             return TABLE_STAGE;
         }
+        if ("QUALIFYING".equals(stage)) {
+            return QUALIFYING;
+        }
         try {
             KnockoutRound round = KnockoutRound.valueOf(stage);
             return round == KnockoutRound.OTHER ? EARLY_ROUND : round.ordinal() + EARLY_ROUND + 1;
@@ -136,9 +128,6 @@ class PickerHistory {
         }
     }
 
-    private static int known(Integer value) {
-        return value == null ? 0 : value;
-    }
 
     private static Integer intOrNull(Long value) {
         return value == null ? null : value.intValue();

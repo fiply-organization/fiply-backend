@@ -26,11 +26,13 @@ public record TeamCandidate(
     public record PastResult(
             @Schema(description = "Place in that season's table: the league table, the league phase of a "
                     + "European competition, a tournament team's group. Null when it had none") Integer place,
-            @Schema(description = "The furthest stage reached: REGULAR_SEASON, GROUP_STAGE or LEAGUE_PHASE for "
-                    + "a team out at the table stage, otherwise a KnockoutRound code (PLAY_OFF, ROUND_OF_16, "
-                    + "QUARTER_FINALS, SEMI_FINALS, FINAL, OTHER for an early domestic cup round)", example = "FINAL")
+            @Schema(description = "The furthest stage reached: QUALIFYING for a team out before the table stage, "
+                    + "REGULAR_SEASON, GROUP_STAGE or LEAGUE_PHASE for a team out at the table stage, otherwise a "
+                    + "KnockoutRound code (PLAY_OFF, ROUND_OF_16, QUARTER_FINALS, SEMI_FINALS, FINAL, OTHER for an "
+                    + "early domestic cup round)", example = "FINAL")
             String stage,
-            @Schema(description = "The provider's name of the round, only with stage OTHER", example = "2nd Round")
+            @Schema(description = "The provider's name of the round, only with stage OTHER or QUALIFYING",
+                    example = "2nd Round")
             String stageLabel,
             @Schema(description = "1 for the winner of the final, 2 for its loser, 3 and 4 from a third-place "
                     + "match; null for everybody else") Integer finalPlace

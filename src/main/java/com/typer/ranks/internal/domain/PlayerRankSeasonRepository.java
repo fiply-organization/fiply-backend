@@ -86,12 +86,14 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
                                case when d.tier_index >= 0 then floor(d.bar) else d.settled_count end desc,
                                d.accuracy desc nulls last, d.user_id) as position
                 from (
-                    select distinct on (r.user_id) r.user_id, r.tier_index, r.bar, r.settled_count, r.accuracy
-                    from rank_days r
-                    where r.sport = :sport and r.season_key = :seasonKey and r.day < :today
-                      and (:everyone = true or r.user_id in (:players))
-                      and r.tier_index between :minTier and :maxTier
-                    order by r.user_id, r.day desc
+                    select latest.* from (
+                        select distinct on (r.user_id) r.user_id, r.tier_index, r.bar, r.settled_count, r.accuracy
+                        from rank_days r
+                        where r.sport = :sport and r.season_key = :seasonKey and r.day < :today
+                          and (:everyone = true or r.user_id in (:players))
+                        order by r.user_id, r.day desc
+                    ) latest
+                    where latest.tier_index between :minTier and :maxTier
                 ) d
             ) p
             where p.user_id in (:pageUsers)

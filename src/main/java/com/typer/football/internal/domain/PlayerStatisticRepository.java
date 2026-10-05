@@ -200,4 +200,49 @@ public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic
             """, nativeQuery = true)
     int addCleanSheet(@Param("seasonId") long seasonId, @Param("teamApiId") long teamApiId,
                       @Param("playerApiId") long playerApiId);
+
+    @Query(value = """
+            select p.api_id
+            from player_statistics s
+            join players p on p.id = s.player_id
+            join seasons se on se.id = s.season_id
+            join leagues l on l.id = se.league_id
+            left join (
+                select ps.player_id,
+                       sum(ps.goals) as goals,
+                       sum(ps.assists) as assists,
+                       sum(ps.clean_sheets) as clean_sheets
+                from player_statistics ps
+                where ps.season_id = :previousSeasonId
+                group by ps.player_id
+            ) prev on prev.player_id = p.id
+            where l.api_id = :leagueApiId
+              and se.current = true
+              and p.search_name like concat('%', :search, '%')
+              and (cast(:position as varchar) is null or s.position = cast(:position as varchar))
+            group by p.api_id, p.name, prev.goals, prev.assists, prev.clean_sheets
+            order by case cast(:metric as varchar)
+                         when 'GOALS' then prev.goals
+                         when 'ASSISTS' then prev.assists
+                         when 'CLEAN_SHEETS' then prev.clean_sheets
+                         when 'GOALS_AND_ASSISTS' then
+                             case when prev.goals is null and prev.assists is null then null
+                                  else coalesce(prev.goals, 0) + coalesce(prev.assists, 0) end
+                     end desc nulls last,
+                     case cast(:metric as varchar)
+                         when 'GOALS' then sum(coalesce(s.goals, 0))
+                         when 'ASSISTS' then sum(coalesce(s.assists, 0))
+                         when 'CLEAN_SHEETS' then sum(s.clean_sheets)
+                         when 'CLEAN_SHEETS_UNKNOWN' then sum(s.clean_sheets)
+                         else sum(coalesce(s.goals, 0)) + sum(coalesce(s.assists, 0))
+                     end desc,
+                     p.name asc
+            limit :size
+            """, nativeQuery = true)
+    List<Long> rankByPreviousSeason(@Param("leagueApiId") long leagueApiId,
+                                    @Param("previousSeasonId") long previousSeasonId,
+                                    @Param("search") String search,
+                                    @Param("position") String position,
+                                    @Param("metric") String metric,
+                                    @Param("size") int size);
 }

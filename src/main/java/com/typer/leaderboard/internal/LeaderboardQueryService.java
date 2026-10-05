@@ -131,7 +131,6 @@ public class LeaderboardQueryService {
         if (members.isEmpty()) {
             return new Page(List.of(), null, null);
         }
-        Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(members);
         List<Standing> ordered = members.stream()
                 .map(member -> new Standing(member, points.getOrDefault(member, 0L), accuracy.get(member)))
                 .sorted(GroupRanking.standingOrder())
@@ -141,7 +140,10 @@ public class LeaderboardQueryService {
         int from = Math.min(offset, ordered.size());
         int to = (int) Math.min((long) offset + slice.size(), ordered.size());
         Map<UUID, Integer> places = sharedPlaces(ordered, 0, 1);
-        List<Leaderboard.Row> rows = ordered.subList(from, Math.max(from, to)).stream()
+        List<Standing> page = ordered.subList(from, Math.max(from, to));
+        Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(
+                page.stream().map(Standing::userId).toList());
+        List<Leaderboard.Row> rows = page.stream()
                 .map(standing -> row(standing.userId(), (int) standing.points(), standing.accuracy(), places,
                         previousRanks, profiles, userId))
                 .toList();

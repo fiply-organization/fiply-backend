@@ -132,7 +132,7 @@ public class SeasonMarketService {
     private List<SeasonMarketType> countable(List<SeasonMarketType> offered, CompetitionPort.SeasonView season,
                                              Set<SeasonMarketType> resolved) {
         return offered.stream()
-                .filter(type -> statusOf(type, season, resolved) != SeasonMarketView.Status.UPCOMING)
+                .filter(type -> SeasonMarketAvailability.countsTowardsTotal(type, season, resolved))
                 .toList();
     }
 

@@ -82,6 +82,7 @@ public class FriendService {
     @Transactional
     public FriendLinkView myLink() {
         UUID me = currentUserPort.currentUserId();
+        requireNickname(me);
         FriendLink link = linkRepository.findById(me)
                 .orElseGet(() -> linkRepository.save(FriendLink.issue(me, OffsetDateTime.now(clock))));
         return new FriendLinkView(link.getCode());
@@ -90,6 +91,7 @@ public class FriendService {
     @Transactional
     public FriendLinkView rotateLink() {
         UUID me = currentUserPort.currentUserId();
+        requireNickname(me);
         OffsetDateTime now = OffsetDateTime.now(clock);
         Optional<FriendLink> existing = linkRepository.findById(me);
         if (existing.isEmpty()) {
@@ -108,6 +110,9 @@ public class FriendService {
             throw new InvalidFriendRequestException("That is your own link");
         }
         requireActive(owner);
+        if (!userDirectory.hasChosenNickname(owner)) {
+            throw new FriendLinkNotFoundException();
+        }
         requireNickname(me);
         OffsetDateTime now = OffsetDateTime.now(clock);
         Optional<Friendship> existing = friendshipRepository.findBetween(me, owner);

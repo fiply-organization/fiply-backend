@@ -61,6 +61,40 @@ class SeasonTeamResultsTest {
                 .containsExactly(new SeasonTeamResults.PlayedMatch(3L, 4L, 5L, 1, 0));
     }
 
+    private static FixtureDto scored(String round, String day, long home, int homeGoals, Boolean homeWon,
+                                     long away, int awayGoals, Boolean awayWon) {
+        return new FixtureDto(
+                new FixtureDto.Fixture(1L, null, null, OffsetDateTime.parse(day + "T20:00:00Z"), null, null, null,
+                        new FixtureDto.Status("Match Finished", "FT", 90, null)),
+                new LeagueRef(2L, "Cup", null, null, null, 2025, round),
+                new FixtureDto.Teams(new FixtureDto.Team(home, null, null, homeWon),
+                        new FixtureDto.Team(away, null, null, awayWon)),
+                new GoalsDto(homeGoals, awayGoals), null);
+    }
+
+    @Test
+    void aTwoLeggedFinalIsWonOnAggregateNotByTheSecondLeg() {
+        List<SeasonTeamResults.Result> results = SeasonTeamResults.of(List.of(
+                scored("Final", "2025-05-01", 1, 3, true, 2, 0, false),
+                scored("Final", "2025-05-08", 2, 1, true, 1, 0, false)));
+
+        assertThat(results).containsExactly(
+                new SeasonTeamResults.Result(1, "FINAL", null, 1),
+                new SeasonTeamResults.Result(2, "FINAL", null, 2));
+    }
+
+    @Test
+    void aKnockoutRoundBeforeTheTableStageIsQualifyingNotADeepRun() {
+        List<SeasonTeamResults.Result> results = SeasonTeamResults.of(List.of(
+                played("Play-offs", "2024-08-27", 7, true, 8, false),
+                played("League Stage - 1", "2024-09-17", 7, true, 9, false)));
+
+        assertThat(results)
+                .as("the loser of a qualifying play-off never reached the league phase")
+                .contains(new SeasonTeamResults.Result(8, "QUALIFYING", "Play-offs", null),
+                        new SeasonTeamResults.Result(7, "LEAGUE_PHASE", null, null));
+    }
+
     @Test
     void anEarlyDomesticCupRoundKeepsTheProvidersName() {
         assertThat(SeasonTeamResults.of(List.of(played("2nd Round", "2025-09-01", 7, false, 8, true))))

@@ -4,6 +4,7 @@ import com.typer.football.KnockoutRound;
 import com.typer.football.internal.client.dto.fixture.FixtureDto;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -16,6 +17,7 @@ final class SeasonTeamResults {
     static final String REGULAR_SEASON = "REGULAR_SEASON";
     static final String GROUP_STAGE = "GROUP_STAGE";
     static final String LEAGUE_PHASE = "LEAGUE_PHASE";
+    static final String QUALIFYING = "QUALIFYING";
 
     private static final Set<String> PLAYED = Set.of("FT", "AET", "PEN", "AWD", "WO");
     private static final Set<String> LINEUPS_PLAYED = Set.of("FT", "AET", "PEN");
@@ -24,18 +26,31 @@ final class SeasonTeamResults {
     }
 
     static List<Result> of(List<FixtureDto> fixtures) {
-        Map<Long, Reached> reached = new HashMap<>();
-        Map<Long, Integer> places = new HashMap<>();
-        fixtures.stream()
+        List<FixtureDto> played = fixtures.stream()
                 .filter(SeasonTeamResults::played)
                 .sorted(Comparator.comparing(dto -> dto.fixture().date()))
-                .forEach(dto -> {
-                    String round = dto.league() == null ? null : dto.league().round();
-                    Stage stage = stageOf(round);
-                    note(reached, dto.teams().home().id(), stage, dto.fixture().date());
-                    note(reached, dto.teams().away().id(), stage, dto.fixture().date());
-                    placesFrom(dto, stage, places);
-                });
+                .toList();
+        OffsetDateTime tableStageStarts = played.stream()
+                .filter(dto -> !stageOf(roundOf(dto)).knockout())
+                .map(dto -> dto.fixture().date())
+                .findFirst()
+                .orElse(null);
+        Map<Long, Reached> reached = new HashMap<>();
+        Map<Boolean, List<FixtureDto>> deciders = new HashMap<>();
+        for (FixtureDto dto : played) {
+            Stage stage = stageOf(roundOf(dto));
+            if (stage.knockout() && tableStageStarts != null && dto.fixture().date().isBefore(tableStageStarts)) {
+                stage = new Stage(QUALIFYING, roundOf(dto), false, false);
+            }
+            note(reached, dto.teams().home().id(), stage, dto.fixture().date());
+            note(reached, dto.teams().away().id(), stage, dto.fixture().date());
+            if (stage.decides() || stage.thirdPlace()) {
+                deciders.computeIfAbsent(stage.decides(), finalMatch -> new ArrayList<>()).add(dto);
+            }
+        }
+        Map<Long, Integer> places = new HashMap<>();
+        placesFrom(deciders.getOrDefault(true, List.of()), 1, places);
+        placesFrom(deciders.getOrDefault(false, List.of()), 3, places);
         return reached.entrySet().stream()
                 .map(entry -> new Result(entry.getKey(), entry.getValue().stage().code(),
                         entry.getValue().stage().label(), places.get(entry.getKey())))
@@ -55,20 +70,46 @@ final class SeasonTeamResults {
                 (before, now) -> now.at().isBefore(before.at()) ? before : now);
     }
 
-    private static void placesFrom(FixtureDto dto, Stage stage, Map<Long, Integer> places) {
-        boolean finalMatch = KnockoutRound.FINAL.name().equals(stage.code()) && stage.decides();
-        boolean thirdPlace = stage.thirdPlace();
-        if (!finalMatch && !thirdPlace) {
+    private static String roundOf(FixtureDto dto) {
+        return dto.league() == null ? null : dto.league().round();
+    }
+
+    private static void placesFrom(List<FixtureDto> legs, int best, Map<Long, Integer> places) {
+        if (legs.isEmpty()) {
             return;
         }
-        Boolean homeWon = dto.teams().home().winner();
-        Boolean awayWon = dto.teams().away().winner();
-        if (!Boolean.TRUE.equals(homeWon) && !Boolean.TRUE.equals(awayWon)) {
-            return;
+        FixtureDto last = legs.getLast();
+        long home = last.teams().home().id();
+        long away = last.teams().away().id();
+        Map<Long, Integer> aggregate = new HashMap<>();
+        boolean goalsKnown = true;
+        for (FixtureDto leg : legs) {
+            if (leg.goals() == null || leg.goals().home() == null || leg.goals().away() == null) {
+                goalsKnown = false;
+                break;
+            }
+            aggregate.merge(leg.teams().home().id(), leg.goals().home(), Integer::sum);
+            aggregate.merge(leg.teams().away().id(), leg.goals().away(), Integer::sum);
         }
-        int best = finalMatch ? 1 : 3;
-        places.put(dto.teams().home().id(), Boolean.TRUE.equals(homeWon) ? best : best + 1);
-        places.put(dto.teams().away().id(), Boolean.TRUE.equals(awayWon) ? best : best + 1);
+        Long winner = null;
+        if (goalsKnown && legs.size() > 1) {
+            int homeGoals = aggregate.getOrDefault(home, 0);
+            int awayGoals = aggregate.getOrDefault(away, 0);
+            if (homeGoals != awayGoals) {
+                winner = homeGoals > awayGoals ? home : away;
+            }
+        }
+        if (winner == null) {
+            if (Boolean.TRUE.equals(last.teams().home().winner())) {
+                winner = home;
+            } else if (Boolean.TRUE.equals(last.teams().away().winner())) {
+                winner = away;
+            } else {
+                return;
+            }
+        }
+        places.put(winner, best);
+        places.put(winner == home ? away : home, best + 1);
     }
 
     static Stage stageOf(String round) {
@@ -93,6 +134,10 @@ final class SeasonTeamResults {
     }
 
     record Stage(String code, String label, boolean thirdPlace, boolean decides) {
+
+        boolean knockout() {
+            return !REGULAR_SEASON.equals(code) && !GROUP_STAGE.equals(code) && !LEAGUE_PHASE.equals(code);
+        }
     }
 
     private record Reached(Stage stage, OffsetDateTime at) {
