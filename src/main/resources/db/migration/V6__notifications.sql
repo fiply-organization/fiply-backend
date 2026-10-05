@@ -17,7 +17,7 @@ CREATE TABLE notification_settings (
     match_goals  BOOLEAN     NOT NULL DEFAULT TRUE,
     match_results BOOLEAN    NOT NULL DEFAULT TRUE,
     friends      BOOLEAN     NOT NULL DEFAULT TRUE,
-    achievements BOOLEAN     NOT NULL DEFAULT TRUE,
+    groups       BOOLEAN     NOT NULL DEFAULT TRUE,
     muted        BOOLEAN     NOT NULL DEFAULT FALSE,
     muted_until  TIMESTAMPTZ,
     updated_at   TIMESTAMPTZ NOT NULL,

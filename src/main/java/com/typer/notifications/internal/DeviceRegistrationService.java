@@ -94,6 +94,6 @@ public class DeviceRegistrationService {
 
     private static NotificationSettingsView view(NotificationSettings settings, OffsetDateTime now) {
         return new NotificationSettingsView(settings.isMatchStart(), settings.isMatchGoals(), settings.isMatchResults(),
-                settings.isFriends(), settings.isAchievements(), settings.isMutedAt(now), settings.mutedUntilAt(now));
+                settings.isFriends(), settings.isGroups(), settings.isMutedAt(now), settings.mutedUntilAt(now));
     }
 }

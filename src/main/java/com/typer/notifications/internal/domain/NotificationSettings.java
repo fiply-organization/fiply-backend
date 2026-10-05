@@ -35,8 +35,8 @@ public class NotificationSettings {
     @Column(nullable = false)
     private boolean friends;
 
-    @Column(name = "achievements", nullable = false)
-    private boolean achievements;
+    @Column(nullable = false)
+    private boolean groups;
 
     @Column(nullable = false)
     private boolean muted;
@@ -59,7 +59,7 @@ public class NotificationSettings {
         this.matchGoals = switches.matchGoals();
         this.matchResults = switches.matchResults();
         this.friends = switches.friends();
-        this.achievements = switches.achievements();
+        this.groups = switches.groups();
         this.updatedAt = now;
     }
 
@@ -92,7 +92,7 @@ public class NotificationSettings {
             case MATCH_GOAL -> matchGoals;
             case MATCH_RESULT -> matchResults;
             case FRIENDS -> friends;
-            case ACHIEVEMENT_UNLOCKED -> achievements;
+            case GROUP_JOINED -> groups;
         };
     }
 }

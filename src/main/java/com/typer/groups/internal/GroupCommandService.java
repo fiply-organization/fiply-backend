@@ -15,6 +15,7 @@ import com.typer.shared.CompetitionCalendar.Phase;
 import com.typer.shared.CompetitionCalendar.SeasonFacts;
 import com.typer.shared.game.CompetitionSeason;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +41,7 @@ public class GroupCommandService {
     private final CurrentUserPort currentUserPort;
     private final CompetitionCalendar competitionCalendar;
     private final Clock clock;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public UUID createGroup(String name, List<Long> leagueApiIds) {
@@ -82,6 +84,11 @@ public class GroupCommandService {
         }
         groupSeasons.activeSeasonsAfterFreezing(group);
         memberRepository.save(GroupMember.join(group, userId, MemberRole.MEMBER, OffsetDateTime.now(clock)));
+        memberRepository.findByGroup(group).stream()
+                .filter(GroupMember::isOwner)
+                .findFirst()
+                .ifPresent(owner -> eventPublisher.publishEvent(
+                        new MemberJoined(group.getId(), group.getName(), owner.getUserId(), userId)));
         return new JoinOutcome(group.getId(), false);
     }
 

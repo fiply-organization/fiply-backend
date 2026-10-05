@@ -92,7 +92,7 @@ Content-Type: application/json
   "matchGoals": false,
   "matchResults": true,
   "friends": true,
-  "achievements": true
+  "groups": true
 }
 
 ### 7. Mute push for 15 minutes (omit "minutes" for an indefinite mute)

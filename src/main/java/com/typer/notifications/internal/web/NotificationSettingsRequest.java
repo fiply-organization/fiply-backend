@@ -15,11 +15,11 @@ record NotificationSettingsRequest(
         Boolean matchResults,
         @NotNull(message = "friends is required")
         Boolean friends,
-        @NotNull(message = "achievements is required")
-        Boolean achievements
+        @NotNull(message = "groups is required")
+        Boolean groups
 ) {
 
     PushSwitches switches() {
-        return new PushSwitches(matchStart, matchGoals, matchResults, friends, achievements);
+        return new PushSwitches(matchStart, matchGoals, matchResults, friends, groups);
     }
 }

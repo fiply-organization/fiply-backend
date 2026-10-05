@@ -5,7 +5,6 @@ import com.typer.achievements.internal.port.CurrentUserPort;
 import com.typer.achievements.internal.port.PlayerRecordPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,7 +24,6 @@ public class AchievementService {
     private final UnlockedAchievementRepository repository;
     private final PlayerRecordPort playerRecordPort;
     private final CurrentUserPort currentUserPort;
-    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     @Transactional
@@ -33,14 +31,10 @@ public class AchievementService {
         PlayerRecord record = playerRecordPort.of(userId);
         Map<Achievement, OffsetDateTime> unlocked = unlockedOf(userId);
         OffsetDateTime now = OffsetDateTime.now(clock);
-        List<Achievement> earned = Arrays.stream(Achievement.values())
+        Arrays.stream(Achievement.values())
                 .filter(achievement -> !unlocked.containsKey(achievement))
                 .filter(achievement -> achievement.earnedBy(record))
-                .filter(achievement -> unlock(userId, achievement, now))
-                .toList();
-        if (!earned.isEmpty()) {
-            eventPublisher.publishEvent(new AchievementsUnlocked(userId, earned));
-        }
+                .forEach(achievement -> unlock(userId, achievement, now));
     }
 
     @Transactional(readOnly = true)
@@ -67,12 +61,10 @@ public class AchievementService {
         repository.deleteByUserId(userId);
     }
 
-    private boolean unlock(UUID userId, Achievement achievement, OffsetDateTime now) {
-        if (repository.unlock(UUID.randomUUID(), userId, achievement.name(), now) == 0) {
-            return false;
+    private void unlock(UUID userId, Achievement achievement, OffsetDateTime now) {
+        if (repository.unlock(UUID.randomUUID(), userId, achievement.name(), now) > 0) {
+            log.info("Player {} unlocked {}", userId, achievement);
         }
-        log.info("Player {} unlocked {}", userId, achievement);
-        return true;
     }
 
     private Map<Achievement, OffsetDateTime> unlockedOf(UUID userId) {
