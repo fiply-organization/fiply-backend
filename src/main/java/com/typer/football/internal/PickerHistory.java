@@ -49,7 +49,7 @@ class PickerHistory {
         if (playerApiIds.isEmpty()) {
             return Map.of();
         }
-        boolean cleanSheetsKnown = lineupRepository.existsByFixture_Season(previous);
+        boolean cleanSheetsKnown = previous.isCleanSheetsCounted() || lineupRepository.existsByFixture_Season(previous);
         return playerStatisticRepository.pastTotals(previous, playerApiIds).stream()
                 .collect(Collectors.toMap(PlayerPastTotals::playerApiId, totals -> new PlayerCandidate.PastFigures(
                         intOrNull(totals.goals()),

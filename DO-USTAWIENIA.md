@@ -11,9 +11,9 @@ wynikają z ostatnich zmian (plan API-Football, SES, kopie zapasowe, monitoring,
 
 ## 1. Lokalnie, na komputerze deweloperskim
 
-- [ ] **`docker compose down -v` jeszcze raz** — 2026-10-05 zmieniły się `V3` (`search_name`,
-      `history_synced_at`, `season_team_results`), `V5` (`held_at`) i `V6` (przełącznik `groups` zamiast
-      `achievements`).
+- [ ] **`docker compose down -v` jeszcze raz** — 2026-10-05 zmieniły się `V2` (`login_generated` domyślnie
+      `FALSE`), `V3` (`search_name`, `history_synced_at`, `season_team_results`, `clean_sheet_backlog`,
+      `elapsed_extra`), `V5` (`held_at`) i `V6` (przełącznik `groups` zamiast `achievements`).
 
 - [ ] **`docker compose down -v`** przed najbliższym `docker compose up`. Zmieniły się migracje
       `V4` (zniknęło `groups.ruleset_id`, grupa śledzi sezony), `V5` (unikat `season_market_results`,
@@ -76,14 +76,17 @@ wynikają z ostatnich zmian (plan API-Football, SES, kopie zapasowe, monitoring,
     `previousSeason == null` przy niepustym `previousSeasonLabel` = „Nowy w lidze” / „Beniaminek” / „Brak w …”.
     Czyste konta z poprzedniego sezonu są zwykle `null` (nieznane) — patrz niżej.
   - `AccountView.loginMethods`: `EMAIL`, `APPLE`, `GOOGLE` (K86).
+  - Karta meczu: `liveExtraMinute` i `livePeriod` (`FIRST_HALF`, `HALF_TIME`, `SECOND_HALF`, `BREAK`,
+    `EXTRA_TIME`, `PENALTIES`, `INTERRUPTED`), w detalu meczu `elapsedExtra` i `livePeriod` (K82) — „45+2'”
+    i przerwa. Odświeżane z listą, więc mogą się spóźnić do minuty.
+  - Czyste konta poprzedniego sezonu (decyzja 22) dociągamy ze składów; `previousSeason.cleanSheets` jest
+    `null`, dopóki cała kolejka danej ligi nie zostanie policzona (około półtora dnia na ligę).
 - [ ] **Odpowiedzi na pytania K bez zmian w kodzie:**
   - K78: mecz przełożony z nowym terminem to **ten sam mecz** (to samo id) — API-Football przesuwa datę,
     nie zakłada nowego meczu; serwer na tym polega.
-  - K79: tak, wygenerowaną nazwę widać w rankingach, dopóki gracz nie przejdzie kroku nazwy. Decyzja 1 mówi,
-    że nie może — **do decyzji** (rozwiązanie po stronie serwera: ukryć konto z `loginGenerated` w rankingach).
-  - K82: serwer nie podaje dziś przerwy ani doliczonego czasu na liście — `liveMinute` to goła minuta.
-    Status dostawcy (`HT` itd.) zapisujemy w `fixtures.api_status`, doliczonego czasu (`status.extra`) nie;
-    przerwa to mała zmiana, doliczony czas wymaga nowej kolumny. Do decyzji, czy aplikacja tego chce.
+  - K79: nie, nazwa wygenerowana nie pokaże się nikomu: serwer odmawia 409 `reason: NICKNAME_REQUIRED`
+    każdej akcji, która postawiłaby gracza przed innymi (typ, typy sezonowe, grupa, znajomi), dopóki nie
+    wybierze nazwy. Aplikacja nie musi nic zmieniać, ale może obsłużyć ten `reason`, wracając na krok nazwy.
   - Potrzeba 91 (pary drabinki z nieznanymi drużynami): **nie zrobimy** — puchar krajowy losuje przed każdą
     rundą, więc przyszłych par nie ma u dostawcy (CLAUDE.md §11, 2026-09-06).
 
@@ -170,8 +173,7 @@ Rozstrzygnięte 2026-09-29: model rangi (K43, K44, K45, K46, K23, K77) zaprojekt
       K33, K34 (zgłoszenia).
 - [ ] ~~**Brak źródła danych:** ranking FIFA i UEFA (K19, K52), liczby zawodników turnieju
       z sezonu klubowego (K20).~~ Zamknięte decyzją aplikacji 22: rankingi niepotrzebne, liczby z poprzedniej edycji.
-- [ ] **Czyste konta z poprzedniego sezonu** (decyzja 22): znamy je tylko dla sezonów, w których zbieraliśmy
-      składy na żywo. Dociągnięcie składów całego sezonu to ~380 zapytań na ligę — czy płacimy (plan PRO),
-      czy aplikacja pokazuje przy czystych kontach brak liczby?
-- [ ] **K79** — ukryć konto z niewybraną nazwą w rankingach i grupach? (Dziś jest widoczne z nazwą z maila.)
+- [x] ~~Czyste konta z poprzedniego sezonu~~, ~~K79~~, ~~K82~~ — rozstrzygnięte i zrobione 2026-10-05.
+      Dociąganie składów kosztuje jednorazowo ~380 zapytań na ligę, po 300 dziennie (`FOOTBALL_SYNC_CLEAN_SHEET_BACKFILL_BATCH`);
+      na planie darmowym (100/dobę) ustaw mniej albo `0`, żeby wyłączyć.
 - [ ] **Push o kartce** (K74) czeka na P2-1 z `prod-readiness.md`; **push B** (zaproszenie do grupy) na potrzebę 192.

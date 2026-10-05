@@ -24,6 +24,7 @@ CREATE TABLE seasons (
     covers_standings           BOOLEAN NOT NULL DEFAULT TRUE,
     covers_predictions         BOOLEAN NOT NULL DEFAULT TRUE,
     history_synced_at          TIMESTAMPTZ,
+    clean_sheets_counted_at    TIMESTAMPTZ,
     CONSTRAINT pk_seasons PRIMARY KEY (id),
     CONSTRAINT fk_seasons_league FOREIGN KEY (league_id) REFERENCES leagues (id),
     CONSTRAINT uq_seasons_league_year UNIQUE (league_id, year)
@@ -127,6 +128,22 @@ CREATE TABLE season_team_results (
     CONSTRAINT fk_season_team_results_season FOREIGN KEY (season_id) REFERENCES seasons (id),
     CONSTRAINT uq_season_team_results UNIQUE (season_id, team_api_id)
 );
+
+CREATE TABLE clean_sheet_backlog (
+    id                BIGINT GENERATED ALWAYS AS IDENTITY,
+    season_id         BIGINT      NOT NULL,
+    fixture_api_id    BIGINT      NOT NULL,
+    home_team_api_id  BIGINT      NOT NULL,
+    away_team_api_id  BIGINT      NOT NULL,
+    home_goals        INTEGER     NOT NULL,
+    away_goals        INTEGER     NOT NULL,
+    counted_at        TIMESTAMPTZ,
+    CONSTRAINT pk_clean_sheet_backlog PRIMARY KEY (id),
+    CONSTRAINT fk_clean_sheet_backlog_season FOREIGN KEY (season_id) REFERENCES seasons (id),
+    CONSTRAINT uq_clean_sheet_backlog UNIQUE (season_id, fixture_api_id)
+);
+
+CREATE INDEX idx_clean_sheet_backlog_pending ON clean_sheet_backlog (id) WHERE counted_at IS NULL;
 
 CREATE TABLE standings (
     id             BIGINT GENERATED ALWAYS AS IDENTITY,

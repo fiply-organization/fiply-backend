@@ -1,5 +1,7 @@
 package com.typer.football.internal.sync;
 
+import com.typer.football.internal.domain.CleanSheetBacklogEntry;
+import com.typer.football.internal.domain.CleanSheetBacklogRepository;
 import com.typer.football.internal.domain.Season;
 import com.typer.football.internal.domain.SeasonRepository;
 import com.typer.football.internal.domain.SeasonTeamResult;
@@ -18,10 +20,12 @@ class PreviousSeasonWriter {
 
     private final SeasonRepository seasonRepository;
     private final SeasonTeamResultRepository resultRepository;
+    private final CleanSheetBacklogRepository backlogRepository;
     private final Clock clock;
 
     @Transactional
-    public void completeHistory(long seasonId, List<SeasonTeamResults.Result> results) {
+    public void completeHistory(long seasonId, List<SeasonTeamResults.Result> results,
+                                List<SeasonTeamResults.PlayedMatch> cleanSheetBacklog) {
         Season season = seasonRepository.findById(seasonId).orElseThrow();
         resultRepository.deleteBySeason(season);
         resultRepository.flush();
@@ -29,6 +33,12 @@ class PreviousSeasonWriter {
                 .map(result -> SeasonTeamResult.of(season, result.teamApiId(), result.stage(), result.stageLabel(),
                         result.finalPlace()))
                 .toList());
+        if (!backlogRepository.existsBySeason(season)) {
+            backlogRepository.saveAll(cleanSheetBacklog.stream()
+                    .map(match -> CleanSheetBacklogEntry.of(season, match.fixtureApiId(), match.homeTeamApiId(),
+                            match.awayTeamApiId(), match.homeGoals(), match.awayGoals()))
+                    .toList());
+        }
         season.markHistorySynced(OffsetDateTime.now(clock));
     }
 }

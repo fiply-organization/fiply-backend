@@ -60,6 +60,9 @@ public class Season {
     @Column(name = "history_synced_at")
     private OffsetDateTime historySyncedAt;
 
+    @Column(name = "clean_sheets_counted_at")
+    private OffsetDateTime cleanSheetsCountedAt;
+
     private Season(League league, Integer year, LocalDate startDate, LocalDate endDate, boolean current) {
         this.league = league;
         this.year = year;
@@ -78,6 +81,14 @@ public class Season {
 
     public boolean isHistorySynced() {
         return historySyncedAt != null;
+    }
+
+    public void markCleanSheetsCounted(OffsetDateTime at) {
+        this.cleanSheetsCountedAt = at;
+    }
+
+    public boolean isCleanSheetsCounted() {
+        return cleanSheetsCountedAt != null;
     }
 
     public void updateFromApi(LocalDate startDate, LocalDate endDate, boolean current) {

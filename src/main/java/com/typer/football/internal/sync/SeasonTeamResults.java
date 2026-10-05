@@ -18,6 +18,7 @@ final class SeasonTeamResults {
     static final String LEAGUE_PHASE = "LEAGUE_PHASE";
 
     private static final Set<String> PLAYED = Set.of("FT", "AET", "PEN", "AWD", "WO");
+    private static final Set<String> LINEUPS_PLAYED = Set.of("FT", "AET", "PEN");
 
     private SeasonTeamResults() {
     }
@@ -98,5 +99,19 @@ final class SeasonTeamResults {
     }
 
     record Result(long teamApiId, String stage, String stageLabel, Integer finalPlace) {
+    }
+
+    record PlayedMatch(long fixtureApiId, long homeTeamApiId, long awayTeamApiId, int homeGoals, int awayGoals) {
+    }
+
+    static List<PlayedMatch> withLineups(List<FixtureDto> fixtures) {
+        return fixtures.stream()
+                .filter(SeasonTeamResults::played)
+                .filter(dto -> LINEUPS_PLAYED.contains(dto.fixture().status().shortStatus()))
+                .filter(dto -> dto.fixture().id() != null && dto.goals() != null
+                        && dto.goals().home() != null && dto.goals().away() != null)
+                .map(dto -> new PlayedMatch(dto.fixture().id(), dto.teams().home().id(), dto.teams().away().id(),
+                        dto.goals().home(), dto.goals().away()))
+                .toList();
     }
 }

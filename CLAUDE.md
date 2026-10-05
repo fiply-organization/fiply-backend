@@ -196,12 +196,14 @@ migracje `V1`–`V9`, 30 tabel (29 aplikacyjnych + `event_publication` Modulitha
 **Jeden plik migracji na moduł, w kolejności zależności** (uporządkowane 2026-08-02):
 
 - **`V1`** — `event_publication` (Modulith).
-- **`V2` (users)** — `users` (z `points_calculated_at`), `user_identities`, `refresh_tokens`,
+- **`V2` (users)** — `users` (z `points_calculated_at`; `login_generated` ma `DEFAULT FALSE`, bo encja
+  zawsze zapisuje je jawnie, a ręczny insert to konto założone celowo), `user_identities`, `refresh_tokens`,
   `email_login_codes`.
 - **`V3` (football)** — `leagues`, `seasons` (+ pięć flag `covers_*`, §10, i `history_synced_at`),
   `teams` i `players` (+ generowane `search_name`, §10), `fixtures`
   (+ `version` = optimistic locking, `winner_side`, `penalty_home`/`penalty_away`),
-  `fixture_events`, `season_team_results` (etap poprzedniego sezonu, §10), `standings`, `player_statistics`,
+  `fixture_events`, `season_team_results` (etap poprzedniego sezonu, §10), `clean_sheet_backlog` (§10),
+  `standings`, `player_statistics`,
   `fixture_lineups`, `fixture_lineup_players`, `fixture_statistics`, `fixture_predictions`.
 - **`V4` (groups)** — `point_rulesets` (+ seed domyślnego), `groups`, `group_members`,
   `group_leagues` (wiersz na **sezon**, `finished_at` po jego końcu; najwyżej jeden aktywny na rozgrywki),
@@ -671,6 +673,14 @@ zweryfikowanym mailu** do istniejącego usera, inaczej nowy `User` + `UserIdenti
 (poprawione 2026-08-23): `UserIdentity` ma nadany UUID, więc INSERT leci dopiero na commicie —
 `DataIntegrityViolationException` wypada **poza** transakcję i żaden catch w `AccountService`
 by go nie zobaczył. Przy drugim podejściu zwycięzca jest już w bazie i trafiamy w szybką ścieżkę. `login` generowany automatycznie z maila.
+
+**Dopóki gracz nie wybrał nazwy, serwer nie pokaże go nikomu** (K79, decyzja usera 2026-10-05). Nazwa
+wygenerowana to zwykle imię i nazwisko z adresu e-mail. Aplikacja trzyma gracza na kroku nazwy, ale serwer
+nie może na tym polegać, więc typ, typy sezonowe, założenie grupy, wejście do niej, zaproszenie lub przyjęcie
+znajomego i otwarcie linku znajomego odpowiadają 409 `reason: NICKNAME_REQUIRED`, dopóki
+`users.login_generated` jest prawdziwe (`UsersApi.hasChosenNickname`, pytane przez port każdego modułu).
+**Dokładając akcję, która stawia gracza przed innymi, dopisz to sprawdzenie** — rankingi i listy członków
+wypisują `login` bez filtra, bo z tą regułą nie ma czego filtrować.
 
 **`TokenResponse.newUser` (2026-08-22) mówi, czy to logowanie właśnie założyło konto** — aplikacja
 decyduje po nim, czy pokazać onboarding. Nie da się tego wyprowadzić z profilu: `login`
@@ -1403,9 +1413,16 @@ etap, do którego doszła każda drużyna, i miejsca 1–4 z finału i meczu o 3
 → `season_team_results`). Wstawione mecze sprzed roku wpadałyby w formę, rozliczenia i ścieżki ogłaszania
 końca meczu, a do etapu nic więcej nie trzeba. Koniec ustawia `seasons.history_synced_at` i odtąd sezon
 kosztuje **zero**; odczyt (`PickerHistory`) traktuje sezon bez tego znacznika jak nieobecny.
-⚠️ **Czystych kont z poprzedniego sezonu zwykle nie znamy** — liczymy je ze składów, a składów sezonu,
-którego nie śledziliśmy na żywo, nie ma. Wtedy `previousSeason.cleanSheets` jest `null`, nie `0`; dociąganie
-składów całego sezonu to ~380 zapytań na ligę i świadomie go nie robimy.
+**Czyste konta poprzedniego sezonu dociągamy ze składów, w paczkach** (decyzja usera 2026-10-05). Liczymy je
+ze składów, a sezonu, którego nie śledziliśmy na żywo, składów nie mamy. Sync poprzedniego sezonu zapisuje
+więc z terminarza kolejkę rozegranych meczów (`clean_sheet_backlog`, tylko `FT`/`AET`/`PEN`, bo walkower
+składów nie ma, a 3:0 na papierze to nie czyste konto), a `CleanSheetBackfillService`
+(`clean-sheet-backfill-cron`, 04:50) bierze co dzień najwyżej `clean-sheet-backfill-batch` (300) meczów,
+pobiera składy i dopisuje +1 wyjściowej jedenastce drużyny, która nie straciła gola. Mecz liczy się w jednej
+transakcji ze znacznikiem `counted_at`, więc powtórka niczego nie dubluje. Liga to ~380 zapytań, czyli
+półtora dnia; po opróżnieniu kolejki sezon dostaje `clean_sheets_counted_at` i dopiero wtedy
+`previousSeason.cleanSheets` przestaje być `null` — liczba z połowy kolejki byłaby zaniżona, nie nieznana.
+Sezon śledzony na żywo (ma składy) kolejki nie dostaje wcale.
 
 **Wyszukiwanie po nazwie ignoruje wielkość liter i znaki diakrytyczne** (2026-10-05). `players` i `teams`
 mają generowaną kolumnę `search_name` (`translate(lower(name), …)` w `V3`), a `SearchText.fold` składa

@@ -2,6 +2,7 @@ package com.typer.football.internal.domain;
 
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -189,4 +190,14 @@ public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic
             """)
     List<PlayerPastTotals> pastTotals(@Param("season") Season season,
                                       @Param("playerApiIds") java.util.Collection<Long> playerApiIds);
+
+    @Modifying
+    @Query(value = """
+            update player_statistics set clean_sheets = clean_sheets + 1
+            where season_id = :seasonId
+              and team_id = (select id from teams where api_id = :teamApiId)
+              and player_id = (select id from players where api_id = :playerApiId)
+            """, nativeQuery = true)
+    int addCleanSheet(@Param("seasonId") long seasonId, @Param("teamApiId") long teamApiId,
+                      @Param("playerApiId") long playerApiId);
 }

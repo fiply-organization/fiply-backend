@@ -5,6 +5,7 @@ import com.typer.football.internal.client.dto.player.PlayerStatisticsDto;
 import com.typer.football.internal.client.dto.standing.StandingsResponseDto;
 import com.typer.football.internal.client.exception.ApiFootballBackoffException;
 import com.typer.football.internal.client.exception.ApiFootballException;
+import com.typer.football.internal.domain.FixtureLineupRepository;
 import com.typer.football.internal.domain.PlayerStatisticRepository;
 import com.typer.football.internal.domain.Season;
 import com.typer.football.internal.domain.SeasonRepository;
@@ -30,6 +31,7 @@ public class PreviousSeasonSyncService {
     private final SeasonRepository seasonRepository;
     private final StandingRepository standingRepository;
     private final PlayerStatisticRepository playerStatisticRepository;
+    private final FixtureLineupRepository lineupRepository;
     private final StandingApiClient standingApiClient;
     private final PlayerStatisticsApiClient playerStatisticsApiClient;
     private final FixtureApiClient fixtureApiClient;
@@ -77,7 +79,10 @@ public class PreviousSeasonSyncService {
         }
         List<FixtureDto> fixtures = fixtureApiClient.fixturesByLeagueSeason(leagueApiId, year);
         List<SeasonTeamResults.Result> results = SeasonTeamResults.of(fixtures);
-        previousSeasonWriter.completeHistory(previous.getId(), results);
-        log.info("Previous season {} of league apiId={} recorded: {} teams", year, leagueApiId, results.size());
+        boolean countCleanSheets = previous.isCoversLineups() && !lineupRepository.existsByFixture_Season(previous);
+        List<SeasonTeamResults.PlayedMatch> backlog = countCleanSheets ? SeasonTeamResults.withLineups(fixtures) : List.of();
+        previousSeasonWriter.completeHistory(previous.getId(), results, backlog);
+        log.info("Previous season {} of league apiId={} recorded: {} teams, {} matches queued for clean sheets",
+                year, leagueApiId, results.size(), backlog.size());
     }
 }

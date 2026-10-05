@@ -1,5 +1,6 @@
 package com.typer.football.internal.sync;
 
+import com.typer.football.internal.client.dto.common.GoalsDto;
 import com.typer.football.internal.client.dto.common.LeagueRef;
 import com.typer.football.internal.client.dto.fixture.FixtureDto;
 import org.junit.jupiter.api.Test;
@@ -38,6 +39,26 @@ class SeasonTeamResultsTest {
                 new SeasonTeamResults.Result(4, "SEMI_FINALS", null, 3),
                 new SeasonTeamResults.Result(5, "LEAGUE_PHASE", null, null),
                 new SeasonTeamResults.Result(6, "QUARTER_FINALS", null, null));
+    }
+
+    @Test
+    void onlyMatchesPlayedOutOnThePitchAreQueuedForCleanSheets() {
+        FixtureDto awarded = new FixtureDto(
+                new FixtureDto.Fixture(2L, null, null, OffsetDateTime.parse("2025-03-01T20:00:00Z"), null, null, null,
+                        new FixtureDto.Status("Technical Loss", "AWD", null, null)),
+                new LeagueRef(2L, "Cup", null, null, null, 2025, "Quarter-finals"),
+                new FixtureDto.Teams(new FixtureDto.Team(1L, null, null, true), new FixtureDto.Team(2L, null, null, false)),
+                new GoalsDto(3, 0), null);
+        FixtureDto playedOut = new FixtureDto(
+                new FixtureDto.Fixture(3L, null, null, OffsetDateTime.parse("2025-03-02T20:00:00Z"), null, null, null,
+                        new FixtureDto.Status("Match Finished", "FT", 90, null)),
+                new LeagueRef(2L, "Cup", null, null, null, 2025, "Quarter-finals"),
+                new FixtureDto.Teams(new FixtureDto.Team(4L, null, null, true), new FixtureDto.Team(5L, null, null, false)),
+                new GoalsDto(1, 0), null);
+
+        assertThat(SeasonTeamResults.withLineups(List.of(awarded, playedOut)))
+                .as("an awarded match has no line-ups to fetch, and a 3:0 on paper is not a clean sheet")
+                .containsExactly(new SeasonTeamResults.PlayedMatch(3L, 4L, 5L, 1, 0));
     }
 
     @Test
