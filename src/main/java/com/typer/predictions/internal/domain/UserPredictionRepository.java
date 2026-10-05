@@ -182,11 +182,27 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
 
     @Modifying
     @Query("""
+            update UserPrediction p set p.heldAt = :heldAt
+            where p.fixtureApiId = :fixtureApiId
+              and p.result = com.typer.predictions.internal.domain.PredictionResult.PENDING
+              and p.heldAt is null
+            """)
+    int holdPendingOfFixture(@Param("fixtureApiId") long fixtureApiId, @Param("heldAt") OffsetDateTime heldAt);
+
+    @Modifying
+    @Query("""
             delete from UserPrediction p
             where p.fixtureApiId = :fixtureApiId
-              and p.result = com.typer.predictions.internal.domain.PredictionResult.VOID
+              and p.heldAt is not null
+              and p.result = com.typer.predictions.internal.domain.PredictionResult.PENDING
             """)
-    int deleteVoidedOfFixture(@Param("fixtureApiId") long fixtureApiId);
+    int deleteHeldOfFixture(@Param("fixtureApiId") long fixtureApiId);
+
+    @Query("""
+            select distinct p.userId from UserPrediction p
+            where p.fixtureApiId = :fixtureApiId and p.heldAt = :heldAt
+            """)
+    Set<UUID> findUsersHeldAt(@Param("fixtureApiId") long fixtureApiId, @Param("heldAt") OffsetDateTime heldAt);
 
     @Query("""
             select new com.typer.predictions.PlayerRecordApi$PlayerRecord(

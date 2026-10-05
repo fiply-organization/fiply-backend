@@ -106,6 +106,9 @@ public class UserPrediction {
     @Column(name = "settled_at")
     private OffsetDateTime settledAt;
 
+    @Column(name = "held_at")
+    private OffsetDateTime heldAt;
+
     private static UserPrediction matchBet(UUID userId, long fixtureApiId, BetType type) {
         UserPrediction prediction = new UserPrediction();
         prediction.id = UUID.randomUUID();
@@ -200,6 +203,10 @@ public class UserPrediction {
 
     public boolean isVoided() {
         return result == PredictionResult.VOID;
+    }
+
+    public boolean isHeld() {
+        return heldAt != null;
     }
 
     public void applyScoring(PredictionOutcome outcome, PredictionResult result, int globalPoints, int maxPoints,

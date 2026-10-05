@@ -67,29 +67,6 @@ class ScoringServiceTest {
     }
 
     @Test
-    void aPostponedFixtureVoidsEveryBet() {
-        PredictionToScore prediction = exact(2, 1);
-        when(footballResultsPort.isPostponed(FIXTURE)).thenReturn(true);
-        when(predictionsPort.findMatchPredictions(FIXTURE)).thenReturn(List.of(prediction));
-
-        service().voidPostponed(FIXTURE);
-
-        ArgumentCaptor<List<BetOutcome>> outcomes = ArgumentCaptor.forClass(List.class);
-        verify(predictionsPort).applyOutcomes(eq(FIXTURE), outcomes.capture());
-        assertThat(outcomes.getValue()).containsExactly(
-                BetOutcome.voided(prediction.predictionId()));
-    }
-
-    @Test
-    void aPostponementHeardAfterTheFixtureCameBackVoidsNothing() {
-        when(footballResultsPort.isPostponed(FIXTURE)).thenReturn(false);
-
-        service().voidPostponed(FIXTURE);
-
-        verify(predictionsPort, never()).applyOutcomes(anyLong(), any());
-    }
-
-    @Test
     void rescore_skipsWhenResultNotFinished() {
         when(footballResultsPort.result(FIXTURE)).thenReturn(Optional.of(new MatchResult(false, 0, 0, Set.of(), Set.of(), 0)));
 

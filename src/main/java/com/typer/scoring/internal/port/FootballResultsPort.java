@@ -7,8 +7,6 @@ public interface FootballResultsPort {
 
     Optional<MatchResult> result(long fixtureApiId);
 
-    boolean isPostponed(long fixtureApiId);
-
     record MatchResult(
             boolean finished,
             Integer goalsHome,

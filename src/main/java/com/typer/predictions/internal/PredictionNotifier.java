@@ -37,8 +37,8 @@ class PredictionNotifier {
     private static final String SETTLED_LOST_BODY_KEY = "push.settled.lost.body";
     private static final String SETTLED_VOID_TITLE_KEY = "push.settled.void.title";
     private static final String SETTLED_VOID_BODY_KEY = "push.settled.void.body";
-    private static final String SETTLED_POSTPONED_TITLE_KEY = "push.settled.postponed.title";
-    private static final String SETTLED_POSTPONED_BODY_KEY = "push.settled.postponed.body";
+    private static final String POSTPONED_TITLE_KEY = "push.postponed.title";
+    private static final String POSTPONED_BODY_KEY = "push.postponed.body";
     private static final Duration LIVE_PUSH_DEADLINE = Duration.ofMinutes(3);
 
     private final UserPredictionRepository repository;
@@ -109,25 +109,32 @@ class PredictionNotifier {
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    void onPostponementDetected(FixturePostponementDetected event) {
+        List<PushMessage> messages = event.bettors().stream()
+                .map(userId -> PushMessage.to(userId, PushCategory.MATCH_RESULT, POSTPONED_TITLE_KEY,
+                        POSTPONED_BODY_KEY, List.of(event.homeTeam(), event.awayTeam()),
+                        Map.of("type", "FIXTURE_POSTPONED",
+                                "fixtureId", String.valueOf(event.fixtureApiId()))))
+                .toList();
+        notifications.send(messages);
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     void onFixtureSettled(FixtureSettled event) {
         if (event.byUser().isEmpty()) {
             return;
         }
-        boolean postponed = fixturePort.find(event.fixtureApiId())
-                .map(FixturePort.FixtureView::postponed)
-                .orElse(false);
         List<PushMessage> messages = event.byUser().entrySet().stream()
-                .map(entry -> toSettledMessage(event.fixtureApiId(), entry.getKey(), entry.getValue(), postponed))
+                .map(entry -> toSettledMessage(event.fixtureApiId(), entry.getKey(), entry.getValue()))
                 .toList();
         notifications.send(messages);
     }
 
     private static PushMessage toSettledMessage(long fixtureApiId, UUID userId,
-                                                FixtureSettled.Settlement settlement, boolean postponed) {
+                                                FixtureSettled.Settlement settlement) {
         int points = settlement.points();
-        boolean voidedByPostponement = postponed && settlement.everythingVoided();
-        String titleKey = voidedByPostponement ? SETTLED_POSTPONED_TITLE_KEY : settledTitleKey(settlement);
-        String bodyKey = voidedByPostponement ? SETTLED_POSTPONED_BODY_KEY : settledBodyKey(settlement);
+        String titleKey = settledTitleKey(settlement);
+        String bodyKey = settledBodyKey(settlement);
         return PushMessage.to(
                 userId,
                 PushCategory.MATCH_RESULT,

@@ -43,14 +43,6 @@ class ScoringService {
         predictionsPort.applyOutcomes(fixtureApiId, outcomes);
     }
 
-    void voidPostponed(long fixtureApiId) {
-        if (!footballResultsPort.isPostponed(fixtureApiId)) {
-            log.info("Fixture apiId={} is no longer postponed, its predictions stand", fixtureApiId);
-            return;
-        }
-        voidFixture(fixtureApiId);
-    }
-
     void voidFixture(long fixtureApiId) {
         List<PredictionToScore> predictions = predictionsPort.findMatchPredictions(fixtureApiId);
         if (predictions.isEmpty()) {

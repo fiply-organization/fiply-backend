@@ -2,7 +2,6 @@ package com.typer.scoring.internal;
 
 import com.typer.shared.events.FixtureCancelledEvent;
 import com.typer.shared.events.FixtureFinishedEvent;
-import com.typer.shared.events.FixturePostponedEvent;
 import com.typer.shared.events.FixtureResultCorrectedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.modulith.events.ApplicationModuleListener;
@@ -27,10 +26,5 @@ class FixtureResolutionListener {
     @ApplicationModuleListener
     void onFixtureCancelled(FixtureCancelledEvent event) {
         scoringService.voidFixture(event.fixtureApiId());
-    }
-
-    @ApplicationModuleListener
-    void onFixturePostponed(FixturePostponedEvent event) {
-        scoringService.voidPostponed(event.fixtureApiId());
     }
 }

@@ -23,6 +23,7 @@ CREATE TABLE user_predictions (
     created_at               TIMESTAMPTZ  NOT NULL,
     updated_at               TIMESTAMPTZ  NOT NULL,
     settled_at               TIMESTAMPTZ,
+    held_at                  TIMESTAMPTZ,
     CONSTRAINT pk_user_predictions PRIMARY KEY (id),
     CONSTRAINT ck_user_predictions_scope CHECK (
         (scope = 'MATCH'  AND fixture_api_id IS NOT NULL

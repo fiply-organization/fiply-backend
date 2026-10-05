@@ -13,6 +13,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -172,11 +173,11 @@ class PredictionCommandServiceTest {
     }
 
     @Test
-    void betsVoidedByAPostponementDoNotCarryOverOnceTheMatchIsOpenAgain() {
+    void betsHeldByAPostponementDoNotCarryOverOnceTheMatchIsOpenAgain() {
         UserPrediction voidedScore = UserPrediction.exactScore(USER_ID, FIXTURE, 0, 0);
-        voidedScore.applyScoring(PredictionOutcome.VOID, PredictionResult.VOID, 0, 0, NOW);
+        ReflectionTestUtils.setField(voidedScore, "heldAt", NOW);
         UserPrediction voidedCards = UserPrediction.cards(USER_ID, FIXTURE, CardsBucket.NONE);
-        voidedCards.applyScoring(PredictionOutcome.VOID, PredictionResult.VOID, 0, 0, NOW);
+        ReflectionTestUtils.setField(voidedCards, "heldAt", NOW);
         when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
         when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of(voidedScore, voidedCards));
@@ -188,7 +189,7 @@ class PredictionCommandServiceTest {
         verify(repository).save(saved.capture());
         assertThat(saved.getValue().getPredictedHomeGoals()).isEqualTo(2);
         assertThat(summary.betsPlaced())
-                .as("the player bets afresh; the void card bet is not kept just because it was left out")
+                .as("the player bets afresh; the held card bet is not kept just because it was left out")
                 .isEqualTo(1);
     }
 }

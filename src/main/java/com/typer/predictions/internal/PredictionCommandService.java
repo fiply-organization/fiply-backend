@@ -38,7 +38,7 @@ public class PredictionCommandService {
         List<UserPrediction> mine = repository.findByUserIdAndFixtureApiId(userId, fixtureApiId);
         clearLeftoversOfAPostponement(mine);
         mine.stream()
-                .filter(prediction -> !prediction.isVoided())
+                .filter(prediction -> !prediction.isHeld())
                 .forEach(prediction -> existing.put(prediction.getBetType(), prediction));
 
         upsertExactScore(existing, userId, fixture, command);
@@ -50,11 +50,11 @@ public class PredictionCommandService {
     }
 
     private void clearLeftoversOfAPostponement(List<UserPrediction> mine) {
-        List<UserPrediction> voided = mine.stream().filter(UserPrediction::isVoided).toList();
-        if (voided.isEmpty()) {
+        List<UserPrediction> held = mine.stream().filter(UserPrediction::isHeld).toList();
+        if (held.isEmpty()) {
             return;
         }
-        repository.deleteAll(voided);
+        repository.deleteAll(held);
         repository.flush();
     }
 

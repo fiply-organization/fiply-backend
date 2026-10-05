@@ -212,18 +212,15 @@ class PredictionNotifierTest {
     }
 
     @Test
-    void aPostponedMatchSaysSoRatherThanThatItWasCalledOff() {
-        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(new FixturePort.FixtureView(
-                FIXTURE, 39L, 2026, NOW.atOffset(ZoneOffset.UTC).plusDays(3), false, true)));
-
-        notifier().onFixtureSettled(new FixtureSettled(FIXTURE,
-                Map.of(BETTOR, new FixtureSettled.Settlement(0, true))));
+    void aPostponedMatchSaysTheBetsAreOnHoldRatherThanThatTheyWereSettled() {
+        notifier().onPostponementDetected(new FixturePostponementDetected(FIXTURE, "Home", "Away", Set.of(BETTOR)));
 
         PushMessage message = captureSent().getFirst();
         assertThat(message.titleKey())
-                .as("the player has to bet again once the match gets a new date, so they need to know why")
-                .isEqualTo("push.settled.postponed.title");
-        assertThat(message.bodyKey()).isEqualTo("push.settled.postponed.body");
+                .as("nothing is settled: the bets wait for a new date or for the result")
+                .isEqualTo("push.postponed.title");
+        assertThat(message.bodyKey()).isEqualTo("push.postponed.body");
+        assertThat(message.data()).containsEntry("type", "FIXTURE_POSTPONED");
     }
 
     @Test
