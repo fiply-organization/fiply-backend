@@ -14,6 +14,11 @@ public record CompetitionFixture(
         @Schema(description = "Predictions lock at this time (equal to kickoff)") OffsetDateTime lockTime,
         @Schema(description = "scheduled | live | finished | postponed | abandoned | cancelled") String status,
         @Schema(description = "Live minute when in play, otherwise null") Integer liveMinute,
+        @Schema(description = "Added time on top of liveMinute, so a card prints 45+2'; null when none is being "
+                + "played or the match is not live. Read every minute with the rest of the list, so it can lag "
+                + "behind the pitch by up to a minute") Integer liveExtraMinute,
+        @Schema(description = "Part of the match being played, null unless live: FIRST_HALF, HALF_TIME, "
+                + "SECOND_HALF, BREAK (before extra time), EXTRA_TIME, PENALTIES, INTERRUPTED") String livePeriod,
         @Schema(description = "Current/final score, null before kickoff") Score score,
         @Schema(description = "Round as the provider names it, for example \"Regular Season - 12\", "
                 + "\"Semi-finals\" or \"Final\". Null when the provider gives none. The wording is the "

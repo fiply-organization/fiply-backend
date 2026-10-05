@@ -68,6 +68,24 @@ class FixtureStatusGuardTest {
     }
 
     @Test
+    void addedTimeIsKeptWhileTheMatchIsLiveAndDroppedOnceItEnds() {
+        mapper.update(fixture, new FixtureDto(
+                new FixtureDto.Fixture(9001L, null, "UTC", KICKOFF, null, null, null,
+                        new FixtureDto.Status("First Half", "1H", 45, 2)),
+                new LeagueRef(1001L, "Mock League", "Mockland", null, null, 2026, "Regular Season - 5"),
+                new FixtureDto.Teams(new FixtureDto.Team(2001L, "Home", null, null),
+                        new FixtureDto.Team(2002L, "Away", null, null)),
+                new GoalsDto(0, 0),
+                new ScoreDto(null, null, null, null)));
+
+        assertThat(fixture.getElapsedExtra()).isEqualTo(2);
+
+        mapper.update(fixture, dto("FT", 3, 1));
+
+        assertThat(fixture.getElapsedExtra()).isNull();
+    }
+
+    @Test
     void aKnownStatusIsAppliedNormally() {
         mapper.update(fixture, dto("FT", 3, 1));
 

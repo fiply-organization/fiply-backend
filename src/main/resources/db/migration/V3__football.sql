@@ -70,6 +70,7 @@ CREATE TABLE fixtures (
     api_status             VARCHAR(8)  NOT NULL,
     status                 VARCHAR(16) NOT NULL,
     elapsed                INTEGER,
+    elapsed_extra          INTEGER,
     goals_home             INTEGER,
     goals_away             INTEGER,
     fulltime_home          INTEGER,

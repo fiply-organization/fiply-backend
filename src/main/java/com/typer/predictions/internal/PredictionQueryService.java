@@ -296,6 +296,8 @@ public class PredictionQueryService {
                 item.kickoffAt(),
                 statusLabel(item.state()),
                 item.liveMinute(),
+                item.liveExtraMinute(),
+                item.livePeriod(),
                 score,
                 item.round(),
                 summary

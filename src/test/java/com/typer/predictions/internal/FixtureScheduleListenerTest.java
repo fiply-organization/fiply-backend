@@ -72,7 +72,7 @@ class FixtureScheduleListenerTest {
         when(fixturePort.listFixtures(List.of(FIXTURE))).thenReturn(List.of(new FixturePort.FixtureListItem(
                 FIXTURE, LEAGUE, MOVED, MOVED.toLocalDate(), FixturePort.FixtureState.POSTPONED, null,
                 new FixturePort.TeamRef(1, "Home", "HOM", null), new FixturePort.TeamRef(2, "Away", "AWY", null),
-                null, null, null, null, null)));
+                null, null, null, null, null, null, null)));
 
         listener().onFixturePostponed(new FixturePostponedEvent(FIXTURE, NOW));
 

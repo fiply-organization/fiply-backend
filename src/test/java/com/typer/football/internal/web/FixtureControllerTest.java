@@ -188,7 +188,7 @@ class FixtureControllerTest {
                 null,
                 null,
                 false
-        );
+        , null, null);
     }
 
     private static PlayerCandidate candidate(long id, String name, String position, Integer number, int goals, int assists) {

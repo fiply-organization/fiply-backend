@@ -189,7 +189,7 @@ class PredictionNotifierTest {
                 FIXTURE, 39L, NOW.atOffset(ZoneOffset.UTC), null, FixturePort.FixtureState.LIVE, 1,
                 new FixturePort.TeamRef(1L, "Legia", "LEG", null),
                 new FixturePort.TeamRef(2L, "Lech", "LPO", null),
-                0, 0, null, null, null)));
+                0, 0, null, null, null, null, null)));
         PredictionNotifier notifier = notifier();
 
         notifier.onKickedOff(new FixtureKickedOffEvent(FIXTURE, NOW));

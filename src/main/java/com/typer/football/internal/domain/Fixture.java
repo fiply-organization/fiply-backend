@@ -64,6 +64,9 @@ public class Fixture {
 
     private Integer elapsed;
 
+    @Column(name = "elapsed_extra")
+    private Integer elapsedExtra;
+
     @Column(name = "goals_home")
     private Integer goalsHome;
 
@@ -114,6 +117,10 @@ public class Fixture {
     public static Fixture fromApi(Long apiId, Season season, Team homeTeam, Team awayTeam,
                                   OffsetDateTime kickoffAt, String round) {
         return new Fixture(apiId, season, homeTeam, awayTeam, kickoffAt, round);
+    }
+
+    public void recordAddedTime(Integer elapsedExtra) {
+        this.elapsedExtra = elapsedExtra;
     }
 
     public void updateFromApi(OffsetDateTime kickoffAt, String round, String apiStatus, FixtureStatus status,

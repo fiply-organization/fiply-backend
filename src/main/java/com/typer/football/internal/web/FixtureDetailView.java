@@ -2,6 +2,7 @@ package com.typer.football.internal.web;
 
 import com.typer.football.FixtureInfo;
 import com.typer.football.FixtureStatus;
+import com.typer.football.LivePeriod;
 import com.typer.football.TeamInfo;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -24,7 +25,10 @@ record FixtureDetailView(
         @Schema(description = "Shoot-out goals of the away side, null unless the match went to penalties")
         Integer penaltyAway,
         @Schema(description = "True once the match has gone into extra time, so the timeline can draw its "
-                + "separator even when nothing happened after the 90th minute") boolean extraTime
+                + "separator even when nothing happened after the 90th minute") boolean extraTime,
+        @Schema(description = "Added time on top of elapsed while in play, so a client prints 45+2'; null when "
+                + "none is being played or the match is not live") Integer elapsedExtra,
+        @Schema(description = "Which part of the match is being played, null unless live") LivePeriod livePeriod
 ) {
 
     static FixtureDetailView from(FixtureInfo fixture) {
@@ -41,7 +45,9 @@ record FixtureDetailView(
                 fixture.goalsAway(),
                 fixture.penaltyHome(),
                 fixture.penaltyAway(),
-                fixture.extraTime()
+                fixture.extraTime(),
+                fixture.elapsedExtra(),
+                fixture.livePeriod()
         );
     }
 }

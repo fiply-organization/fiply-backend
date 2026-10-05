@@ -59,6 +59,7 @@ public class FixtureMapper {
                 penalty != null ? penalty.away() : null,
                 winnerSide(dto)
         );
+        fixture.recordAddedTime(incoming == FixtureStatus.LIVE ? dto.fixture().status().extra() : null);
     }
 
     private static FixtureSide winnerSide(FixtureDto dto) {

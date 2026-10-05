@@ -52,7 +52,7 @@ class CompetitionFixturesControllerTest {
                         555L, 1001L,
                         new CompetitionFixture.TeamCard(10L, "Home", "HOM", "h"),
                         new CompetitionFixture.TeamCard(20L, "Away", "AWY", "a"),
-                        kickoff, kickoff, "live", 30,
+                        kickoff, kickoff, "live", 45, 2, "FIRST_HALF",
                         new CompetitionFixture.Score(1, 0, null, null), "Regular Season - 12", null)));
 
         mockMvc.perform(get("/api/competitions/1001/fixtures")
@@ -62,7 +62,9 @@ class CompetitionFixturesControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].fixtureId").value(555))
                 .andExpect(jsonPath("$[0].status").value("live"))
-                .andExpect(jsonPath("$[0].liveMinute").value(30))
+                .andExpect(jsonPath("$[0].liveMinute").value(45))
+                .andExpect(jsonPath("$[0].liveExtraMinute").value(2))
+                .andExpect(jsonPath("$[0].livePeriod").value("FIRST_HALF"))
                 .andExpect(jsonPath("$[0].home.code").value("HOM"))
                 .andExpect(jsonPath("$[0].away.code").value("AWY"));
     }

@@ -217,6 +217,6 @@ class PredictionQueryServiceTest {
                 FixturePort.FixtureState.FINISHED, null,
                 new FixturePort.TeamRef(1L, "Home FC", "HOM", "home.png"),
                 new FixturePort.TeamRef(2L, "Away FC", "AWA", "away.png"),
-                2, 1, "Regular Season - 12", null, null);
+                2, 1, "Regular Season - 12", null, null, null, null);
     }
 }

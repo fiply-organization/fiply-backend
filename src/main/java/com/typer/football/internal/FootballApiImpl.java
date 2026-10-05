@@ -5,6 +5,7 @@ import com.typer.football.BracketRound;
 import com.typer.football.BracketTie;
 import com.typer.football.BracketView;
 import com.typer.football.KnockoutRound;
+import com.typer.football.LivePeriod;
 import com.typer.football.CandidateRef;
 import com.typer.football.CompetitionInfo;
 import com.typer.football.CompetitionLeaders;
@@ -837,6 +838,7 @@ public class FootballApiImpl implements FootballApi {
     }
 
     private FixtureInfo toFixtureInfo(Fixture fixture, ZoneId dayZone) {
+        boolean live = fixture.getStatus() == FixtureStatus.LIVE;
         return new FixtureInfo(
                 fixture.getApiId(),
                 fixture.getSeason().getLeague().getApiId(),
@@ -852,7 +854,9 @@ public class FootballApiImpl implements FootballApi {
                 fixture.getRound(),
                 fixture.getPenaltyHome(),
                 fixture.getPenaltyAway(),
-                EXTRA_TIME_STATUSES.contains(fixture.getApiStatus())
+                EXTRA_TIME_STATUSES.contains(fixture.getApiStatus()),
+                live ? fixture.getElapsedExtra() : null,
+                live ? LivePeriod.fromProviderStatus(fixture.getApiStatus()).orElse(null) : null
         );
     }
 

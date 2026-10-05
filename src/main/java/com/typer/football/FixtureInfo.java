@@ -19,6 +19,8 @@ public record FixtureInfo(
         String round,
         Integer penaltyHome,
         Integer penaltyAway,
-        boolean extraTime
+        boolean extraTime,
+        Integer elapsedExtra,
+        LivePeriod livePeriod
 ) {
 }

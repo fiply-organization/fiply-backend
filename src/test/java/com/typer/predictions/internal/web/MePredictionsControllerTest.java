@@ -78,7 +78,7 @@ class MePredictionsControllerTest {
                 new CompetitionFixture.TeamCard(2, "Away FC", "AWA", "away.png"),
                 OffsetDateTime.of(2026, 8, 20, 18, 0, 0, 0, ZoneOffset.UTC),
                 OffsetDateTime.of(2026, 8, 20, 18, 0, 0, 0, ZoneOffset.UTC),
-                "finished", null,
+                "finished", null, null, null,
                 new CompetitionFixture.Score(2, 1, null, null),
                 "Regular Season - 12",
                 new CompetitionFixture.Summary(2, 4, "2:1", true, 3, 1));

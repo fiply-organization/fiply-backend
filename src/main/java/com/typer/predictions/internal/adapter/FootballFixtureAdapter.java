@@ -114,7 +114,9 @@ class FootballFixtureAdapter implements FixturePort {
                 fixture.goalsAway(),
                 fixture.round(),
                 fixture.penaltyHome(),
-                fixture.penaltyAway()
+                fixture.penaltyAway(),
+                fixture.elapsedExtra(),
+                fixture.livePeriod() == null ? null : fixture.livePeriod().name()
         );
     }
 

@@ -69,7 +69,9 @@ public interface FixturePort {
             Integer goalsAway,
             String round,
             Integer penaltyHome,
-            Integer penaltyAway
+            Integer penaltyAway,
+            Integer liveExtraMinute,
+            String livePeriod
     ) {
     }
 }

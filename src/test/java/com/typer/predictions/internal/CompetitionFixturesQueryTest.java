@@ -88,7 +88,7 @@ class CompetitionFixturesQueryTest {
                 new FixtureListItem(500, LEAGUE, NOW.minusHours(3), DATE, FixtureState.FINISHED, null,
                         new TeamRef(5000, "Home", "HOM", "h"),
                         new TeamRef(5001, "Away", "AWY", "a"),
-                        1, 1, "Final", 4, 5)));
+                        1, 1, "Final", 4, 5, null, null)));
         when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection())).thenReturn(List.of());
 
         List<CompetitionFixture> cards = service().competitionFixtures(LEAGUE, DATE, FixtureFilter.ALL, null, ZONE);
@@ -211,7 +211,7 @@ class CompetitionFixturesQueryTest {
         return new FixtureListItem(id, LEAGUE, kickoff, kickoff.toLocalDate(), state, liveMinute,
                 new TeamRef(id * 10, "Home" + id, "H" + id, "h" + id),
                 new TeamRef(id * 10 + 1, "Away" + id, "A" + id, "a" + id),
-                goalsHome, goalsAway, "Regular Season - 12", null, null);
+                goalsHome, goalsAway, "Regular Season - 12", null, null, null, null);
     }
 
     private static List<Long> ids(List<CompetitionFixture> cards) {
