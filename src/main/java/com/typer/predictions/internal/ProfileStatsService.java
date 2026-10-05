@@ -6,7 +6,7 @@ import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.CompetitionPort;
 import com.typer.predictions.internal.port.CompetitionPort.CompetitionRef;
 import com.typer.predictions.internal.port.CurrentUserPort;
-import com.typer.predictions.internal.port.GroupContextPort;
+import com.typer.predictions.internal.port.UserDirectoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,7 +26,7 @@ public class ProfileStatsService {
     private final UserPredictionRepository repository;
     private final CompetitionPort competitionPort;
     private final CurrentUserPort currentUserPort;
-    private final GroupContextPort groupContextPort;
+    private final UserDirectoryPort userDirectoryPort;
 
     @Transactional(readOnly = true)
     public ProfileStats stats() {
@@ -52,7 +52,7 @@ public class ProfileStatsService {
 
     private void requireVisible(UUID playerId) {
         UUID viewerId = currentUserPort.currentUserId();
-        if (!viewerId.equals(playerId) && !groupContextPort.groupPeers(viewerId).contains(playerId)) {
+        if (!viewerId.equals(playerId) && !userDirectoryPort.isActive(playerId)) {
             throw new UserNotVisibleException(playerId);
         }
     }

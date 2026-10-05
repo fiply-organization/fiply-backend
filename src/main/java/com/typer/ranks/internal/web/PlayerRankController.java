@@ -30,10 +30,11 @@ class PlayerRankController {
     private final RankService rankService;
 
     @Operation(summary = "Another player's rank",
-            description = "The same card as my own. Only a player who shares a group with the caller can be looked "
-                    + "at; anybody else answers 404, the same as a player who does not exist.")
+            description = "The same card as my own, for any player, so the rank opens from the global ranking "
+                    + "as well as from a group. A deleted account answers 404, the same as a player who does "
+                    + "not exist.")
     @ApiResponses({
-            @ApiResponse(responseCode = "404", description = "No such player among the people you share a group with"),
+            @ApiResponse(responseCode = "404", description = "No such player, or the account was deleted"),
             @ApiResponse(responseCode = "400", description = "Unknown sport")
     })
     @GetMapping
@@ -45,7 +46,7 @@ class PlayerRankController {
 
     @Operation(summary = "How another player's rank changed over time")
     @ApiResponses({
-            @ApiResponse(responseCode = "404", description = "No such player among the people you share a group with"),
+            @ApiResponse(responseCode = "404", description = "No such player, or the account was deleted"),
             @ApiResponse(responseCode = "400", description = "Unknown sport")
     })
     @GetMapping("/history")
@@ -57,7 +58,7 @@ class PlayerRankController {
 
     @Operation(summary = "Another player's rank over the last seven days")
     @ApiResponses({
-            @ApiResponse(responseCode = "404", description = "No such player among the people you share a group with"),
+            @ApiResponse(responseCode = "404", description = "No such player, or the account was deleted"),
             @ApiResponse(responseCode = "400", description = "Unknown sport")
     })
     @GetMapping("/form")
@@ -69,7 +70,7 @@ class PlayerRankController {
 
     @Operation(summary = "Another player's finished rank seasons")
     @ApiResponses({
-            @ApiResponse(responseCode = "404", description = "No such player among the people you share a group with"),
+            @ApiResponse(responseCode = "404", description = "No such player, or the account was deleted"),
             @ApiResponse(responseCode = "400", description = "Unknown sport")
     })
     @GetMapping("/seasons")

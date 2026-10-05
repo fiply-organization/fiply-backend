@@ -3,7 +3,7 @@ package com.typer.predictions.internal;
 import com.typer.predictions.PlayerFormApi;
 import com.typer.predictions.SettledBet;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
-import com.typer.predictions.internal.port.GroupContextPort;
+import com.typer.predictions.internal.port.UserDirectoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,7 +18,7 @@ import java.util.UUID;
 class PlayerFormApiImpl implements PlayerFormApi {
 
     private final UserPredictionRepository repository;
-    private final GroupContextPort groupContextPort;
+    private final UserDirectoryPort userDirectoryPort;
 
     @Override
     @Transactional(readOnly = true)
@@ -32,6 +32,6 @@ class PlayerFormApiImpl implements PlayerFormApi {
     @Override
     @Transactional(readOnly = true)
     public boolean isVisibleTo(UUID viewerId, UUID playerId) {
-        return viewerId.equals(playerId) || groupContextPort.groupPeers(viewerId).contains(playerId);
+        return viewerId.equals(playerId) || userDirectoryPort.isActive(playerId);
     }
 }

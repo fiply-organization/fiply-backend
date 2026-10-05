@@ -2,8 +2,6 @@ package com.typer.football.internal;
 
 import com.typer.football.internal.domain.Season;
 
-import java.time.Month;
-
 final class SeasonLabels {
 
     private SeasonLabels() {
@@ -17,9 +15,6 @@ final class SeasonLabels {
         if (spansTwoCalendarYears(season)) {
             return crossYearLabel(year);
         }
-        if (isSummerTournament(season)) {
-            return crossYearLabel(year - 1);
-        }
         return String.valueOf(year);
     }
 
@@ -31,12 +26,5 @@ final class SeasonLabels {
         return season.getStartDate() != null
                 && season.getEndDate() != null
                 && season.getStartDate().getYear() != season.getEndDate().getYear();
-    }
-
-    private static boolean isSummerTournament(Season season) {
-        return season.getStartDate() != null
-                && season.getEndDate() != null
-                && season.getStartDate().getMonthValue() >= Month.MAY.getValue()
-                && season.getEndDate().getMonthValue() <= Month.AUGUST.getValue();
     }
 }

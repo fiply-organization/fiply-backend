@@ -6,7 +6,7 @@ import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.CompetitionPort;
 import com.typer.predictions.internal.port.CompetitionPort.CompetitionRef;
 import com.typer.predictions.internal.port.CurrentUserPort;
-import com.typer.predictions.internal.port.GroupContextPort;
+import com.typer.predictions.internal.port.UserDirectoryPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,7 +14,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,13 +35,13 @@ class ProfileStatsServiceTest {
     @Mock
     CurrentUserPort currentUserPort;
     @Mock
-    GroupContextPort groupContextPort;
+    UserDirectoryPort userDirectoryPort;
 
     ProfileStatsService service;
 
     @BeforeEach
     void setUp() {
-        service = new ProfileStatsService(repository, competitionPort, currentUserPort, groupContextPort);
+        service = new ProfileStatsService(repository, competitionPort, currentUserPort, userDirectoryPort);
         when(currentUserPort.currentUserId()).thenReturn(PLAYER);
     }
 
@@ -143,18 +142,18 @@ class ProfileStatsServiceTest {
     }
 
     @Test
-    void statsOf_aGroupMateIsReadable() {
+    void statsOf_anyActivePlayerIsReadableSoTheGlobalRankingCanOpenTheirProfile() {
         UUID mate = UUID.randomUUID();
-        when(groupContextPort.groupPeers(PLAYER)).thenReturn(Set.of(mate));
+        when(userDirectoryPort.isActive(mate)).thenReturn(true);
         when(repository.tallyByUser(mate)).thenReturn(new PredictionTally(10L, 20L, 40L));
 
         assertThat(service.statsOf(mate).points()).isEqualTo(20);
     }
 
     @Test
-    void statsOf_somebodyOutsideMyGroupsIsNotFound() {
+    void statsOf_aDeletedOrUnknownAccountIsNotFound() {
         UUID stranger = UUID.randomUUID();
-        when(groupContextPort.groupPeers(PLAYER)).thenReturn(Set.of());
+        when(userDirectoryPort.isActive(stranger)).thenReturn(false);
 
         assertThatThrownBy(() -> service.competitionAccuracyOf(stranger))
                 .isInstanceOf(UserNotVisibleException.class);

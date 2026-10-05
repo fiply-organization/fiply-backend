@@ -27,11 +27,12 @@ class PlayerStatsController {
     private final ProfileStatsService profileStatsService;
 
     @Operation(summary = "Another player's lifetime numbers",
-            description = "The same figures as my own profile, for somebody I share a group with. Anybody else "
-                    + "answers 404, the same as a player who does not exist.")
+            description = "The same figures as my own profile, for any player, so a profile opens from the "
+                    + "global ranking as well as from a group. A deleted account answers 404, the same as a "
+                    + "player who does not exist. Settled bets stay for group mates only.")
     @ApiResponses({
             @ApiResponse(responseCode = "400", description = "Unknown sport"),
-            @ApiResponse(responseCode = "404", description = "No such player among the people you share a group with")
+            @ApiResponse(responseCode = "404", description = "No such player, or the account was deleted")
     })
     @GetMapping
     ProfileStats stats(@Parameter(description = "The player to look at") @PathVariable UUID userId,
@@ -42,10 +43,10 @@ class PlayerStatsController {
     }
 
     @Operation(summary = "Another player's accuracy and points per competition",
-            description = "The same rows as my own, for somebody I share a group with.")
+            description = "The same rows as my own, for any player, as above.")
     @ApiResponses({
             @ApiResponse(responseCode = "400", description = "Unknown sport"),
-            @ApiResponse(responseCode = "404", description = "No such player among the people you share a group with")
+            @ApiResponse(responseCode = "404", description = "No such player, or the account was deleted")
     })
     @GetMapping("/competitions")
     List<CompetitionAccuracy> competitions(@Parameter(description = "The player to look at") @PathVariable UUID userId,

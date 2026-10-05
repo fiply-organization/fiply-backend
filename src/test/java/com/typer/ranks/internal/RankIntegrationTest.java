@@ -171,7 +171,7 @@ class RankIntegrationTest {
     }
 
     @Test
-    void aGroupMateSeesTheRankAndAStrangerDoesNot() {
+    void anyPlayerSeesTheRankSoItOpensFromTheGlobalRankingButAMissingAccountDoesNot() {
         rankService.recalculate(PLAYER);
 
         signedInAs(MATE);
@@ -179,9 +179,14 @@ class RankIntegrationTest {
         assertThat(rankService.historyOf(PLAYER, "football")).isNotEmpty();
 
         signedInAs(STRANGER);
-        assertThatThrownBy(() -> rankService.rankOf(PLAYER, "football"))
+        assertThat(rankService.rankOf(PLAYER, "football").settledPredictions())
+                .as("the global ranking lists everybody, so a rank opened from it cannot be a 404")
+                .isEqualTo(20);
+
+        UUID nobody = UUID.fromString("a7e00000-0000-0000-0000-0000000000ff");
+        assertThatThrownBy(() -> rankService.rankOf(nobody, "football"))
                 .isInstanceOf(RankNotVisibleException.class);
-        assertThatThrownBy(() -> rankService.formOf(PLAYER, "football"))
+        assertThatThrownBy(() -> rankService.formOf(nobody, "football"))
                 .isInstanceOf(RankNotVisibleException.class);
     }
 

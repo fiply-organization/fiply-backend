@@ -166,15 +166,15 @@ class FootballApiImplCompetitionsTest {
     }
 
     @Test
-    void competitions_labelsASummerTournamentWithTheClubSeasonItCloses() {
+    void competitions_labelsASummerTournamentWithItsOwnYear() {
         League league = league(1L, "World Cup");
         when(leagueRepository.findAllByOrderByCountryNameAscNameAsc()).thenReturn(List.of(league));
         when(seasonRepository.findCurrentWithLeague()).thenReturn(List.of(
                 Season.fromApi(league, 2026, LocalDate.parse("2026-06-11"), LocalDate.parse("2026-07-19"), true)));
 
         assertThat(api().competitions().getFirst().seasonLabel())
-                .as("the World Cup 2026 belongs to the club season 25/26 that it rounds off")
-                .isEqualTo("25/26");
+                .as("a national-team tournament is named by its year, World Cup 2026, never by a club season")
+                .isEqualTo("2026");
     }
 
     @Test
