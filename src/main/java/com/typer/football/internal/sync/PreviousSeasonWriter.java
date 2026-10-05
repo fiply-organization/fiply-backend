@@ -25,7 +25,7 @@ class PreviousSeasonWriter {
 
     @Transactional
     public void completeHistory(long seasonId, List<SeasonTeamResults.Result> results,
-                                List<SeasonTeamResults.PlayedMatch> cleanSheetBacklog) {
+                                List<SeasonTeamResults.PlayedMatch> cleanSheetBacklog, boolean lineupsCovered) {
         Season season = seasonRepository.findById(seasonId).orElseThrow();
         resultRepository.deleteBySeason(season);
         resultRepository.flush();
@@ -39,6 +39,10 @@ class PreviousSeasonWriter {
                             match.awayTeamApiId(), match.homeGoals(), match.awayGoals()))
                     .toList());
         }
-        season.markHistorySynced(OffsetDateTime.now(clock));
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        if (lineupsCovered && !backlogRepository.existsBySeasonAndCountedAtIsNull(season)) {
+            season.markCleanSheetsCounted(now);
+        }
+        season.markHistorySynced(now);
     }
 }

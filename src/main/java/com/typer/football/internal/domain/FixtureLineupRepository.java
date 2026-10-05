@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface FixtureLineupRepository extends JpaRepository<FixtureLineup, Long> {
 
@@ -38,4 +39,9 @@ public interface FixtureLineupRepository extends JpaRepository<FixtureLineup, Lo
                                                @Param("finished") FixtureStatus finished);
 
     boolean existsByFixture_Season(Season season);
+
+    @Query("""
+            select distinct l.fixture.apiId from FixtureLineup l where l.fixture.season = :season
+            """)
+    Set<Long> fixtureApiIdsWithLineups(@Param("season") Season season);
 }

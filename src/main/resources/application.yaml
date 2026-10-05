@@ -103,6 +103,7 @@ football:
     previous-season-cron: ${FOOTBALL_SYNC_PREVIOUS_SEASON_CRON:0 40 4 * * *}
     clean-sheet-backfill-cron: ${FOOTBALL_SYNC_CLEAN_SHEET_BACKFILL_CRON:0 50 4 * * *}
     clean-sheet-backfill-batch: ${FOOTBALL_SYNC_CLEAN_SHEET_BACKFILL_BATCH:300}
+    clean-sheet-backfill-reserve: ${FOOTBALL_SYNC_CLEAN_SHEET_BACKFILL_RESERVE:5000}
 
 app:
   display-zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}

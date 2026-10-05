@@ -44,6 +44,12 @@ public class CleanSheetBacklogEntry {
     @Column(name = "away_goals", nullable = false, updatable = false)
     private Integer awayGoals;
 
+    @Column(nullable = false)
+    private int attempts;
+
+    @Column(nullable = false)
+    private boolean skipped;
+
     @Column(name = "counted_at")
     private OffsetDateTime countedAt;
 
@@ -71,5 +77,15 @@ public class CleanSheetBacklogEntry {
 
     public void markCounted(OffsetDateTime at) {
         this.countedAt = at;
+    }
+
+    public boolean failedAttempt(int maxAttempts, OffsetDateTime at) {
+        attempts++;
+        if (attempts < maxAttempts) {
+            return false;
+        }
+        skipped = true;
+        countedAt = at;
+        return true;
     }
 }

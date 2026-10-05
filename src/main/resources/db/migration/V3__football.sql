@@ -137,6 +137,8 @@ CREATE TABLE clean_sheet_backlog (
     away_team_api_id  BIGINT      NOT NULL,
     home_goals        INTEGER     NOT NULL,
     away_goals        INTEGER     NOT NULL,
+    attempts          INTEGER     NOT NULL DEFAULT 0,
+    skipped           BOOLEAN     NOT NULL DEFAULT FALSE,
     counted_at        TIMESTAMPTZ,
     CONSTRAINT pk_clean_sheet_backlog PRIMARY KEY (id),
     CONSTRAINT fk_clean_sheet_backlog_season FOREIGN KEY (season_id) REFERENCES seasons (id),

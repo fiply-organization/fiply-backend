@@ -5,7 +5,7 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-10-05:** `924 testy, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie). Serwerowa część
+**Stan na 2026-10-05:** `927 testów, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie). Serwerowa część
 `BACKEND-NEEDS.md` z 2026-10-05 jest zrobiona; co zostało po stronie człowieka i aplikacji — `DO-USTAWIENIA.md`.
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów, rangi, eksport RODO i kody zaproszeń — zrobione. **Przegląd całego kodu

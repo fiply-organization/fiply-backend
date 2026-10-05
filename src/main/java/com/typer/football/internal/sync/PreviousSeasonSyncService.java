@@ -21,6 +21,7 @@ import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -79,9 +80,14 @@ public class PreviousSeasonSyncService {
         }
         List<FixtureDto> fixtures = fixtureApiClient.fixturesByLeagueSeason(leagueApiId, year);
         List<SeasonTeamResults.Result> results = SeasonTeamResults.of(fixtures);
-        boolean countCleanSheets = previous.isCoversLineups() && !lineupRepository.existsByFixture_Season(previous);
-        List<SeasonTeamResults.PlayedMatch> backlog = countCleanSheets ? SeasonTeamResults.withLineups(fixtures) : List.of();
-        previousSeasonWriter.completeHistory(previous.getId(), results, backlog);
+        List<SeasonTeamResults.PlayedMatch> backlog = List.of();
+        if (previous.isCoversLineups()) {
+            Set<Long> alreadyCounted = lineupRepository.fixtureApiIdsWithLineups(previous);
+            backlog = SeasonTeamResults.withLineups(fixtures).stream()
+                    .filter(match -> !alreadyCounted.contains(match.fixtureApiId()))
+                    .toList();
+        }
+        previousSeasonWriter.completeHistory(previous.getId(), results, backlog, previous.isCoversLineups());
         log.info("Previous season {} of league apiId={} recorded: {} teams, {} matches queued for clean sheets",
                 year, leagueApiId, results.size(), backlog.size());
     }

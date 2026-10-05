@@ -64,6 +64,27 @@ class CleanSheetBackfillIntegrationTest {
     }
 
     @Test
+    void aMatchWithoutBothStartingElevensIsRetriedAndSkippedAfterThreeAttemptsNeverCountedAsZero() {
+        long match = queued(990003L, 1, 0);
+
+        writer.count(match, List.of());
+        writer.count(match, List.of(startingEleven(ALPHA, OLD_HAND)));
+
+        assertThat(seasonCounted())
+                .as("an empty answer is missing data, not a match where nobody kept a clean sheet")
+                .isFalse();
+        assertThat(jdbcTemplate.queryForObject("select attempts from clean_sheet_backlog where id = ?",
+                Integer.class, match)).isEqualTo(2);
+
+        writer.failed(match, "provider error");
+
+        assertThat(jdbcTemplate.queryForObject("select skipped from clean_sheet_backlog where id = ?",
+                Boolean.class, match)).isTrue();
+        assertThat(seasonCounted()).as("one lost match does not keep a whole league unknown").isTrue();
+        assertThat(cleanSheetsOf(OLD_HAND)).isZero();
+    }
+
+    @Test
     void onlyTheStartersOfTheSideThatConcededNothingGetACleanSheetAndOnlyOnce() {
         long first = queued(990001L, 2, 0);
         long second = queued(990002L, 1, 1);

@@ -1415,14 +1415,26 @@ końca meczu, a do etapu nic więcej nie trzeba. Koniec ustawia `seasons.history
 kosztuje **zero**; odczyt (`PickerHistory`) traktuje sezon bez tego znacznika jak nieobecny.
 **Czyste konta poprzedniego sezonu dociągamy ze składów, w paczkach** (decyzja usera 2026-10-05). Liczymy je
 ze składów, a sezonu, którego nie śledziliśmy na żywo, składów nie mamy. Sync poprzedniego sezonu zapisuje
-więc z terminarza kolejkę rozegranych meczów (`clean_sheet_backlog`, tylko `FT`/`AET`/`PEN`, bo walkower
-składów nie ma, a 3:0 na papierze to nie czyste konto), a `CleanSheetBackfillService`
-(`clean-sheet-backfill-cron`, 04:50) bierze co dzień najwyżej `clean-sheet-backfill-batch` (300) meczów,
-pobiera składy i dopisuje +1 wyjściowej jedenastce drużyny, która nie straciła gola. Mecz liczy się w jednej
-transakcji ze znacznikiem `counted_at`, więc powtórka niczego nie dubluje. Liga to ~380 zapytań, czyli
-półtora dnia; po opróżnieniu kolejki sezon dostaje `clean_sheets_counted_at` i dopiero wtedy
-`previousSeason.cleanSheets` przestaje być `null` — liczba z połowy kolejki byłaby zaniżona, nie nieznana.
-Sezon śledzony na żywo (ma składy) kolejki nie dostaje wcale.
+więc z terminarza kolejkę rozegranych meczów **bez naszego składu** (`clean_sheet_backlog`, tylko
+`FT`/`AET`/`PEN`, bo walkower składów nie ma, a 3:0 na papierze to nie czyste konto). Kolejkuje się mecze,
+nie sezony: liga wdrożona w lutym ma składy od lutego, a sierpień–styczeń trafia do kolejki — inaczej picker
+pokazywałby pół sezonu jako cały. `CleanSheetBackfillService` (`clean-sheet-backfill-cron`, 04:50) bierze
+co dzień najwyżej `clean-sheet-backfill-batch` (300) meczów, **ale nigdy nie schodzi poniżej
+`clean-sheet-backfill-reserve` (5000) zapytań zostałych w dziennej puli** (`ApiFootballQuota`), żeby nie
+zostawić pollingu na żywo bez zapytań. Pobiera składy i dopisuje +1 wyjściowej jedenastce drużyny, która nie
+straciła gola. Cztery rzeczy trzymają to w ryzach:
+
+- Mecz liczy się w jednej transakcji ze znacznikiem `counted_at`, więc powtórka niczego nie dubluje.
+- **Mecz liczy się tylko wtedy, gdy przyszły wyjściowe jedenastki obu drużyn.** Pusta odpowiedź to brak
+  danych, nie mecz, w którym nikt nie zachował czystego konta — inaczej brak wyglądałby jak zmierzone zero.
+- Każda nieudana próba (brak składów, błąd dostawcy) zwiększa `attempts`; po 3 mecz jest pomijany (`skipped`)
+  z WARN-em. Jeden zepsuty mecz nie może trzymać całej ligi w stanie „nieznane” na zawsze.
+- Starter bez wiersza statystyk w tej drużynie (transfer w trakcie sezonu) traci to czyste konto — logujemy
+  to na INFO, bo innego źródła nie ma.
+
+Po opróżnieniu kolejki sezon dostaje `clean_sheets_counted_at` i dopiero wtedy `previousSeason.cleanSheets`
+przestaje być `null` — liczba z połowy kolejki byłaby zaniżona, nie nieznana. Sezon, którego mecze mamy
+wszystkie, dostaje znacznik od razu.
 
 **Wyszukiwanie po nazwie ignoruje wielkość liter i znaki diakrytyczne** (2026-10-05). `players` i `teams`
 mają generowaną kolumnę `search_name` (`translate(lower(name), …)` w `V3`), a `SearchText.fold` składa

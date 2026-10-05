@@ -1,5 +1,6 @@
 package com.typer.football.internal.sync;
 
+import com.typer.football.internal.client.config.ApiFootballQuota;
 import com.typer.football.internal.client.dto.fixture.LineupDto;
 import com.typer.football.internal.client.exception.ApiFootballBackoffException;
 import com.typer.football.internal.client.exception.ApiFootballException;
@@ -25,18 +26,32 @@ public class CleanSheetBackfillService {
     private final CleanSheetBacklogRepository backlogRepository;
     private final LineupApiClient lineupApiClient;
     private final CleanSheetBackfillWriter writer;
+    private final ApiFootballQuota quota;
 
     @Value("${football.sync.clean-sheet-backfill-batch:300}")
     private int batch;
+
+    @Value("${football.sync.clean-sheet-backfill-reserve:5000}")
+    private int reserve;
 
     @Scheduled(cron = "${football.sync.clean-sheet-backfill-cron:0 50 4 * * *}")
     public void countPreviousSeasonCleanSheets() {
         if (!properties.isEnabled() || batch < 1) {
             return;
         }
-        List<CleanSheetBacklogEntry> pending = backlogRepository.findByCountedAtIsNullOrderById(Limit.of(batch));
+        int budget = Math.min(batch, spareRequests());
+        if (budget < 1) {
+            log.info("Clean sheet backfill skipped: the day's quota is down to the {} requests kept for live play",
+                    reserve);
+            return;
+        }
+        List<CleanSheetBacklogEntry> pending = backlogRepository.findByCountedAtIsNullOrderById(Limit.of(budget));
         int counted = 0;
         for (CleanSheetBacklogEntry entry : pending) {
+            if (spareRequests() < 1) {
+                log.info("Clean sheet backfill stopped at the quota reserve after {} matches", counted);
+                break;
+            }
             try {
                 List<LineupDto> lineups = lineupApiClient.lineupsByFixture(entry.getFixtureApiId());
                 writer.count(entry.getId(), lineups);
@@ -45,12 +60,19 @@ public class CleanSheetBackfillService {
                 log.warn("Clean sheet backfill stopped after {} matches: {}", counted, e.getMessage());
                 break;
             } catch (ApiFootballException | RestClientException e) {
-                log.error("Clean sheet backfill failed for fixture apiId={}, retrying on the next run",
-                        entry.getFixtureApiId(), e);
+                log.warn("Clean sheet backfill failed for fixture apiId={}: {}", entry.getFixtureApiId(), e.getMessage());
+                writer.failed(entry.getId(), e.getMessage());
             }
         }
         if (!pending.isEmpty()) {
-            log.info("Clean sheet backfill counted {} of {} queued matches", counted, pending.size());
+            log.info("Clean sheet backfill processed {} of {} queued matches", counted, pending.size());
         }
+    }
+
+    private int spareRequests() {
+        return quota.latest()
+                .map(ApiFootballQuota.Snapshot::dayRemaining)
+                .map(remaining -> remaining - reserve)
+                .orElse(batch);
     }
 }
