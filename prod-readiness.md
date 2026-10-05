@@ -388,7 +388,9 @@ Claude Code tego nie zrobi, co najwyżej przygotuje skrypt albo opis.
 - [ ] **O-2 Amazon SES:** weryfikacja domeny, DKIM, SPF, DMARC i **wniosek o wyjście z sandboxa** (do doby czekania).
       Bez tego kody logowania idą tylko na zweryfikowane adresy.
 - [ ] **O-3 Kopie zapasowe Postgresa:** `pg_dump` z cronem na zewnętrzny storage plus snapshoty wolumenu i **jedna próba odtworzenia**.
-      Claude Code może przygotować skrypt w `deploy/`.
+      Skrypty są w `deploy/` (2026-10-05, przetestowane na kontenerze Postgresa 16); zostaje konfiguracja na serwerze
+      — kroki w `DO-USTAWIENIA.md` §2. Redisa kopiować nie trzeba: ranking odbudowuje nocne uzgadnianie punktów,
+      a reszta (limity, linki eksportu) jest ulotna z założenia.
 - [ ] **O-4 Monitoring:** uptime, alert na ERROR (np. Sentry) i alert na stan puli API-Football (`ApiFootballHealthIndicator` już go zna).
 - [ ] **O-5 Zamrożenie migracji w dniu deployu.** Zaktualizuj `CLAUDE.md` §6: od teraz „nowy schemat = nowa wersja”.
       Wykreśl z instrukcji `docker compose down -v` dla serwera — tam kasuje bazę.

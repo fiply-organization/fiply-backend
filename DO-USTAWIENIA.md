@@ -38,6 +38,24 @@ wynikają z ostatnich zmian (plan API-Football, SES, kopie zapasowe, monitoring,
 - [ ] Plik `.env` na serwer twórz ze wzoru **`.env.production.example`**, nie z `.env.example`.
       Pozostałe wymagane zmienne są we wzorze, a walidator przy starcie wypisze, czego brakuje.
 - [ ] Przed deployem: sekcja **O** w `prod-readiness.md`.
+- [ ] **Kopie zapasowe bazy (O-3)** — skrypty `deploy/backup-postgres.sh` i `deploy/restore-postgres.sh`:
+  1. Zewnętrzny storage w `rclone` (np. Hetzner Storage Box po SFTP albo bucket S3): `rclone config`, nazwij
+     remote np. `storagebox`. Bez tego kopie leżą tylko na tym samym dysku co baza.
+  2. Opcjonalnie monitor „dead man's switch” (np. healthchecks.io): skrypt pinguje adres po sukcesie,
+     a `/fail` po błędzie, więc brak kopii przyjdzie jako alert, nie jako niespodzianka przy awarii.
+  3. Cron na serwerze, przed nocnymi jobami (04:00–04:50):
+     ```
+     30 3 * * * BACKUP_RCLONE_REMOTE=storagebox:typer BACKUP_PING_URL=https://hc-ping.com/<uuid> /srv/typer/deploy/backup-postgres.sh >> /var/log/typer-backup.log 2>&1
+     ```
+     Zmienne: `BACKUP_DIR` (domyślnie `/var/backups/typer`), `BACKUP_KEEP_DAYS` (14 dni lokalnie),
+     `BACKUP_REMOTE_KEEP_DAYS` (60 dni zdalnie), `BACKUP_PG_CONTAINER` (`typer-postgres`).
+  4. **Próba odtworzenia** po pierwszej nocy: `deploy/restore-postgres.sh` odtwarza najnowszą kopię do bazy
+     `typer_restore_check`, porównuje liczbę wierszy z żywą bazą i ją kasuje. Żywej bazy nie dotyka.
+     Warto to powtarzać raz w miesiącu.
+  5. Prawdziwe odtworzenie po awarii: `deploy/restore-postgres.sh --into-live --yes <plik.dump>` — zatrzymuje
+     aplikację, podmienia bazę i uruchamia aplikację z powrotem. Ranking w Redisie dogoni bazę przy nocnym
+     uzgadnianiu punktów (04:45).
+  6. Snapshoty wolumenu u dostawcy serwera (Hetzner: backup serwera, +20% ceny) jako druga, niezależna warstwa.
 
 ## 3. Aplikacja mobilna — do przekazania autorowi aplikacji
 

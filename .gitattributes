@@ -3,3 +3,4 @@
 /.github/workflows/*.yml text eol=lf
 *.bat text eol=crlf
 *.jar binary
+/deploy/*.sh text eol=lf
