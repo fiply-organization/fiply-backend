@@ -7,6 +7,7 @@ import com.typer.leaderboard.internal.port.RankLadderPort.Slice;
 import com.typer.leaderboard.internal.port.RankLadderPort.Spot;
 import com.typer.leaderboard.internal.port.UserDirectoryPort;
 import com.typer.leaderboard.internal.port.UserDirectoryPort.PlayerProfile;
+import com.typer.ranks.RankFamily;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -29,8 +30,8 @@ public class RankLadderQueryService {
     private final UserDirectoryPort userDirectoryPort;
     private final CurrentUserPort currentUserPort;
 
-    public RankLadder ladder(String sport, LeaderboardScope scope, LadderAround around, Integer limit,
-                             String cursor) {
+    public RankLadder ladder(String sport, LeaderboardScope scope, RankFamily family, LadderAround around,
+                             Integer limit, String cursor) {
         String normalized = sport == null ? "" : sport.trim().toLowerCase(Locale.ROOT);
         if (!FOOTBALL.equals(normalized)) {
             throw new UnknownLadderSportException(sport);
@@ -42,7 +43,7 @@ public class RankLadderQueryService {
             circle = new HashSet<>(friendsPort.friendsOf(userId));
             circle.add(userId);
         }
-        Slice slice = ladderPort.slice(normalized, circle, userId, window.start(), window.size());
+        Slice slice = ladderPort.slice(normalized, circle, family, userId, window.start(), window.size());
         Map<UUID, PlayerProfile> profiles = userDirectoryPort.profiles(slice.spots().stream()
                 .map(Spot::userId).toList());
         List<RankLadder.Row> rows = slice.spots().stream()

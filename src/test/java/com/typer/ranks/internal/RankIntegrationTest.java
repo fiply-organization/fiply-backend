@@ -5,6 +5,7 @@ import com.typer.leaderboard.internal.LadderAround;
 import com.typer.leaderboard.internal.LeaderboardScope;
 import com.typer.leaderboard.internal.RankLadder;
 import com.typer.leaderboard.internal.RankLadderQueryService;
+import com.typer.ranks.RankFamily;
 import com.typer.ranks.RankTier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -267,7 +268,7 @@ class RankIntegrationTest {
         aSmallLadder();
         signedInAs(PLAYER);
 
-        RankLadder ladder = ladderService.ladder("football", LeaderboardScope.FRIENDS, null, null, null);
+        RankLadder ladder = ladderService.ladder("football", LeaderboardScope.FRIENDS, null, null, null, null);
 
         assertThat(ladder.seasonKey()).isEqualTo(AUTUMN);
         assertThat(ladder.total()).as("the newbie has no settled bet and is not the one asking").isEqualTo(4);
@@ -292,18 +293,39 @@ class RankIntegrationTest {
     }
 
     @Test
+    void aFamilyNarrowsTheLadderToOneMetalAndCountsPositionsInsideIt() {
+        aSmallLadder();
+        signedInAs(PLAYER);
+
+        RankLadder gold = ladderService.ladder("football", LeaderboardScope.FRIENDS, RankFamily.GOLD, null, null, null);
+
+        assertThat(gold.total()).isEqualTo(2);
+        assertThat(gold.rows()).extracting(RankLadder.Row::userId).containsExactly(MATE, PLAYER);
+        assertThat(gold.rows()).extracting(RankLadder.Row::position).containsExactly(1, 2);
+
+        RankLadder silver = ladderService.ladder("football", LeaderboardScope.FRIENDS, RankFamily.SILVER,
+                LadderAround.ME, null, null);
+        assertThat(silver.rows()).extracting(RankLadder.Row::userId)
+                .as("the caller is gold, so the silver page shows silver only and does not add them")
+                .containsExactly(STRANGER);
+
+        assertThat(ladderService.ladder("football", LeaderboardScope.FRIENDS, RankFamily.MASTER, null, null, null)
+                .rows()).isEmpty();
+    }
+
+    @Test
     void theLadderOpensOnTheCallerAndPagesBothWays() {
         aSmallLadder();
         signedInAs(PLAYER);
 
-        RankLadder around = ladderService.ladder("football", LeaderboardScope.FRIENDS, LadderAround.ME, 1, null);
+        RankLadder around = ladderService.ladder("football", LeaderboardScope.FRIENDS, null, LadderAround.ME, 1, null);
 
         assertThat(around.rows()).extracting(RankLadder.Row::userId).containsExactly(PLAYER);
         assertThat(around.previousCursor()).isNotNull();
         assertThat(around.nextCursor()).isNotNull();
-        assertThat(ladderService.ladder("football", LeaderboardScope.FRIENDS, null, 1, around.previousCursor())
+        assertThat(ladderService.ladder("football", LeaderboardScope.FRIENDS, null, null, 1, around.previousCursor())
                 .rows()).extracting(RankLadder.Row::userId).containsExactly(MATE);
-        assertThat(ladderService.ladder("football", LeaderboardScope.FRIENDS, null, 1, around.nextCursor())
+        assertThat(ladderService.ladder("football", LeaderboardScope.FRIENDS, null, null, 1, around.nextCursor())
                 .rows()).extracting(RankLadder.Row::userId).containsExactly(STRANGER);
     }
 
@@ -312,7 +334,7 @@ class RankIntegrationTest {
         aSmallLadder();
         signedInAs(NEWBIE);
 
-        RankLadder ladder = ladderService.ladder("football", LeaderboardScope.FRIENDS, LadderAround.ME, null, null);
+        RankLadder ladder = ladderService.ladder("football", LeaderboardScope.FRIENDS, null, LadderAround.ME, null, null);
 
         assertThat(ladder.rows()).extracting(RankLadder.Row::userId).containsExactly(PLAYER, NEWBIE);
         RankLadder.Row me = ladder.rows().getLast();
@@ -329,7 +351,7 @@ class RankIntegrationTest {
         aSmallLadder();
         signedInAs(PLAYER);
 
-        RankLadder ladder = ladderService.ladder("football", LeaderboardScope.GLOBAL, LadderAround.ME, 100, null);
+        RankLadder ladder = ladderService.ladder("football", LeaderboardScope.GLOBAL, null, LadderAround.ME, 100, null);
 
         List<UUID> order = ladder.rows().stream().map(RankLadder.Row::userId)
                 .filter(id -> id.equals(MATE) || id.equals(PLAYER) || id.equals(STRANGER))

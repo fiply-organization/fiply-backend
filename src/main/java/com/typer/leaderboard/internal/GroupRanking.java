@@ -34,17 +34,10 @@ public class GroupRanking {
         return Map.copyOf(ranks);
     }
 
-    static Comparator<Standing> standingOrder(Map<UUID, UserDirectoryPort.PlayerProfile> profiles) {
+    static Comparator<Standing> standingOrder() {
         return Comparator.comparingLong(Standing::points).reversed()
                 .thenComparing(Standing::accuracy, Comparator.nullsLast(Comparator.reverseOrder()))
-                .thenComparing(standing -> login(profiles, standing.userId()),
-                        Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(Standing::userId);
-    }
-
-    private static String login(Map<UUID, UserDirectoryPort.PlayerProfile> profiles, UUID userId) {
-        UserDirectoryPort.PlayerProfile profile = profiles.get(userId);
-        return profile == null ? null : profile.login();
     }
 
     record Standing(UUID userId, long points, Double accuracy) {

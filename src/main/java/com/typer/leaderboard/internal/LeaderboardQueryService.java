@@ -37,9 +37,9 @@ public class LeaderboardQueryService {
     private final CurrentUserPort currentUserPort;
 
     public Leaderboard standing(LeaderboardScope scope, UUID groupId, Long leagueApiId, Integer seasonYear,
-                                Integer limit, String cursor) {
+                                LadderAround around, Integer limit, String cursor) {
         UUID userId = currentUserPort.currentUserId();
-        int offset = offset(cursor);
+        Window window = Window.of(cursor, cursor == null && around == LadderAround.ME);
         int pageSize = pageSize(limit);
         if ((leagueApiId == null) != (seasonYear == null) || (leagueApiId != null && groupId == null)) {
             throw new InvalidSeasonFilterException();
@@ -49,25 +49,27 @@ public class LeaderboardQueryService {
                 throw new ConflictingScopeException();
             }
             CompetitionSeason season = leagueApiId == null ? null : new CompetitionSeason(leagueApiId, seasonYear);
-            return group(userId, groupId, season, offset, pageSize);
+            return group(userId, groupId, season, window, pageSize);
         }
         return scope == LeaderboardScope.FRIENDS
-                ? friends(userId, offset, pageSize)
-                : global(userId, offset, pageSize);
+                ? friends(userId, window, pageSize)
+                : global(userId, window.start(store.totalRanked(), pageSize, () -> store.positionOf(userId)),
+                        pageSize);
     }
 
-    private Leaderboard friends(UUID userId, int offset, int pageSize) {
+    private Leaderboard friends(UUID userId, Window window, int pageSize) {
         Set<UUID> circle = new HashSet<>(friendsPort.friendsOf(userId));
         circle.add(userId);
         Map<UUID, Long> points = new HashMap<>();
         store.scoresOf(circle).forEach((member, score) -> points.put(member, (long) score));
         Map<UUID, Double> accuracy = accuracyOf(tallyPort.lifetime(circle));
-        Page page = standingOf(circle, points, accuracy, previousRanksAmong(circle), userId, offset, pageSize);
-        return new Leaderboard(null, null, null, false, page.rows(), page.nextCursor());
+        Page page = standingOf(circle, points, accuracy, previousRanksAmong(circle), userId, window, pageSize);
+        return new Leaderboard(null, null, null, false, page.rows(), page.nextCursor(), page.previousCursor());
     }
 
-    private Leaderboard global(UUID userId, int offset, int pageSize) {
-        List<LeaderboardStore.Entry> page = store.topScores(offset, pageSize);
+    private Leaderboard global(UUID userId, Slice slice, int pageSize) {
+        int offset = slice.offset();
+        List<LeaderboardStore.Entry> page = store.topScores(offset, slice.size());
         long total = store.totalRanked();
         Map<UUID, Integer> previousRanks = new HashMap<>();
         for (LeaderboardStore.Entry entry : page) {
@@ -88,10 +90,11 @@ public class LeaderboardQueryService {
                     profiles, userId));
         }
         long next = offset + (long) rows.size();
-        return new Leaderboard(null, null, null, false, List.copyOf(rows), next < total ? String.valueOf(next) : null);
+        return new Leaderboard(null, null, null, false, List.copyOf(rows), next < total ? String.valueOf(next) : null,
+                Window.previousOf(offset));
     }
 
-    private Leaderboard group(UUID userId, UUID groupId, CompetitionSeason season, int offset, int pageSize) {
+    private Leaderboard group(UUID userId, UUID groupId, CompetitionSeason season, Window window, int pageSize) {
         GroupScope scope = groupMembershipPort.standingScope(userId, groupId, season)
                 .orElseThrow(() -> new GroupNotVisibleException(groupId));
         if (season != null && scope.seasons().isEmpty()) {
@@ -101,11 +104,11 @@ public class LeaderboardQueryService {
         Map<UUID, Long> points = new HashMap<>();
         tallies.forEach((member, tally) -> points.put(member, tally.points()));
         Map<UUID, Integer> previousRanks = scope.finished() ? Map.of() : previousGroupRanks(scope);
-        Page page = standingOf(scope.members(), points, accuracyOf(tallies), previousRanks, userId, offset, pageSize);
+        Page page = standingOf(scope.members(), points, accuracyOf(tallies), previousRanks, userId, window, pageSize);
         return new Leaderboard(groupId,
                 season == null ? null : season.leagueApiId(),
                 season == null ? null : season.seasonYear(),
-                scope.finished(), page.rows(), page.nextCursor());
+                scope.finished(), page.rows(), page.nextCursor(), page.previousCursor());
     }
 
     private Map<UUID, Integer> previousGroupRanks(GroupScope scope) {
@@ -124,24 +127,35 @@ public class LeaderboardQueryService {
     }
 
     private Page standingOf(Set<UUID> members, Map<UUID, Long> points, Map<UUID, Double> accuracy,
-                            Map<UUID, Integer> previousRanks, UUID userId, int offset, int pageSize) {
+                            Map<UUID, Integer> previousRanks, UUID userId, Window window, int pageSize) {
         if (members.isEmpty()) {
-            return new Page(List.of(), null);
+            return new Page(List.of(), null, null);
         }
         Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(members);
         List<Standing> ordered = members.stream()
                 .map(member -> new Standing(member, points.getOrDefault(member, 0L), accuracy.get(member)))
-                .sorted(GroupRanking.standingOrder(profiles))
+                .sorted(GroupRanking.standingOrder())
                 .toList();
+        Slice slice = window.start(ordered.size(), pageSize, () -> indexOf(ordered, userId));
+        int offset = slice.offset();
         int from = Math.min(offset, ordered.size());
-        int to = (int) Math.min((long) offset + pageSize, ordered.size());
+        int to = (int) Math.min((long) offset + slice.size(), ordered.size());
         Map<UUID, Integer> places = sharedPlaces(ordered, 0, 1);
         List<Leaderboard.Row> rows = ordered.subList(from, Math.max(from, to)).stream()
                 .map(standing -> row(standing.userId(), (int) standing.points(), standing.accuracy(), places,
                         previousRanks, profiles, userId))
                 .toList();
         long next = offset + (long) rows.size();
-        return new Page(rows, next < ordered.size() ? String.valueOf(next) : null);
+        return new Page(rows, next < ordered.size() ? String.valueOf(next) : null, Window.previousOf(offset));
+    }
+
+    private static Long indexOf(List<Standing> ordered, UUID userId) {
+        for (int index = 0; index < ordered.size(); index++) {
+            if (ordered.get(index).userId().equals(userId)) {
+                return (long) index;
+            }
+        }
+        return null;
     }
 
     private Map<UUID, Integer> previousRanksAmong(Set<UUID> members) {
@@ -198,17 +212,47 @@ public class LeaderboardQueryService {
         return Math.min(limit, MAX_LIMIT);
     }
 
-    private static int offset(String cursor) {
-        if (cursor == null || cursor.isBlank()) {
-            return 0;
-        }
-        try {
-            return Math.max(0, Integer.parseInt(cursor.trim()));
-        } catch (NumberFormatException ignored) {
-            throw new InvalidCursorException(cursor);
-        }
+    private record Page(List<Leaderboard.Row> rows, String nextCursor, String previousCursor) {
     }
 
-    private record Page(List<Leaderboard.Row> rows, String nextCursor) {
+    record Slice(int offset, int size) {
+    }
+
+    record Window(Integer from, Integer endingAt, boolean aroundMe) {
+
+        static Window of(String cursor, boolean aroundMe) {
+            if (cursor == null || cursor.isBlank()) {
+                return new Window(0, null, aroundMe);
+            }
+            String trimmed = cursor.trim();
+            try {
+                if (trimmed.startsWith("-")) {
+                    return new Window(null, Math.max(0, Integer.parseInt(trimmed.substring(1))), false);
+                }
+                return new Window(Math.max(0, Integer.parseInt(trimmed)), null, false);
+            } catch (NumberFormatException ignored) {
+                throw new InvalidCursorException(cursor);
+            }
+        }
+
+        static String previousOf(int offset) {
+            return offset > 0 ? "-" + offset : null;
+        }
+
+        Slice start(long total, int pageSize, java.util.function.Supplier<Long> myIndex) {
+            if (endingAt != null) {
+                int end = (int) Math.min(endingAt, total);
+                int begin = Math.max(0, end - pageSize);
+                return new Slice(begin, end - begin);
+            }
+            if (aroundMe) {
+                Long index = myIndex.get();
+                if (index != null) {
+                    long begin = Math.max(0, Math.min(index - pageSize / 2, total - pageSize));
+                    return new Slice((int) begin, pageSize);
+                }
+            }
+            return new Slice(from, pageSize);
+        }
     }
 }

@@ -101,14 +101,14 @@ class GroupSeasonStandingIntegrationTest {
                         org.assertj.core.groups.Tuple.tuple(UPCOMING, 2026, GroupDetail.SeasonStatus.UPCOMING),
                         org.assertj.core.groups.Tuple.tuple(FINISHED, 2025, GroupDetail.SeasonStatus.FINISHED));
 
-        Leaderboard active = leaderboard.standing(LeaderboardScope.GLOBAL, groupId, null, null, null, null);
+        Leaderboard active = leaderboard.standing(LeaderboardScope.GLOBAL, groupId, null, null, null, null, null);
         assertThat(active.finished()).isFalse();
         assertThat(active.rows()).extracting(Leaderboard.Row::userId, Leaderboard.Row::points)
                 .as("only the active season counts, so the friend's four points from last season do not")
                 .containsExactly(org.assertj.core.groups.Tuple.tuple(OWNER, 4),
                         org.assertj.core.groups.Tuple.tuple(FRIEND, 0));
 
-        Leaderboard finalStanding = leaderboard.standing(LeaderboardScope.GLOBAL, groupId, FINISHED, 2025,
+        Leaderboard finalStanding = leaderboard.standing(LeaderboardScope.GLOBAL, groupId, FINISHED, 2025, null,
                 null, null);
         assertThat(finalStanding.finished()).isTrue();
         assertThat(finalStanding.rows()).extracting(Leaderboard.Row::userId)
@@ -151,7 +151,7 @@ class GroupSeasonStandingIntegrationTest {
         signedInAs(OWNER);
         UUID groupId = commandService.createGroup("SEASON Ekipa", List.of(UPCOMING));
 
-        assertThatThrownBy(() -> leaderboard.standing(LeaderboardScope.GLOBAL, groupId, FINISHED, 2025, null, null))
+        assertThatThrownBy(() -> leaderboard.standing(LeaderboardScope.GLOBAL, groupId, FINISHED, 2025, null, null, null))
                 .isInstanceOf(SeasonNotTrackedException.class);
     }
 

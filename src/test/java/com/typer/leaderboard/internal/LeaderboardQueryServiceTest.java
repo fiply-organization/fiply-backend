@@ -87,7 +87,7 @@ class LeaderboardQueryServiceTest {
         when(tallyPort.lifetime(anyCollection())).thenReturn(Map.of(PEER, new Tally(42, 84)));
         profilesResolve();
 
-        Leaderboard leaderboard = service().standing(LeaderboardScope.GLOBAL, null, null, null, null, null);
+        Leaderboard leaderboard = service().standing(LeaderboardScope.GLOBAL, null, null, null, null, null, null);
 
         assertThat(leaderboard.groupId()).isNull();
         assertThat(leaderboard.rows()).hasSize(2);
@@ -110,7 +110,7 @@ class LeaderboardQueryServiceTest {
         when(store.placeFor(3)).thenReturn(21);
         profilesResolve();
 
-        Leaderboard leaderboard = service().standing(LeaderboardScope.GLOBAL, null, null, null, null, "20");
+        Leaderboard leaderboard = service().standing(LeaderboardScope.GLOBAL, null, null, null, null, null, "20");
 
         assertThat(leaderboard.rows().getFirst().rank()).isEqualTo(21);
         assertThat(leaderboard.nextCursor()).isEqualTo("21");
@@ -127,7 +127,7 @@ class LeaderboardQueryServiceTest {
         when(store.placeFor(42)).thenReturn(1);
         profilesResolve();
 
-        assertThat(service().standing(LeaderboardScope.GLOBAL, null, null, null, null, null).rows())
+        assertThat(service().standing(LeaderboardScope.GLOBAL, null, null, null, null, null, null).rows())
                 .extracting(Leaderboard.Row::rank)
                 .containsExactly(1, 1, 3);
     }
@@ -142,7 +142,7 @@ class LeaderboardQueryServiceTest {
         when(store.placeFor(30)).thenReturn(19);
         profilesResolve();
 
-        assertThat(service().standing(LeaderboardScope.GLOBAL, null, null, null, null, "20").rows())
+        assertThat(service().standing(LeaderboardScope.GLOBAL, null, null, null, null, null, "20").rows())
                 .extracting(Leaderboard.Row::rank)
                 .as("the twenty-first row is level with the two before it, so it is nineteenth")
                 .containsExactly(19, 22);
@@ -156,7 +156,7 @@ class LeaderboardQueryServiceTest {
                 .thenReturn(Map.of(ME, new Tally(17, 40), PEER, new Tally(42, 60)));
         profilesResolve();
 
-        Leaderboard leaderboard = service().standing(LeaderboardScope.GLOBAL, GROUP, null, null, null, null);
+        Leaderboard leaderboard = service().standing(LeaderboardScope.GLOBAL, GROUP, null, null, null, null, null);
 
         assertThat(leaderboard.groupId()).isEqualTo(GROUP);
         assertThat(leaderboard.finished()).isFalse();
@@ -171,7 +171,7 @@ class LeaderboardQueryServiceTest {
     }
 
     @Test
-    void levelPlayersInAGroupAreListedByAccuracyThenByName() {
+    void levelPlayersInAGroupAreListedByAccuracyThenByTheirIdNotTheirName() {
         when(currentUserPort.currentUserId()).thenReturn(ME);
         groupScope(null, new GroupScope(Set.of(ME, PEER, QUIET), List.of(LA_LIGA), false));
         when(tallyPort.inSeasons(anyCollection(), anyCollection())).thenReturn(Map.of(
@@ -179,12 +179,35 @@ class LeaderboardQueryServiceTest {
         profilesResolve();
 
         List<Leaderboard.Row> rows =
-                service().standing(LeaderboardScope.GLOBAL, GROUP, null, null, null, null).rows();
+                service().standing(LeaderboardScope.GLOBAL, GROUP, null, null, null, null, null).rows();
 
         assertThat(rows).extracting(Leaderboard.Row::login)
-                .as("the better accuracy leads the tie; equal accuracy falls back to the name")
-                .containsExactly("patryk", "cichy", "karol");
+                .as("the better accuracy leads the tie; equal accuracy falls back to the id, which a rename "
+                        + "cannot change, so karol (..aa) comes before cichy (..cc)")
+                .containsExactly("patryk", "karol", "cichy");
         assertThat(rows).extracting(Leaderboard.Row::rank).containsExactly(1, 1, 1);
+    }
+
+    @Test
+    void aGroupStandingOpensOnMyRowAndPagesUpward() {
+        when(currentUserPort.currentUserId()).thenReturn(ME);
+        groupScope(null, new GroupScope(Set.of(ME, PEER, QUIET), List.of(LA_LIGA), false));
+        when(tallyPort.inSeasons(anyCollection(), anyCollection()))
+                .thenReturn(Map.of(ME, new Tally(17, 40), PEER, new Tally(42, 60)));
+        profilesResolve();
+
+        Leaderboard aroundMe = service().standing(LeaderboardScope.GLOBAL, GROUP, null, null, LadderAround.ME, 1, null);
+
+        assertThat(aroundMe.rows()).extracting(Leaderboard.Row::login).containsExactly("karol");
+        assertThat(aroundMe.nextCursor()).isEqualTo("2");
+        assertThat(aroundMe.previousCursor()).isEqualTo("-1");
+
+        Leaderboard above = service().standing(LeaderboardScope.GLOBAL, GROUP, null, null, null, 1,
+                aroundMe.previousCursor());
+
+        assertThat(above.rows()).extracting(Leaderboard.Row::login).containsExactly("patryk");
+        assertThat(above.rows().getFirst().rank()).isEqualTo(1);
+        assertThat(above.previousCursor()).as("nothing above the top").isNull();
     }
 
     @Test
@@ -199,7 +222,7 @@ class LeaderboardQueryServiceTest {
                 .thenReturn(Map.of(ME, new Tally(10, 20), PEER, new Tally(20, 30)));
         profilesResolve();
 
-        Leaderboard leaderboard = service().standing(LeaderboardScope.GLOBAL, GROUP, null, null, null, null);
+        Leaderboard leaderboard = service().standing(LeaderboardScope.GLOBAL, GROUP, null, null, null, null, null);
 
         assertThat(leaderboard.rows()).extracting(Leaderboard.Row::previousRank)
                 .as("I was second in the group's seasons before today's matches, now I lead")
@@ -215,7 +238,7 @@ class LeaderboardQueryServiceTest {
         profilesResolve();
 
         Leaderboard leaderboard = service().standing(LeaderboardScope.GLOBAL, GROUP,
-                LAST_SEASON.leagueApiId(), LAST_SEASON.seasonYear(), null, null);
+                LAST_SEASON.leagueApiId(), LAST_SEASON.seasonYear(), null, null, null);
 
         assertThat(leaderboard.finished()).isTrue();
         assertThat(leaderboard.leagueApiId()).isEqualTo(140L);
@@ -232,7 +255,7 @@ class LeaderboardQueryServiceTest {
         groupScope(LAST_SEASON, new GroupScope(Set.of(ME), List.of(), false));
 
         assertThatThrownBy(() -> service().standing(LeaderboardScope.GLOBAL, GROUP,
-                LAST_SEASON.leagueApiId(), LAST_SEASON.seasonYear(), null, null))
+                LAST_SEASON.leagueApiId(), LAST_SEASON.seasonYear(), null, null, null))
                 .isInstanceOf(SeasonNotTrackedException.class);
     }
 
@@ -241,7 +264,7 @@ class LeaderboardQueryServiceTest {
         when(currentUserPort.currentUserId()).thenReturn(ME);
         when(groupMembershipPort.standingScope(ME, GROUP, null)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service().standing(LeaderboardScope.GLOBAL, GROUP, null, null, null, null))
+        assertThatThrownBy(() -> service().standing(LeaderboardScope.GLOBAL, GROUP, null, null, null, null, null))
                 .isInstanceOf(GroupNotVisibleException.class);
 
         verifyNoInteractions(tallyPort);
@@ -251,9 +274,9 @@ class LeaderboardQueryServiceTest {
     void aSeasonIsChosenWholeAndOnlyInsideAGroup() {
         when(currentUserPort.currentUserId()).thenReturn(ME);
 
-        assertThatThrownBy(() -> service().standing(LeaderboardScope.GLOBAL, GROUP, 140L, null, null, null))
+        assertThatThrownBy(() -> service().standing(LeaderboardScope.GLOBAL, GROUP, 140L, null, null, null, null))
                 .isInstanceOf(InvalidSeasonFilterException.class);
-        assertThatThrownBy(() -> service().standing(LeaderboardScope.GLOBAL, null, 140L, 2025, null, null))
+        assertThatThrownBy(() -> service().standing(LeaderboardScope.GLOBAL, null, 140L, 2025, null, null, null))
                 .isInstanceOf(InvalidSeasonFilterException.class);
     }
 
@@ -261,7 +284,7 @@ class LeaderboardQueryServiceTest {
     void aCursorWeNeverIssuedIsRejected() {
         when(currentUserPort.currentUserId()).thenReturn(ME);
 
-        assertThatThrownBy(() -> service().standing(LeaderboardScope.GLOBAL, null, null, null, null, "not-a-cursor"))
+        assertThatThrownBy(() -> service().standing(LeaderboardScope.GLOBAL, null, null, null, null, null, "not-a-cursor"))
                 .isInstanceOf(InvalidCursorException.class);
     }
 
@@ -272,7 +295,7 @@ class LeaderboardQueryServiceTest {
         when(store.scoresOf(Set.of(ME, PEER, QUIET))).thenReturn(Map.of(PEER, 42, ME, 17));
         profilesResolve();
 
-        Leaderboard leaderboard = service().standing(LeaderboardScope.FRIENDS, null, null, null, null, null);
+        Leaderboard leaderboard = service().standing(LeaderboardScope.FRIENDS, null, null, null, null, null, null);
 
         assertThat(leaderboard.groupId()).as("the friends standing is not one group").isNull();
         assertThat(leaderboard.rows()).extracting(Leaderboard.Row::points)
@@ -288,7 +311,7 @@ class LeaderboardQueryServiceTest {
         when(store.scoresOf(Set.of(ME))).thenReturn(Map.of(ME, 17));
         profilesResolve();
 
-        Leaderboard leaderboard = service().standing(LeaderboardScope.FRIENDS, null, null, null, null, null);
+        Leaderboard leaderboard = service().standing(LeaderboardScope.FRIENDS, null, null, null, null, null, null);
 
         assertThat(leaderboard.rows()).singleElement()
                 .satisfies(row -> {
@@ -301,7 +324,7 @@ class LeaderboardQueryServiceTest {
     void askingForAGroupAndForFriendsAtOnceIsRejected() {
         when(currentUserPort.currentUserId()).thenReturn(ME);
 
-        assertThatThrownBy(() -> service().standing(LeaderboardScope.FRIENDS, GROUP, null, null, null, null))
+        assertThatThrownBy(() -> service().standing(LeaderboardScope.FRIENDS, GROUP, null, null, null, null, null))
                 .as("silently picking one of the two would hide a client bug")
                 .isInstanceOf(ConflictingScopeException.class);
 
@@ -317,7 +340,7 @@ class LeaderboardQueryServiceTest {
         profilesResolve();
 
         Leaderboard leaderboard = service().standing(
-                LeaderboardScope.FRIENDS, null, null, null, null, String.valueOf(Integer.MAX_VALUE));
+                LeaderboardScope.FRIENDS, null, null, null, null, null, String.valueOf(Integer.MAX_VALUE));
 
         assertThat(leaderboard.rows())
                 .as("adding the page size to that offset overflows, and a negative bound throws")
@@ -331,7 +354,7 @@ class LeaderboardQueryServiceTest {
         when(store.topScores(0, 100)).thenReturn(List.of());
         when(store.totalRanked()).thenReturn(0L);
 
-        service().standing(LeaderboardScope.GLOBAL, null, null, null, 5000, null);
+        service().standing(LeaderboardScope.GLOBAL, null, null, null, null, 5000, null);
 
         verify(store).topScores(0, 100);
     }

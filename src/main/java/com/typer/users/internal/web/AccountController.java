@@ -64,7 +64,9 @@ class AccountController {
                     + "JSON file for app.account.export.link-ttl (48 hours by default), and can be opened as "
                     + "often as needed within that time. One link per hour: asking again sooner answers 429 "
                     + "with Retry-After. Each part of the product contributes its own section, so nothing is "
-                    + "copied or guessed at from outside the module that owns it.")
+                    + "copied or guessed at from outside the module that owns it: the account and profile, "
+                    + "predictions with their points and statistics, groups, friends, rank with its history, "
+                    + "achievements, and notification settings with devices.")
     @ApiResponses({
             @ApiResponse(responseCode = "202", description = "Link sent to the address on the account"),
             @ApiResponse(responseCode = "429", description = "A link was sent less than an hour ago"),
@@ -156,7 +158,8 @@ class AccountController {
 
     @Operation(summary = "Step 4: confirm the new email address",
             description = "On success the address becomes the one the account signs in with, the old one stops "
-                    + "working immediately, and the confirmation from step 2 is spent.")
+                    + "working immediately, and the confirmation from step 2 is spent. Every other device is "
+                    + "signed out; the one that made the change stays signed in.")
     @ApiResponses({
             @ApiResponse(responseCode = "401", description = "Code is invalid, expired or too many attempts"),
             @ApiResponse(responseCode = "409",
@@ -170,8 +173,11 @@ class AccountController {
     }
 
     @Operation(summary = "Delete my account",
-            description = "Anonymises the account and revokes every refresh token; predictions and points "
-                    + "stay, otherwise the rankings other players earned would fall apart. A player running a "
+            description = "Anonymises the account, revokes every refresh token and unregisters every push "
+                    + "device, so no sign-out call is needed after it. The player leaves every ranking at once "
+                    + "(global, friends, every group standing, finished ones included, and the rank ladder), so "
+                    + "everybody below moves up; their bets stay only as counts behind other players' match "
+                    + "statistics. A player running a "
                     + "group with other people in it hands each such group over first; until then the answer is "
                     + "409 listing those groups. A group the player is alone in goes with the account. The typed "
                     + "confirmation from the screen is a client-side guard; the API asks for an explicit flag "

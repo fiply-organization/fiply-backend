@@ -111,6 +111,10 @@ class LeaderboardStore {
         return scores;
     }
 
+    Long positionOf(UUID userId) {
+        return redis.opsForZSet().reverseRank(SCORES_KEY, userId.toString());
+    }
+
     long totalRanked() {
         Long size = redis.opsForZSet().zCard(SCORES_KEY);
         return size == null ? 0L : size;

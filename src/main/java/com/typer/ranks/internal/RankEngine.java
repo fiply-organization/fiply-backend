@@ -43,6 +43,10 @@ class RankEngine {
         return p.minPredictions();
     }
 
+    int windowSize() {
+        return p.windowSize();
+    }
+
     Result replay(List<Bet> bets, ZoneId zone) {
         Deque<Bet> window = new ArrayDeque<>();
         long points = 0;

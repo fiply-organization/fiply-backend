@@ -16,7 +16,8 @@ public record GroupDetail(
                 + "seasons excluded; this is the list PUT /api/groups/{groupId} replaces") List<Long> leagueApiIds,
         @Schema(description = "True when the caller owns the group and may change it") boolean iAmOwner,
         @Schema(description = "The code that lets somebody in. Any member can pass it on; the owner can "
-                + "rotate it, and removing a member rotates it automatically", example = "7X3K9QMF")
+                + "rotate it, and removing a member rotates it automatically. Eight characters with no separator, "
+                + "from an alphabet without look-alikes", example = "7X3K9QMF")
         String inviteCode,
         List<Member> members,
         @Schema(description = "apiIds of the tracked competitions being played right now, from the first "

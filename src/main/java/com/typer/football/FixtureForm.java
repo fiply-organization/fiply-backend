@@ -6,8 +6,10 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 @Schema(description = "Form tab of a match: recent results of both teams, their head to head, "
-        + "and the provider's pre-match comparison. Recent results only cover matches we have "
-        + "synced, so early in a season the lists are short.")
+        + "and the provider's pre-match comparison. Everything is as it stood before this match's kickoff, "
+        + "also for a match long finished: only matches played before it count, and the match itself never "
+        + "counts towards its own form. Recent results only cover matches we have synced, so early in a "
+        + "season the lists are short.")
 public record FixtureForm(
         @Schema(description = "Fixture apiId") long fixtureApiId,
         TeamForm home,

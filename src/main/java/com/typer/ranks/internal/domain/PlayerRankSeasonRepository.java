@@ -38,12 +38,14 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
                 from player_rank_seasons s
                 where s.sport = :sport and s.season_key = :seasonKey
                   and (:everyone = true or s.user_id in (:players))
+                  and s.tier_index between :minTier and :maxTier
             ) l
             where l.position between :fromPosition and :toPosition
             order by l.position
             """, nativeQuery = true)
     List<Object[]> ladder(@Param("sport") String sport, @Param("seasonKey") String seasonKey,
                           @Param("everyone") boolean everyone, @Param("players") Collection<UUID> players,
+                          @Param("minTier") int minTier, @Param("maxTier") int maxTier,
                           @Param("fromPosition") long fromPosition, @Param("toPosition") long toPosition);
 
     @Query(value = """
@@ -56,11 +58,13 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
                 from player_rank_seasons s
                 where s.sport = :sport and s.season_key = :seasonKey
                   and (:everyone = true or s.user_id in (:players))
+                  and s.tier_index between :minTier and :maxTier
             ) l
             where l.user_id = :userId
             """, nativeQuery = true)
     Optional<Long> positionOf(@Param("sport") String sport, @Param("seasonKey") String seasonKey,
                               @Param("everyone") boolean everyone, @Param("players") Collection<UUID> players,
+                              @Param("minTier") int minTier, @Param("maxTier") int maxTier,
                               @Param("userId") UUID userId);
 
     @Query(value = """
@@ -68,9 +72,11 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
             from player_rank_seasons s
             where s.sport = :sport and s.season_key = :seasonKey
               and (:everyone = true or s.user_id in (:players))
+                  and s.tier_index between :minTier and :maxTier
             """, nativeQuery = true)
     List<Object[]> ladderSize(@Param("sport") String sport, @Param("seasonKey") String seasonKey,
-                              @Param("everyone") boolean everyone, @Param("players") Collection<UUID> players);
+                              @Param("everyone") boolean everyone, @Param("players") Collection<UUID> players,
+                              @Param("minTier") int minTier, @Param("maxTier") int maxTier);
 
     @Query(value = """
             select cast(p.user_id as varchar), p.position
@@ -84,6 +90,7 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
                     from rank_days r
                     where r.sport = :sport and r.season_key = :seasonKey and r.day < :today
                       and (:everyone = true or r.user_id in (:players))
+                      and r.tier_index between :minTier and :maxTier
                     order by r.user_id, r.day desc
                 ) d
             ) p
@@ -92,5 +99,6 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
     List<Object[]> previousPositions(@Param("sport") String sport, @Param("seasonKey") String seasonKey,
                                      @Param("today") LocalDate today, @Param("everyone") boolean everyone,
                                      @Param("players") Collection<UUID> players,
+                                     @Param("minTier") int minTier, @Param("maxTier") int maxTier,
                                      @Param("pageUsers") Collection<UUID> pageUsers);
 }

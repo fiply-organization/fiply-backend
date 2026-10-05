@@ -9,8 +9,10 @@ import java.util.Map;
 public record AccountExport(
         @Schema(description = "When the export was produced") OffsetDateTime exportedAt,
         @Schema(description = "The account itself") Account account,
-        @Schema(description = "One entry per part of the product that keeps something about the player: "
-                + "their bets, the groups they belong to. A part with nothing to say still appears, empty")
+        @Schema(description = "One entry per part of the product that keeps something about the player, keyed "
+                + "predictions (bets, points and statistics), groups, friends, achievements, rank (the rank, "
+                + "its history and finished seasons) and notifications (settings and devices, never the device "
+                + "tokens). A part with nothing to say still appears, empty")
         Map<String, Object> data
 ) {
 

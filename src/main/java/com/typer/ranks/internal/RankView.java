@@ -18,7 +18,13 @@ public record RankView(
         int rating,
         @Schema(description = "Ranked: the bar out of 100. Unranked: settled bets towards the first rank, "
                 + "out of 15") Progress progress,
-        @Schema(description = "Settled match bets in this season, void ones excluded") int settledPredictions,
+        @Schema(description = "Settled match bets in this season, void ones excluded. Not the window: see "
+                + "windowPredictions") int settledPredictions,
+        @Schema(description = "Settled match bets inside the window the rank is counted from, "
+                + "min(settledPredictions, windowSize): the \"Ostatnie typy\" figure", example = "50")
+        int windowPredictions,
+        @Schema(description = "How many of the latest settled match bets the rank counts, from the server's "
+                + "configuration", example = "50") int windowSize,
         @Schema(description = "Points divided by the most they could earn over the last 50 settled match bets, "
                 + "0..1; null before the first one", example = "0.31")
         Double accuracy,

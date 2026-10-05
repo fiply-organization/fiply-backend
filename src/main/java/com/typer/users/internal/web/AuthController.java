@@ -45,7 +45,10 @@ class AuthController {
     private final RefreshCookie refreshCookie;
 
     @Operation(summary = "Log in with Apple or Google",
-            description = "Verifies the provider id_token, provisions or links the local user, and returns access and refresh tokens.")
+            description = "Verifies the provider id_token, provisions or links the local user, and returns access "
+                    + "and refresh tokens. One account per verified address: an address that already signs in "
+                    + "by code reaches that same account. An Apple private relay address is a different address, "
+                    + "so it is a different account.")
     @Parameter(in = ParameterIn.HEADER, name = RefreshCookie.TRANSPORT_HEADER,
             description = "Set to \"cookie\" to receive the refresh token as an HttpOnly cookie")
     @ApiResponses({
@@ -64,7 +67,9 @@ class AuthController {
     }
 
     @Operation(summary = "Request a 6-digit sign-in code by email",
-            description = "Always responds 200 regardless of whether an account exists, to avoid leaking account existence.")
+            description = "Always responds 200 regardless of whether an account exists, to avoid leaking account "
+                    + "existence. Every new code retires the previous one and starts its own five attempts; a "
+                    + "code lives ten minutes, and an address gets at most one a minute.")
     @ApiResponses({
             @ApiResponse(responseCode = "400", description = "Validation failed"),
             @ApiResponse(responseCode = "503", description = MAIL_UNAVAILABLE)

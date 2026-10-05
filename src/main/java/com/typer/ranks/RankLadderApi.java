@@ -6,7 +6,7 @@ import java.util.UUID;
 
 public interface RankLadderApi {
 
-    LadderPage ladder(String sport, Set<UUID> circle, UUID viewer, Integer start, int size);
+    LadderPage ladder(String sport, Set<UUID> circle, RankFamily family, UUID viewer, Integer start, int size);
 
     record LadderPage(String seasonKey, int total, int start, List<LadderEntry> entries) {
     }
