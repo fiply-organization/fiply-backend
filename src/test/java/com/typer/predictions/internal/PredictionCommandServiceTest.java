@@ -9,6 +9,8 @@ import com.typer.shared.game.BetType;
 import com.typer.shared.game.CardsBucket;
 import com.typer.shared.game.PredictionOutcome;
 import org.junit.jupiter.api.Test;
+import com.typer.predictions.internal.port.UserDirectoryPort;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -29,6 +31,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
 class PredictionCommandServiceTest {
@@ -48,8 +51,28 @@ class PredictionCommandServiceTest {
     @Mock
     CurrentUserPort currentUserPort;
 
+    @Mock
+    UserDirectoryPort userDirectoryPort;
+
+    @BeforeEach
+    void everyPlayerHereHasChosenANickname() {
+        lenient().when(userDirectoryPort.hasChosenNickname(any())).thenReturn(true);
+    }
+
     private PredictionCommandService service() {
-        return new PredictionCommandService(repository, fixturePort, currentUserPort, new PredictionLock(CLOCK));
+        return new PredictionCommandService(repository, fixturePort, currentUserPort, new PredictionLock(CLOCK),
+                userDirectoryPort);
+    }
+
+    @Test
+    void aPlayerStillOnTheGeneratedNicknameCannotBetBecauseTheBetWouldShowThemToOthers() {
+        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(userDirectoryPort.hasChosenNickname(USER_ID)).thenReturn(false);
+
+        assertThatThrownBy(() -> service().savePrediction(FIXTURE, exactScoreOnly()))
+                .isInstanceOf(NicknameRequiredException.class);
+        verify(repository, never()).save(any());
     }
 
     private FixturePort.FixtureView openFixture() {

@@ -10,6 +10,7 @@ import com.typer.groups.internal.domain.GroupSeasonMemberRepository;
 import com.typer.groups.internal.domain.InviteCode;
 import com.typer.groups.internal.domain.MemberRole;
 import com.typer.groups.internal.port.CurrentUserPort;
+import com.typer.groups.internal.port.UserDirectoryPort;
 import com.typer.shared.CompetitionCalendar;
 import com.typer.shared.CompetitionCalendar.Phase;
 import com.typer.shared.CompetitionCalendar.SeasonFacts;
@@ -39,6 +40,7 @@ public class GroupCommandService {
     private final GroupSeasonMemberRepository seasonMemberRepository;
     private final GroupSeasons groupSeasons;
     private final CurrentUserPort currentUserPort;
+    private final UserDirectoryPort userDirectoryPort;
     private final CompetitionCalendar competitionCalendar;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
@@ -47,6 +49,7 @@ public class GroupCommandService {
     public UUID createGroup(String name, List<Long> leagueApiIds) {
         String trimmed = requireName(name);
         UUID userId = currentUserPort.currentUserId();
+        requireNickname(userId);
         OffsetDateTime now = OffsetDateTime.now(clock);
 
         Group group = groupRepository.save(Group.create(trimmed, now));
@@ -82,6 +85,7 @@ public class GroupCommandService {
         if (memberRepository.findByGroupAndUserId(group, userId).isPresent()) {
             return new JoinOutcome(group.getId(), true);
         }
+        requireNickname(userId);
         groupSeasons.activeSeasonsAfterFreezing(group);
         memberRepository.save(GroupMember.join(group, userId, MemberRole.MEMBER, OffsetDateTime.now(clock)));
         memberRepository.findByGroup(group).stream()
@@ -90,6 +94,12 @@ public class GroupCommandService {
                 .ifPresent(owner -> eventPublisher.publishEvent(
                         new MemberJoined(group.getId(), group.getName(), owner.getUserId(), userId)));
         return new JoinOutcome(group.getId(), false);
+    }
+
+    private void requireNickname(UUID userId) {
+        if (!userDirectoryPort.hasChosenNickname(userId)) {
+            throw new NicknameRequiredException(userId);
+        }
     }
 
     @Transactional

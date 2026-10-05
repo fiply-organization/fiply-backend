@@ -57,6 +57,7 @@ public class FriendService {
         UUID me = currentUserPort.currentUserId();
         requireSomebodyElse(me, otherId);
         requireActive(otherId);
+        requireNickname(me);
         OffsetDateTime now = OffsetDateTime.now(clock);
         Optional<Friendship> existing = friendshipRepository.findBetween(me, otherId);
         if (existing.isEmpty()) {
@@ -107,6 +108,7 @@ public class FriendService {
             throw new InvalidFriendRequestException("That is your own link");
         }
         requireActive(owner);
+        requireNickname(me);
         OffsetDateTime now = OffsetDateTime.now(clock);
         Optional<Friendship> existing = friendshipRepository.findBetween(me, owner);
         if (existing.isEmpty()) {
@@ -119,6 +121,12 @@ public class FriendService {
             eventPublisher.publishEvent(new FriendshipNotice(owner, me, FriendshipNotice.Kind.ACCEPTED));
         }
         return view(me, owner, existing);
+    }
+
+    private void requireNickname(UUID userId) {
+        if (!userDirectory.hasChosenNickname(userId)) {
+            throw new NicknameRequiredException(userId);
+        }
     }
 
     @Transactional

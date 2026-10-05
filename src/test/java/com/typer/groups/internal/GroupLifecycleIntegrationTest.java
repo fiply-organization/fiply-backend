@@ -45,6 +45,7 @@ class GroupLifecycleIntegrationTest {
     @AfterEach
     void cleanUp() {
         SecurityContextHolder.clearContext();
+        jdbcTemplate.update("update users set login_generated = false where id = ?", OUTSIDER);
         jdbcTemplate.update("delete from group_leagues where group_id in (select id from groups where name like 'IT %')");
         jdbcTemplate.update("delete from group_members where group_id in (select id from groups where name like 'IT %')");
         jdbcTemplate.update("delete from groups where name like 'IT %'");
@@ -71,6 +72,22 @@ class GroupLifecycleIntegrationTest {
     private UUID groupOwnedByOwner() {
         signedInAs(OWNER);
         return commandService.createGroup("IT Ekipa", List.of(975001L, 975002L));
+    }
+
+    @Test
+    void aPlayerStillOnTheGeneratedNicknameCannotJoinOrCreateAGroup() {
+        UUID groupId = groupOwnedByOwner();
+        String code = inviteCodeOf(groupId);
+        jdbcTemplate.update("update users set login_generated = true where id = ?", OUTSIDER);
+        signedInAs(OUTSIDER);
+
+        assertThatThrownBy(() -> commandService.joinByCode(code))
+                .as("the nickname made from the e-mail address would show in the group's standing")
+                .isInstanceOf(NicknameRequiredException.class);
+        assertThatThrownBy(() -> commandService.createGroup("IT Hidden", List.of()))
+                .isInstanceOf(NicknameRequiredException.class);
+        signedInAs(OWNER);
+        assertThat(queryService.detail(groupId).members()).hasSize(1);
     }
 
     @Test

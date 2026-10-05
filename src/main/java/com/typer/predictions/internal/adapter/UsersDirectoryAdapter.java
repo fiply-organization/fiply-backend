@@ -29,6 +29,11 @@ class UsersDirectoryAdapter implements UserDirectoryPort {
         return usersApi.isActive(userId);
     }
 
+    @Override
+    public boolean hasChosenNickname(UUID userId) {
+        return usersApi.hasChosenNickname(userId);
+    }
+
     private static PlayerProfile toProfile(UserRef user) {
         return new PlayerProfile(user.id(), user.login(), user.avatarUrl());
     }

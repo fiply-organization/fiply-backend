@@ -5,6 +5,7 @@ import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.CompetitionPort;
 import com.typer.predictions.internal.port.CurrentUserPort;
+import com.typer.predictions.internal.port.UserDirectoryPort;
 import com.typer.shared.game.SeasonMarketType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -34,10 +35,15 @@ public class SeasonPredictionCommandService {
     private final SeasonMarketResultRepository resultRepository;
     private final CompetitionPort competitionPort;
     private final CurrentUserPort currentUserPort;
+    private final UserDirectoryPort userDirectoryPort;
     private final Clock clock;
 
     @Transactional
     public SeasonPicksSummary savePicks(long leagueApiId, SaveSeasonPicksCommand command) {
+        UUID caller = currentUserPort.currentUserId();
+        if (!userDirectoryPort.hasChosenNickname(caller)) {
+            throw new NicknameRequiredException(caller);
+        }
         CompetitionPort.SeasonView season = competitionPort.currentSeason(leagueApiId)
                 .orElseThrow(() -> new CompetitionNotFoundException(leagueApiId));
         if (command.picks() == null || command.picks().isEmpty()) {

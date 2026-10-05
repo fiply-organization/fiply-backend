@@ -34,6 +34,13 @@ class UsersApiImpl implements UsersApi {
         return userRepository.findById(userId).filter(user -> !user.isDeleted()).isPresent();
     }
 
+    @Override
+    public boolean hasChosenNickname(UUID userId) {
+        return userRepository.findById(userId)
+                .filter(user -> !user.isDeleted() && !user.isLoginGenerated())
+                .isPresent();
+    }
+
     private static UserRef toRef(User user) {
         return new UserRef(user.getId(), user.getLogin(), user.getAvatarUrl());
     }

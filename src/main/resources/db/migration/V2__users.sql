@@ -1,7 +1,7 @@
 CREATE TABLE users (
     id            UUID         NOT NULL,
     login         VARCHAR(50)  NOT NULL,
-    login_generated BOOLEAN    NOT NULL DEFAULT TRUE,
+    login_generated BOOLEAN    NOT NULL DEFAULT FALSE,
     login_changed_at TIMESTAMPTZ,
     email         VARCHAR(255) NOT NULL,
     avatar_url    VARCHAR(512),

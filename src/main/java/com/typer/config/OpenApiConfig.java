@@ -164,7 +164,10 @@ class OpenApiConfig {
                                 + "MEMBER_REMOVAL_LOCKED and COMPETITION_IN_PLAY on a group whose competitions "
                                 + "are being played, GROUPS_TO_HAND_OVER on deleting an account, PREDICTION_LOCKED "
                                 + "and CONCURRENT_UPDATE on saving a match prediction, MARKET_CLOSED and "
-                                + "MARKET_NOT_OPEN on saving season picks. Also on one 422: CONTRADICTORY_PICKS "
+                                + "MARKET_NOT_OPEN on saving season picks, NICKNAME_REQUIRED on anything that would "
+                                + "show the player to others (a bet, season picks, creating or joining a group, "
+                                + "inviting or accepting a friend, opening a friend link) while the account still "
+                                + "has the nickname generated at sign-up. Also on one 422: CONTRADICTORY_PICKS "
                                 + "when season picks name one club for two markets that exclude each other"))
                 .addProperty("changeableFrom", new StringSchema()
                         .format("date-time")

@@ -9,4 +9,6 @@ public interface UsersApi {
     List<UserRef> findByIds(Collection<UUID> userIds);
 
     boolean isActive(UUID userId);
+
+    boolean hasChosenNickname(UUID userId);
 }

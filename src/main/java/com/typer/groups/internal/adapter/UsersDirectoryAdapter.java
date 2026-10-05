@@ -23,6 +23,11 @@ class UsersDirectoryAdapter implements UserDirectoryPort {
                 .collect(Collectors.toMap(UserRef::id, UsersDirectoryAdapter::toProfile, (first, second) -> first));
     }
 
+    @Override
+    public boolean hasChosenNickname(UUID userId) {
+        return usersApi.hasChosenNickname(userId);
+    }
+
     private static PlayerProfile toProfile(UserRef user) {
         return new PlayerProfile(user.id(), user.login(), user.avatarUrl());
     }

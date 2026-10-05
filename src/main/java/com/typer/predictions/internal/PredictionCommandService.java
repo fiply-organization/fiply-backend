@@ -4,6 +4,7 @@ import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
 import com.typer.predictions.internal.port.CurrentUserPort;
 import com.typer.predictions.internal.port.FixturePort;
+import com.typer.predictions.internal.port.UserDirectoryPort;
 import com.typer.shared.game.BetType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -23,17 +24,21 @@ public class PredictionCommandService {
     private final FixturePort fixturePort;
     private final CurrentUserPort currentUserPort;
     private final PredictionLock predictionLock;
+    private final UserDirectoryPort userDirectoryPort;
 
     @Transactional
     public PredictionSummary savePrediction(long fixtureApiId, SavePredictionCommand command) {
         FixturePort.FixtureView fixture = fixturePort.find(fixtureApiId)
                 .orElseThrow(() -> new FixtureNotFoundException(fixtureApiId));
+        UUID userId = currentUserPort.currentUserId();
+        if (!userDirectoryPort.hasChosenNickname(userId)) {
+            throw new NicknameRequiredException(userId);
+        }
         if (predictionLock.isLocked(fixture)) {
             throw new PredictionLockedException(fixtureApiId);
         }
         validatePlayers(fixtureApiId, command);
 
-        UUID userId = currentUserPort.currentUserId();
         Map<BetType, UserPrediction> existing = new EnumMap<>(BetType.class);
         List<UserPrediction> mine = repository.findByUserIdAndFixtureApiId(userId, fixtureApiId);
         clearLeftoversOfAPostponement(mine);

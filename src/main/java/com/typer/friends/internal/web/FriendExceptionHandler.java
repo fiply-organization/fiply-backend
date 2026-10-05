@@ -2,6 +2,7 @@ package com.typer.friends.internal.web;
 
 import com.typer.friends.internal.FriendLinkNotFoundException;
 import com.typer.friends.internal.InvalidFriendRequestException;
+import com.typer.friends.internal.NicknameRequiredException;
 import com.typer.friends.internal.UnknownPlayerException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -17,6 +18,13 @@ class FriendExceptionHandler {
     @ExceptionHandler({UnknownPlayerException.class, FriendLinkNotFoundException.class})
     ProblemDetail handleNotFound(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(NicknameRequiredException.class)
+    ProblemDetail handleNicknameRequired(NicknameRequiredException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        problem.setProperty("reason", "NICKNAME_REQUIRED");
+        return problem;
     }
 
     @ExceptionHandler(InvalidFriendRequestException.class)

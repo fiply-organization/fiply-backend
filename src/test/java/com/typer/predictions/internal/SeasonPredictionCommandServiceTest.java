@@ -7,6 +7,8 @@ import com.typer.predictions.internal.port.CompetitionPort;
 import com.typer.predictions.internal.port.CurrentUserPort;
 import com.typer.shared.game.SeasonMarketType;
 import org.junit.jupiter.api.Test;
+import com.typer.predictions.internal.port.UserDirectoryPort;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -26,6 +28,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
 class SeasonPredictionCommandServiceTest {
@@ -47,8 +50,17 @@ class SeasonPredictionCommandServiceTest {
     @Mock
     CurrentUserPort currentUserPort;
 
+    @Mock
+    UserDirectoryPort userDirectoryPort;
+
+    @BeforeEach
+    void everyPlayerHereHasChosenANickname() {
+        lenient().when(userDirectoryPort.hasChosenNickname(any())).thenReturn(true);
+    }
+
     private SeasonPredictionCommandService service() {
-        return new SeasonPredictionCommandService(repository, resultRepository, competitionPort, currentUserPort, CLOCK);
+        return new SeasonPredictionCommandService(repository, resultRepository, competitionPort, currentUserPort,
+                userDirectoryPort, CLOCK);
     }
 
     private void league(boolean started) {

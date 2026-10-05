@@ -5,6 +5,7 @@ import com.typer.predictions.internal.ContradictoryPicksException;
 import com.typer.predictions.internal.FixtureNotFoundException;
 import com.typer.predictions.internal.InvalidCursorException;
 import com.typer.predictions.internal.InvalidPredictionException;
+import com.typer.predictions.internal.NicknameRequiredException;
 import com.typer.predictions.internal.PredictionLockedException;
 import com.typer.predictions.internal.PredictionResultNotReadyException;
 import com.typer.predictions.internal.PredictionsNotVisibleException;
@@ -40,6 +41,11 @@ class PredictionExceptionHandler {
     @ExceptionHandler({InvalidCursorException.class, UnknownSportException.class})
     ProblemDetail handleBadRequest(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    @ExceptionHandler(NicknameRequiredException.class)
+    ProblemDetail handleNicknameRequired(NicknameRequiredException e) {
+        return conflict(e.getMessage(), "NICKNAME_REQUIRED");
     }
 
     @ExceptionHandler(PredictionLockedException.class)
