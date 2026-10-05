@@ -83,12 +83,87 @@ if [[ "$confirmed" == false ]]; then
     exit 1
 fi
 
+REDIS_CONTAINER="${BACKUP_REDIS_CONTAINER:-typer-redis}"
+INCOMING_DB="typer_restore_incoming"
+stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+kept_db="${live_db}_before_${stamp}"
+
+as_admin() {
+    docker exec -i "$CONTAINER" sh -c 'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 -q --single-transaction'
+}
+
+drop_incoming() {
+    docker exec "$CONTAINER" sh -c "dropdb -U \"\$POSTGRES_USER\" --if-exists --force $INCOMING_DB" || true
+}
+
+app_stopped=false
+swapped=false
+finish() {
+    local status=$?
+    if [[ $status -ne 0 ]]; then
+        if [[ "$swapped" == true ]]; then
+            log "FAILED after the swap; the database from before the restore is kept as $kept_db"
+            log "the app stays stopped: check the restored $live_db, or rename $kept_db back, then start $APP_CONTAINER"
+            exit $status
+        fi
+        drop_incoming
+        log "FAILED before touching $live_db; it is unchanged"
+    fi
+    if [[ "$app_stopped" == true ]]; then
+        log "starting $APP_CONTAINER"
+        docker start "$APP_CONTAINER" > /dev/null
+    fi
+}
+trap finish EXIT
+
 log "stopping $APP_CONTAINER"
 docker stop "$APP_CONTAINER" > /dev/null
-trap 'log "starting $APP_CONTAINER"; docker start "$APP_CONTAINER" > /dev/null' EXIT
+app_stopped=true
 
-log "replacing $live_db with $dump"
-docker exec "$CONTAINER" sh -c 'dropdb -U "$POSTGRES_USER" --force "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
-docker exec -i "$CONTAINER" sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-privileges --exit-on-error' < "$dump"
+log "restoring $dump into $INCOMING_DB first; $live_db is not touched until that succeeds"
+drop_incoming
+docker exec "$CONTAINER" sh -c "createdb -U \"\$POSTGRES_USER\" $INCOMING_DB"
+docker exec -i "$CONTAINER" sh -c "pg_restore -U \"\$POSTGRES_USER\" -d $INCOMING_DB --no-owner --no-privileges --exit-on-error" < "$dump"
+restored_users="$(counts "$INCOMING_DB" | awk -F'|' '$1 == "users" { print $2 }')"
+if [[ "${restored_users:-0}" -lt 1 ]]; then
+    log "the dump restored without a single user; refusing to swap it in"
+    exit 1
+fi
+
+log "swapping: $live_db becomes $kept_db, $INCOMING_DB becomes $live_db"
+as_admin > /dev/null <<SQL
+select pg_terminate_backend(pid) from pg_stat_activity
+where datname in ('$live_db', '$INCOMING_DB') and pid <> pg_backend_pid();
+alter database "$live_db" rename to "$kept_db";
+alter database "$INCOMING_DB" rename to "$live_db";
+SQL
+swapped=true
+
+log "signing every player out: refresh tokens issued after the dump no longer exist, and tokens revoked after it would work again"
+psql_in "$live_db" <<'SQL' > /dev/null
+update refresh_tokens set revoked_at = now() where revoked_at is null;
+SQL
+
+known="$(psql_in "$live_db" <<'SQL'
+select id from users where status <> 'DELETED';
+SQL
+)"
+ghosts=()
+while IFS= read -r member; do
+    [[ -z "$member" ]] && continue
+    if ! grep -qxF "$member" <<< "$known"; then
+        ghosts+=("$member")
+    fi
+done < <(docker exec "$REDIS_CONTAINER" redis-cli --raw ZRANGE leaderboard:global 0 -1 | tr -d '\r')
+if [[ ${#ghosts[@]} -gt 0 ]]; then
+    log "removing ${#ghosts[@]} ranking entries of players the dump does not have"
+    docker exec "$REDIS_CONTAINER" redis-cli ZREM leaderboard:global "${ghosts[@]}" > /dev/null
+    docker exec "$REDIS_CONTAINER" redis-cli ZREM leaderboard:global:previous "${ghosts[@]}" > /dev/null
+    docker exec "$REDIS_CONTAINER" redis-cli HDEL leaderboard:calculated-at "${ghosts[@]}" > /dev/null
+fi
+
 counts "$live_db" | awk -F'|' '{ printf "  %-18s %s\n", $1, $2 }'
-log "live database restored; rankings in Redis catch up at the nightly points reconciliation"
+log "live database restored; the old one is kept as $kept_db until you drop it:"
+log "  docker exec $CONTAINER dropdb -U <user> $kept_db"
+log "points in the rankings are republished at the nightly reconciliation (04:45)"
+log "accounts deleted after the dump are back: delete them again (see DO-USTAWIENIA.md)"
