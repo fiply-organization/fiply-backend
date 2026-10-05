@@ -19,7 +19,9 @@ public record CompetitionFixture(
                 + "\"Semi-finals\" or \"Final\". Null when the provider gives none. The wording is the "
                 + "provider's, so match on it loosely rather than parsing it into a fixed ladder")
         String round,
-        @Schema(description = "The user's prediction summary, null if none placed") Summary prediction
+        @Schema(description = "The user's prediction summary. Always present, with betsPlaced 0 when nothing is "
+                + "placed, so the card can print how many markets the match offers")
+        Summary prediction
 ) {
 
     @Schema(description = "Team card: id, name, short code, crest.")
@@ -42,6 +44,16 @@ public record CompetitionFixture(
     }
 
     @Schema(name = "MatchPredictionSummary", description = "Compact prediction summary.")
-    public record Summary(int betsPlaced, int betsTotal, String exactScoreLabel, boolean resolved, Integer points) {
+    public record Summary(
+            @Schema(description = "Markets the user has picked on this match, 0 when none") int betsPlaced,
+            @Schema(description = "Markets the match offers, the same for every match") int betsTotal,
+            @Schema(description = "Predicted score, null when the score bet was not placed", example = "2:1")
+            String exactScoreLabel,
+            @Schema(description = "Whether the user's bets on this match have been settled") boolean resolved,
+            @Schema(description = "Points earned, null until settled") Integer points,
+            @Schema(description = "How many of the user's bets hit, null until settled. A void match settles "
+                    + "with 0 hits and 0 points")
+            Integer hits
+    ) {
     }
 }

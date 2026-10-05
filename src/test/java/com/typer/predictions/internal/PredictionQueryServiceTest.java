@@ -3,6 +3,7 @@ package com.typer.predictions.internal;
 import com.typer.predictions.internal.domain.HistoryEntry;
 import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
+import com.typer.predictions.internal.port.CompetitionPort;
 import com.typer.predictions.internal.port.CurrentUserPort;
 import com.typer.predictions.internal.port.FixturePort;
 import com.typer.predictions.internal.port.GroupContextPort;
@@ -43,13 +44,16 @@ class PredictionQueryServiceTest {
     FixturePort fixturePort;
 
     @Mock
+    CompetitionPort competitionPort;
+
+    @Mock
     GroupContextPort groupContextPort;
 
     @Mock
     CurrentUserPort currentUserPort;
 
     private PredictionQueryService service() {
-        return new PredictionQueryService(repository, fixturePort, groupContextPort, currentUserPort, new PredictionLock(CLOCK), CLOCK);
+        return new PredictionQueryService(repository, fixturePort, competitionPort, groupContextPort, currentUserPort, new PredictionLock(CLOCK), CLOCK);
     }
 
     @Test

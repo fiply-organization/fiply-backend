@@ -37,10 +37,14 @@ public record FixtureLineups(
             Integer shirtNumber,
             @Schema(description = "Line-up position code: G/D/M/F", example = "F") String position,
             @Schema(description = "Pitch coordinates as row:column", example = "3:2") String grid,
-            @Schema(description = "Goals this season, 0 when unknown") int seasonGoals,
-            @Schema(description = "Assists this season, 0 when unknown") int seasonAssists,
-            @Schema(description = "Clean sheets this season, 0 when unknown. Shown on goalkeeper and defender rows")
-            int seasonCleanSheets
+            @Schema(description = "Goals this season; null when the provider reported nothing for this player, "
+                    + "which is not the same as zero") Integer seasonGoals,
+            @Schema(description = "Assists this season; null when the provider reported nothing for this player")
+            Integer seasonAssists,
+            @Schema(description = "Clean sheets this season, counted from our own line-ups, so 0 is a measured "
+                    + "zero. Null only when we know nothing of the player this season. Shown on goalkeeper and "
+                    + "defender rows")
+            Integer seasonCleanSheets
     ) {
     }
 }

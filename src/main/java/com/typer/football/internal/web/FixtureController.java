@@ -6,6 +6,8 @@ import com.typer.football.FixtureLineups;
 import com.typer.football.FixtureStatistics;
 import com.typer.football.FootballApi;
 import com.typer.football.PlayerCandidate;
+import com.typer.football.internal.domain.SearchText;
+import com.typer.shared.game.BetType;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -20,7 +22,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 @SecurityRequirements
@@ -44,6 +45,10 @@ class FixtureController {
                     .thenComparingInt(candidate -> POSITION_RANK.getOrDefault(candidate.position(), UNKNOWN_POSITION_RANK))
                     .thenComparing(PlayerCandidate::shirtNumber, Comparator.nullsLast(Comparator.naturalOrder()));
 
+    private static final Comparator<PlayerCandidate> ASSIST_ORDER =
+            Comparator.comparingInt((PlayerCandidate candidate) -> reported(candidate.seasonAssists())).reversed()
+                    .thenComparing(CANDIDATE_ORDER);
+
     private static int reported(Integer value) {
         return value == null ? 0 : value;
     }
@@ -62,18 +67,25 @@ class FixtureController {
 
     @Operation(summary = "Squad candidates for scorer/assist bets",
             description = "Players of both teams ranked as quick-pick candidates: by season goals + assists (from our own events), then position (ATT→MID→DEF→GK), then shirt number. "
-                    + "The optional search narrows the list by name, case-insensitive.")
+                    + "With market=ASSIST the list is ranked by season assists first, then by goals + assists. "
+                    + "The order is the server's: the first three are the card's quick picks. The optional search "
+                    + "narrows the list by name, ignoring case and accents.")
     @ApiResponse(responseCode = "404", description = "Fixture not found")
     @EdgeCached
     @GetMapping("/{id}/players")
     List<PlayerCandidate> players(@Parameter(description = "Fixture apiId") @PathVariable long id,
-                                  @Parameter(description = "Case-insensitive name fragment")
-                                  @RequestParam(required = false) String search) {
+                                  @Parameter(description = "Name fragment, matched ignoring case and accents, "
+                                          + "so \"lodz\" finds \"Łódź\". Without it both squads arrive whole")
+                                  @RequestParam(required = false) String search,
+                                  @Parameter(description = "SCORER (the default) ranks by season goals plus "
+                                          + "assists, ASSIST ranks by season assists first. EXACT_SCORE and CARDS "
+                                          + "rank like SCORER")
+                                  @RequestParam(required = false) BetType market) {
         footballApi.fixture(id).orElseThrow(() -> new FixtureNotFoundException(id));
-        String needle = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
+        String needle = SearchText.fold(search);
         return footballApi.fixtureSquads(id).stream()
-                .filter(candidate -> candidate.name() != null && candidate.name().toLowerCase(Locale.ROOT).contains(needle))
-                .sorted(CANDIDATE_ORDER)
+                .filter(candidate -> candidate.name() != null && SearchText.fold(candidate.name()).contains(needle))
+                .sorted(market == BetType.ASSIST ? ASSIST_ORDER : CANDIDATE_ORDER)
                 .toList();
     }
 

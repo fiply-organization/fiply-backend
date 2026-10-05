@@ -113,7 +113,7 @@ public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic
             join s.player p
             where s.season.league.apiId = :leagueApiId
               and s.season.current = true
-              and lower(p.name) like lower(concat('%', :search, '%'))
+              and p.searchName like concat('%', :search, '%')
             group by p.apiId, p.name
             order by sum(coalesce(s.goals, 0)) + sum(coalesce(s.assists, 0)) desc, p.name asc
             """)
@@ -127,7 +127,7 @@ public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic
             join s.player p
             where s.season.league.apiId = :leagueApiId
               and s.season.current = true
-              and lower(p.name) like lower(concat('%', :search, '%'))
+              and p.searchName like concat('%', :search, '%')
             group by p.apiId, p.name
             order by sum(coalesce(s.goals, 0)) desc, p.name asc
             """)
@@ -141,7 +141,7 @@ public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic
             join s.player p
             where s.season.league.apiId = :leagueApiId
               and s.season.current = true
-              and lower(p.name) like lower(concat('%', :search, '%'))
+              and p.searchName like concat('%', :search, '%')
             group by p.apiId, p.name
             order by sum(coalesce(s.assists, 0)) desc, p.name asc
             """)
@@ -156,7 +156,7 @@ public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic
             where s.season.league.apiId = :leagueApiId
               and s.season.current = true
               and s.position = :position
-              and lower(p.name) like lower(concat('%', :search, '%'))
+              and p.searchName like concat('%', :search, '%')
             group by p.apiId, p.name
             order by sum(s.cleanSheets) desc, p.name asc
             """)

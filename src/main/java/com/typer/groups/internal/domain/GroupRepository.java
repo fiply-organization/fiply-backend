@@ -65,4 +65,12 @@ public interface GroupRepository extends JpaRepository<Group, UUID> {
             order by g.name
             """)
     List<Group> findGroupsByMemberAndLeague(@Param("userId") UUID userId, @Param("leagueApiId") long leagueApiId);
+
+    @Query("""
+            select distinct gl.leagueApiId from GroupLeague gl
+            join GroupMember gm on gm.group = gl.group
+            where gm.userId = :userId
+              and gl.finishedAt is null
+            """)
+    Set<Long> findActiveLeaguesOfMember(@Param("userId") UUID userId);
 }

@@ -16,7 +16,7 @@ public interface TeamRepository extends JpaRepository<Team, Long> {
 
     @Query("""
             select distinct t from Team t
-            where lower(t.name) like lower(concat('%', :search, '%'))
+            where t.searchName like concat('%', :search, '%')
               and (t in (select f.homeTeam from Fixture f
                          where f.season.league.apiId = :leagueApiId and f.season.current = true)
                 or t in (select f.awayTeam from Fixture f

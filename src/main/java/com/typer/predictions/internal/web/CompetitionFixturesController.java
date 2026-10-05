@@ -28,13 +28,15 @@ class CompetitionFixturesController {
     private final PredictionQueryService queryService;
 
     @Operation(summary = "List a competition's fixtures for a day",
-            description = "Match cards for a competition on a calendar day, each with the user's prediction summary. Filter by lifecycle status and optionally restrict to fixtures tracked by one of the user's groups.")
+            description = "Match cards for a competition on a calendar day, each with the user's prediction summary, "
+                    + "ordered by kickoff and then by fixture id; show them in the order they arrive. Filter by "
+                    + "the caller's bets and optionally restrict to fixtures tracked by one of the user's groups.")
     @GetMapping
     List<CompetitionFixture> fixtures(
             @Parameter(description = "Competition apiId") @PathVariable long competitionId,
             @Parameter(description = "Calendar day, ISO-8601 (yyyy-MM-dd)", example = "2026-07-06")
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-            @Parameter(description = "Lifecycle filter: ALL, TO_PREDICT, LIVE, PLACED, RESOLVED (default ALL)")
+            @Parameter(description = FixtureFilterParameter.DESCRIPTION)
             @RequestParam(required = false) FixtureFilter status,
             @Parameter(description = "Restrict to fixtures tracked by this group of the user")
             @RequestParam(required = false) UUID groupId,

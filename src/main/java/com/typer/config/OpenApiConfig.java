@@ -17,6 +17,7 @@ import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.customizers.OperationCustomizer;
+import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.AnnotatedElementUtils;
@@ -24,6 +25,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.method.HandlerMethod;
 
+import java.time.ZoneId;
 import java.util.Objects;
 
 @Configuration
@@ -33,6 +35,12 @@ class OpenApiConfig {
     private static final String PROBLEM_SCHEMA = "ProblemDetail";
     private static final String PROBLEM_REF = "#/components/schemas/" + PROBLEM_SCHEMA;
     private static final String PROBLEM_JSON = org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON_VALUE;
+
+    static {
+        SpringDocUtils.getConfig()
+                .removeRequestWrapperToIgnore(ZoneId.class)
+                .replaceWithSchema(ZoneId.class, new StringSchema().example("Europe/Warsaw"));
+    }
 
     @Bean
     OpenAPI typerOpenAPI() {
@@ -154,7 +162,10 @@ class OpenApiConfig {
                                 + "on an email change, LOGIN_CHANGE_TOO_SOON on a nickname change, "
                                 + "NICKNAME_CHOSEN and ACCOUNT_IN_USE on abandoning a sign-up, "
                                 + "MEMBER_REMOVAL_LOCKED and COMPETITION_IN_PLAY on a group whose competitions "
-                                + "are being played, GROUPS_TO_HAND_OVER on deleting an account"))
+                                + "are being played, GROUPS_TO_HAND_OVER on deleting an account, PREDICTION_LOCKED "
+                                + "and CONCURRENT_UPDATE on saving a match prediction, MARKET_CLOSED and "
+                                + "MARKET_NOT_OPEN on saving season picks. Also on one 422: CONTRADICTORY_PICKS "
+                                + "when season picks name one club for two markets that exclude each other"))
                 .addProperty("changeableFrom", new StringSchema()
                         .format("date-time")
                         .description("Only with LOGIN_CHANGE_TOO_SOON: when the nickname may be changed again"))

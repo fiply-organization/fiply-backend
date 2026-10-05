@@ -35,7 +35,7 @@ class CompetitionCountsController {
     List<CompetitionDayCount> counts(
             @Parameter(description = "Calendar day, ISO-8601 (yyyy-MM-dd)", example = "2026-07-06")
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-            @Parameter(description = "Lifecycle filter: ALL, TO_PREDICT, LIVE, PLACED, RESOLVED (default ALL)")
+            @Parameter(description = FixtureFilterParameter.DESCRIPTION)
             @RequestParam(required = false) FixtureFilter status,
             @Parameter(description = "Restrict to competitions tracked by this group of the user")
             @RequestParam(required = false) UUID groupId,

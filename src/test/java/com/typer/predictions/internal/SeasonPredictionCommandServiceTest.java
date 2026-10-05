@@ -178,9 +178,9 @@ class SeasonPredictionCommandServiceTest {
                 team(SeasonMarketType.COMPETITION_WINNER, 2001L))));
 
         assertThat(summary.betsTotal())
-                .as("only the two markets the final settles are open, and unpicked closed markets stop "
-                        + "counting towards a total nobody can reach")
-                .isEqualTo(2);
+                .as("after the play-offs all eight markets count, closed ones included, so a card that "
+                        + "missed the league-phase deadline reads 1 of 8 rather than hiding the miss")
+                .isEqualTo(8);
         verify(repository).save(any(UserPrediction.class));
     }
 

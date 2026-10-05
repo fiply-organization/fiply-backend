@@ -103,11 +103,10 @@ public record SeasonMarketView(
             int seasonYear,
             String seasonLabel,
             @Schema(description = "Markets the caller has picked, counted out of betsTotal") int betsPlaced,
-            @Schema(description = "Markets that still count towards a full card: the ones open, the ones "
-                    + "already resolved, and the ones the caller picked. A market whose deadline passed "
-                    + "unpicked drops out of both numbers, so the pair never shows a total the caller can "
-                    + "no longer reach, and an UPCOMING market is not counted until it opens. The markets list "
-                    + "itself is unfiltered")
+            @Schema(description = "Every market offered here that has opened: open, closed and resolved alike, "
+                    + "picked or not. An UPCOMING market is not counted until it opens, so a European "
+                    + "competition reads x of 6 until the knockout play-offs end and x of 8 after. The markets "
+                    + "list itself is unfiltered")
             int betsTotal,
             @Schema(description = "The soonest deadline still ahead across the open markets, so a card can "
                     + "count down without reading every market. Null once nothing is open")

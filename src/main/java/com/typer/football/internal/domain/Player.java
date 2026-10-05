@@ -29,6 +29,9 @@ public class Player {
     @Column(nullable = false)
     private String name;
 
+    @Column(name = "search_name", insertable = false, updatable = false)
+    private String searchName;
+
     private String position;
 
     @Column(name = "shirt_number")

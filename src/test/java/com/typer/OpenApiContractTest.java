@@ -216,4 +216,17 @@ class OpenApiContractTest {
         assertThat(demandsAToken("/api/leaderboard", "get")).isTrue();
         assertThat(demandsAToken("/api/groups", "post")).isTrue();
     }
+
+    @Test
+    void theDaysOfAListAreCountedInAZoneTheDocumentNames() {
+        for (String path : List.of("/api/competitions/{competitionId}/fixtures", "/api/competitions/counts",
+                "/api/me/fixtures/days")) {
+            List<String> names = new ArrayList<>();
+            paths.get(path).get("get").get("parameters").forEach(parameter -> names.add(parameter.get("name").asText()));
+            assertThat(names)
+                    .as("springdoc drops ZoneId parameters unless told otherwise, and a parameter missing from "
+                            + "the document does not exist for a generated client")
+                    .contains("zone");
+        }
+    }
 }

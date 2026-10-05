@@ -1,5 +1,6 @@
 package com.typer.predictions.internal.web;
 
+import com.typer.predictions.internal.CompetitionFixture;
 import com.typer.predictions.internal.InvalidPredictionException;
 import com.typer.predictions.internal.MatchRankingService;
 import com.typer.predictions.internal.MyPrediction;
@@ -146,12 +147,16 @@ class PredictionControllerTest {
     @Test
     void myPrediction_returnsPrediction() throws Exception {
         when(queryService.myPrediction(555L)).thenReturn(new MyPrediction(
-                555L, false, new MyPrediction.ExactScoreView(2, 1), 4003L, null, CardsBucket.ONE_TO_FOUR, List.of()));
+                555L, false, new MyPrediction.ExactScoreView(2, 1), 4003L, null, CardsBucket.ONE_TO_FOUR, List.of(),
+                new MyPrediction.PickedPlayer(4003L, "Robert Lewandowski", "https://img/4003.png"), null,
+                new CompetitionFixture.Summary(3, 4, "2:1", false, null, null)));
 
         mockMvc.perform(get("/api/fixtures/555/my-prediction"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.locked").value(false))
                 .andExpect(jsonPath("$.exactScore.home").value(2))
-                .andExpect(jsonPath("$.scorerPlayerId").value(4003));
+                .andExpect(jsonPath("$.scorerPlayerId").value(4003))
+                .andExpect(jsonPath("$.scorer.name").value("Robert Lewandowski"))
+                .andExpect(jsonPath("$.summary.betsTotal").value(4));
     }
 }

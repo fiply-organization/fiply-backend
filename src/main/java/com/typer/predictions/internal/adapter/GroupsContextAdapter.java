@@ -45,4 +45,9 @@ class GroupsContextAdapter implements GroupContextPort {
     public Optional<Set<Long>> leaguesTrackedByGroup(UUID userId, UUID groupId) {
         return groupsApi.leaguesTrackedBy(userId, groupId);
     }
+
+    @Override
+    public Set<Long> leaguesTrackedByAnyGroup(UUID userId) {
+        return groupsApi.leaguesTrackedByAnyGroupOf(userId);
+    }
 }

@@ -81,7 +81,7 @@ public class SeasonPredictionCommandService {
                 .forEach(result -> resolved.add(result.getMarketType()));
         return (int) offered.stream()
                 .filter(type -> resolved.contains(type) || picked.contains(type)
-                        || (!isClosed(type, season) && !SeasonMarketAvailability.opensLater(type, season)))
+                        || !SeasonMarketAvailability.opensLater(type, season))
                 .count();
     }
 
@@ -132,7 +132,7 @@ public class SeasonPredictionCommandService {
                 }
                 SeasonMarketType clash = namedBy.putIfAbsent(pick.teamApiId(), pick.type());
                 if (clash != null) {
-                    throw new InvalidPredictionException("Markets " + clash + " and " + pick.type()
+                    throw new ContradictoryPicksException("Markets " + clash + " and " + pick.type()
                             + " cannot both name team " + pick.teamApiId());
                 }
             }

@@ -24,6 +24,7 @@ import com.typer.football.StandingRow;
 import com.typer.football.TeamCandidate;
 import com.typer.football.TeamInfo;
 import com.typer.football.internal.domain.Fixture;
+import com.typer.football.internal.domain.SearchText;
 import com.typer.football.internal.domain.FixtureEvent;
 import com.typer.football.internal.domain.FixtureEventRepository;
 import com.typer.football.internal.domain.FixtureLineup;
@@ -839,7 +840,7 @@ public class FootballApiImpl implements FootballApi {
     }
 
     private static String normalize(String search) {
-        return search == null ? "" : search.trim();
+        return SearchText.fold(search);
     }
 
     private static PlayerCandidate toCandidate(List<PlayerStatistic> rows) {
@@ -953,9 +954,9 @@ public class FootballApiImpl implements FootballApi {
                 player.getShirtNumber(),
                 player.getPosition(),
                 player.getGrid(),
-                season == null ? 0 : season.seasonGoals(),
-                season == null ? 0 : season.seasonAssists(),
-                season == null ? 0 : season.seasonCleanSheets());
+                season == null ? null : season.seasonGoals(),
+                season == null ? null : season.seasonAssists(),
+                season == null ? null : season.seasonCleanSheets());
     }
 
     private static StandingRow toStandingRow(Standing standing, boolean leaguePhase) {

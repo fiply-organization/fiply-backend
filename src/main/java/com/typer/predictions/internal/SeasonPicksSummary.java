@@ -7,9 +7,11 @@ public record SeasonPicksSummary(
         @Schema(description = "Competition apiId") long leagueApiId,
         int seasonYear,
         String seasonLabel,
-        @Schema(description = "Markets picked after this request; omitting a market removes it") int betsPlaced,
-        @Schema(description = "Markets offered for this competition: seven for a league, six for a cup, "
-                + "four for a group stage")
+        @Schema(description = "Markets picked after this request. A market left out of the request keeps its "
+                + "pick: a pick can be changed, never withdrawn") int betsPlaced,
+        @Schema(description = "Markets offered here that have opened, counted the same way as "
+                + "SeasonMarketSummary.betsTotal: a league offers six, a cup six, a group stage four, and a "
+                + "European competition six until the knockout play-offs end, eight after")
         int betsTotal
 ) {
 }

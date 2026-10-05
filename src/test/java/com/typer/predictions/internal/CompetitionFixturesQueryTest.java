@@ -1,7 +1,9 @@
 package com.typer.predictions.internal;
 
 import com.typer.predictions.internal.domain.UserPrediction;
+import com.typer.shared.game.CardsBucket;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
+import com.typer.predictions.internal.port.CompetitionPort;
 import com.typer.predictions.internal.port.CurrentUserPort;
 import com.typer.predictions.internal.port.FixturePort;
 import com.typer.predictions.internal.port.FixturePort.FixtureListItem;
@@ -47,25 +49,33 @@ class CompetitionFixturesQueryTest {
     FixturePort fixturePort;
 
     @Mock
+    CompetitionPort competitionPort;
+
+    @Mock
     GroupContextPort groupContextPort;
 
     @Mock
     CurrentUserPort currentUserPort;
 
     private PredictionQueryService service() {
-        return new PredictionQueryService(repository, fixturePort, groupContextPort, currentUserPort, new PredictionLock(CLOCK), CLOCK);
+        return new PredictionQueryService(repository, fixturePort, competitionPort, groupContextPort, currentUserPort, new PredictionLock(CLOCK), CLOCK);
     }
 
     private void stubWorld() {
         when(currentUserPort.currentUserId()).thenReturn(USER);
         when(fixturePort.listFixtures(LEAGUE, DATE, ZONE)).thenReturn(List.of(
                 item(100, FixtureState.UPCOMING, NOW.plusHours(2), null, null),
+                item(150, FixtureState.UPCOMING, NOW.plusHours(2), null, null),
                 item(200, FixtureState.UPCOMING, NOW.plusHours(2), null, null),
                 item(300, FixtureState.LIVE, NOW.minusMinutes(30), 1, 0),
                 item(400, FixtureState.FINISHED, NOW.minusHours(3), 2, 2)
         ));
         when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection())).thenReturn(List.of(
                 UserPrediction.exactScore(USER, 200, 2, 1),
+                UserPrediction.scorer(USER, 200, 4003),
+                UserPrediction.assist(USER, 200, 4004),
+                UserPrediction.cards(USER, 200, CardsBucket.ONE_TO_FOUR),
+                UserPrediction.exactScore(USER, 150, 1, 0),
                 UserPrediction.exactScore(USER, 400, 1, 1),
                 UserPrediction.scorer(USER, 400, 4003)
         ));
@@ -101,11 +111,14 @@ class CompetitionFixturesQueryTest {
 
         List<CompetitionFixture> cards = service().competitionFixtures(LEAGUE, DATE, FixtureFilter.ALL, null, ZONE);
 
-        assertThat(ids(cards)).containsExactly(100L, 200L, 300L, 400L);
-        assertThat(byId(cards, 100).prediction()).isNull();
+        assertThat(ids(cards)).containsExactly(100L, 150L, 200L, 300L, 400L);
+        assertThat(byId(cards, 100).prediction().betsPlaced())
+                .as("nothing placed still says how many markets the match offers")
+                .isZero();
+        assertThat(byId(cards, 100).prediction().betsTotal()).isEqualTo(4);
         assertThat(byId(cards, 100).status()).isEqualTo("scheduled");
         assertThat(byId(cards, 100).lockTime()).isEqualTo(byId(cards, 100).kickoffTime());
-        assertThat(byId(cards, 200).prediction().betsPlaced()).isEqualTo(1);
+        assertThat(byId(cards, 200).prediction().betsPlaced()).isEqualTo(4);
         assertThat(byId(cards, 200).prediction().betsTotal()).isEqualTo(4);
         assertThat(byId(cards, 200).prediction().exactScoreLabel()).isEqualTo("2:1");
         assertThat(byId(cards, 300).status()).isEqualTo("live");
@@ -115,14 +128,15 @@ class CompetitionFixturesQueryTest {
     }
 
     @Test
-    void toPredict_onlyUpcomingWithoutBets() {
+    void toPredict_upcomingWithAMarketStillOpenToPick() {
         stubWorld();
         assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.TO_PREDICT, null, ZONE)))
-                .containsExactly(100L);
+                .as("a card with one of four markets picked still has something to predict")
+                .containsExactly(100L, 150L);
     }
 
     @Test
-    void placed_onlyBetsPlacedAndNotOver() {
+    void placed_everyMarketPickedInAnyPhase() {
         stubWorld();
         assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.PLACED, null, ZONE)))
                 .containsExactly(200L);
@@ -161,7 +175,7 @@ class CompetitionFixturesQueryTest {
     @Test
     void nullFilter_defaultsToAll() {
         stubWorld();
-        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, null, null, ZONE))).hasSize(4);
+        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, null, null, ZONE))).hasSize(5);
     }
 
     @Test
@@ -189,7 +203,7 @@ class CompetitionFixturesQueryTest {
         when(groupContextPort.leaguesTrackedByGroup(USER, groupId)).thenReturn(Optional.of(Set.of(LEAGUE)));
         stubWorld();
 
-        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.ALL, groupId, ZONE))).hasSize(4);
+        assertThat(ids(service().competitionFixtures(LEAGUE, DATE, FixtureFilter.ALL, groupId, ZONE))).hasSize(5);
     }
 
     private static FixtureListItem item(long id, FixtureState state, OffsetDateTime kickoff, Integer goalsHome, Integer goalsAway) {

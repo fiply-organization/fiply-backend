@@ -71,7 +71,7 @@ class CompetitionController {
     @ApiResponse(responseCode = "400", description = "The market is a team market, which has no player candidates")
     @GetMapping("/{id}/players")
     List<PlayerCandidate> players(@Parameter(description = "Competition apiId") @PathVariable long id,
-                                  @Parameter(description = "Case-insensitive name fragment")
+                                  @Parameter(description = "Name fragment, matched ignoring case and accents, so \"lodz\" finds \"Łódź\"")
                                   @RequestParam(required = false) String search,
                                   @Parameter(description = "Player market the picker is for")
                                   @RequestParam(required = false) SeasonMarketType market) {
@@ -86,7 +86,7 @@ class CompetitionController {
                     + "its position in the current table, null for competitions without one (cups).")
     @GetMapping("/{id}/teams")
     List<TeamCandidate> teams(@Parameter(description = "Competition apiId") @PathVariable long id,
-                              @Parameter(description = "Case-insensitive name fragment")
+                              @Parameter(description = "Name fragment, matched ignoring case and accents, so \"lodz\" finds \"Łódź\"")
                               @RequestParam(required = false) String search) {
         return footballApi.competitionTeams(id, search);
     }

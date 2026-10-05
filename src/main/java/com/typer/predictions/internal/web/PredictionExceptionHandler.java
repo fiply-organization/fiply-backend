@@ -1,6 +1,7 @@
 package com.typer.predictions.internal.web;
 
 import com.typer.predictions.internal.CompetitionNotFoundException;
+import com.typer.predictions.internal.ContradictoryPicksException;
 import com.typer.predictions.internal.FixtureNotFoundException;
 import com.typer.predictions.internal.InvalidCursorException;
 import com.typer.predictions.internal.InvalidPredictionException;
@@ -41,20 +42,38 @@ class PredictionExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
-    @ExceptionHandler({PredictionLockedException.class, SeasonMarketClosedException.class,
-            SeasonMarketNotOpenException.class})
-    ProblemDetail handleConflict(RuntimeException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    @ExceptionHandler(PredictionLockedException.class)
+    ProblemDetail handleLocked(PredictionLockedException e) {
+        return conflict(e.getMessage(), "PREDICTION_LOCKED");
+    }
+
+    @ExceptionHandler(SeasonMarketClosedException.class)
+    ProblemDetail handleMarketClosed(SeasonMarketClosedException e) {
+        return conflict(e.getMessage(), "MARKET_CLOSED");
+    }
+
+    @ExceptionHandler(SeasonMarketNotOpenException.class)
+    ProblemDetail handleMarketNotOpen(SeasonMarketNotOpenException e) {
+        return conflict(e.getMessage(), "MARKET_NOT_OPEN");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail handleConcurrentConflict() {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
-                "Prediction was updated concurrently, please retry");
+        return conflict("Prediction was updated concurrently, please retry", "CONCURRENT_UPDATE");
     }
 
     @ExceptionHandler(InvalidPredictionException.class)
     ProblemDetail handleInvalid(InvalidPredictionException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
+        if (e instanceof ContradictoryPicksException) {
+            problem.setProperty("reason", "CONTRADICTORY_PICKS");
+        }
+        return problem;
+    }
+
+    private static ProblemDetail conflict(String detail, String reason) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, detail);
+        problem.setProperty("reason", reason);
+        return problem;
     }
 }

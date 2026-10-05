@@ -22,9 +22,8 @@ public record CompetitionInfo(
                 + "learn the rounds from the fixtures themselves")
         boolean hasKnockout,
         @Schema(description = "True when this competition ends in a final, and unlike hasKnockout it says so "
-                + "from the first day of the season, before any bracket exists. Read it to word a question "
-                + "about second place: where this is true second place means the losing finalist, where it "
-                + "is false it means the runner-up of the table")
+                + "from the first day of the season, before any bracket exists. Only where this is true is "
+                + "there a RUNNER_UP market, and it means the losing finalist; a league has no such market")
         boolean decidedByFinal,
         @Schema(description = "How far the current season has got, null when no season is marked current")
         SeasonProgress progress

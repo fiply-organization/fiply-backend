@@ -35,12 +35,12 @@ class FixtureDaysController {
     FixtureDays days(
             @Parameter(description = "Month, ISO-8601 (yyyy-MM)", example = "2026-08")
             @RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth month,
-            @Parameter(description = "Lifecycle filter: ALL, TO_PREDICT, LIVE, PLACED, RESOLVED (default ALL)")
+            @Parameter(description = FixtureFilterParameter.DESCRIPTION)
             @RequestParam(required = false) FixtureFilter status,
             @Parameter(description = "Restrict to competitions tracked by this group of the user")
             @RequestParam(required = false) UUID groupId,
             @Parameter(description = ZoneParameter.DESCRIPTION, example = ZoneParameter.EXAMPLE)
             @RequestParam(required = false) ZoneId zone) {
-        return new FixtureDays(month.toString(), queryService.fixtureDays(month, status, groupId, zone));
+        return queryService.fixtureDays(month, status, groupId, zone);
     }
 }

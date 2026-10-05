@@ -4,6 +4,7 @@ import com.typer.predictions.internal.domain.HistoryEntry;
 import com.typer.predictions.internal.domain.PredictionResult;
 import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
+import com.typer.predictions.internal.port.CompetitionPort;
 import com.typer.predictions.internal.port.CurrentUserPort;
 import com.typer.predictions.internal.port.FixturePort;
 import com.typer.predictions.internal.port.GroupContextPort;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -33,6 +35,7 @@ public class PredictionQueryService {
 
     private final UserPredictionRepository repository;
     private final FixturePort fixturePort;
+    private final CompetitionPort competitionPort;
     private final GroupContextPort groupContextPort;
     private final CurrentUserPort currentUserPort;
     private final PredictionLock predictionLock;
@@ -49,7 +52,12 @@ public class PredictionQueryService {
                 .forEach(prediction -> byType.put(prediction.getBetType(), prediction));
 
         List<GroupContextPort.GroupRef> groups = groupContextPort.groupsForFixture(userId, fixture.leagueApiId());
-        return MyPrediction.from(fixtureApiId, predictionLock.isLocked(fixture), byType, groups);
+        Map<Long, CompetitionPort.CandidateRef> players = competitionPort.playerRefs(byType.values().stream()
+                .map(UserPrediction::getPredictedPlayerApiId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet()));
+        return MyPrediction.from(fixtureApiId, predictionLock.isLocked(fixture), byType, players,
+                summarize(List.copyOf(byType.values())), groups);
     }
 
     @Transactional(readOnly = true)
@@ -161,12 +169,12 @@ public class PredictionQueryService {
     }
 
     @Transactional(readOnly = true)
-    public List<LocalDate> fixtureDays(YearMonth month, FixtureFilter filter, UUID groupId, ZoneId zone) {
+    public FixtureDays fixtureDays(YearMonth month, FixtureFilter filter, UUID groupId, ZoneId zone) {
         UUID userId = currentUserPort.currentUserId();
         List<FixturePort.FixtureListItem> fixtures =
                 restrictedToGroup(fixturePort.listFixtures(month, zone), userId, groupId);
         if (fixtures.isEmpty()) {
-            return List.of();
+            return new FixtureDays(month.toString(), List.of(), List.of());
         }
         List<Long> fixtureIds = fixtures.stream().map(FixturePort.FixtureListItem::apiId).toList();
         Map<Long, List<UserPrediction>> predictionsByFixture = repository.findByUserIdAndFixtureApiIdIn(userId, fixtureIds).stream()
@@ -174,12 +182,16 @@ public class PredictionQueryService {
 
         FixtureFilter effective = filter == null ? FixtureFilter.ALL : filter;
         OffsetDateTime now = OffsetDateTime.now(clock);
-        return fixtures.stream()
+        Set<Long> followed = groupContextPort.leaguesTrackedByAnyGroup(userId);
+        Map<LocalDate, List<FixturePort.FixtureListItem>> byDay = fixtures.stream()
                 .filter(item -> matches(effective, item, summarize(predictionsByFixture.get(item.apiId())), now))
-                .map(FixturePort.FixtureListItem::matchDay)
-                .distinct()
-                .sorted()
+                .collect(Collectors.groupingBy(FixturePort.FixtureListItem::matchDay, TreeMap::new, Collectors.toList()));
+        List<FixtureDays.DayMarker> markers = byDay.entrySet().stream()
+                .map(day -> new FixtureDays.DayMarker(day.getKey(),
+                        day.getValue().stream().anyMatch(item -> followed.contains(item.leagueApiId())),
+                        day.getValue().stream().anyMatch(item -> !followed.contains(item.leagueApiId()))))
                 .toList();
+        return new FixtureDays(month.toString(), List.copyOf(byDay.keySet()), markers);
     }
 
     @Transactional(readOnly = true)
@@ -239,9 +251,9 @@ public class PredictionQueryService {
         };
     }
 
-    private CompetitionFixture.Summary summarize(List<UserPrediction> predictions) {
+    static CompetitionFixture.Summary summarize(List<UserPrediction> predictions) {
         if (predictions == null || predictions.isEmpty()) {
-            return null;
+            return new CompetitionFixture.Summary(0, MatchBets.TOTAL, null, false, null, null);
         }
         UserPrediction exact = predictions.stream()
                 .filter(prediction -> prediction.getBetType() == BetType.EXACT_SCORE)
@@ -250,17 +262,22 @@ public class PredictionQueryService {
         String label = exact == null ? null : exact.getPredictedHomeGoals() + ":" + exact.getPredictedAwayGoals();
         boolean resolved = predictions.stream().anyMatch(prediction -> prediction.getResult() != PredictionResult.PENDING);
         Integer points = resolved ? predictions.stream().mapToInt(UserPrediction::getGlobalPoints).sum() : null;
-        return new CompetitionFixture.Summary(predictions.size(), MatchBets.TOTAL, label, resolved, points);
+        Integer hits = resolved
+                ? (int) predictions.stream().filter(prediction -> prediction.getResult() == PredictionResult.WON).count()
+                : null;
+        return new CompetitionFixture.Summary(predictions.size(), MatchBets.TOTAL, label, resolved, points, hits);
     }
 
     private boolean matches(FixtureFilter filter, FixturePort.FixtureListItem item, CompetitionFixture.Summary summary, OffsetDateTime now) {
-        int betsPlaced = summary == null ? 0 : summary.betsPlaced();
-        boolean over = item.state() == FixturePort.FixtureState.FINISHED || item.state() == FixturePort.FixtureState.CANCELLED;
+        int betsPlaced = summary.betsPlaced();
+        boolean complete = betsPlaced >= summary.betsTotal();
+        boolean cancelled = item.state() == FixturePort.FixtureState.CANCELLED;
+        boolean over = item.state() == FixturePort.FixtureState.FINISHED || cancelled;
         return switch (filter) {
             case ALL -> true;
-            case TO_PREDICT -> item.state() == FixturePort.FixtureState.UPCOMING && now.isBefore(item.kickoffAt()) && betsPlaced == 0;
+            case TO_PREDICT -> item.state() == FixturePort.FixtureState.UPCOMING && now.isBefore(item.kickoffAt()) && !complete;
             case LIVE -> item.state() == FixturePort.FixtureState.LIVE;
-            case PLACED -> betsPlaced > 0 && !over;
+            case PLACED -> complete && !cancelled;
             case RESOLVED -> over && betsPlaced > 0;
         };
     }

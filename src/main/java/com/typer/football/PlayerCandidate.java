@@ -14,7 +14,8 @@ public record PlayerCandidate(
                 + "this player, which is not the same as zero") Integer seasonGoals,
         @Schema(description = "Assists this season; null when the provider reported nothing for this "
                 + "player") Integer seasonAssists,
-        @Schema(description = "Clean sheets this season (counted from our own line-ups)") int seasonCleanSheets,
+        @Schema(description = "Clean sheets this season, counted from our own line-ups, so 0 is a measured zero "
+                + "and never stands for unknown") int seasonCleanSheets,
         @Schema(description = "Season the numbers above belong to, for the picker subtitle",
                 example = "26/27") String seasonLabel
 ) {

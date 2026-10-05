@@ -64,7 +64,7 @@ public class SeasonMarketService {
                     results.getOrDefault(type, List.of()),
                     picksAreOver(status) ? tallies.get(type) : null, refs));
         }
-        List<SeasonMarketType> countable = countable(offered, season, resolved, picks.keySet());
+        List<SeasonMarketType> countable = countable(offered, season, resolved);
         return new SeasonMarketView.Summary(
                 leagueApiId,
                 season.year(),
@@ -78,11 +78,11 @@ public class SeasonMarketService {
     @Transactional(readOnly = true)
     public List<SeasonMarketRow> myCompetitions() {
         UUID userId = currentUserPort.currentUserId();
-        Map<String, Set<SeasonMarketType>> placed = new HashMap<>();
+        Map<String, Map<SeasonMarketType, UserPrediction>> placed = new HashMap<>();
         predictionRepository.findSeasonPicksByUser(userId).forEach(prediction -> placed
                 .computeIfAbsent(key(prediction.getLeagueApiId(), prediction.getSeasonYear()),
-                        competition -> EnumSet.noneOf(SeasonMarketType.class))
-                .add(prediction.getMarketType()));
+                        competition -> new EnumMap<>(SeasonMarketType.class))
+                .put(prediction.getMarketType(), prediction));
         List<CompetitionPort.CompetitionSeasonView> competitions = competitionPort.currentSeasons();
         Map<String, Set<SeasonMarketType>> resolved = resolvedTypesOf(competitions);
         return competitions.stream()
@@ -90,16 +90,25 @@ public class SeasonMarketService {
                     CompetitionPort.SeasonView season = entry.season();
                     String competition = key(entry.leagueApiId(), season.year());
                     List<SeasonMarketType> offered = SeasonMarketAvailability.offeredFor(season);
-                    Set<SeasonMarketType> picked = placed.getOrDefault(competition, Set.of());
+                    Map<SeasonMarketType, UserPrediction> picks = placed.getOrDefault(competition, Map.of());
                     Set<SeasonMarketType> settled = resolved.getOrDefault(competition, Set.of());
-                    List<SeasonMarketType> countable = countable(offered, season, settled, picked);
+                    List<SeasonMarketType> countable = countable(offered, season, settled);
+                    List<UserPrediction> settledPicks = picks.values().stream()
+                            .filter(pick -> pick.getResult() != PredictionResult.PENDING)
+                            .toList();
+                    boolean anySettled = !settledPicks.isEmpty();
                     return new SeasonMarketRow(
                             entry.leagueApiId(),
                             season.year(),
                             season.label(),
-                            (int) countable.stream().filter(picked::contains).count(),
+                            (int) countable.stream().filter(picks::containsKey).count(),
                             countable.size(),
-                            nearestOpenDeadline(offered, season, settled));
+                            nearestOpenDeadline(offered, season, settled),
+                            nextDeadlineUnknown(offered, season, settled),
+                            settled.containsAll(offered),
+                            anySettled ? (int) settledPicks.stream()
+                                    .filter(pick -> pick.getResult() == PredictionResult.WON).count() : null,
+                            anySettled ? settledPicks.stream().mapToInt(UserPrediction::getGlobalPoints).sum() : null);
                 })
                 .toList();
     }
@@ -121,14 +130,17 @@ public class SeasonMarketService {
     }
 
     private List<SeasonMarketType> countable(List<SeasonMarketType> offered, CompetitionPort.SeasonView season,
-                                             Set<SeasonMarketType> resolved, Set<SeasonMarketType> picked) {
+                                             Set<SeasonMarketType> resolved) {
         return offered.stream()
-                .filter(type -> switch (statusOf(type, season, resolved)) {
-                    case UPCOMING -> false;
-                    case OPEN, RESOLVED -> true;
-                    case CLOSED -> picked.contains(type);
-                })
+                .filter(type -> statusOf(type, season, resolved) != SeasonMarketView.Status.UPCOMING)
                 .toList();
+    }
+
+    private boolean nextDeadlineUnknown(List<SeasonMarketType> offered, CompetitionPort.SeasonView season,
+                                        Set<SeasonMarketType> resolved) {
+        return offered.stream()
+                .anyMatch(type -> statusOf(type, season, resolved) == SeasonMarketView.Status.OPEN
+                        && SeasonMarketAvailability.deadlineFor(type, season) == null);
     }
 
     private static boolean picksAreOver(SeasonMarketView.Status status) {

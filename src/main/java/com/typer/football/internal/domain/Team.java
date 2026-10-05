@@ -26,6 +26,9 @@ public class Team {
     @Column(nullable = false)
     private String name;
 
+    @Column(name = "search_name", insertable = false, updatable = false)
+    private String searchName;
+
     private String code;
 
     private String logo;

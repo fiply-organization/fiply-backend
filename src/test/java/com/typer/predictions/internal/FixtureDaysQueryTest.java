@@ -1,7 +1,9 @@
 package com.typer.predictions.internal;
 
 import com.typer.predictions.internal.domain.UserPrediction;
+import com.typer.shared.game.CardsBucket;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
+import com.typer.predictions.internal.port.CompetitionPort;
 import com.typer.predictions.internal.port.CurrentUserPort;
 import com.typer.predictions.internal.port.FixturePort;
 import com.typer.predictions.internal.port.FixturePort.FixtureListItem;
@@ -48,13 +50,16 @@ class FixtureDaysQueryTest {
     FixturePort fixturePort;
 
     @Mock
+    CompetitionPort competitionPort;
+
+    @Mock
     GroupContextPort groupContextPort;
 
     @Mock
     CurrentUserPort currentUserPort;
 
     private PredictionQueryService service() {
-        return new PredictionQueryService(repository, fixturePort, groupContextPort, currentUserPort,
+        return new PredictionQueryService(repository, fixturePort, competitionPort, groupContextPort, currentUserPort,
                 new PredictionLock(CLOCK), CLOCK);
     }
 
@@ -75,7 +80,7 @@ class FixtureDaysQueryTest {
                 item(300, LA_LIGA, "2026-08-05T18:00:00Z", "2026-08-05", FixtureState.UPCOMING)));
         when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection())).thenReturn(List.of());
 
-        assertThat(service().fixtureDays(MONTH, null, null, ZONE))
+        assertThat(service().fixtureDays(MONTH, null, null, ZONE).days())
                 .containsExactly(LocalDate.parse("2026-08-02"), LocalDate.parse("2026-08-05"));
     }
 
@@ -86,7 +91,7 @@ class FixtureDaysQueryTest {
                 item(100, LA_LIGA, "2026-08-02T23:30:00Z", "2026-08-03", FixtureState.UPCOMING)));
         when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection())).thenReturn(List.of());
 
-        assertThat(service().fixtureDays(MONTH, null, null, ZONE))
+        assertThat(service().fixtureDays(MONTH, null, null, ZONE).days())
                 .as("23:30 UTC is already the next day in Europe/Warsaw, and the list agrees")
                 .containsExactly(LocalDate.parse("2026-08-03"));
     }
@@ -98,10 +103,13 @@ class FixtureDaysQueryTest {
                 item(100, LA_LIGA, "2026-08-02T18:00:00Z", "2026-08-02", FixtureState.UPCOMING),
                 item(300, LA_LIGA, "2026-08-05T18:00:00Z", "2026-08-05", FixtureState.UPCOMING)));
         when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection()))
-                .thenReturn(List.of(UserPrediction.exactScore(USER, 100, 2, 1)));
+                .thenReturn(List.of(UserPrediction.exactScore(USER, 100, 2, 1),
+                        UserPrediction.scorer(USER, 100, 4003),
+                        UserPrediction.assist(USER, 100, 4004),
+                        UserPrediction.cards(USER, 100, CardsBucket.NONE)));
 
-        assertThat(service().fixtureDays(MONTH, FixtureFilter.TO_PREDICT, null, ZONE))
-                .as("the day I already bet on drops out under TO_PREDICT")
+        assertThat(service().fixtureDays(MONTH, FixtureFilter.TO_PREDICT, null, ZONE).days())
+                .as("the day I already bet on in full drops out under TO_PREDICT")
                 .containsExactly(LocalDate.parse("2026-08-05"));
     }
 
@@ -115,7 +123,7 @@ class FixtureDaysQueryTest {
                 item(200, PREMIER_LEAGUE, "2026-08-09T18:00:00Z", "2026-08-09", FixtureState.UPCOMING)));
         when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection())).thenReturn(List.of());
 
-        assertThat(service().fixtureDays(MONTH, null, groupId, ZONE))
+        assertThat(service().fixtureDays(MONTH, null, groupId, ZONE).days())
                 .containsExactly(LocalDate.parse("2026-08-09"));
     }
 
@@ -124,6 +132,21 @@ class FixtureDaysQueryTest {
         when(currentUserPort.currentUserId()).thenReturn(USER);
         when(fixturePort.listFixtures(MONTH, ZONE)).thenReturn(List.of());
 
-        assertThat(service().fixtureDays(MONTH, null, null, ZONE)).isEmpty();
+        assertThat(service().fixtureDays(MONTH, null, null, ZONE).days()).isEmpty();
+    }
+
+    @Test
+    void eachDaySaysWhetherItsMatchesAreInMyGroupsCompetitionsOrElsewhere() {
+        when(currentUserPort.currentUserId()).thenReturn(USER);
+        when(fixturePort.listFixtures(MONTH, ZONE)).thenReturn(List.of(
+                item(100, LA_LIGA, "2026-08-02T18:00:00Z", "2026-08-02", FixtureState.UPCOMING),
+                item(200, PREMIER_LEAGUE, "2026-08-02T20:00:00Z", "2026-08-02", FixtureState.UPCOMING),
+                item(300, PREMIER_LEAGUE, "2026-08-05T18:00:00Z", "2026-08-05", FixtureState.UPCOMING)));
+        when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection())).thenReturn(List.of());
+        when(groupContextPort.leaguesTrackedByAnyGroup(USER)).thenReturn(Set.of(LA_LIGA));
+
+        assertThat(service().fixtureDays(MONTH, null, null, ZONE).markers()).containsExactly(
+                new FixtureDays.DayMarker(LocalDate.parse("2026-08-02"), true, true),
+                new FixtureDays.DayMarker(LocalDate.parse("2026-08-05"), false, true));
     }
 }

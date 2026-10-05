@@ -14,6 +14,8 @@ public interface GroupContextPort {
 
     Optional<Set<Long>> leaguesTrackedByGroup(UUID userId, UUID groupId);
 
+    Set<Long> leaguesTrackedByAnyGroup(UUID userId);
+
     Set<UUID> groupPeers(UUID userId);
 
     int seasonMarketPoints(SeasonMarketType type, boolean decidedByFinal);

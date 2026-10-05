@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Positive;
 import java.util.List;
 
 @Schema(description = "Every season pick of one competition in one request, mirroring the single "
-        + "\"save picks\" button. A market left out of the list is removed; an empty list is rejected "
+        + "\"save picks\" button. A market left out of the list keeps its pick; an empty list is rejected "
         + "so a lost request body cannot wipe the lot.")
 record SaveSeasonPicksRequest(
         @NotEmpty(message = "at least one pick is required")

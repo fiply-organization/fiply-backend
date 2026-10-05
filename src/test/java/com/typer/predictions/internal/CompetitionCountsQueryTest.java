@@ -2,6 +2,7 @@ package com.typer.predictions.internal;
 
 import com.typer.predictions.internal.domain.UserPrediction;
 import com.typer.predictions.internal.domain.UserPredictionRepository;
+import com.typer.predictions.internal.port.CompetitionPort;
 import com.typer.predictions.internal.port.CurrentUserPort;
 import com.typer.predictions.internal.port.FixturePort;
 import com.typer.predictions.internal.port.FixturePort.FixtureListItem;
@@ -51,13 +52,16 @@ class CompetitionCountsQueryTest {
     FixturePort fixturePort;
 
     @Mock
+    CompetitionPort competitionPort;
+
+    @Mock
     GroupContextPort groupContextPort;
 
     @Mock
     CurrentUserPort currentUserPort;
 
     private PredictionQueryService service() {
-        return new PredictionQueryService(repository, fixturePort, groupContextPort, currentUserPort, new PredictionLock(CLOCK), CLOCK);
+        return new PredictionQueryService(repository, fixturePort, competitionPort, groupContextPort, currentUserPort, new PredictionLock(CLOCK), CLOCK);
     }
 
     private void stubWorld() {
@@ -82,11 +86,11 @@ class CompetitionCountsQueryTest {
     }
 
     @Test
-    void toPredictFilter_dropsFixturesTheUserAlreadyBetOn() {
+    void toPredictFilter_keepsUpcomingFixturesWithAMarketLeftToPick() {
         stubWorld();
 
         assertThat(counts(service().competitionCounts(DATE, FixtureFilter.TO_PREDICT, null, ZONE)))
-                .containsExactlyInAnyOrderEntriesOf(Map.of(LA_LIGA, 1));
+                .containsExactlyInAnyOrderEntriesOf(Map.of(LA_LIGA, 2));
     }
 
     @Test

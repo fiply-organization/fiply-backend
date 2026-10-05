@@ -81,6 +81,6 @@ class MePredictionsControllerTest {
                 "finished", null,
                 new CompetitionFixture.Score(2, 1, null, null),
                 "Regular Season - 12",
-                new CompetitionFixture.Summary(2, 4, "2:1", true, 3));
+                new CompetitionFixture.Summary(2, 4, "2:1", true, 3, 1));
     }
 }
