@@ -9,6 +9,29 @@ wynikają z ostatnich zmian (plan API-Football, SES, kopie zapasowe, monitoring,
 
 ---
 
+## 0. Następne kroki (stan na 2026-10-11)
+
+Zrobione 2026-10-10/11: domena `fiply.app` (OVH, skrzynka `contact@` + aliasy `support@`, `privacy@`, `noreply@`,
+`kontakt@`), SES w produkcji (O-2), serwer `fiply-prod` (§2), landing z `/privacy` i `/delete-account` pod
+https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply-backend`, `fiply-web`, `fiply-app`).
+
+- [ ] **GitHub:** sprawdzić, że ty i Patryk macie 2FA na kontach, potem w organizacji Settings → Authentication
+      security → Require two-factor authentication (bez 2FA GitHub usuwa członka z organizacji).
+- [ ] **GitHub:** raz odpalić CI po przeniesieniu: `gh workflow run ci.yml --repo fiply-organization/fiply-backend`.
+- [ ] **Decyzja z Patrykiem: na kogo konta w sklepach** (nazwisko wydawcy widać w sklepie; firma = D-U-N-S i brak
+      wymogu testerów).
+- [ ] **Apple Developer Program** (99 USD/rok) i **Google Play Console** (25 USD). Google przy koncie osobistym:
+      zamknięte testy z 12 testerami przez 14 dni — zbierać chętnych od razu. W sklepach: polityka
+      `https://fiply.app/privacy`, usuwanie konta `https://fiply.app/delete-account`, kontakt `support@fiply.app`.
+- [ ] **Od Patryka:** client ID Google i Apple (`GOOGLE_CLIENT_IDS`, `APPLE_CLIENT_IDS`), service account Firebase
+      (`FCM_CREDENTIALS_B64`), `APPLE_TEAM_ID` i `ANDROID_CERT_SHA256` (linki zaproszeń).
+- [ ] **Przeczytać `/privacy`** i potwierdzić: administrator Karol Wojnar, wiek 16+, ścieżka w aplikacji
+      Ustawienia → Konto → Eksportuj dane / Usuń konto (potwierdzić z Patrykiem).
+- [ ] **API-Football Pro** — kupić dopiero tuż przed wdrożeniem backendu (płatne co miesiąc).
+- [ ] **Wdrożenie backendu na `fiply-prod`:** `.env` ze wzoru `.env.production.example` (+ dane SMTP SES z menedżera
+      haseł, wygenerowany `AUTH_RSA_PRIVATE_KEY`), usunąć tymczasowego Caddy'ego (§2), `docker compose up -d`,
+      dry-run na prawdziwym API, potem P2-1, backupy (O-3), monitoring (O-4), zamrożenie migracji (O-5).
+
 ## 1. Lokalnie, na komputerze deweloperskim
 
 - [ ] **`docker compose down -v` jeszcze raz** — 2026-10-05 zmieniły się `V2` (`login_generated` domyślnie
