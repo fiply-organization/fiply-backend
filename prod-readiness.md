@@ -388,7 +388,8 @@ Claude Code tego nie zrobi, co najwyżej przygotuje skrypt albo opis.
 - [ ] **O-2 Amazon SES:** domena `fiply.app` zweryfikowana 2026-10-10 w regionie **eu-north-1** (Sztokholm; nowe konto AWS
       jest przypięte do jednego regionu): DKIM, `MAIL FROM` `mail.fiply.app`, DMARC `p=none` w strefie DNS OVH, dane SMTP
       (`fiply-ses-smtp`, polityka inline `ses:SendRawEmail`) w menedżerze haseł, test na Gmaila: SPF, DKIM i DMARC = PASS.
-      **Zostaje wniosek o wyjście z sandboxa** (SES → Account dashboard → Request production access; Transactional,
+      **Wniosek o wyjście z sandboxa złożony 2026-10-11, czeka na odpowiedź AWS** na `contact@fiply.app`. Po akceptacji
+      odhacz ten punkt i sprawdź Configuration → Suppression list (Bounce i Complaint włączone). Ścieżka wniosku: (SES → Account dashboard → Request production access; Transactional,
       `https://fiply.app`, kontakt `contact@fiply.app`). Najlepiej po uruchomieniu strony, bo AWS bywa, że ją sprawdza.
       Bez tego kody logowania idą tylko na zweryfikowane adresy. Tekst do pola „Use case description”:
 
