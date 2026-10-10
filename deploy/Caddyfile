@@ -30,7 +30,7 @@ handle /v3/api-docs* {
 
 handle {
 	root * /srv/web
-	try_files {path} /index.html
+	try_files {path} {path}.html /index.html
 	file_server
 }
 
