@@ -385,8 +385,33 @@ Claude Code tego nie zrobi, co najwyżej przygotuje skrypt albo opis.
 
 - [ ] **O-1 Plan API-Football.** Darmowy **nie ma bieżącego sezonu** (tylko 2022–2024) i ma 100 zapytań na dobę.
       Minimum to **Pro** (7 500 na dobę, 300 na minutę).
-- [ ] **O-2 Amazon SES:** weryfikacja domeny, DKIM, SPF, DMARC i **wniosek o wyjście z sandboxa** (do doby czekania).
-      Bez tego kody logowania idą tylko na zweryfikowane adresy.
+- [ ] **O-2 Amazon SES:** domena `fiply.app` zweryfikowana 2026-10-10 w regionie **eu-north-1** (Sztokholm; nowe konto AWS
+      jest przypięte do jednego regionu): DKIM, `MAIL FROM` `mail.fiply.app`, DMARC `p=none` w strefie DNS OVH, dane SMTP
+      (`fiply-ses-smtp`, polityka inline `ses:SendRawEmail`) w menedżerze haseł, test na Gmaila: SPF, DKIM i DMARC = PASS.
+      **Zostaje wniosek o wyjście z sandboxa** (SES → Account dashboard → Request production access; Transactional,
+      `https://fiply.app`, kontakt `contact@fiply.app`). Najlepiej po uruchomieniu strony, bo AWS bywa, że ją sprawdza.
+      Bez tego kody logowania idą tylko na zweryfikowane adresy. Tekst do pola „Use case description”:
+
+      ```
+      Fiply is a football score prediction app (iOS, Android, web) in pre-launch. Users predict
+      match results and compete in private groups; there is no betting or real money.
+
+      We use Amazon SES exclusively for transactional email sent from noreply@fiply.app:
+      - 6-digit sign-in codes (passwordless login; the user requests the code themselves),
+      - verification codes when a user changes their email address,
+      - a link to a personal data export the user requested (GDPR).
+
+      We never send marketing or bulk email and never use purchased lists. Every message is
+      triggered by the recipient's own action in the app. Sending is rate-limited per address
+      (max 1 code per minute and 5 per hour) and per IP.
+
+      Expected volume: a few hundred emails per day at launch, growing to a few thousand.
+
+      Bounces and complaints: we keep the SES account-level suppression list enabled, monitor
+      bounce and complaint rates in the SES reputation dashboard, and investigate any increase.
+      The domain is authenticated with DKIM, a custom MAIL FROM domain (mail.fiply.app) and DMARC.
+      ```
+      Po kilku tygodniach bez problemów: DMARC na `p=quarantine`.
 - [ ] **O-3 Kopie zapasowe Postgresa:** `pg_dump` z cronem na zewnętrzny storage plus snapshoty wolumenu i **jedna próba odtworzenia**.
       Skrypty są w `deploy/` (2026-10-05, przetestowane na kontenerze Postgresa 16); zostaje konfiguracja na serwerze
       — kroki w `DO-USTAWIENIA.md` §2. Redisa kopiować nie trzeba: ranking odbudowuje nocne uzgadnianie punktów,
