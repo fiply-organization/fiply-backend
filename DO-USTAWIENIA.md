@@ -27,6 +27,16 @@ wynikają z ostatnich zmian (plan API-Football, SES, kopie zapasowe, monitoring,
 
 ## 2. Serwer produkcyjny
 
+- [ ] **Serwer `fiply-prod` stoi** (Hetzner CX33, Helsinki, `62.238.4.89` / `2a01:4f9:c015:cb90::1`, od 2026-10-11).
+      Logowanie wyłącznie `ssh -i ~/.ssh/fiply_prod deploy@62.238.4.89`; `root` i hasła są wyłączone
+      (`/etc/ssh/sshd_config.d/10-fiply.conf`). Docker, swap 2 GB, automatyczne łatki bezpieczeństwa.
+      DNS `fiply.app` i `www` (A/AAAA) wskazuje na serwer.
+- [ ] **Landing działa z tymczasowego Caddy'ego** (kontener `fiply-landing`, strona w `/srv/fiply-web`, Caddyfile
+      w `/srv/fiply-landing`). Compose stawia własnego Caddy'ego na tych samych portach, więc **przed pierwszym
+      `docker compose up` usuń tymczasowy**: `docker rm -f fiply-landing`. W `.env`: `SITE_ADDRESS=fiply.app` (bez
+      `www`, przekierowanie `www` robi Caddyfile), `WEB_DIST_PATH=/srv/fiply-web`, `PUBLIC_URL=https://fiply.app`.
+      Aktualizacja strony: z `D:iply-web` skopiować pliki do `/srv/fiply-web` (opis w README tego repo).
+
 - [ ] **`APPLE_TEAM_ID` i `ANDROID_CERT_SHA256`** w `.env` serwera, gdy Patryk je poda (K32). Bez nich
       linki `https://<domena>/join/KOD` i `/friend/KOD` otworzą się w przeglądarce, a nie w aplikacji.
       `APP_BUNDLE_ID` ma domyślnie `com.fiply.app`. Sprawdzenie po wdrożeniu:

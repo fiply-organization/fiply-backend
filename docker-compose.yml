@@ -157,6 +157,7 @@ services:
     ports:
       - "80:80"
       - "443:443"
+      - "443:443/udp"
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ${WEB_DIST_PATH:-./deploy/web-placeholder}:/srv/web:ro

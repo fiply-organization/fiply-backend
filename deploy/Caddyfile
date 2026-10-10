@@ -1,39 +1,44 @@
-{$SITE_ADDRESS:localhost}
+{$SITE_ADDRESS:localhost} {
 
-encode zstd gzip
+	encode zstd gzip
 
-handle /api/* {
-	reverse_proxy app:8080
+	handle /api/* {
+		reverse_proxy app:8080
+	}
+
+	handle /.well-known/apple-app-site-association {
+		header Content-Type application/json
+		respond `{"applinks":{"details":[{"appIDs":["{$APPLE_TEAM_ID}.{$APP_BUNDLE_ID:com.fiply.app}"],"components":[{"/":"/join/*"},{"/":"/friend/*"}]}]}}` 200
+	}
+
+	handle /.well-known/assetlinks.json {
+		header Content-Type application/json
+		respond `[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"{$APP_BUNDLE_ID:com.fiply.app}","sha256_cert_fingerprints":["{$ANDROID_CERT_SHA256}"]}}]` 200
+	}
+
+	handle /actuator/* {
+		respond 404
+	}
+
+	handle /swagger-ui/* {
+		respond 404
+	}
+
+	handle /v3/api-docs* {
+		respond 404
+	}
+
+	handle {
+		root * /srv/web
+		try_files {path} {path}.html /index.html
+		file_server
+	}
+
+	header /assets/* Cache-Control "public, max-age=31536000, immutable"
+	header / Cache-Control "no-cache"
+	header /index.html Cache-Control "no-cache"
 }
 
-handle /.well-known/apple-app-site-association {
-	header Content-Type application/json
-	respond `{"applinks":{"details":[{"appIDs":["{$APPLE_TEAM_ID}.{$APP_BUNDLE_ID:com.fiply.app}"],"components":[{"/":"/join/*"},{"/":"/friend/*"}]}]}}` 200
+www.{$SITE_ADDRESS:localhost} {
+	redir https://{$SITE_ADDRESS:localhost}{uri} permanent
 }
-
-handle /.well-known/assetlinks.json {
-	header Content-Type application/json
-	respond `[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"{$APP_BUNDLE_ID:com.fiply.app}","sha256_cert_fingerprints":["{$ANDROID_CERT_SHA256}"]}}]` 200
-}
-
-handle /actuator/* {
-	respond 404
-}
-
-handle /swagger-ui/* {
-	respond 404
-}
-
-handle /v3/api-docs* {
-	respond 404
-}
-
-handle {
-	root * /srv/web
-	try_files {path} {path}.html /index.html
-	file_server
-}
-
-header /assets/* Cache-Control "public, max-age=31536000, immutable"
-header / Cache-Control "no-cache"
-header /index.html Cache-Control "no-cache"
