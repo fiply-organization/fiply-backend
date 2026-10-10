@@ -388,8 +388,8 @@ Claude Code tego nie zrobi, co najwyżej przygotuje skrypt albo opis.
 - [x] **O-2 Amazon SES:** domena `fiply.app` zweryfikowana 2026-10-10 w regionie **eu-north-1** (Sztokholm; nowe konto AWS
       jest przypięte do jednego regionu): DKIM, `MAIL FROM` `mail.fiply.app`, DMARC `p=none` w strefie DNS OVH, dane SMTP
       (`fiply-ses-smtp`, polityka inline `ses:SendRawEmail`) w menedżerze haseł, test na Gmaila: SPF, DKIM i DMARC = PASS.
-      **Produkcja przyznana 2026-10-11**: 50 000 maili na dobę, 14 na sekundę. Sprawdź jeszcze Configuration →
-      Suppression list (Bounce i Complaint włączone). Ścieżka wniosku: (SES → Account dashboard → Request production access; Transactional,
+      **Produkcja przyznana 2026-10-11**: 50 000 maili na dobę, 14 na sekundę. Lista wykluczeń
+      (Configuration → Suppression list) włączona dla Bounce i Complaint. Ścieżka wniosku: (SES → Account dashboard → Request production access; Transactional,
       `https://fiply.app`, kontakt `contact@fiply.app`). Najlepiej po uruchomieniu strony, bo AWS bywa, że ją sprawdza.
       Bez tego kody logowania idą tylko na zweryfikowane adresy. Tekst do pola „Use case description”:
 
