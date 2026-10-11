@@ -82,7 +82,7 @@ email + 6-cyfrowy kod; backend weryfikuje i wydaje **własne** tokeny (access JW
 
 Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
 
-1. **Refresh ma rotację i reuse-detection** — użycie zużytego tokenu rewokuje **całą rodzinę**
+1. **Refresh ma rotację i reuse-detection** — użycie zużytego tokenu rewokuje **wszystkie aktywne refresh tokeny gracza** (każdą sesję na każdym urządzeniu; wydane access tokeny dożywają TTL)
    (`RefreshTokenService`). To nie jest opcjonalny detal, tylko cała ochrona przed kradzieżą.
    **Dwie rzeczy trzymają ją przy życiu i obie są nieoczywiste** (poprawione 2026-08-23 po przeglądzie):
    `rotate` ma `@Transactional(noRollbackFor = InvalidCredentialsException.class)`, bo rewokacja
