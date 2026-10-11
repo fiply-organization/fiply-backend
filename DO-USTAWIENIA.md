@@ -22,6 +22,8 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
       Konta w sklepach na razie osobiste, bez zarabiania (w UE deklaracja „nie jestem przedsiębiorcą” w DSA,
       więc bez publicznego adresu). Potem aplikacje przechodzą na konta spółki.
 - [ ] **Na czyje nazwisko konta osobiste** (ty czy Patryk) — właściciel konta jest wydawcą i administratorem w `/privacy`.
+      Login kont: `contact@fiply.app` (e-mail nie zmienia właściciela; Apple i Google weryfikują osobę dokumentem).
+      Drugą osobę dodać jako członka zespołu (App Store Connect / użytkownicy Play Console), nie dzielić hasła.
 - [ ] **Apple Developer Program** (99 USD/rok) i **Google Play Console** (25 USD) jako osoba prywatna. Testy:
       TestFlight i zamknięte testy Google (12 testerów przez 14 dni to i tak warunek publikacji z konta osobistego —
       zbierać chętnych od razu). W sklepach: polityka `https://fiply.app/privacy`, usuwanie konta
@@ -32,10 +34,11 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
       Ustawienia → Konto → Eksportuj dane / Usuń konto (potwierdzić z Patrykiem).
 - [ ] **Później, przy zakładaniu spółki:** umowa wspólników, sp. z o.o. przez S24, przeniesienie praw do kodu
       i domeny na spółkę, D-U-N-S, konta organizacji, transfer aplikacji, `/privacy` na spółkę.
-      ⚠️ **Transfer aplikacji iOS zmienia `sub` z Sign in with Apple** (jest per zespół, a `user_identities` wiąże
-      konto po `(provider, subject)`) — przed transferem trzeba zbudować migrację identyfikatorów Apple
-      (transfer identifier, Apple daje na to 60 dni), inaczej gracze z logowaniem Apple stracą konta.
-      Zmieni się też `APPLE_TEAM_ID` i klucz APNs.
+      ⚠️ **Apple: konwersja konta, nie transfer aplikacji.** Apple pozwala zamienić członkostwo osobiste na organizację
+      (przez wsparcie Apple Developer, z D-U-N-S) z zachowaniem Team ID — wtedy `sub` z Sign in with Apple się
+      nie zmienia. Transfer aplikacji na inne konto zmienia `sub` (jest per zespół, a `user_identities` wiąże konto
+      po `(provider, subject)`) i wymagałby migracji identyfikatorów Apple (transfer identifier, 60 dni).
+      Potwierdzić z Apple przed rozpoczęciem.
 - [ ] **API-Football Pro** — kupić dopiero tuż przed wdrożeniem backendu (płatne co miesiąc).
 - [ ] **Wdrożenie backendu na `fiply-prod`:** `.env` ze wzoru `.env.production.example` (+ dane SMTP SES z menedżera
       haseł, wygenerowany `AUTH_RSA_PRIVATE_KEY`), usunąć tymczasowego Caddy'ego (§2), `docker compose up -d`,
