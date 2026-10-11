@@ -121,7 +121,7 @@ public class EmailCodeService {
     private void send(String to, String key, String code, Language language) {
         Locale locale = language.locale();
         mailOutbox.send(BrandedMail.withCode(to, locale,
-                messages.getMessage(key + ".subject", null, locale),
+                messages.getMessage(key + ".subject", new Object[]{code}, locale),
                 messages.getMessage(key + ".heading", null, locale),
                 messages.getMessage(key + ".intro", null, locale),
                 code,

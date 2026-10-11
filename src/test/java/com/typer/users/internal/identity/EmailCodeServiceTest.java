@@ -110,7 +110,7 @@ class EmailCodeServiceTest {
 
         BrandedMail sent = sentFor(EMAIL, Language.EN);
 
-        assertThat(sent.subject()).isEqualTo("Twój kod logowania do Fiply");
+        assertThat(sent.subject()).isEqualTo("Kod logowania do Fiply: " + sent.code());
         assertThat(sent.text()).contains("Kod wygasa za 10 min.");
     }
 
@@ -122,7 +122,7 @@ class EmailCodeServiceTest {
 
         assertThat(sent.subject())
                 .as("a newcomer has no stored language yet, so the phone's language decides")
-                .isEqualTo("Twój kod logowania do Fiply");
+                .startsWith("Kod logowania do Fiply: ");
         assertThat(sent.locale()).isEqualTo(Language.PL.locale());
     }
 
@@ -134,7 +134,7 @@ class EmailCodeServiceTest {
 
         assertThat(sent.subject())
                 .as("sign-in codes go to addresses that may not have an account, and must not say so")
-                .isEqualTo("Your Fiply sign-in code");
+                .isEqualTo("Fiply sign-in code: " + sent.code());
         assertThat(sent.text()).contains("It expires in 10 minutes.");
     }
 

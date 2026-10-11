@@ -78,15 +78,13 @@ public class MailOutbox {
                 "siteUrl", properties.siteUrl(),
                 "siteHost", host(properties.siteUrl()),
                 "heading", mail.heading(),
-                "intro", mail.intro(),
-                "footer", message("mail.footer", mail)))
+                "intro", mail.intro()))
                 .replace("{{highlight}}", highlight)
                 .replace("{{notes}}", notes);
     }
 
     private String text(BrandedMail mail) {
-        return mail.text() + System.lineSeparator() + System.lineSeparator() + "-- " + System.lineSeparator()
-                + message("mail.footer", mail) + System.lineSeparator() + properties.siteUrl();
+        return mail.text() + System.lineSeparator() + System.lineSeparator() + properties.siteUrl();
     }
 
     private String message(String key, BrandedMail mail) {

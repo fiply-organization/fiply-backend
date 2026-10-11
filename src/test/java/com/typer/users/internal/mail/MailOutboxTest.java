@@ -70,8 +70,8 @@ class MailOutboxTest {
     }
 
     private static BrandedMail code() {
-        return BrandedMail.withCode("jan@example.com", POLISH, "Twój kod logowania do Fiply", "Zaloguj się do Fiply",
-                "Wpisz ten kod w aplikacji, żeby się zalogować.", "113403", List.of("Kod wygasa za 10 min."));
+        return BrandedMail.withCode("jan@example.com", POLISH, "Kod logowania do Fiply: 113403", "Logowanie",
+                "Wpisz ten kod w aplikacji Fiply.", "113403", List.of("Kod wygasa za 10 min."));
     }
 
     @Test
@@ -81,7 +81,7 @@ class MailOutboxTest {
         InternetAddress from = (InternetAddress) message.getFrom()[0];
         assertThat(from.getPersonal()).isEqualTo("Fiply");
         assertThat(from.getAddress()).isEqualTo("noreply@fiply.app");
-        assertThat(message.getSubject()).isEqualTo("Twój kod logowania do Fiply");
+        assertThat(message.getSubject()).isEqualTo("Kod logowania do Fiply: 113403");
     }
 
     @Test
@@ -91,20 +91,20 @@ class MailOutboxTest {
         assertThat(parts(message, "text/plain")).singleElement().asString()
                 .contains("113403", "Kod wygasa za 10 min.", "https://fiply.app");
         assertThat(parts(message, "text/html")).singleElement().asString()
-                .contains("113403", "https://fiply.app/static/icon-192.png", "Zaloguj się do Fiply", "lang=\"pl\"")
-                .doesNotContain("{{");
+                .contains("113403", "https://fiply.app/static/icon-192.png", "Rubik", "lang=\"pl\"")
+                .doesNotContain("{{", "—");
     }
 
     @Test
     void aLinkMailGetsAButtonAndTheBareLinkForClientsThatDropButtons() {
         BrandedMail mail = BrandedMail.withAction("jan@example.com", Locale.ENGLISH, "Your data export",
                 "Your data is ready", "Everything we hold about you is waiting in a JSON file.",
-                new BrandedMail.Action("Download my data", "https://dev-api.fiply.app/api/account-export/abc"),
+                new BrandedMail.Action("Download data", "https://dev-api.fiply.app/api/account-export/abc"),
                 List.of("The link works for 24 hours."));
 
         String html = outbox.html(mail);
 
-        assertThat(html).contains("href=\"https://dev-api.fiply.app/api/account-export/abc\"", "Download my data",
+        assertThat(html).contains("href=\"https://dev-api.fiply.app/api/account-export/abc\"", "Download data",
                 "If the button does not work").doesNotContain("{{");
     }
 
