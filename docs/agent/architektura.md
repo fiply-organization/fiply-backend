@@ -1,0 +1,145 @@
+# Architektura — szczegóły (§2)
+
+Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) zostały, więc odwołania między plikami dalej działają — mapa w `CLAUDE.md`.
+
+## 2. Architektura
+
+**Modularny monolit** na Spring Boot 4.1 + **Spring Modulith** (Java 25).
+Jeden deployowalny artefakt, twarde granice modułów w środku.
+
+Zasada żelazna: **moduły komunikują się przez publiczne API modułu i zdarzenia
+(ApplicationEvents), NIGDY przez wspólne tabele ani wewnętrzne klasy innego
+modułu.** `ApplicationModules.verify()` pilnuje tego w testach — naruszenie = czerwony test.
+
+Moduły (`com.typer.<moduł>`); kolumna „zależy od" to **faktyczna** zawartość
+`allowedDependencies` w `package-info.java` — jeśli zmieniasz, zmień w obu miejscach:
+
+| moduł | zależy od | odpowiedzialność |
+|---|---|---|
+| `football` | `shared` | sync + odczyt danych z API-Football; scheduler, cache. Profil I/O-heavy. **Pierwszy kandydat do wydzielenia** — trzymaj najczystiej. |
+| `users` | `shared` | profil, punkty, rangi. Tożsamość passwordless (§7a). |
+| `groups` | `shared`, `users`, `notifications` | grupy, członkostwo, ligi grupy, `PointRuleset`. Zależność od `users` wyłącznie prezentacyjna (nick/avatar członka); od `notifications` dla pusha do właściciela, gdy ktoś dołączy kodem (§7c). |
+| `predictions` | `shared`, `football`, `groups`, `users`, `notifications` | typy usera; walidacja deadline'u, zamrażanie `oddSnapshot`. Warstwa społeczna ekranu meczu. |
+| `scoring` | `shared`, `predictions`, `football`, `groups` | rozliczanie po meczu, aktualizacja rankingów. |
+| `leaderboard` | `shared`, `users`, `groups`, `friends`, `predictions`, `ranks` | ranking globalny i znajomych na Redis (sorted set punktów **całkowitych**, zasilany `UserPointsRecalculatedEvent`); ranking grupy liczony z sezonów grupy przez `PlayerTallyApi` z `predictions` (§11, 2026-09-28); tabela graczy według rangi przez `RankLadderApi` z `ranks` (§11, 2026-09-29). |
+| `friends` | `shared`, `users`, `notifications` | znajomi: zaproszenie, akceptacja, osobisty link. Daje **wyłącznie** zakładkę „Znajomi” w rankingu (decyzja aplikacji 50) — widoczności cudzych typów i profili nie zmienia, ta zostaje przy wspólnej grupie. |
+| `notifications` | `shared` | **wyłącznie dostarczanie**: rejestr device-tokenów + wysyłka push. Nie wie nic o meczach ani typach. |
+| `ranks` | `shared`, `predictions` | drabinka rang (27 progów) w **sezonach rang** (jesień/wiosna), pasek dywizji, historia awansów/spadków i wykres dnia. Pasek rusza się ze **skutecznością z okna ostatnich 50 rozliczonych typów meczowych** względem oczekiwań dywizji, więc spada tak samo jak rośnie (§11, 2026-09-29). |
+| `achievements` | `shared`, `predictions` | odznaki (12 progów na czterech licznikach). Nadawane po rozliczeniu, **bez punktów** — nie zmieniają gry. Pusha o odznace **nie ma** (decyzja aplikacji 71, przyjęta przez usera 2026-10-05), więc moduł nie zależy od `notifications`. |
+| `shared` | — | wspólne typy bazowe i typy zdarzeń. BEZ logiki domenowej. |
+
+`config` to nie moduł Modulitha, tylko konfiguracja aplikacji (`SecurityConfig`,
+`ClockConfig`, `AppJwtAuthenticationConverter`, `OpenApiConfig`).
+
+**Zależność od `users` jest WYŁĄCZNIE prezentacyjna.** Mają ją `groups`, `predictions`,
+`leaderboard` i `friends`, i w każdym z nich sprowadza się do jednego `UsersDirectoryAdapter`, który woła
+`UsersApi` po nick i avatar — nic więcej stamtąd nie przechodzi. Jedyny dodatek to `UsersApi.isActive`
+(2026-09-28), którym `friends` odmawia zaproszenia do konta, którego nie ma albo które usunięto.
+**Tożsamości zalogowanego usera tą drogą NIE bierzemy**: kontekst idzie wprost z `sub` w JWT
+(`UUID.fromString(jwt.getSubject())` w adapterach `CurrentUserPort`) — `sub` **jest** `users.id`.
+Nie poszerzaj tej zależności „dla wygody"; `notifications` i `scoring` nie zależą od `users`
+w ogóle i mają tak zostać.
+
+Dlaczego `predictions` w ogóle tę zależność dostał (decyzja 2026-08-01): przez
+`UsersApi.findByIds(...) → UserRef{id, login, avatarUrl}`, bo ranking meczu i porównanie typów
+muszą wypisać **cudzy nick i avatar**. Granica jest wąska celowo: `UsersApi` oddaje wyłącznie
+dane do wyświetlenia, nigdy punktów ani tożsamości. Rozważany był wariant odwrotny (rankingi
+w `leaderboard`) i **został odrzucony** — wymuszałby wystawienie **cudzych predykcji** przez
+publiczne API `predictions`, czyli moduł-właściciel reguły „widoczne po locku i tylko dla
+współczłonka grupy" oddawałby wrażliwe dane przez granicę, a egzekwowanie reguły
+wywędrowałoby gdzie indziej. **Dane i reguła zostają w jednym module.**
+
+Kto czym włada w URL-ach:
+`football` → `/api/sports/**`, `/api/competitions/{id}/{standings,leaders,players,teams}`,
+`/api/fixtures/{id}/**` (katalog: detal, `players`, `lineups`, `stats`, `form`, `events`);
+`predictions` → `/api/fixtures/{id}/{prediction*,predictions/**,ranking}`,
+`/api/competitions/{id}/{fixtures,season-markets,season-predictions}`, `/api/competitions/counts`,
+`/api/me/{fixtures/days,season-markets,compare/{userId}}`, `/api/users/{userId}/{predictions,stats/**}`
+(rozliczone typy i statystyki współczłonka grupy — ta sama reguła widoczności co porównanie, obcy dostaje 404);
+`groups` → `/api/groups/**`, `/api/me/groups`;
+`notifications` → `/api/me/devices` (`DeviceController`)
+i `/api/me/notification-settings` (`NotificationSettingsController`) — **osobne kontrolery celowo**,
+żeby żaden nie mapował gołego `/api/me` i nie zagarniał cudzych podścieżek;
+`ranks` → `/api/me/rank/**` i `/api/users/{userId}/rank/**` (współczłonek grupy albo ja; obcy dostaje 404);
+`friends` → `/api/me/friends/**`;
+`leaderboard` → `/api/leaderboard` i `/api/leaderboard/ladder` (tabela rangi); `groups` dodatkowo `/api/scoring-rules` (publiczne, z rulesetu);
+`users` → `/api/auth/**`, `/api/avatars` (publiczna lista do wyboru) i `/api/me/account/**`
+(`AccountController` — konto zalogowanego gracza; **nie** goły `/api/me`, z tego samego powodu
+co przy `notifications`).
+
+**Reguła kierunku, gdy endpoint katalogowy zaczyna znać usera:** `football` zależy wyłącznie
+od `shared`, więc nie odfiltruje niczego po typach ani grupach. Taki endpoint **przenosi się
+do `predictions`** (tak zawędrowały tam `/api/competitions/{id}/fixtures` i `counts`), a nie
+odwrotnie — nie dokładaj `predictions`/`groups` do zależności `football`.
+
+### 2a. Kryteria gotowości modułu do wydzielenia
+
+Modulith to **rampa** do mikroserwisów, nie cel sam w sobie. Zasada nawyku:
+**projektuj każdy moduł tak, jakby jutro miał wyjechać na własny serwis.**
+Moduł jest gotowy, gdy spełnia wszystkie poniższe:
+
+1. **Własne tabele.** Czyta/pisze tylko swoje — ZERO joinów do tabel innego modułu.
+   Cudze dane bierzesz przez jego API albo zdarzenia, nigdy SQL-em po jego tabelach.
+2. **Komunikacja przez zdarzenia.** Reakcje na zmiany w innym module idą przez
+   `ApplicationEvents` (externalizowalne na broker przez `event_publication`).
+3. **Synchroniczne zależności schowane za interfejsem.** Gdzie request/response jest
+   nieunikniony („daj fixture po id"), wołaj przez **port zdefiniowany w module wołającym**,
+   z **lokalnym rekordem widoku** — żeby podmienić impl na klienta REST/gRPC bez ruszania logiki.
+4. **Idempotentne, at-least-once listenery.** Listener znosi duplikaty i zmianę kolejności.
+5. **`shared` bez przecieków.** Tylko czyste typy bazowe i typy zdarzeń.
+6. **Brak współdzielonego stanu w pamięci** (statyki, wspólny cache) z innym modułem.
+7. **Granice zielone w teście.**
+
+### 2b. Ponawianie zdarzeń (2026-09-24)
+
+Punkt 4 wyżej przestał być teorią w dniu, w którym listener zaczął być **ponawiany naprawdę**.
+Wcześniej upadły listener zostawiał publikację niedokończoną i nic jej nie podnosiło — a mecz już
+ogłoszony jako `FINISHED` nie wraca do rozliczenia inną drogą, więc zostawał nierozliczony na zawsze.
+Cztery rzeczy trzymają to dziś razem:
+
+- **Do rejestru trafiają wyłącznie `@ApplicationModuleListener`**
+  (`spring.modulith.events.registry-trigger-annotation`). Wysyłki pushy (`@TransactionalEventListener`
+  w fazie `AFTER_COMMIT`, §7c) są **poza rejestrem celowo**: push jest *at-most-once*, bo spóźniony
+  albo podwójny „GOL!" jest gorszy niż żaden, a zdarzenia `FixtureSettled`/`FixtureGoalDetected`
+  z pełną listą graczy przestały puchnąć w tabeli.
+- **Upadłą publikację ponawia `config/EventPublicationResubmitter`** co `app.events.resubmit-interval`
+  (5 min), gdy jest starsza niż `resubmit-min-age`. Publikację osieroconą przez ubity proces
+  (`PUBLISHED`/`PROCESSING`/`RESUBMITTED` dłużej niż `EVENTS_STALE_AFTER`, 15 min) Modulith sam
+  przestawia na `FAILED`, więc ten sam job podnosi też to, co przerwał restart —
+  `republish-outstanding-events-on-restart` jest **wyłączone**, żeby nie robić tego dwiema drogami.
+  Limitu prób **nie ma** celowo: nierozliczony mecz jest gorszy niż powtarzający się ERROR w logu.
+- **Zakończona publikacja jest kasowana** (`completion-mode: delete`), więc `event_publication`
+  trzyma wyłącznie to, co jeszcze czeka albo padło.
+- ⚠️ **Listener ze skutkiem zewnętrznym musi być idempotentny albo odrzucić spóźnione wejście.**
+  Takie w rejestrze są dwa: `PredictionNotifier.onScoreChanged` i `onKickedOff` (2026-09-28) — same nie
+  wysyłają, ale wyzwalają push o golu i o starcie meczu, więc zdarzenie starsze niż 3 minuty pomijają
+  (ponowienie przychodzi najwcześniej po 5).
+  Dokładając `@ApplicationModuleListener`, który wysyła maila, push albo cokolwiek poza naszą bazą,
+  **zdecyduj to samo**; ponowienie przyjdzie na pewno, pytanie tylko kiedy.
+
+**Listenery asynchroniczne chodzą na ograniczonej puli z kolejką, nie na wątkach wirtualnych**
+(2026-09-24). Rozliczenie meczu publikuje `UserPointsRecalculatedEvent` **na gracza**, a słuchają go
+cztery moduły — przy kilku tysiącach graczy to tysiące transakcji naraz. Na nieograniczonym executorze
+każda brała osobny wątek i czekała na połączenie z puli Hikari, więc listenery padały na timeout
+dokładnie wtedy, gdy wszyscy otwierają aplikację po gwizdku (test z 500 graczami: 1968 czekających,
+dociera 22). Dziś `config/AsyncConfig` wystawia `ThreadPoolTaskExecutor` z
+`spring.task.execution.pool.core-size` (`ASYNC_POOL_SIZE`, 8) i **nieograniczoną kolejką**, a Hikari ma
+`DB_POOL_SIZE` (20), żeby dla requestów zostało miejsce obok listenerów. Trzy rzeczy, o których trzeba
+wiedzieć:
+
+- ⚠️ **Nie zastępuj tego `spring.task.execution.simple.concurrency-limit`.** Tamten limit **blokuje
+  wątek zlecający**, a rozliczenie zleca tysiące zadań z wnętrza własnego slotu (po commicie, w tym
+  samym wątku). Kilka meczów kończących się naraz zajmuje wszystkie sloty rozliczeniami, które czekają
+  na wolny slot — zakleszczenie. Kolejka nie blokuje nikogo.
+- ⚠️ **Bean musi się nazywać także `taskExecutor`.** Gdy definiujemy własny executor, Boot wycofuje
+  swój razem z konfiguratorem `@Async`, a Spring szuka wtedy **unikalnego** `TaskExecutor` albo beana
+  `taskExecutor`. Unikalnego nie ma (scheduler też jest executorem), więc bez nazwy `@Async` **po cichu
+  tworzy nieograniczony `SimpleAsyncTaskExecutor`** — dokładnie ten, przed którym uciekamy. Pilnuje
+  tego `SettlementFanOutIntegrationTest`, licząc zadania wykonane na naszej puli.
+- Właściwości `spring.task.execution.pool.*` są w dokumentacji Boota opisane jako ignorowane przy
+  wątkach wirtualnych — **u nas działają**, bo pulę budujemy jawnie z `ThreadPoolTaskExecutorBuilder`.
+  Startowe `@Async` (`ReferenceSyncService`, `ApiFootballAccountProbe`) zajmują na ten czas jeden z ośmiu
+  wątków; reszta obsługuje listenery.
+
+---
+

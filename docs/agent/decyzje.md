@@ -1,0 +1,666 @@
+# Decyzje — otwarte i rozstrzygnięte (§11)
+
+Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) zostały, więc odwołania między plikami dalej działają — mapa w `CLAUDE.md`.
+
+## 11. OTWARTE DECYZJE (dopytaj usera przed implementacją)
+
+- **Shared-prediction**: przyjęto, że typ jest jeden i wspólny dla wszystkich grup.
+  Jeśli user chce typy niezależne per grupa — wraca `groupId` na `UserPrediction`
+  i temat farmingu do osobnego rozwiązania.
+- **Liga z 0 zdarzeń w danym dniu** — wyszarzyć czy ukryć? Backend już nie zwraca takiej rozgrywki
+  (`/api/competitions/counts`, decyzja 2026-07-28), więc zostaje wyłącznie wybór graficzny.
+
+Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
+**zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
+
+### Rozstrzygnięte 2026-08-22 — nie podważaj
+
+- **Zakres „Grupy"**: CRUD grup **wszedł i jest kompletny** — tworzenie, edycja, wejście po kodzie,
+  przekazanie własności, usunięcie członka, wyjście i rotacja kodu. Pytanie zamknięte
+  przez kod, nie przez decyzję. Rozwiązania grupy **już nie ma** (2026-09-28, niżej).
+- **Model rang** — drabinka z tego dnia zostaje (`UNRANKED`, Brąz/Srebro/Złoto/Platyna/Diament po
+  5 dywizji, `MASTER` — **27 progów**), a z reszty zostały dwie rzeczy: rangę napędza **okno ostatnich
+  50 rozliczonych typów**, więc **można spaść**, i **historia zapisuje wyłącznie zmiany progu**.
+  Rating jako suma punktów z okna i progi z krzywej **zniknęły** — model z paskiem jest w
+  „Rozstrzygnięte 2026-09-29” niżej.
+
+### Rozstrzygnięte 2026-08-29 (decyzja usera) — nie podważaj
+
+Siedemnaście pytań odpowiedzianych jednym przebiegiem. **Cztery rzeczy wypadły z MVP** i to nie jest
+odłożenie „na potem bez terminu", tylko świadome cięcie zakresu:
+
+- **Odznaki i osiągnięcia (`O-3`) wypadają.** Były wielkości osobnego etapu (`D-7`: **własny moduł**
+  karmiony zdarzeniami), a nic od nich nie zależy. Razem z nimi odpada `Achievement.rewardPoints`
+  — bez listy osiągnięć nie ma czego nagradzać, a waluty w projekcie nie ma.
+- **Różne rulesety per grupa nie wchodzą.** Cofnięte 2026-08-30, a 2026-09-28 (decyzja usera)
+  usunięte na dobre — punktacja jest jedna dla wszystkich i zmienia ją tylko migracja (§5).
+- **Awatar to zestaw gotowych**, nie upload. `users.avatar_url` już istnieje, więc upload będzie
+  kiedyś **dodatkiem, nie migracją** — a wciągałby moderację obrazków, której nie ma nigdzie indziej.
+- **Zgłaszanie i wyciszanie graczy wypada.** Nie ma czatu ani żadnej treści od innych graczy poza
+  nickiem i awatarem, więc nie ma czego moderować ani kto by to robił.
+
+Reguły, które z pozostałych odpowiedzi zostają:
+
+- ~~**Eksport RODO to synchroniczny JSON**~~ — **nieaktualne od 2026-09-24/28**: eksport idzie mailem
+  jako link (§7f). Dawny zapis: z chronionego endpointu — bez pliku na dysku, bez linku
+  z terminem ważności. Dane jednego gracza to kilkadziesiąt kilobajtów. Z makiety **znika obietnica
+  „wiadomości"**, bo wiadomości w produkcie nie istnieją.
+- **Zaproszenie do grupy to krótki kod z rotacją**, nie UUID grupy. To jednocześnie jedyna
+  odpowiedź na „wyrzucony wraca tym samym linkiem": usunięcie członka może unieważnić kod. Listy
+  wykluczonych **nie budujemy**.
+- **Przejęcie urządzenia zostaje** — `PUT /api/me/devices` dalej przepina token na wołającego, bo
+  po tym, jak token przestał wychodzić query stringiem, atak wymaga wycieku, którego nie ma gdzie
+  podejrzeć, a wspólny telefon jest realny. Przepięcie **zostawia log**.
+- **Rozgrywka grupowa dostaje węższy zestaw rynków.** Jeśli tabela ma etykiety grup, oferujemy
+  tylko 4 rynki zawodnicze. „Spadkowicz" w fazie grupowej nic nie znaczy. ⚠️ Część o pucharze
+  (**„tak samo jak puchar bez tabeli"**) **jest nieaktualna** — patrz „Rozstrzygnięte 2026-09-03".
+- **Filtr `RESOLVED` pokazuje wyłącznie moje typy**, symetrycznie do `PLACED`. To zakładka „Typy";
+  filtr z cudzymi meczami czyta się jak błąd.
+- **Porównanie graczy na sumie punktów tylko wśród współczłonków moich grup** — ta sama reguła
+  widoczności, która obowiązuje na poziomie meczu.
+- **Zasady punktacji oddaje `GET /api/scoring-rules`** czytane z rulesetu, nie tekst w aplikacji —
+  zostaje prawdziwe, gdy punktacja się zmieni.
+- **Język to kolumna w `users`**, używana **wyłącznie do maili z kodem logowania**. To jedyny tekst,
+  jaki serwer wysyła do człowieka; bez niej zawsze poszedłby po angielsku.
+- **„Zgłoś błąd" to link**, nie endpoint — endpoint znaczy tabelę, spam i kogoś, kto to czyta.
+- **Chaos w mocku za flagą `MOCK_CHAOS`, domyślnie wyłączony.** Demo zostaje spokojne, a ścieżki
+  VOID (§5) i strażnik „gol tylko gdy suma wzrosła" (§7c) dają się włączyć jednym przełącznikiem.
+- **`CurrentUserPort` zostaje kopiowany w każdym module** (`O-9`). To nie zaniedbanie: §2a.3 mówi,
+  że port definiuje **moduł wołający**, właśnie po to, żeby dało się go wydzielić bez ruszania
+  cudzego kodu. Sześć kopii sześciolinijkowego interfejsu to cena tej własności, a `shared` ma być
+  bez logiki (§2). **Nie konsoliduj go.**
+
+### Rozstrzygnięte 2026-08-30 (decyzja usera) — nie podważaj
+
+Dwie pozycje wycięte 2026-08-29 **wracają do zakresu**: własna punktacja grupy i odznaki.
+Pozostałe dwie (upload awatara, zgłaszanie graczy) zostają poza MVP.
+
+⚠️ **Własna punktacja grupy została usunięta 2026-09-28** (decyzja usera, §5) — endpointy
+`/api/groups/{id}/scoring-rules`, `groups.ruleset_id` i punkty per grupa zniknęły całkowicie.
+Zostaje z tego akapitu tylko to, że `/api/scoring-rules` jest publiczne i nie zależy od tego, kto pyta.
+
+**Odznaki nic nie dają i to jest ich definicja.** `Achievement.rewardPoints` z pierwotnego modelu
+nie wraca — waluty w projekcie nie ma, a odznaka przyznająca punkty przestałaby być wyróżnieniem
+i stałaby się drugą, równoległą punktacją do zbalansowania. Odznaka jest **progiem na jednym
+liczniku** (`AchievementMetric`: rozliczone typy, dokładne wyniki, trafione rynki sezonowe, punkty),
+dzięki czemu postęp zawsze da się policzyć i pokazać paskiem, a lista nie potrzebuje żadnej logiki
+poza porównaniem.
+
+Cztery rzeczy, które o nim trzeba wiedzieć:
+
+- **Karmi go jedno zdarzenie.** `UserPointsRecalculatedEvent` leci po każdym rozliczeniu, więc moduł
+  budzi się dokładnie wtedy, gdy liczniki mogły się zmienić — i **dociąga bieżący stan portem**,
+  zamiast wierzyć treści zdarzenia. Stąd bierze się odporność na duplikat i zmienioną kolejność.
+- **Odznak związanych z grupami i rangą świadomie nie ma.** Nie istnieje zdarzenie „dołączyłem do
+  grupy" ani „awansowałem", więc taka odznaka odpalałaby się dopiero przy najbliższym rozliczeniu —
+  wyglądałaby na zepsutą. Wejdą wtedy, gdy wejdą zdarzenia; nie wcześniej.
+- **Zapis to `INSERT … ON CONFLICT DO NOTHING`**, nie „sprawdź i wstaw". Listener jest `@Async`,
+  więc dwie dostawy tego samego zdarzenia potrafią się minąć między odczytem a zapisem; jedna
+  instrukcja zamyka to bez łapania wyjątku (ta sama zasada co w §13 o wartowniku kolejności).
+  Wiersze **czytamy projekcją** (`UnlockedBadge`), więc encja jest tylko deklaracją tabeli.
+- **Zdobytej odznaki nie odbieramy.** `unlocked_at` zostaje, nawet gdy licznik później spadnie —
+  inaczej korekta VAR potrafiłaby zabrać komuś odznakę sprzed roku.
+
+~~**Push przy zdobyciu odznaki**~~ — **usunięty 2026-10-05** (decyzja aplikacji 71): odznaki się nadaje,
+ale nie ogłasza, a moduł nie zależy już od `notifications`.
+
+### Rozstrzygnięte 2026-09-03 (decyzja usera) — nie podważaj
+
+**Puchar wyłania zwycięzcę finałem, nie tabelą; spadkowicza nie dostaje, bo nikogo nie degraduje.**
+Aplikacja **nie może** mapować drugiego miejsca na `WORST_RELEGATED`: w pucharze ten rynek nie
+przychodzi, a gdyby przyszedł, rozstrzygnąłby się jako ostatnia drużyna tabeli.
+⚠️ Liczba rynków w tym akapicie (5) **jest nieaktualna** i sam rynek drugiego miejsca też —
+patrz „Rozstrzygnięte 2026-09-05" niżej.
+
+Trzy rzeczy trzymają to razem:
+
+- **Zwycięzca finału to flaga dostawcy (`fixtures.winner_side`), nie bramki.** Finał częściej niż
+  jakikolwiek inny mecz kończy się remisem i karnymi, a `goals`/`fulltime` pokazują wtedy 1:1.
+  Finałem jest mecz, którego runda zawiera słowo **`Final`** — dokładnie to słowo, więc `Semi-finals`
+  i `Quarter-finals` (u dostawcy zawsze w liczbie mnogiej) nie łapią się przypadkiem. Gdy finał jest,
+  ale nie mówi, kto wygrał, rynek **zostaje nierozstrzygnięty i leci WARN** — nie schodzimy po cichu
+  na szczyt tabeli, bo dla Ligi Mistrzów byłby to zwycięzca fazy ligowej, czyli zły zespół.
+- **Kształt sezonu liczy RÓŻNE etykiety grup, nie ich brak.** Dostawca podpisuje grupą **każdą**
+  tabelę, łącznie ze zwykłą ligą (`"group": "Premier League"` — i tak samo robi nasz mock), więc
+  warunek „tabela bez etykiet" nie był spełniony **nigdzie**: `singleTable` było fałszywe dla
+  wszystkiego, a `COMPETITION_WINNER` i `WORST_RELEGATED` nie trafiały do żadnej rozgrywki.
+  Testy tego nie widziały, bo seed zerował `group_label` SQL-em zamiast przejść ścieżką syncu
+  (`StandingShapeIntegrationTest` pilnuje dziś jednego i drugiego).
+- **Przed pierwszą kolejką tabeli NIE MA**, a to jest dokładnie okno, w którym typuje się rynki
+  sezonowe (deadline = pierwszy gwizdek). Dlatego dopóki nie ma wierszy, kształt bierzemy z typu
+  rozgrywki u dostawcy (`leagues.type`), a `standings` tylko go koryguje, gdy już są.
+  Rozgrywki z `knockout-league-ids` (LM/LE/LK) spadkowicza nie dostają w ogóle, także przed tabelą
+  (2026-09-29) — inaczej rynek znikał z pierwszą tabelą fazy ligowej i typ zostawał nierozliczony.
+
+**Rozkład typów sezonowych wchodzi do `R2`, nie do osobnego endpointu**, i jest `null` dopóki rynek
+jest `OPEN` — przed deadlinem pasek popularności to pomoc w kopiowaniu cudzego typu (ta sama reguła
+co przy meczach, §11 „cudze typy po locku"). `myPick`/`result` niosą też `imageUrl`, bo picker jest
+ucięty do 50 wierszy i typ sprzed miesiąca nie ma jak się w nim odnaleźć.
+
+### Rozstrzygnięte 2026-09-05 (decyzja usera) — nie podważaj
+
+⚠️ **Akapit niżej o ofercie „liga 7" i o drugim miejscu w lidze jest NIEAKTUALNY** — zawężone
+2026-09-06 (decyzja usera), patrz niżej. `RUNNER_UP` zostaje, ale wyłącznie tam, gdzie decyduje finał.
+
+**Drugie miejsce wchodzi jako `RUNNER_UP` — siódmy rynek sezonowy.** To cofa cięcie z 2026-09-03,
+i cofa je czysto, bo rynek nazywa się **drugim miejscem, nie przegranym finalistą**. Poprzedni
+zarzut brzmiał „nie ma jak się rozstrzygać poza finałem" i właśnie dlatego upada: `RUNNER_UP`
+rozstrzyga się **wszędzie tam, gdzie rozstrzyga się zwycięzca** — w pucharze to przegrany finalista
+(`Fixture.loserTeamApiId()`, ta sama flaga dostawcy co przy zwycięzcy, więc karne liczą się
+poprawnie), w lidze drugi wiersz tabeli. Oferta: **liga 7, puchar 6, faza grupowa 4** — rynek idzie
+dokładnie tam, gdzie `COMPETITION_WINNER`, bo drugie miejsce w grupie nie jest drugim miejscem
+w niczym.
+
+**Rozkład typów zawsze pokazuje zwycięzcę i mój własny typ**, nawet gdy wypadły z pierwszej trójki.
+Bez tego karta po rozstrzygnięciu potrafiła nie pokazać, kto wygrał (jeśli mało kto go obstawił),
+a stopka tej samej karty pokazywała typ gracza, którego pasek nad nią przemilczał — dwa miejsca
+na jednym ekranie przeczyły sobie. Zwycięzca bez ani jednego typu wchodzi z `count = 0`: **zero to
+zmierzona wartość, nie powód, żeby pominąć wiersz** (ta sama zasada co przy `clean_sheets`, §6).
+Stąd `winner` i `me` na `SeasonMarketOption` — pozycję na liście wybiera klient, my mówimy fakty.
+Lista to trójka plus mój typ plus **każdy** zwycięzca spoza trójki (od 2026-09-28 może ich być kilku,
+§5), a `totalCount` dalej pozwala policzyć „Inne".
+
+**Punkty w trakcie meczu liczy serwer (`MatchRankingRow.livePoints`) — ale tylko z zakładu na wynik.**
+Klient nie ma ich składać z `ScoringRulesView`, bo regulamin miałby wtedy dwie implementacje i
+rozjechałby się przy pierwszej zmianie stawek. Ograniczenie jest z danych, nie z lenistwa:
+w trakcie meczu sync pobiera **sam wynik**, a `fixture_events` ze strzelcami dociągamy przy
+`FINISHED` (§7c). Strzelec, asysta i kartki dają więc zero — i to zero jest **uczciwe**, bo „pudło"
+i „jeszcze nie wiadomo" i tak punktują tak samo. Czego **nie wolno** zrobić: policzyć kartek
+z pustych `fixture_events`, bo `CardsBucket.fromTotalCards(0)` to `NONE` i każdy, kto obstawił brak
+kartek, dostałby punkt w 5. minucie, a stracił go po gwizdku.
+`points` zostaje liczbą po rozliczeniu i **nie zmienia znaczenia**; `livePoints` jest `null`, gdy
+mecz jest rozliczony, więc zawsze dokładnie jedna z nich jest prawdziwa.
+
+**Regułę dokładnego wyniku trzyma `predictions.ExactScoreRule` i woła ją także `scoring`.**
+Kierunek zależności na to pozwala (`scoring` → `predictions`), więc nie ma dwóch kopii tego samego
+zdania o `EXACT_HIT`/`WINNER_HIT`. **Nie kopiuj jej z powrotem do `scoring`** i nie przenoś do
+`shared` — tam nie ma logiki domenowej (§2).
+
+**Licznik prób kodu jest w Redisie, osobny od tego w bazie, i istnieje dla KAŻDEGO adresu.**
+`email_login_codes.attempts` dalej **egzekwuje** limit (§7a, `REQUIRES_NEW`); redisowy tylko
+**raportuje** `attemptsLeft` w `ProblemDetail`. Dlaczego osobny: gdyby liczba szła z wiersza kodu,
+adres, dla którego kodu świadomie nie wysłaliśmy (zajęty adres przy zmianie e-maila) nie miałby
+czego pokazać — a sama obecność pola zdradzałaby, że adres jest wolny. Redisowy licznik odlicza
+tak samo w obu przypadkach. Dlatego też reguła „zajęty adres nie dostaje kodu" **przeniosła się
+do `EmailCodeService`**: musi stać w tym samym miejscu co odświeżenie licznika, inaczej wcześniejszy
+`return` w `AccountUpdateService` znów rozjechałby oba przypadki.
+
+⚠️ **`Retry-After` przy 429 idzie NAGŁÓWKIEM, nie polem w ciele.** `ProblemDetail.setProperty`
+spłaszcza się do JSON-a tylko wtedy, gdy mapper ma miksin Springa; `AuthRateLimitFilter` serializuje
+własnym `ObjectMapper`em **poza** łańcuchem `@RestControllerAdvice`, więc pole albo znikało, albo
+lądowało zagnieżdżone pod `properties`. Rozszerzenia `ProblemDetail` dokładaj wyłącznie tam, gdzie
+odpowiedź idzie przez konwerter Springa (`AuthExceptionHandler`, `GlobalExceptionHandler`).
+
+**`CompetitionInfo.hasTable`/`hasKnockout` liczą się z danych, nie z `leagues.type`.** Dostawca
+nazywa Ligę Mistrzów `Cup`, więc typ nie mówi nic o tym, czy jest tabela albo drabinka.
+`hasTable` = są wiersze `standings`, `hasKnockout` = istnieje mecz z rundą pucharową
+(`%final%`/`%knockout%`/`%round of%`). Przed losowaniem drabinki `hasKnockout` jest `false` i to
+jest poprawna odpowiedź — rund uczymy się z meczów.
+
+**`previousRank` to dzienna migawka pozycji w Redisie**, nie kolumna. Leaderboard jest sorted setem,
+czyli stanem bieżącym, więc porównanie wymaga drugiego klucza (`leaderboard:global:previous`),
+kopiowanego cronem `app.leaderboard.snapshot-cron`. Migawka **nie może** ruszać się razem z wynikiem
+— w tym cała jej wartość. Gracz, którego w niej nie ma, dostaje `null`, a nie `rank`, więc aplikacja
+rysuje kreskę zamiast zmyślonego skoku. `forget` przy usunięciu konta czyści **oba** klucze (§7e).
+
+**Login jest nazwą wyświetlaną, nie uchwytem.** Wzorzec `[a-zA-Z0-9_]{3,20}` odrzucał „Paweł",
+„Michał" i „Anna-Maria" na pierwszym ekranie po rejestracji, czyli przy wpisaniu własnego imienia.
+Dopuszczamy litery **dowolnego alfabetu**, cyfry, spację, myślnik, kropkę i podkreślenie, 3–20
+znaków, bez spacji na brzegach. Osobnego `displayName` **nie ma i nie potrzeba**: nick nie jest
+identyfikatorem nigdzie — zaproszenia idą kodem (2026-08-02), a wyszukiwanie graczy po nicku nie
+istnieje. Rozróżnialność błędów była już w kodzie i zostaje: **400** to złe znaki (z listą `errors`
+w `ProblemDetail`), **409** to nick zajęty.
+**Zajętość nicku nie zależy od wielkości liter** (decyzja produktowa z 2026-09-24): `Paweł` i `PAWEŁ`
+to ten sam nick, bo w rankingu wyglądałyby jak podszywanie się. Unikat w bazie to indeks na
+`lower(login)`, a `existsByLogin` porównuje `lower` po obu stronach. Zapis, który zmienia **tylko
+wielkość liter własnego** nicku, przechodzi — inaczej gracz zderzałby się sam ze sobą.
+**Nick zmienia się najwyżej raz na 30 dni** (`app.account.login-change-interval`, decyzja produktowa
+2026-09-24). Pierwszy własny nick, który zastępuje wygenerowany, **zegara nie uruchamia** — inaczej
+gracz po onboardingu nie mógłby poprawić literówki przez miesiąc (u nich to jeszcze otwarte pytanie K39;
+odwrócenie to jedna linia w `User.changeLogin`). Odmowa to 409 z `reason: LOGIN_CHANGE_TOO_SOON`
+i `changeableFrom`, a `AccountView.loginChangeableFrom` mówi to z góry, żeby przycisk był wyłączony.
+⚠️ Nick **generowany** przy zakładaniu konta musi przechodzić przez ten sam wzorzec — patrz
+2026-09-06 niżej.
+
+### Rozstrzygnięte 2026-09-06 (decyzja usera) — nie podważaj
+
+**`RUNNER_UP` znika ze zwykłej ligi.** Rynek pyta o **przegranego finalistę**, a liga finału nie gra —
+„wicemistrz" to tylko drugi wiersz tabeli i jako pytanie brzmi jak nagroda pocieszenia. Oferowany
+jest wyłącznie tam, gdzie `decidedByFinal`: w pucharze i w LM/LE/LK. Oferta po zmianie: **liga 6,
+puchar 6, faza grupowa 4, rozgrywka z fazą ligową 8.**
+⚠️ To zamyka też pułapkę w rozliczaniu: `seasonRunnerUp` schodził przy braku finału na `table.get(1)`,
+czyli **drugi wiersz fazy ligowej Ligi Mistrzów** — zły zespół, dokładnie ten sam błąd, przed którym
+broni akapit z 2026-09-03 przy zwycięzcy. Dziś rozgrywka rozstrzygana finałem **nie ma fallbacku na
+tabelę** dla żadnego z tych dwóch rynków: brak finału to `null` i WARN, nie zmyślony wynik.
+
+**Puchar europejski gra dwie rozgrywki w jednym sezonie i dostaje dwa komplety rynków.**
+`LEAGUE_PHASE_WINNER` i `LEAGUE_PHASE_LAST` (pierwszy i ostatni wiersz tabeli fazy ligowej) wchodzą
+obok istniejących. Oferowane są dokładnie tam, gdzie sezon ma **tabelę i finał naraz**
+(`SeasonInfo.leaguePhase()`), czyli w LM/LE/LK — w lidze krajowej byłyby duplikatem
+`COMPETITION_WINNER`, w pucharze bez tabeli nie miałyby się z czego rozstrzygnąć. Rozliczają się
+pierwszym i ostatnim wierszem tabeli, więc nie potrzebują ani jednej nowej danej.
+
+**Deadline zszedł z rozgrywki na pojedynczy rynek** i to jest cała treść zmiany, nie kosmetyka
+kontraktu. Do tej pory wszystko zamykało się startem sezonu, więc w sierpniu pytaliśmy o finalistę
+Ligi Mistrzów, zanim ktokolwiek wiedział, kto wyjdzie z fazy ligowej, a przez kolejne pół roku nie
+mieliśmy o co zapytać w rozgrywce, która właśnie trwała. Wiersz rozgrywki niesie **najbliższy otwarty**
+termin, a `null` terminu znaczy **otwarty**, nie zamknięty.
+⚠️ **W rozgrywce z fazą ligową (LM/LE/LK) terminy liczą się od rund, nie od startu sezonu** (decyzja
+aplikacji 87, K51/K58/K76, wdrożone 2026-09-28). Sezon u dostawcy zaczyna się eliminacjami w lipcu, więc
+dawne „startem sezonu" zamykało rynki, zanim ktokolwiek wiedział, kto zagra w fazie ligowej:
+- rynki fazy ligowej i zawodnicze zamykają się **pierwszym gwizdkiem rundy „League Stage”**
+  (`SeasonInfo.leaguePhaseStartsAt`, `null` do losowania fazy ligowej);
+- dwa rynki finału są **`UPCOMING`**, dopóki nie skończą się baraże fazy pucharowej (`playOffsOver`),
+  potem `OPEN` do **pierwszego gwizdka 1/8** (`bracketStartsAt`). Rynek `UPCOMING` nie przyjmuje typu
+  (409) i nie wlicza się do `betsTotal`, więc licznik czyta „x/6" do baraży i „x/8" po nich;
+- baraż fazy pucharowej odróżniamy od barażu eliminacji **tylko datą**: oba dostawca nazywa „Play-offs”,
+  więc liczy się wyłącznie baraż **po** pierwszym meczu fazy ligowej (`LeaguePhaseSchedule`).
+Poza fazą ligową wszystko zostaje po staremu: rynki zamykają się startem sezonu.
+⚠️ Nazwy rund („League Stage - 1”, „Knockout Round Play-offs”, „Round of 16”) to odczytanie dokumentacji
+dostawcy, nie zweryfikowany fakt — sprawdź przy pierwszym prawdziwym sezonie europejskim. Pusha
+o otwarciu rynku (decyzja aplikacji 74) **nie ma i nie będzie** — decyzja usera 2026-09-28.
+**Start sezonu to pierwszy gwizdek, nie północ** (poprawione 2026-09-24): termin to najwcześniejszy mecz
+sezonu, **o ile wypada w dniu startu z `/leagues`**; w przeciwnym razie północ tego dnia. Warunek dnia
+jest celowy: mecz z innego dnia znaczy, że sync zaczął się w trakcie sezonu albo pierwszego meczu jeszcze
+nie mamy, i wtedy „najstarszy znany mecz" otworzyłby rynki sezonu, który już trwa.
+
+**`betsTotal` liczy każdy rynek, który się otworzył — otwarty, zamknięty i rozstrzygnięty** (decyzja
+aplikacji 87, przyjęta 2026-10-05; zastępuje „tylko to, co gracz może jeszcze zrobić”). Rynek zamknięty bez
+typu zostaje w liczniku, bo wiersz ma czytać „0/6 — Brak typów, czas minął”; poza licznikiem jest wyłącznie
+rynek `UPCOMING`, do otwarcia. Wiersz niesie też `deadlineUnknown` (otwarte, ale bez znanego terminu — K83)
+oraz `resolved`, `hits` i `points` po rozliczeniu.
+
+**`decidedByFinal` bierze się z konfiguracji, bo dostawca tego nie mówi.**
+`app.football.knockout-league-ids` (domyślnie `2,3,848`) plus typ `Cup` od dostawcy. To jedyny
+sposób, żeby w sierpniu odróżnić Ligę Mistrzów od Ekstraklasy: `hasKnockout` jest wtedy jeszcze
+`false` (rund uczymy się z meczów). Bez tego front nie umie napisać
+treści pytania o drugie miejsce — raz to wicemistrz, raz przegrany finalista.
+**Zmieniając listę, pamiętaj, że steruje ona trzema rzeczami naraz**: ofertą rynków fazy ligowej,
+terminem rynków pucharowych i pasmami tabeli.
+⚠️ **Prawdziwy dostawca nazywa LM, LE i LK `Cup`, nie `League`** (sprawdzone na `/leagues` 2026-09-29;
+wcześniejsze zapisy tutaj zakładały `League` z dokumentacji). Dlatego lista **wygrywa z typem**
+(`CompetitionFormat`): rozgrywka z listy nigdy nie jest „zwykłym pucharem”, więc ma rynki fazy ligowej,
+terminy od rund i drabinkę bez kolejek fazy ligowej. Z tego samego powodu **sezon rozstrzygany finałem
+kończy się dopiero rozegranym finałem**, a nie datą końca z `/leagues`: dostawca podaje jako koniec
+ostatni znany mecz (dla LM 2026/27 to 27.01.2027, koniec fazy ligowej), więc do losowania fazy pucharowej
+rynki zawodnicze rozstrzygnęłyby się w styczniu, a grupy zamroziłyby sezon. Finał nierozpoznany po nazwie
+rundy zostawia sezon otwarty — to celowy fail-closed, jak brak zwycięzcy finału wyżej.
+
+**Pasma tabeli fazy ligowej liczą się na odczycie, tylko dla tych rozgrywek.** `KNOCKOUT_DIRECT`,
+`KNOCKOUT_PLAYOFF` i `ELIMINATED` powstają w `FootballApiImpl.standings` z opisu dostawcy; encja
+`Standing` trzyma dalej mapowanie krajowe. Powód jest konkretny: w tabeli krajowej opis
+„Promotion - Champions League" znaczy **awans do** LM, a w tabeli LM „(Knockout Stage)" znaczy
+**etap w niej samej** — to samo zdanie, dwa różne znaczenia, więc rozstrzyga je rozgrywka, nie
+tekst. Nierozpoznane brzmienie schodzi na `ELIMINATED`, nie na losowe pasmo krajowe.
+
+**Jeden klub nie może być naraz zwycięzcą i drugim miejscem.** Reguła stoi na serwerze
+(`SeasonPredictionCommandService`), bo typ wewnętrznie sprzeczny nie jest sprawą wyglądu.
+Grupy są dwie: `{COMPETITION_WINNER, RUNNER_UP, WORST_RELEGATED}` i
+`{LEAGUE_PHASE_WINNER, LEAGUE_PHASE_LAST}`. **Między grupami wolno** — wygranie fazy ligowej
+i całych rozgrywek to jeden zwyczajny sezon jednego klubu.
+
+**Nick generowany z maila przechodzi przez wzorzec, którym potem sami go walidujemy.** Ucinaliśmy
+go na 40 znakach, a `PUT /api/me/account/login` przyjmuje 20 — konto dostawało nazwę, której własny
+endpoint nie chciał przyjąć z powrotem, więc ekran zmiany nicku wywalał 400 na wartości, której
+gracz nigdy nie wybrał. Pilnuje tego test czytający wzorzec **z adnotacji na `ChangeLoginRequest`**,
+nie z kopii.
+
+**`AccountView.loginGenerated` mówi, czy onboarding jest niedokończony.** `TokenResponse.newUser`
+jest prawdziwy dokładnie raz, więc zamknięcie aplikacji na ekranie nazwy zostawiało gracza
+z `jokielpatryk` na zawsze. Flaga siedzi w bazie (`users.login_generated`), więc przeżywa
+reinstalację i drugie urządzenie; gaśnie przy pierwszym własnym zapisie nicku.
+
+**Kontrakt opisuje też te odpowiedzi, których nie widać w kodzie kontrolera.** `attemptsLeft`
+i `codeExpired` są zadeklarowanymi członami `ProblemDetail`, `429` dopisuje się **z tej samej listy
+prefiksów, którą czyta `AuthRateLimitFilter`** (`config/RateLimitedPaths` — jedno źródło, tak samo
+jak przy `EdgeCacheAdvice`, §6), a `502` przy `/api/auth/social` stoi adnotacją przy operacji.
+Generator klienta widzi tylko dokument: czego tam nie ma, tego dla frontu nie ma.
+
+**Limit wysyłek kodu jest na adres, nie tylko na IP.** Dotąd hamował wyłącznie limit 20/min per IP,
+więc jednym adresem dało się zasypać czyjąś skrzynkę, rozkładając wysyłki w czasie.
+`EmailCodeSendBudget` (Redis, `app.auth.code-sends`, domyślnie 5/godzinę) liczy **per adres,
+niezależnie od tego, czy konto istnieje** — inaczej sam limit zdradzałby istnienie konta.
+Sprawdzany jest **przed** `budget.refill`, bo odwrotna kolejność dawałaby darmowy reset licznika prób.
+Do tego **najwyżej jeden kod na minutę na adres** (`app.auth.code-sends.spacing`, decyzja produktowa
+2026-09-24) — ten sam skrypt Lua, drugi klucz, więc sprawdzenie i zapis są atomowe; odmowa to 429
+z `Retry-After`, a aplikacja odlicza tę samą minutę. W testach integracyjnych odstęp jest wyłączony
+(`@IntegrationTest`), bo wiele z nich prosi o kod dwa razy pod rząd; pilnuje go osobny
+`CodeSpacingIntegrationTest` z własnym kontekstem.
+
+**Kod wygasły odróżnia się od błędnego wszędzie, a nie tylko przy logowaniu** (decyzja usera).
+`codeExpired` w `ProblemDetail` mówi, czy prosić o nowy kod, czy poprawić cyfry. Żeby to nie
+otworzyło enumeracji adresów przy zmianie e-maila, **zajęty adres dostaje wystawiony kod, którego
+nie wysyłamy** — wiersz istnieje, więc wygasa i odpowiada dokładnie tak samo jak adres wolny.
+Reguła „zajęty adres nie dostaje maila" zostaje; przesunął się tylko `return` za `replacePendingCode`.
+**Nie skracaj tego z powrotem do wcześniejszego wyjścia** — wtedy `codeExpired` znów zaczyna
+rozróżniać adresy.
+
+**`ActualScore` niesie karne, ale rozliczenie ich nie widzi.** Zakłady dalej idą z wyniku 90 minut
+(§5); `penaltyHome`/`penaltyAway` są po to, żeby karta po dwumeczu nie pokazała 1:1 bez słowa
+o tym, kto awansował.
+
+**Czego nie robimy:** „sytuacji bramkowych" (`big chances`) nie ma u dostawcy i nie da się ich
+policzyć ze zdarzeń — wiersz zostaje wycięty z projektu (§10, decyzja 2026-07-28).
+⚠️ Akapit o drabince, który tu stał („zostaje poza zakresem"), jest **nieaktualny** — wróciła
+z makietą tego samego dnia, patrz niżej.
+
+**Drabinka fazy pucharowej weszła** (`GET /api/competitions/{id}/bracket`, makieta „Faza pucharowa").
+Cofa to moją własną ocenę sprzed kilku godzin, że krawędzi nie da się zbudować: makieta nie potrzebuje
+pozycji z losowania, tylko linii „te dwa mecze prowadzą do tamtego", a to **wynika z drużyn**. Mecz
+rundy N+1 zna swoje dwie drużyny, a każda z nich grała dokładnie jedną parę w rundzie N — stąd
+`feeders`. Cztery rzeczy, które trzymają to przy zdrowiu:
+
+- **Krawędzie są zawsze wsteczne, i to nie jest ograniczenie implementacji.** Puchar krajowy losuje
+  pary **przed każdą rundą**, więc drzewo nie istnieje z góry; runda nierozlosowana po prostu nie ma
+  jeszcze meczów, więc jej nie ma w odpowiedzi. Nie próbuj zgadywać przyszłych par z rozstawienia.
+- **Sumę dwumeczu liczy serwer, nie klient** (decyzja usera). Nie dlatego, że dodawanie jest trudne,
+  tylko dlatego, że suma nie rozstrzyga awansu: 1:1 i 1:1 to 2:2, a przechodzi ktoś po karnych.
+  Klient dostaje oba mecze **i** sumę **i** `winnerTeamApiId`. To ta sama zasada co przy `livePoints`
+  (2026-09-05): reguła gry ma jedną implementację. **Drugi mecz jest grany na odwrót**, więc gole
+  rewanżu wchodzą do sumy odwrócone — klient dodający kolumny dostałby wynik na opak.
+  Zasada bramek na wyjeździe **nie jest stosowana** (zniesiona w 2021).
+- **Rundę nazywa `KnockoutRound`, nie napis.** §12 zakazuje polskiego w kodzie, a chipy na makiecie
+  są po polsku, więc backend oddaje **kod**, a klient renderuje swój string. `order` liczy się
+  **chronologicznie**, nie z nazwy: puchar krajowy gra „1st Round" i „2nd Round", których żaden enum
+  nie obejmie (dostają `OTHER` + surowy `label`). Runda grana w tabeli („League Stage", „Group A",
+  „Regular Season") **nie jest rundą pucharową w ogóle** — inaczej drabinka Ligi Mistrzów zaczynałaby
+  się od ośmiu kolejek fazy ligowej.
+- **Cała runda wchodzi tylko wtedy, gdy rozgrywka ją gra.** W pucharze (`type = Cup`) drabinką jest
+  wszystko; w rozgrywce z tabelą — wyłącznie rundy, które umiemy nazwać. To ten sam podział co przy
+  rynkach sezonowych i pilnuje go ten sam `decidedByFinal`.
+
+**Bez dziennego syncu całego sezonu drabinka byłaby pusta i to jest właściwa część tej zmiany.**
+Okno syncu to **−1/+7 dni**, więc w styczniu nie mielibyśmy majowego finału, a marcowej rundy nie
+byłoby, dopóki się nie zbliży. `SeasonScheduleSyncService` woła **ten sam endpoint dostawcy bez
+zakresu dat**, czyli cały sezon w jednym żądaniu: **1 zapytanie na rozgrywkę na dobę** ze stu.
+Pisze przez `FixtureSyncWriter.upsertSchedule`, który jest celowo wąski:
+
+- **pomija mecze już ogłoszone jako zakończone** — inaczej codzienny przelot dotykałby ścieżki
+  rozliczania i, przy okazji, kosztowałby zapytanie o `fixture_events` na każdy taki mecz
+  (`applyWindow` dociąga je dla każdego FINISHED, którego jeszcze nie ogłosił — pełny sezon tą drogą
+  przepaliłby dzienną pulę w kilka minut);
+- **nie publikuje `FixtureScoreChangedEvent`** — przelot po meczu sprzed miesiąca nie jest golem
+  na żywo (§7c);
+- **publikuje `FixtureRescheduledEvent`**, bo to on jako pierwszy widzi przesunięcie meczu odległego
+  o miesiące, a `user_predictions.kickoff_at` musi za tym nadążyć (§6).
+
+### Rozstrzygnięte 2026-09-07 — nie podważaj
+
+**Karta grupy dostaje trzy pola, bo bez nich lista grup nie ma czym się narysować.** `GroupInfo`
+niesie odtąd `memberCount`, `memberPreview` (najwyżej trzech członków) i `myRank`. Dociąganie tego
+osobno znaczyło `GET /api/groups/{id}` **i** `GET /api/leaderboard?groupId=` na każdą kartę, czyli
+jedenaście żądań na ekran z pięcioma grupami. Podgląd idzie **po dacie dołączenia, potem po id**,
+więc awatary nie tańczą między odświeżeniami, a założyciel jest pierwszy; `memberCount` mówi o całej
+grupie, nie o podglądzie.
+
+**`myRank` nie mógł wejść drogą, którą podpowiada odruch.** Pozycja w grupie liczy się z punktów,
+a te są w `leaderboard` — który **już zależy od `groups`** (musi wiedzieć, kto jest członkiem).
+Sięgnięcie z `groups` po `LeaderboardApi` domknęłoby cykl i zapaliło `ModularityTests`; wzięcie
+punktów przez `UsersApi` łamie §2 („oddaje wyłącznie dane do wyświetlenia, **nigdy punktów**").
+Dlatego strzałka jest odwrócona tak samo jak przy `PersonalDataContributor` (§7f): `groups` publikuje
+interfejs `GroupRankProvider`, a implementuje go `leaderboard`. **Interfejs zostaje w `groups`, nie
+idzie do `shared`** — tam przenieśliśmy kontrybutor RODO dlatego, że kosztował implementujących
+zależność od `users`; tutaj jedyny implementujący i tak zależy od `groups`, więc przeniesienie nic by
+nie kupiło. Wstrzykiwany jest jako `Optional`, więc `groups` działa dalej, gdy rankingi wyjadą na
+własny serwis — karta pokaże wtedy kreskę zamiast pozycji.
+
+⚠️ **Odwrócenie zależności typów nie wystarczyło — cykl przeniósł się na beany.**
+`ModularityTests` patrzy na referencje typów i był zielony, a kontekst i tak nie wstawał:
+`GroupsApiImpl` → `GroupRankAdapter` → `LeaderboardQueryService` → `GroupsMembershipAdapter` →
+z powrotem `GroupsApiImpl`. Dlatego liczenie pozycji mieszka w osobnym `GroupRanking`, które zna
+**wyłącznie** sorted set i katalog graczy — o członkostwie nie wie nic, więc nie ma czym domknąć
+pętli. Dokładając dostawcę tą drogą, sprawdź nie tylko granice modułów, ale i to, czego wołany bean
+sam potrzebuje; bez Dockera nie zobaczysz tego wcale, bo łapie to dopiero ładowanie kontekstu.
+
+**Pozycja na karcie i w tabeli grupy liczy się tą samą regułą** (od 2026-09-28: miejsce = 1 + liczba
+graczy ze ściśle większą liczbą punktów, więc remis dzieli miejsce — „1, 1, 3”). Karta mówiąca
+„1. miejsce" i tabela tej samej grupy stawiająca gracza na drugim to błąd, którego nikt nie zgłosi jako
+błąd sortowania — będzie wyglądał na zepsute punkty. Nazwa gracza ustala już wyłącznie **kolejność
+wierszy** w remisie (`standingOrder`), nie miejsce, więc `GroupRanking` nie czyta profili w ogóle.
+
+**`myRank` jest `null`, dopóki w grupie nikt nie zdobył ani punktu.** Pierwsze miejsce wśród samych
+zer to nie pozycja, tylko kolejność alfabetyczna udająca wynik.
+
+**`GroupsApi.isMember` powstał dlatego, że `userGroups` przestało być tanie.** `leaderboard`
+sprawdzał członkostwo, pobierając **całą** listę moich grup; dziś ta lista liczy członków, czyta
+profile i pyta Redisa o pozycje. Pytanie o jeden `boolean` nie ma prawa tego uruchamiać.
+
+### Rozstrzygnięte i wdrożone 2026-09-28 (decyzja usera) — nie podważaj
+
+- **Punktacji grupy nie ma**, a punktacji nie zmienia nic poza migracją — §5.
+- **Przerwana rejestracja kasuje konto twardo** — §7e.
+- **Barażowicz nie trafia na rynku spadkowicza**; rynek ma zbiór zwycięzców — §5.
+- **Trwające rozgrywki blokują usuwanie członków i usuwanie tych rozgrywek z grupy** (decyzje aplikacji
+  39–41, K35/K36): 409 z `reason` `MEMBER_REMOVAL_LOCKED` albo `COMPETITION_IN_PLAY`, a `GroupDetail`
+  mówi z góry `leaguesInPlay` i `membersRemovable`. „Trwają” = od pierwszego gwizdka bieżącego sezonu,
+  dopóki jest w nim mecz nierozegrany **albo** nie minął dzień końca sezonu (puchar między losowaniami
+  nie ma jeszcze kolejnych meczów, a dalej trwa). `groups` nie może zapytać `football` (zależy tylko od
+  `shared` i `users`), więc pytanie odwraca **`shared.CompetitionCalendar`**, implementowany przez
+  `football` — ta sama sztuczka co `PlayerActivity` (§7e). Wyjście z grupy i przekazanie jej są dozwolone
+  zawsze, a `UserDeletedEvent` kasuje członkostwa bez tej blokady.
+- ~~**Turniej letni podpisuje się sezonem klubowym**~~ — **odwrócone 2026-10-05** (decyzja aplikacji 85,
+  K75): turniej reprezentacji pokazuje swój rok, „2026”. Sezon w jednym roku kalendarzowym ma po prostu rok;
+  dwie liczby dostaje tylko sezon przez Nowy Rok.
+
+### Rozstrzygnięte 2026-09-24, druga tura (decyzja usera, potrzeby aplikacji) — zmieniają starsze zapisy
+
+Odpowiedzi na `BACKEND-NEEDS.md` od autora aplikacji. **Każda z nich zastępuje wymieniony niżej starszy zapis
+w tym pliku** — dopóki nie jest zaimplementowana, kod działa jeszcze po staremu, a kolejka pracy jest
+w `todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi wyżej.
+
+- **Ranking grupy liczy aktywne sezony, a zakończone są zamrożone.** Grupa śledzi sezony, nie id rozgrywek;
+  trwającego nie da się usunąć, nowy dodaje właściciel. Zastępuje 2026-09-13 („tabela grupy z punktów
+  globalnych"); zostaje z niego tylko to, że punkty liczą się od startu sezonu, nie od dołączenia.
+  **Wdrożone 2026-09-28.** Pięć rzeczy, które trzymają to razem:
+  - **Sezon typu meczowego to snapshot** (`user_predictions.fixture_season_year`, obok `fixture_league_api_id`):
+    sezon meczu nigdy się nie zmienia, więc tak jak liga nie potrzebuje zdarzenia (§6). Sumy per gracz
+    i sezon oddaje `PlayerTallyApi` z `predictions` — typy meczowe po `(fixture_league_api_id,
+    fixture_season_year)`, rynki sezonowe po `(league_api_id, season_year)`. Ranking grupy nie bierze już
+    punktów z Redisa, tylko z tej sumy; globalny i znajomych zostają przy Redisie.
+  - **Grupa trzyma wiersz na sezon** (`group_leagues.season_year`, `finished_at`). Dodanie rozgrywek bierze
+    ich **bieżący** sezon z `shared.CompetitionCalendar.currentSeason` (implementuje `football`); rozgrywki
+    bez bieżącego sezonu to 422. `PUT` z listą rozgrywek zmienia wyłącznie sezony aktywne: zakończonych nie
+    ma na liście i nie da się ich usunąć, a następny sezon właściciel dodaje, wysyłając rozgrywki jeszcze raz.
+  - **Koniec sezonu zamraża skład**: `GroupSeasons` zapisuje członków do `group_season_members` i ustawia
+    `finished_at`, gdy kalendarz mówi `FINISHED`. Robi to job co godzinę (`groups.season-freeze.cron`)
+    **i** każda zmiana składu (wejście, wyjście, usunięcie) tuż przed sobą — inaczej ktoś wychodzący w
+    godzinie po ostatnim gwizdku znikałby z tabeli końcowej. Punkty w tabeli końcowej liczą się dalej na
+    żywo, bo rynki sezonowe rozstrzygają się po finale; zamrożony jest skład, nie liczby.
+  - **Kontrakt:** `GET /api/leaderboard?groupId=` to aktywne sezony („Wszystkie aktywne rozgrywki”),
+    `&leagueApiId=&season=` jeden sezon, a sezon zakończony wraca z `finished = true` i `previousRank = null`.
+    `GroupDetail.seasons` wylicza sezony grupy z etykietą („25/26”) i stanem `UPCOMING`/`IN_PLAY`/`FINISHED`;
+    `leagueApiIds` w `GroupDetail` i `GroupInfo` to już tylko aktywne.
+  - **`previousRank` w grupie liczy się z tej samej sumy „rozliczone przed migawką”** (`settled_at` przed
+    chwilą dziennej migawki, którą `LeaderboardSnapshotJob` zapisuje obok niej w Redisie), więc nie trzeba
+    drugiej migawki per grupa i per sezon.
+- **Wspólne miejsca 1, 1, 3**, remis rozstrzyga skuteczność, potem nazwa. Zastępuje `standingOrder`
+  (punkty, potem login) z 2026-09-07. **Wdrożone 2026-09-28:** miejsca są wspólne w rankingu globalnym,
+  grupowym, znajomych, w `previousRank` i w `myRank`, a wiersze wewnątrz remisu idą po skuteczności
+  (punkty ÷ maksimum, §5), potem po **stałym id gracza**, nie po nazwie (decyzja aplikacji 37, przyjęta
+  2026-10-05 — zmiana nicku nie może przestawiać remisu) — w grupie i u znajomych. Ranking globalny zostaje przy
+  kolejności z Redisa; skuteczność niesie w wierszu, ale remisów nią nie przestawia, bo strona po stronie
+  nie da się tego zrobić spójnie.
+- **Znajomi to zaakceptowana relacja**, nie członkowie wspólnych grup. Zastępuje 2026-07-28 („encji
+  friendship NIE budujemy"). **Wdrożone 2026-09-28** (moduł `friends`, §2). Zaprosić można **każdego** —
+  z grupy, z rankingu albo osobistym linkiem (decyzja usera 2026-09-28, K66). Trzy rzeczy, które trzeba
+  o tym wiedzieć:
+  - **Zaproszenie i akceptacja to ten sam `PUT /api/me/friends/{userId}`**: bez relacji wysyła zaproszenie,
+    przy zaproszeniu od drugiej strony je przyjmuje. Jeden `DELETE` kończy relację w każdym stanie
+    (usunięcie, wycofanie, odrzucenie). Aplikacja ma w makiecie jeden wiersz o trzech stanach, więc
+    rozbijanie tego na pięć endpointów mnożyłoby tylko przypadki do obsłużenia.
+  - **Osobisty link daje znajomość od razu, bez akceptacji** — udostępnienie linku *jest* zaproszeniem,
+    a otwarcie go jest przyjęciem. Link zatrzymuje rotacja kodu (`POST /api/me/friends/link`), jak kod grupy.
+    ⚠️ To propozycja backendu, nie decyzja aplikacji — opisana w `ODPOWIEDZI-BACKEND.md`.
+  - **`scope=FRIENDS` w `/api/leaderboard` znaczy teraz znajomych i mnie**, a nie członków moich grup;
+    gracz bez znajomych widzi sam siebie. Widoczność cudzych typów i profili **zostaje przy wspólnej
+    grupie** (`GroupsApi.groupPeers`) — znajomość daje wyłącznie zakładkę w rankingu (decyzja aplikacji 50).
+- **Ranga z paska skuteczności** (punkty ÷ maksimum z 50 ostatnich typów, awans po 100, spadek poniżej 0)
+  **i sezony rang** (jesień 1.08–31.12, wiosna 1.01–30.06, pełny reset, osobno per sport). Zastępuje model
+  z 2026-08-22 (rating = suma punktów z okna) i definicję skuteczności z §5 („odsetek trafionych").
+  **Wdrożone 2026-09-29** — model w „Rozstrzygnięte 2026-09-29” niżej.
+- **Grupy nie da się rozwiązać, a konta nie da się usunąć, dopóki gracz prowadzi grupę z innymi** — najpierw
+  przekazuje ją innemu członkowi. **Wdrożone 2026-09-28** (§7e): `DELETE /api/groups/{id}` zniknął, a ostatni
+  członek wychodzący z grupy zabiera ją ze sobą (decyzja usera 2026-09-28, K65) — tak samo przy usunięciu
+  konta gracza, który był w grupie sam.
+- **Każdy rodzaj pusha ma własny przełącznik**: gol, start meczu, koniec meczu z wynikiem, kartka, dodanie
+  do grupy, dodanie do znajomych. Zastępuje trzy kategorie z §7c.
+- **Mecz przełożony unieważnia typy (`VOID`).** Zastępuje decyzję z porannej tury o `PST` (blokada bez
+  odsłaniania i ponowne otwarcie); mecz przerwany zostaje przy 3 dniach oczekiwania. **Wdrożone 2026-09-28**
+  (§5): po nowym terminie typy `VOID` znikają i gracz typuje od nowa (decyzja usera 2026-09-28).
+- **Eksport danych mailem, jako link do pliku JSON.** Zastępuje 2026-08-29 (synchroniczny JSON).
+- **Kartki na cały mecz, progi 0 / 1–4 / 5+** — wdrożone 2026-09-28 (§5).
+
+**Punktacja rozstrzygnięta 2026-09-25 i zaimplementowana** — §5 (dokładny 4, rezultat 2, strzelec 2, asysta 2,
+kartki 1, bez progu za różnicę bramek; rynki sezonowe z własnej tabeli). Punkty z rynków sezonowych
+**do rangi nie wchodzą** (K23, rozstrzygnięte 2026-09-29 niżej).
+
+### Rozstrzygnięte 2026-09-29 (decyzja usera: model rangi od analityka) — nie podważaj
+
+User zlecił zaprojektowanie rangi analitykowi od zakładów i kazał wdrożyć jego projekt bez zmian. Stoi to
+w `ranks` (`RankEngine`, `RankCalendar`, `RankService`), a każda liczba jest w `app.rank.*` (zmienne
+`RANK_*`), więc balans stroi się bez migracji i bez wdrożenia kodu.
+
+- **Pasek dywizji zamiast ratingu.** Gracz stoi w dywizji z paskiem 0–100. Po każdym rozliczonym typie
+  meczowym pasek zmienia się o `S·ΔZ + D·boost·(Z − w_d)`: `Z` to skuteczność okna 50 ostatnich typów
+  **minus skuteczność bazowa rynku** w punktach procentowych, `ΔZ` jej zmiana tym typem, a `w_d` to forma,
+  jakiej oczekuje dywizja `d` (`target-min + target-step·d`). Pierwszy człon oddaje świeżą zmianę formy,
+  drugi ciągnie gracza do dywizji, która do tej formy pasuje; `boost` przyspiesza go przez pierwsze
+  100 typów po umieszczeniu. Bazowa jest **per rodzaj zakładu** (`baseline-bp`: wynik 29%, strzelec 32%,
+  asysta 18%, kartki 54%) — bez niej gracz typujący same kartki wyglądałby na mistrza.
+- **Umieszczenie po 15 rozliczonych typach** (`min-predictions`): dywizja z `Z` skurczonego o połowę,
+  **nie wyżej niż Złoto 5**, pasek 50. Do tego czasu `UNRANKED`, a karta liczy typy „x/15”.
+- **Awans przy 100** → wyższa dywizja z paskiem 0 i **tarczą na 8 typów** (w tym czasie pasek poniżej zera
+  zatrzymuje się na 0). **Spadek poniżej 0** → niższa dywizja z paskiem 75, żeby jeden słabszy dzień nie
+  odbijał gracza w tę i z powrotem. Brąz 1 to dno (pasek stoi na 0), `MASTER` (u analityka „Legenda”) to
+  sufit z paskiem najwyżej 100.
+- **Sezony rang**: jesień 1.08–31.12, wiosna 1.01–30.06, **lipiec to przerwa** (karta pokazuje zakończoną
+  wiosnę z `season.running = false`). Wiosna wydłuża się do dnia finału turnieju z `extending-league-ids`
+  (1, 4, 9: mundial, Euro, Copa América), najdalej do 31.07 — inaczej mundial grałby się w przerwie. Każdy
+  sezon zaczyna się od zera (**pełny reset**), a typ należy do sezonu **po dniu gwizdka** w strefie
+  `season.zone`, nie po dniu rozliczenia.
+- **Rynki sezonowe do rangi nie wchodzą** (K23) — jeden typ za 20–30 punktów rozstrzygany raz w sezonie
+  przewracałby pasek, który ma mierzyć regularną formę. `VOID` i typ bez maksimum też nie.
+- **Stan jest wynikiem przeliczenia od zera, nie przyrostów.** Każdy `UserPointsRecalculatedEvent`
+  przelicza wszystkie **otwarte** sezony gracza z typów ułożonych w SQL-u po `settled_at, id`
+  i zastępuje wiersz gracza, historię zmian i dni tego sezonu. Dzięki temu korekta VAR, duplikat zdarzenia
+  i nocna rekoncyliacja (§5) lądują dokładnie tam, gdzie ranga liczona typ po typie, a zmiana parametrów
+  działa od najbliższego przeliczenia. **Nie przerabiaj tego na aktualizację przyrostową** — kolejność
+  rozliczeń to nie kolejność dostaw zdarzeń.
+- **Sezon zamyka się 4 dni po końcu** (`season.freeze-grace`, job `season.freeze-cron` o 5:30): do tego
+  czasu korekty wyniku wciąż go przeliczają, potem `rank_seasons.frozen_at` i przeliczenie go nie dotyka.
+  Zamknięte sezony z wynikiem gracza oddaje `/seasons`.
+- **Cudzą rangę, profil i statystyki widzi każdy zalogowany** (decyzja aplikacji 46, K80, przyjęta 2026-10-05;
+  zastępuje „tylko współczłonek grupy”): otwiera się je z rankingu globalnego. 404 dostaje wyłącznie konto
+  nieistniejące albo usunięte (`UsersApi.isActive`). **Rozliczone typy innego gracza i porównanie zostają
+  przy wspólnej grupie** (decyzja 79). Parametr `sport` przyjmuje dziś tylko `football`
+  (inny to 400); w bazie kolumna `sport` jest od początku, bo sezony rang mają być osobne per sport.
+
+Endpointy: `GET /api/me/rank` (karta), `/history` (zmiany progu, najnowsze pierwsze), `/form` (7 dni do
+wykresu, `null` poza sezonem), `/seasons` (zamknięte sezony) i to samo pod `/api/users/{userId}/rank/**`.
+**Odliczanie („za 3 dni”, „za 48 h”) liczy aplikacja** (jej decyzje 107–111), więc karta niesie obok dat do
+napisów (`endsOn`, `nextSeasonStartsOn`) chwile ze strefą: `season.endsAt` i `nextSeasonStartsAt`, obie
+o północy czasu warszawskiego. Sama data nie wystarcza — poniżej 48 h aplikacja liczy godziny i minuty.
+`endsAt` przychodzi też w przerwie, bo wtedy karta pokazuje „Sezon zakończony”.
+
+**Tabela graczy według rangi** (`GET /api/leaderboard/ladder`, luki 57–59) stoi w `leaderboard`, ale kolejność
+i pozycje liczy `ranks` (`RankLadderApi`), bo tylko on ma te dane; `leaderboard` dokłada nicki i krąg znajomych.
+Cztery rzeczy, które trzeba o niej wiedzieć:
+
+- **Kolejność: dywizja, pasek tak, jak go widać (`floor`), skuteczność, a na końcu `user_id`, nie nazwa.**
+  Aplikacja prosiła o nazwę jako ostatnie kryterium, ale nick mieszka w `users`, a `ranks` nie może go
+  złączyć (§2a.1). Remis pasków i skuteczności zdarza się praktycznie tylko wśród `UNRANKED` — ta sama
+  świadoma różnica co w rankingu globalnym (§11, druga tura 2026-09-24). Bez rangi idą na końcu, po liczbie
+  rozliczonych typów.
+- **Na tabeli jest każdy z rozliczonym typem meczowym w sezonie rang, a pytający zawsze** — gdy nie ma
+  jeszcze żadnego, dopisuje go serwer na samym dole jako `UNRANKED` 0/15.
+- **Miejsce jest dwa razy**: `position` na całej tabeli i `placeInTier`, liczone od 1 w każdej dywizji
+  (tak rysuje makieta). `previousPosition` to pozycja **na koniec wczoraj** w tym samym zakresie, liczona
+  z `rank_days` (stąd `rank_days.tier_index`), więc tabela rangi nie potrzebuje osobnej migawki.
+- **Kursor idzie w obie strony**: `nextCursor` to pierwszy wiersz pod stroną, `previousCursor` („-N”) kończy
+  się tuż nad nią i przy górze tabeli daje krótszą stronę zamiast powtarzać wiersze; `around=ME` otwiera
+  stronę z pytającym na środku.
+
+### Rozstrzygnięte 2026-09-24 (decyzja usera, przegląd przed wdrożeniem) — nie podważaj
+
+Cztery pytania z `prod-readiness.md`, wszystkie według rekomendacji:
+
+- **`/api/auth/refresh` bez limitu per IP** — uzasadnienie w §7.
+- **Co noc pełne uzgodnienie punktów** — §5, `PointsReconciliation`.
+- **Mecz przerwany czeka 3 dni, zanim zostanie unieważniony** — §5. **Mecz przełożony (`PST`) nie
+  odsłania cudzych typów**, choć jest zablokowany (a od 2026-09-28 także unieważniony, §5): po wyznaczeniu
+  nowej daty typowanie otwiera się ponownie, więc podejrzany wcześniej typ dałoby się skopiować. Rozróżnia to
+  `PredictionLock.othersCanSee` (blokada **i** nie `POSTPONED`) obok `isLocked`, które nadal decyduje
+  wyłącznie o zapisie. Wariant „raz zablokowany mecz się nie otwiera" odpadł: zabierałby graczom
+  typowanie przełożonego meczu.
+- **Zdarzenia, składy i statystyki z `/fixtures?ids=` — tak, ale po dry-runie** na prawdziwym API
+  (P2-1 w `prod-readiness.md`). Kierunek jest przyjęty; reguła „`fixture_events` dociągamy przy
+  `FINISHED`" (§7c, §11 2026-09-05) **obowiązuje do czasu tej implementacji**, bo kształt
+  zagnieżdżonych tablic trzeba najpierw zobaczyć w prawdziwej odpowiedzi.
+
+### Rozstrzygnięte 2026-09-13 (decyzja usera) — nie podważaj
+
+**Do rankingu grupy liczy się cały dorobek gracza, także sprzed dołączenia do niej.** Ktoś, kto wchodzi
+w grudniu, wnosi wrzesień i listopad. Typ jest jeden i wspólny dla wszystkich grup (§5), więc data
+dołączenia nie dzieli dorobku na „przed" i „po" nigdzie indziej w modelu — ucinanie go akurat w tabeli
+grupy wymagałoby zapamiętania momentu wejścia i tłumaczenia w interfejsie, dlaczego suma na profilu
+nie zgadza się z sumą w grupie. ⚠️ Od 2026-09-28 tabela grupy liczy już tylko **sezony grupy**, nie
+punkty globalne (druga tura 2026-09-24, wyżej) — ale data dołączenia dalej niczego nie ucina: w sezonie
+liczy się każdy typ gracza, także postawiony, zanim grupa zaczęła ten sezon śledzić.
+
+~~**Punktację grupy przestawia wyłącznie ADMIN**~~ i ~~**własna punktacja grupy zostaje zaparkowana**~~ —
+**nieaktualne od 2026-09-28**: punktacji grupy nie ma w ogóle, więc nie ma czego przestawiać ani
+materializować (§5). Rozjazd „stawki grupy na ekranie meczu ≠ tabela grupy" zniknął razem z nią.
+
+### Rozstrzygnięte 2026-08-02 — nie podważaj
+
+- **Właścicielem grupy jest `MemberRole.OWNER`, NIE `Group.ownerId`.** Jedno źródło prawdy;
+  `groups` nie dostaje kolumny właściciela. Gwarancję „najwyżej jeden właściciel" daje
+  **partial unique index** `uq_group_members_owner ON group_members (group_id) WHERE role = 'OWNER'`
+  — ten sam chwyt co przy `user_predictions`. Kolumna duplikowałaby fakt, który już jest
+  w `group_members.role`, zamykała drogę do `ADMIN`/`MODERATOR` bez migracji i pozwalała
+  zapisać właściciela spoza grupy. Właściciel z definicji jest członkiem.
+- **Zaproszeniem jest kod, nie id grupy** (decyzja 2026-08-29). `groups.invite_code` jest unikalny,
+  wchodzi się przez `POST /api/groups/join` z kodem, a **`POST /api/groups/{id}/members` nie istnieje** —
+  gdyby istniał, id nadal byłoby zaproszeniem i rotacja niczego by nie unieważniała. Kod rotuje
+  właściciel (`POST /api/groups/{id}/invite-code`) **i rotuje się sam przy usunięciu członka**: to
+  jedyna droga, żeby wyrzucony nie wrócił tym samym linkiem. Listy wykluczonych nie budujemy.
+  Alfabet kodu jest bez znaków mylących (`0/O/1/I/L`), a wejście **odsiewa wszystko, co nie jest znakiem
+  kodu** — wielkość liter, spacje i myślnik (poprawione 2026-09-13), więc `twng2ycd`, `TWNG 2YCD`
+  i `TWNG-2YCD` wchodzą tak samo; dotąd normalizacja robiła sam `trim().toUpperCase()` i spacja
+  w miejscu myślnika kończyła się „nie ma takiej grupy" na jedynej drodze wejścia nowego gracza.
+  **Kod to osiem znaków bez separatora** (`7X3K9QMF`, decyzja produktowa z 2026-09-24): generator nie
+  wstawia już myślnika, a odsiewanie na wejściu zostaje, bo kod przepisany z czatu przychodzi różnie.
+  Ciąg o długości innej niż osiem znaków alfabetu **nie jest naprawiany** — nie ma się z czym zrównać.
+- **Właściciel nie może wyjść z grupy, w której są inni.** Najpierw przekazuje własność
+  (`PUT /api/groups/{id}/owner`); rozwiązania grupy nie ma od 2026-09-28. Sam w grupie wychodzi
+  normalnie i grupa znika razem z nim. Partial unique broni przed dwoma właścicielami, ale nie przed
+  zerem — dlatego bronimy tego regułą, nie automatyczną promocją, która zaskakiwałaby ludzi.
+  Jedyny wyjątek to siatka przy usunięciu konta (§7e).
+
+### Rozstrzygnięte 2026-07-28 — nie podważaj
+
+Pełne uzasadnienia w `todo.md` §7.
+
+- **4 zakłady meczowe są NIEZALEŻNE** — szczegóły kontraktu w §5.
+- **Rozkład % typów: globalnie**, ale `groupId` w kontrakcie od początku (dziś ignorowany),
+  żeby późniejsze wejście zakresu grupowego nie łamało frontu.
+- ~~**„Znajomi" = członkowie moich grup**~~ — **nieaktualne od 2026-09-28**: znajomi to zaakceptowana
+  relacja z modułu `friends` (§11, druga tura 2026-09-24). Członkowie wspólnych grup zostali regułą
+  widoczności cudzych typów, nie znajomymi.
+- **Cudze typy widoczne PO LOCKU** (od gwizdka), nie po rozliczeniu — z wyjątkiem meczu przełożonego
+  (2026-09-24, wyżej). Po locku nikt nie
+  skopiuje cudzego typu, więc to bezpieczne. **Test bezpieczeństwa obowiązkowy.**
+- **Rynków długoterminowych jest 6** (nie 4 — licznik „0/4" w makiecie jest nieaktualny):
+  zwycięzca, spadkowicz, król strzelców, król asyst, czyste konta GK, czyste konta DEF.
+- **`SeasonMarketType` = nowy enum + osobna kolumna**; `BetType` zostaje meczowy.
+- **Rynki sezonowe rozstrzygane AUTO** ze `standings` i `player_statistics` — bez wariantu
+  ręcznego, więc bez kolumny `resolution_method` i bez endpointów admina.
+- **`GET /api/competitions/counts` dostaje `status` i `groupId`** i tym samym **wypada
+  z publicznych**. Zrobione 2026-08-01: endpoint mieszka w `predictions`, jest `authenticated`,
+  a rozgrywka bez pasującego meczu **wypada z odpowiedzi** (nie wraca z zerem).
+- **Wiersz „Sytuacje bramkowe" wypada z projektu graficznego** — do naniesienia w Figmie.
+- **`ApiPrediction` NIE jest post-MVP** — zakładka „Forma" go używa (`fixture_predictions`).
+- **Migracje edytujemy w miejscu** — §6.
+
+---
+

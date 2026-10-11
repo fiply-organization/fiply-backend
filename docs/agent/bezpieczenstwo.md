@@ -1,0 +1,496 @@
+# Bezpieczeństwo, auth, push, RODO, sekrety (§7, §8)
+
+Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) zostały, więc odwołania między plikami dalej działają — mapa w `CLAUDE.md`.
+
+## 7. Bezpieczeństwo
+
+- **Backend jest własnym wystawcą tokenów** (self-issued), NIE resource serverem cudzego IdP.
+  Access = podpisany **JWT RS256** (`JwtKeyConfig`: `JwtEncoder` + `JwtDecoder` z pary RSA).
+  Resource server bierze nasz `JwtDecoder` (Boot backoff `@ConditionalOnMissingBean`),
+  waliduje podpis + `iss` (`app.auth.issuer`).
+- `SecurityConfig`: STATELESS, bez sesji, CSRF off (API + JWT), każdy request authenticated
+  poza jawną listą `permitAll`.
+- **Reguła podziału auth**: endpoint jest chroniony ⇔ **dotyka kontekstu usera**
+  (typ, grupy, punkty). Katalog bezosobowy (sporty, rozgrywki, mecz, składy, statystyki,
+  forma, tabela, liderzy) = publiczny — szybszy i cache'owalny bez walidacji JWT.
+- **PUŁAPKA matcherów**: `/api/fixtures/*` (1 segment, publiczny detal) **NIE łapie**
+  `/api/fixtures/{id}/my-prediction` ani `.../prediction/result` (2 segmenty → authenticated).
+  Każdy nowy endpoint = wpis w `SecurityConfig` **i** w `SecurityRulesTest`
+  (`webAppContextSetup` + `springSecurity()`), inaczej wpadnie w `anyRequest().authenticated()`
+  albo — gorzej — w za szeroki `permitAll`.
+- **Ta sama pułapka w drugą stronę — groźniejsza.** `*` to **dokładnie jeden segment**, więc
+  literalna ścieżka rodzeństwa `{id}` też się w nią łapie: `GET /api/fixtures/days` (kalendarz,
+  user-scoped) wpadłby w `permitAll` na `/api/fixtures/*` i **cicho stał się publiczny**.
+  Routing zadziała (literał wygrywa z szablonem), więc nic nie krzyknie. **Dlatego kalendarz
+  stoi pod `/api/me/fixtures/days`, a nie pod `/api/fixtures/days`** — to nie jest kwestia gustu.
+  Nowy endpoint jednosegmentowy pod istniejącym `/*` = albo własny matcher **przed** tą linią,
+  albo inna ścieżka (`/api/me/...`). Zawsze potwierdź testem 401 w `SecurityRulesTest`.
+- **Ta sama pułapka złapała healthcheck kontenera** (2026-08-30). `permitAll` wymieniał
+  `/actuator/health`, czyli **dokładnie jeden segment**, a compose sprawdza
+  `/actuator/health/readiness` — dwa segmenty, więc sondy dostawały 401 i kontener stał
+  `unhealthy` od startu, mimo że API odpowiadało normalnie. Testy tego nie widziały, bo żaden nie
+  pytał o sondy, a `docker compose up -d` nie czeka na zdrowie, gdy nic od niego nie zależy;
+  na orkiestratorze z `service_healthy` albo restart policy to jest pętla restartów.
+  Sondy są dziś `permitAll` jako `/actuator/health/**` i **mają swój test** — wystawienie ich
+  jest bezpieczne, bo `show-details: when_authorized` nie pokazuje anonimowemu nic poza `UP`,
+  lista `exposure.include` to `health, info`, a Caddy i tak oddaje `actuator` jako 404 z zewnątrz (§9).
+  ⚠️ **Ten test sprawdza osiągalność, nie zdrowie** — celowo. Agregat `/actuator/health` bierze pod
+  uwagę wskaźnik poczty, więc bez osiągalnego SMTP schodzi na `503`, i asercja „`200`" przechodziła
+  tylko wtedy, gdy akurat chodził Mailpit ze stacku deweloperskiego. To zresztą powód, dla którego
+  **compose pyta o grupę `readiness`, a nie o agregat**: gwiazdka SES-a nie ma prawa restartować
+  aplikacji, która obsługuje ruch.
+- **Autoryzacja rolami: dziś żadna reguła nie wymaga roli** — każdy chroniony endpoint wymaga tylko
+  *authenticated*. Jedyna reguła `ROLE_ADMIN` (zapis punktacji grupy) zniknęła razem z tą punktacją
+  (2026-09-28, §5). Mechanizm został: role z claimu `roles` mapuje
+  `config/AppJwtAuthenticationConverter` (`roles` → `ROLE_<UPPER>`, principal = `sub`),
+  a claim wypełnia `TokenIssuer` z kolumny `users.role` (`UserGlobalRole`: `USER`/`ADMIN`).
+  Dokładając regułę roli, dopisz ją w `SecurityConfig`, **nie** jako `@PreAuthorize` — reguła
+  dostępu ma stać tam, gdzie ją widać obok pozostałych i gdzie sprawdza ją `SecurityRulesTest`.
+- **ADMIN-a nadaje się wyłącznie ręcznie w bazie** (`update users set role = 'ADMIN' where …`).
+  Rejestracja zawsze daje `USER`, endpointu nadawania roli nie ma.
+- **`users` NIE trzyma haseł ani `external_id`.** `sub` naszego JWT = `users.id` (UUID);
+  federowane tożsamości w `user_identities`.
+- Hardening zrobiony: rate-limit `/api/auth/**` (`AuthRateLimitFilter`, Redis, fixed window
+  per IP) + CORS (`SecurityConfig.corsConfigurationSource`, whitelist `CORS_ALLOWED_ORIGINS`).
+  ⚠️ **`/api/auth/refresh` jest z limitu per IP wyjęty** (decyzja usera 2026-09-24,
+  `RateLimitedPaths.EXEMPT`). Sieci komórkowe trzymają tysiące telefonów za jednym adresem (CGNAT),
+  a każdy odświeża token co 15 minut — przy starcie część graczy dostawałaby 429 i wypadała z sesji.
+  Zgadywanie niczego tu nie daje: refresh wymaga ważnego tokenu, a rotacja z wykrywaniem powtórzeń
+  (§7a) unieważnia całą rodzinę przy pierwszym użyciu zużytego. Ta sama lista zasila deklarację 429
+  w OpenAPI, więc dokument nie obiecuje odmowy, której serwer nie wyśle.
+- ⚠️ **`forward-headers-strategy: native`, nie `framework`** (2026-08-23). Przy `framework`
+  `ForwardedHeaderFilter` bierze **pierwszy** wpis `X-Forwarded-For`, a Caddy do tego nagłówka
+  **dopisuje**, więc wartość podana przez klienta zostaje pierwsza — `getRemoteAddr()` stawał się
+  sterowalny z zewnątrz i **rate-limit kodu logowania obchodziło się kręceniem jednym nagłówkiem**
+  (nowy kubełek Redisa na żądanie). Wariant `native` to zawór Tomcata: czyta XFF od prawej i ufa
+  wyłącznie adresom z `server.tomcat.remoteip.trusted-proxies` (domyślnie sieci prywatne, czyli
+  nasz Caddy). Zmieniając topologię, zmień tę listę — inaczej albo wraca podszywanie, albo
+  wszyscy trafiają do jednego kubełka.
+- **401 i 403 też są `ProblemDetail`** — odrzucenie następuje w filtrach Springa, **przed**
+  `@RestControllerAdvice`, więc bez `exceptionHandling` klient dostawał puste ciało zamiast
+  kontraktu z §7d. Obsługuje to `config/ProblemDetailAuthenticationHandler`.
+
+### 7a. Auth (passwordless)
+
+**DECYZJA (2026-07-18): Keycloak USUNIĘTY.** Logowanie i rejestracja to jeden ekran
+z trzema metodami: **Apple, Google, kod e-mail 6-cyfrowy**. Hasła nie istnieją w projekcie.
+Pełen rejestr decyzji: **`auth-plan.md`**.
+
+Model: frontend robi natywne logowanie i posyła do NAS `id_token` (Apple/Google) albo
+email + 6-cyfrowy kod; backend weryfikuje i wydaje **własne** tokeny (access JWT RS256
++ **opaque** refresh w Postgresie). Frontend gada wyłącznie z `/api/auth/*`.
+
+Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
+
+1. **Refresh ma rotację i reuse-detection** — użycie zużytego tokenu rewokuje **całą rodzinę**
+   (`RefreshTokenService`). To nie jest opcjonalny detal, tylko cała ochrona przed kradzieżą.
+   **Dwie rzeczy trzymają ją przy życiu i obie są nieoczywiste** (poprawione 2026-08-23 po przeglądzie):
+   `rotate` ma `@Transactional(noRollbackFor = InvalidCredentialsException.class)`, bo rewokacja
+   rodziny to brudne encje, a wyjątek zgłaszający kradzież **wycofywałby własną obronę**;
+   `findByTokenHash` bierze `PESSIMISTIC_WRITE`, bo bez blokady dwa równoległe odświeżenia tym
+   samym tokenem widzą go jako aktywny i **tworzą dwie żywe rodziny**, po czym detekcja nie
+   odpali się już nigdy. Nie zdejmuj żadnego z tych dwóch.
+2. **`AuthService` NIE jest `@Transactional` wokół całości** — w środku są wywołania zdalne
+   (JWKS dostawcy, SMTP). DB tylko w wąskich transakcjach. Nie owijaj tego „dla porządku".
+   To samo dotyczy `EmailCodeService` (poprawione 2026-09-24): metody `start*` były `@Transactional`
+   i wołały SMTP w środku, trzymając połączenie z bazą przez cały round-trip (do 3 × 5 s timeoutu).
+   Dziś kod zapisuje się w `TransactionOperations` wokół samego `replacePendingCode`, a mail idzie
+   **po commicie**. Kolejność z §11 (2026-09-06) zostaje: `sendBudget` przed `budget.refill`,
+   a zajęty adres dostaje wystawiony kod bez wysyłki. **Awaria SMTP to 503 `ProblemDetail`**
+   (`AuthExceptionHandler`), nie 500 z catch-alla: kod jest zapisany, ale nie doszedł, więc klient
+   może bezpiecznie poprosić o nowy — następny i tak zastępuje wiszący.
+3. **Provisioning dzieje się przy logowaniu**, nie „przy pierwszym requeście". User istnieje,
+   zanim powstanie jakikolwiek token. Dawny JIT provisioning i `UsersApi.getOrProvision`
+   zostały usunięte — nie przywracaj ich. Konto porzucone na kroku nazwy aplikacja kasuje przez
+   `DELETE /api/me/account/sign-up` (§7e); przesunięcie zakładania konta za krok nazwy odrzucono,
+   bo wymagałoby tokenu bez usera.
+
+`AccountService` robi resolve-or-create: po `(provider, subject)`, inaczej **link po
+zweryfikowanym mailu** do istniejącego usera, inaczej nowy `User` + `UserIdentity`.
+**Wyścig dwóch pierwszych logowań rozwiązuje ponowna próba w `AuthService`, nie try/catch w środku**
+(poprawione 2026-08-23): `UserIdentity` ma nadany UUID, więc INSERT leci dopiero na commicie —
+`DataIntegrityViolationException` wypada **poza** transakcję i żaden catch w `AccountService`
+by go nie zobaczył. Przy drugim podejściu zwycięzca jest już w bazie i trafiamy w szybką ścieżkę. `login` generowany automatycznie z maila.
+
+**Dopóki gracz nie wybrał nazwy, serwer nie pokaże go nikomu** (K79, decyzja usera 2026-10-05). Nazwa
+wygenerowana to zwykle imię i nazwisko z adresu e-mail. Aplikacja trzyma gracza na kroku nazwy, ale serwer
+nie może na tym polegać, więc typ, typy sezonowe, założenie grupy, wejście do niej, zaproszenie lub przyjęcie
+znajomego i otwarcie linku znajomego odpowiadają 409 `reason: NICKNAME_REQUIRED`, dopóki
+`users.login_generated` jest prawdziwe (`UsersApi.hasChosenNickname`, pytane przez port każdego modułu).
+**Dokładając akcję, która stawia gracza przed innymi, dopisz to sprawdzenie** — rankingi i listy członków
+wypisują `login` bez filtra, bo z tą regułą nie ma czego filtrować.
+
+**`TokenResponse.newUser` (2026-08-22) mówi, czy to logowanie właśnie założyło konto** — aplikacja
+decyduje po nim, czy pokazać onboarding. Nie da się tego wyprowadzić z profilu: `login`
+**nigdy nie jest pusty**, bo generujemy go z adresu e-mail, więc „pusta nazwa" nie jest sygnałem.
+Przy `/refresh` flaga jest zawsze `false`.
+
+⚠️ **Adres e-mail jest normalizowany na każdym wejściu** (2026-09-24): `EmailAddress.normalize`
+(`strip().toLowerCase(Locale.ROOT)`) wołają kompaktowe konstruktory DTO z adresem i `VerifiedIdentity`
+— ta ostatnia także dla `subject` tożsamości `EMAIL`, bo on **jest** adresem (pkt 2 niżej). Wcześniej
+`Jan@gmail.com` i `jan@gmail.com` były dwoma kontami: klawiatura telefonu daje wielką literę na
+początku, więc gracz „tracił" konto z punktami, logowanie Google mijało się z kontem z kodu, a limit
+wysyłek kodu na adres obchodziło się wariantami wielkości liter. Baza jest siatką, nie źródłem reguły:
+`uq_users_email` to unikalny indeks na `lower(email)` (a `findByEmail`/`existsByEmail` porównują
+`lower` po obu stronach, żeby z niego korzystać), `uq_user_identities_email_subject` robi to samo dla
+tożsamości `EMAIL`. **Dokładając endpoint albo źródło tożsamości z adresem, znormalizuj go tam, gdzie
+wchodzi** — klucze Redisa (limit wysyłek, licznik prób) i wiersze kodów biorą adres już gotowy.
+
+`/api/auth/email/start` **zawsze zwraca 200** — no-leak istnienia konta. Weryfikacja kodu
+ma limit prób (5) — licznik zapisuje `EmailCodeAttempts` w **`REQUIRES_NEW`**, bo przy zmianie
+maila woła go metoda `@Transactional`, której rollback po odrzuceniu kodu **kasował licznik razem
+z odmową** i bezpiecznik nigdy nie przepalał (poprawione 2026-08-23 po przeglądzie). Trzymaj tę własność przy każdej zmianie; do domknięcia zostaje
+ujednolicenie komunikatu konfliktu (anty-enumeracja, `todo.md` §6 K1).
+
+**Zmiana adresu e-mail to CZTERY kroki (rozszerzone 2026-09-13), nie dwa:** kod na **obecny** adres
+(`/email/current/start`, `/email/current/verify`), dopiero potem nowy adres i kod na niego
+(`/email/start`, `/email/verify`). Powód jest jeden i konkretny: bez pierwszej pary skradziona sesja
+wyprowadzała adres z konta bez dotykania skrzynki właściciela. Trzy rzeczy, które to trzymają:
+
+- **Kod potwierdzający obecny adres ma własny cel** — `EmailCodePurpose.EMAIL_CHANGE_CURRENT`.
+  Gdyby leciał jako `EMAIL_CHANGE`, dałby się podać w kroku 4 jako potwierdzenie „nowego" adresu
+  równego obecnemu; gdyby jako `LOGIN` — byłby kodem logowania. To ta sama zasada co niżej w pkt 1.
+- **Zgoda mieszka w Redisie i wygasa sama** (`EmailChangeTicket`, `app.auth.email-change-ttl`,
+  domyślnie 30 min), a krok 4 ją **zużywa**, więc druga zmiana zaczyna się od nowa. Lookup jest
+  **fail-closed**: przy niedostępnym Redisie zmiana adresu jest odmawiana, a nie przepuszczana —
+  to warunek autoryzacji, nie licznik (rate-limity fail-open, bo tam koszt błędu jest odwrotny).
+- **Konto społecznościowe nie zmienia adresu w ogóle.** Wszystkie cztery kroki wymagają tożsamości
+  `EMAIL`. Wcześniej konto z Google przepisywało `users.email`, a `repointEmailIdentity` po cichu
+  nie miał czego przepiąć — przy następnym logowaniu dostawca przysyłał **stary** adres i konto
+  rozjeżdżało się z providerem. Odmowa to **409 z polem `reason`** (`PROVIDER_OWNS_EMAIL` albo
+  `CURRENT_EMAIL_NOT_CONFIRMED`), żeby klient nie parsował `detail`; `AccountView.emailChangeable`
+  pozwala mu w ogóle nie pokazać przycisku.
+- **Zmiana adresu wylogowuje pozostałe urządzenia, ale nie to, które ją zrobiło** (decyzja produktowa
+  2026-09-24). Access token niesie claim **`sid`** — id refresh tokenu wydanego razem z nim, przenoszony
+  przez każdą rotację — a krok 4 rewokuje wszystkie aktywne refresh tokeny gracza poza tym jednym. Bez
+  `sid` nie dałoby się odróżnić „tego telefonu" od reszty, bo zmiana adresu przychodzi z samym Bearerem.
+  Token wydany przed wprowadzeniem claimu go nie ma i wtedy wylogowane są wszystkie sesje. Ta sama
+  świadoma luka co przy usunięciu konta (§7e): cudze access tokeny żyją jeszcze do 15 minut.
+
+**Pozostałe trzy rzeczy z 2026-08-22 obowiązują bez zmian — nie ruszaj żadnej z osobna:**
+
+1. **Kod ma cel.** `email_login_codes` niesie `purpose` (`LOGIN`/`EMAIL_CHANGE`/`EMAIL_CHANGE_CURRENT`)
+   i `user_id`.
+   Bez tego kod wysłany „na potwierdzenie nowego adresu" **byłby kodem logowania** na ten adres,
+   a kod logowania pozwalałby przejąć cudzy adres. `EmailCodeService` weryfikuje oba pola.
+2. **Tożsamość idzie za adresem.** Dla providera `EMAIL` `user_identities.subject` **jest**
+   adresem, więc sama zmiana `users.email` zostawiłaby stary adres jako działający login.
+   `AccountUpdateService` przepina identity w tej samej transakcji (delete + `flush()` + link —
+   §13, Hibernate porządkuje INSERT-y przed DELETE-ami).
+3. **Zajęty adres nie może się zdradzić.** `start` zwraca 200 i **nie wysyła** kodu, a `verify`
+   kończy się neutralnym „Invalid or expired code". Ta sama własność co `/api/auth/email/start`.
+
+Nick zmienia się przez `PUT /api/me/account/login` i **tu 409 jest w porządku** — nick jest
+publiczny (widać go w rankingach), więc „zajęty" niczego nie ujawnia.
+
+**Transport refresha zależy od klienta — deklaruje go nagłówek `X-Auth-Transport`** (decyzja
+2026-08-02, `D4`). Bez nagłówka: refresh w body, jak dotąd — to wariant dla iOS/Androida, gdzie
+token trafia do Keychain/Keystore i nie ma powierzchni XSS. Z `X-Auth-Transport: cookie`
+(przeglądarki): token wraca jako ciastko `HttpOnly` + `Secure` + `SameSite=Strict`
+`Path=/api/auth` i **znika z body** — gdyby został w obu miejscach, ekspozycja na XSS byłaby
+ta sama, a zysk żaden. `/refresh` i `/logout` biorą token z ciastka, gdy jest, inaczej z body.
+
+**Dlaczego to nie otwiera CSRF, mimo że `csrf().disable()`:** `SameSite=Strict` w ogóle nie
+wysyła ciastka z cudzej strony, a autoryzacja **wszystkich pozostałych** endpointów idzie
+nagłówkiem `Bearer`, nie ciastkiem. Jedynym endpointem ufającym ciastku jest `/api/auth/refresh`.
+Warunkiem jest **same-site deployment** (§9) — front na obcej domenie wymusiłby `SameSite=None`
+i osobny token CSRF.
+
+Config: `app.auth.{issuer, access-ttl 15m, refresh-ttl 30d, email-code-ttl 10m, mail-from,
+rsa-private-key, rate-limit.*, cookie.{secure,same-site}}`,
+`app.oauth.{google,apple}.client-ids` (CSV akceptowanych `aud`).
+`AUTH_COOKIE_SECURE=false` tylko w dev — po HTTP przeglądarka odrzuci ciastko `Secure`.
+
+**Klucz podpisujący**: `AUTH_RSA_PRIVATE_KEY` (PKCS#8 PEM) na prodzie; pusty w dev →
+efemeryczny keypair na starcie (access nie przeżywa restartu, refresh w bazie żyje niezależnie).
+**Social login w dev** wymaga `GOOGLE_CLIENT_IDS`/`APPLE_CLIENT_IDS`, inaczej weryfikacja
+`id_token` odrzuca wszystko (401).
+
+### 7c. Powiadomienia push
+
+**Kierunek zależności jest odwrócony względem odruchu.** `notifications` NIE pyta, kto obstawił
+mecz — jest czystym mechanizmem dostarczania (`NotificationsApi.send`) i zależy tylko od `shared`.
+O tym, *kogo* i *o czym* powiadomić, decyduje `predictions`, bo to on jako jedyny zna zakłady.
+Gdyby było odwrotnie, `predictions` musiałby wystawić cudze typy publicznym API — czyli dokładnie
+to, czego unikamy przy `S4` (§2).
+
+**Backend NIE wysyła gotowego tekstu.** `PushMessage` niesie `titleKey`, `bodyKey` i `bodyArgs`
+(FCM `title_loc_key`/`body_loc_key`/`body_loc_args`), a napisy renderuje aplikacja ze swoich
+stringów. Powód podwójny: §12 zakazuje polskiego tekstu w kodzie, a lokalizacja i tak należy
+do klienta. Data-only push odpadł, bo na iOS nie wyświetli się przy ubitej aplikacji.
+
+**Mecz już ogłoszony jako zakończony nie wraca ścieżką „upsert".** Korektę wyniku obsługuje
+**wyłącznie przemiatanie korekt**, bo `upsertFixture` publikuje `FixtureScoreChangedEvent`, czyli
+„padł gol na żywo" — a wysłanie tego dla meczu sprzed kilku godzin oznacza push „GOL!" i uruchomienie
+logiki live dla czegoś, co dawno się skończyło (poprawione 2026-08-23).
+
+**Push idzie PO commicie, nie w środku transakcji** (2026-08-23, ścieżka gola dołączyła 2026-08-30).
+Obie drogi mają ten sam kształt: transakcyjny nasłuchiwacz **tylko czyta i publikuje wewnętrzne
+zdarzenie** (`FixtureSettled` przy rozliczeniu, `FixtureGoalDetected` przy golu), a wysyłkę robi
+osobny `@TransactionalEventListener` w fazie `AFTER_COMMIT`. Inaczej rollback zostawiał tysiące
+wysłanych „zdobyłeś N punktów" za punkty, których nie ma w bazie, a synchroniczne wołanie FCM
+trzymało połączenie z bazą przez cały round-trip do Firebase. **Nie wołaj `NotificationsApi.send`
+z metody, która ma otwartą transakcję** — dostawca potrafi odpowiadać sekundami.
+**Powiadamiamy tylko tych, u których coś się zmieniło** — bez tego korekta VAR i ponowna dostawa
+zdarzenia (at-least-once) wysyłały duplikaty wszystkim obstawiającym.
+**Mecz odwołany to nie przegrana** — `push.settled.void.*`, nie `push.settled.lost.*`.
+
+**Gol wykrywamy jako zmianę wyniku, ale tylko gdy suma goli WZROSŁA** (poprawione 2026-08-23): w trakcie meczu sync pobiera sam
+wynik, a `fixture_events` (z nazwiskami) dociągamy dopiero przy `FINISHED`. Dociąganie zdarzeń
+na żywo kosztowałoby zapytania z limitu 100/dzień. Stąd `FixtureScoreChangedEvent` publikowany
+przez `FixtureSyncWriter.upsertFixture` po porównaniu goli sprzed i po aktualizacji.
+Samo „coś się zmieniło" nie wystarczyło: mecz przed gwizdkiem ma gole `null`, więc pierwszy odczyt
+`0:0` wyglądał jak gol i wysyłał „GOL!" na stanie bezbramkowym, a korekta VAR w dół (2:1 → 1:1)
+robiła to samo dla gola, którego cofnięto.
+
+**Start meczu to przejście `UPCOMING`/`POSTPONED` → `LIVE` w `upsertFixture`** (2026-09-28,
+`FixtureKickedOffEvent`), czyli ta sama ścieżka co gol, więc push przychodzi z opóźnieniem pollingu na
+żywo (do minuty). Mecz wznowiony po przerwaniu (`ABANDONED` → `LIVE`) startu nie ogłasza. Push niesie
+nazwy obu drużyn jako argumenty (`push.kickoff.*`), a wychodzi tylko do obstawiających.
+
+**Co user dostaje, wybiera user — jeden przełącznik na rodzaj pusha.** `notification_settings` trzyma
+przełącznik per `PushCategory` (`match_start`, `match_goals`, `match_results`, `friends`, `groups`), a
+`NotificationsApi.send` odsiewa po kategorii **zanim** dotknie tokenów. Brak wiersza = wszystko włączone,
+więc świeże konto nie musi nic wołać. **Przełącznik wchodzi razem ze swoim pushem, nie wcześniej**
+(decyzja usera 2026-09-28, K74): z sześciu rodzajów z decyzji aplikacji są gol, start meczu, wynik
+i znajomi, a od 2026-10-05 także **grupa: push A do właściciela, gdy ktoś sam dołączy kodem**
+(`push.group.joined.*`, argumenty: nick i nazwa grupy; `GroupNotifier` w `groups`, po commicie). Kartka
+czeka na zdarzenia na żywo (P2-1), a push B (zaproszenie konkretnego gracza do grupy) na zaproszenia do
+grupy, których nie ma. **Pusha o odznace nie ma** (decyzja aplikacji 71, przyjęta 2026-10-05 — jego
+przełącznik `achievements` zastąpił `groups`), a pusha o otwarciu rynku **nie będzie**. Dokładając kategorię, dokładasz **wartość enuma, kolumnę, pole w `PushSwitches`
+i w kontrakcie ustawień naraz** — `allows(...)` jest `switch`em bez `default`, więc kompilator przypomni
+o reszcie. Pola w `PUT` są wymagane wszystkie, więc nowy przełącznik zmienia kontrakt.
+Wyłączenie obu wycisza push **bez wyrejestrowywania urządzenia** — po ponownym włączeniu
+po prostu działa.
+
+**Wyciszenie (2026-08-22) jest osobną osią od kategorii** — makieta „Powiadomienia" to lista
+`Włącz / Wyłącz na 15 min … na czas nieokreślony`. Model: `muted` + `muted_until`
+(`muted && (muted_until IS NULL || now < muted_until)`), więc **wyciszenie wygasa samo, bez joba**,
+a kategorie zachowują swój stan i wracają nietknięte. Klient podaje `minutes`, **deadline liczy
+serwer** — zegar telefonu nie jest źródłem prawdy.
+
+**Wybór sendera zależy od konfiguracji, nie od kolejności beanów.** `FcmPushSender` wstaje, gdy
+ustawiono `FCM_CREDENTIALS_PATH` albo `FCM_CREDENTIALS_B64`; bez nich wstaje `LoggingPushSender`,
+który tylko loguje, co poszłoby na telefon. Oba mają `@ConditionalOnExpression` na tej samej
+właściwości — **nie `@ConditionalOnMissingBean`**, bo ten na skanowanym komponencie zależy od
+kolejności rejestracji i bywa niedeterministyczny.
+
+**Klucz service-account NIGDY nie wchodzi do repo** (§8). `secrets/` i `*firebase-adminsdk*.json`
+są w `.gitignore`; na produkcji montuj plik read-only (`FCM_CREDENTIALS_FILE` → `FCM_CREDENTIALS_PATH`)
+albo podaj JSON-a base64 w `FCM_CREDENTIALS_B64`.
+
+**Token retirement:** `PushSender.send` zwraca tokeny, których dostawca nie zna, a
+`NotificationsApiImpl` je kasuje — inaczej odinstalowana aplikacja kosztowałaby request przy
+każdym meczu. Kasujemy **wyłącznie na `UNREGISTERED`** (decyzja 2026-08-29). `INVALID_ARGUMENT` **wypadł
+z tej listy**: FCM zwraca go równie chętnie za wadliwy payload, co za martwy token, więc jedna zła
+wysyłka wyrejestrowałaby całą paczkę 500 urządzeń — a niedokasowany token kosztuje jedno zapytanie
+na mecz. Koszty są niesymetryczne i dlatego reguła jest wąska. Awaria dostawcy (`UNAVAILABLE`,
+`INTERNAL`, `QUOTA_EXCEEDED`) tym bardziej nie może wyczyścić nikomu urządzeń.
+
+### 7b. OpenAPI / Swagger
+
+springdoc-openapi 2.8.6 — oficjalnie pod Boot 3, ale **zweryfikowane testem kontekstu, że
+wstaje na Boot 4.1 / Spring 7**. UI: `/swagger-ui.html`, JSON: `/v3/api-docs`.
+`OpenApiConfig` ustawia schemat `bearer-jwt` → w Swaggerze jest przycisk **Authorize**.
+**Wymóg tokenu jest globalny i taki ma zostać** — to lustro `anyRequest().authenticated()`
+z `SecurityConfig`, więc nowy kontroler domyślnie dokumentuje się jako chroniony.
+Cztery publiczne katalogi (`SportController`, `CompetitionController`, `FixtureController`,
+`AuthController`) czyszczą go jawnie pustym `@SecurityRequirements`; **dodając publiczny endpoint,
+dopisz tę adnotację**, inaczej Swagger pokaże kłódkę na czymś, co jej nie potrzebuje.
+Pilnuje tego `OpenApiContractTest`, który czyta `/v3/api-docs` i porównuje obie strony.
+
+**Konwencja: dokumentacja API to adnotacje springdoc, NIE Javadoc** (§12 zakazuje komentarzy).
+Opisy po angielsku. Prod: wyłącz (`SPRINGDOC_API_DOCS_ENABLED=false`,
+`SPRINGDOC_SWAGGER_UI_ENABLED=false`).
+
+**`springdoc.default-{produces,consumes}-media-type: application/json`** (2026-08-22) — bez tego
+springdoc wpisuje do schematu `*/*`, bo żaden kontroler nie deklaruje `produces`. Generator
+klienta odwzorowuje to jeden do jednego i front musi sięgać po `content["*/*"]`. Jedna właściwość
+zamiast `produces` przy każdym mapowaniu; **nie dodawaj `produces` do kontrolerów.**
+`OpenApiContractTest` czyta typy mediów wprost z dokumentu, więc skasowanie tej właściwości
+przestaje być cichą zmianą.
+
+⚠️ **Dwie ciche pułapki springdoca, obie znalezione dopiero przez generator klienta** (2026-09-05).
+Żadna nie wywalała builda i żadnej nie było widać w Swagger UI — dokument po prostu opisywał coś
+innego, niż serwer robi. Naprawia je `OpenApiConfig`, nie adnotacje przy 66 operacjach:
+
+- **Zadeklarowanie `@ApiResponse` kasuje wygenerowaną odpowiedź sukcesu.** Springdoc buduje `200`
+  z typu zwracanego, ale gdy metoda deklaruje własne kody, **zostają tylko one** — a schemat
+  sukcesu przelatuje na pierwszy z nich. `GET /api/competitions/{id}/season-markets` miał w
+  dokumencie wyłącznie `404`, i to `404` niosło ciało sukcesu; **32 z 66 operacji** nie miały
+  żadnego `2xx`. Dla generatora klienta „brak 2xx" znaczy `never`, więc te wywołania w ogóle nie
+  dawały się skompilować, a `SeasonMarketView` **zniknął ze schematów**, bo nic go już nie
+  referowało. Robi to `OperationCustomizer`: gdy nie ma `2xx`, przywraca je (kod z `@ResponseStatus`,
+  inaczej 200) z ciałem, które springdoc wyliczył, a **każdemu 4xx/5xx podstawia `ProblemDetail`**
+  z `application/problem+json` — czyli to, co naprawdę wraca (§7d). Nie „naprawiaj" tego,
+  dopisując `@ApiResponse(responseCode = "200")` przy kolejnych metodach: lista do zapomnienia
+  jest dokładnie tym, przed czym broni customizer (ta sama zasada co `EdgeCacheAdvice`, §6).
+- **Schematy są kluczowane PROSTĄ nazwą klasy, więc bliźniacze rekordy zagnieżdżone kasują się
+  nawzajem.** `Summary`, `Row`, `Pick`, `Side` i `PlayerRef` istniały po 2–4 razy w różnych
+  modułach i do dokumentu trafiał **jeden**, wybrany kolejnością rejestracji. Skutek czytał się
+  jak brak funkcji: `PredictionComparison.rows` było typowane wierszem **leaderboardu**, więc
+  arkusz porównania „nie dało się zrobić"; `MatchRanking.Row` gubiło `betsPlaced` i `trend`,
+  choć oba są w kodzie od początku. Kolidujące rekordy mają dziś jawne `@Schema(name = ...)`,
+  a `SchemaNamesTest` skanuje classpath i **czerwieni się na duplikacie** — bez Dockera, bo to
+  zwykły skan, nie test integracyjny.
+
+### 7d. Kontrakt błędów
+
+**Każdy błąd wychodzi jako `ProblemDetail` (RFC 9457), `application/problem+json`** — wszystkie
+siedem `@RestControllerAdvice` plus catch-all. Handler zwraca **`ProblemDetail` wprost**, nie
+`ResponseEntity<...>`: `ProblemDetail.forStatusAndDetail(status, e.getMessage())`. Dodatkowe pola
+(np. lista błędów walidacji) idą przez `setProperty(...)`, bo to mechanizm rozszerzeń z RFC.
+
+**Naruszenie unikatu to 409, każde inne naruszenie integralności to 500** (2026-09-24,
+`GlobalExceptionHandler.handleIntegrityViolation`). Dwa równoległe requesty tego samego gracza
+(podwójne kliknięcie) kończą się na unikalnym indeksie, a to wyścig do ponowienia, nie błąd serwera.
+Rozpoznajemy go po `DuplicateKeyException` albo SQLState `23505` w łańcuchu przyczyn — **nie** po
+samym `DataIntegrityViolationException`, bo pod tym typem jest też brakujący klucz obcy i `NULL`
+w wymaganej kolumnie, czyli nasze błędy, które 409 zamaskowałby jako winę klienta. `detail` jest
+ogólny, a log idzie przez `LogMasking`, bo komunikat Postgresa cytuje wartość, która złamała unikat.
+Moduły z własną obsługą (`predictions`, `ConflictRetry` w `groups`/`notifications`, zmiana nicku)
+zostają przy swojej — globalny handler jest siatką na te, o których nikt nie pomyślał.
+
+**Błędy walidacji obsługuje wyłącznie `config/GlobalExceptionHandler`** (`handleMethodArgumentNotValid`,
+2026-08-23): jedna implementacja dla wszystkich modułów, `detail = "Validation failed"` + lista
+`errors`. Liczy `getAllErrors()`, **nie same `getFieldErrors()`** — inaczej znikają naruszenia
+klasowe (`@AssertTrue`), czyli akurat te, które pilnują kontraktu zapisu typu.
+
+⚠️ **Modułowy advice NIE MOŻE mieć własnego `@ExceptionHandler(Exception.class)`.** Taki catch-all
+łapie też wyjątki frameworka — `AuthExceptionHandler` przez to zamieniał każdy błąd walidacji
+w `users` na 500 i maskował to własnym handlerem walidacji. Catch-all jest **jeden**, globalny;
+moduły obsługują wyłącznie swoje wyjątki domenowe.
+
+Ujednolicone 2026-08-02; wcześniej połowa modułów zwracała własny rekord `ApiError`
+(`status`/`error`/`message`/`details`/`timestamp`), przez co **ten sam endpoint** oddawał raz
+jeden kształt, raz drugi — zależnie od tego, czy trafił w handler modułowy, czy przeleciał do
+catch-alla. **Nie wprowadzaj własnego typu błędu w nowym module.**
+
+### 7f. Eksport danych (RODO, decyzja 2026-09-24, wdrożone 2026-09-28)
+
+**Eksport idzie mailem jako link do pliku JSON, nie w odpowiedzi.** `POST /api/me/account/export`
+(202) wysyła na adres z konta link `PUBLIC_URL/api/account-export/{token}`, a ten oddaje plik jako
+załącznik. Dawny synchroniczny `GET /api/me/account/export` **zniknął** i nie wracaj do niego: dawał
+całe konto każdemu, kto ma access token, a link w skrzynce to ta sama ochrona co kod na obecny adres
+przy zmianie e-maila (§7a) — skradziona sesja nie wyniesie danych bez skrzynki właściciela.
+Cztery rzeczy, które to trzymają:
+
+- **Pliku nie ma na dysku.** Link to token w Redisie (`account:export:link:<sha256>` → `userId`,
+  `app.account.export.link-ttl`, 48 h), a JSON powstaje przy każdym pobraniu. Nie ma storage'u do
+  sprzątania ani do zabezpieczenia; ceną jest dane „na chwilę pobrania", nie „na chwilę prośby".
+- **Link jest jedynym uprawnieniem** — `/api/account-export/*` jest `permitAll`, bo otwiera się go
+  w przeglądarce z maila. 256 bitów losowości zamyka zgadywanie; w Redisie leży tylko hash.
+  Działa wielokrotnie do wygaśnięcia; konto usunięte (`DELETED`) dostaje 404 jak link nieznany.
+- **Najwyżej jeden link na godzinę** (`app.account.export.cooldown`, 429 z `Retry-After`) — inaczej
+  endpoint byłby sposobem na zasypanie skrzynki. Gdy SMTP padnie, blokada i link są cofane, bo gracz
+  zobaczył błąd i spróbuje ponownie; mail idzie **poza transakcją** (§7a, pkt 2).
+- **`PUBLIC_URL` musi być publicznym https** — pilnuje tego `ProductionConfigurationCheck` (§9),
+  bo z localhost mail niósłby martwy link.
+
+**Kierunek zależności jest tu odwrócony, tak samo jak przy `notifications` (§7c).** `users` nie może
+sięgnąć do `predictions` ani `groups` — zależą one od `users`, więc strzałka w drugą stronę to cykl
+i czerwone `ModularityTests`. Dlatego jest interfejs **`PersonalDataContributor`**, a każdy moduł
+trzymający dane osobowe implementuje go u siebie i oddaje własną sekcję. Wstrzykiwana
+`List<PersonalDataContributor>` sama składa odpowiedź.
+
+**Interfejs mieszka w `shared`, nie w `users`** (poprawione 2026-08-30). Kiedy publikował go `users`,
+kontrybutor **kosztował zależność od `users`** — a §2 mówi wprost, że `notifications` i `scoring`
+nie zależą od `users` w ogóle. Dwie reguły wykluczały się nawzajem i `notifications` po prostu nie
+oddawał niczego. `PersonalDataContributor` to czysty typ kontraktowy bez logiki, czyli dokładnie to,
+co `shared` ma trzymać (§2), więc po przeniesieniu **żadna reguła nie musi ustąpić**: `achievements`
+oddał przy okazji zależność od `users`, a `ranks` i `notifications` dostały swoje sekcje.
+
+**Tokenów urządzeń NIE eksportujemy — tylko platformę i daty.** Token FCM jest zdolnością: kto go
+ma, ten wyśle push na ten telefon. Wyeksportowany do pliku, który gracz sobie pobiera i przesyła
+dalej, przestaje być jego prywatną sprawą. To ta sama zasada co „zero tokenów w logach" (§8);
+wiersz urządzenia i tak jest w komplecie rozpoznawalny po platformie i datach.
+
+**Dokładając moduł z danymi per user, dopisz mu kontrybutor** — inaczej eksport po cichu przemilczy
+jego dane, a `ModularityTests` tego nie złapie, bo brak implementacji nie jest naruszeniem granicy.
+To ta sama pułapka co lista sprzątająca przy `UserDeletedEvent` (§7e); pilnuje jej
+`AccountExportIntegrationTest`, wyliczając sekcje po nazwie.
+
+### 7e. Usunięcie konta (decyzja 2026-08-22)
+
+`DELETE /api/me/account` **anonimizuje** (§8), nie kasuje: `login`/`email` na wartości
+techniczne, `avatar_url` na `null`, `status = DELETED`, kasacja `user_identities` (żaden dostawca
+nie wejdzie już na to konto) i rewokacja refresh tokenów. **Punkty i predykcje zostają** — inaczej
+posypałyby się cudze rankingi.
+
+**Sprzątanie w innych modułach idzie zdarzeniem `UserDeletedEvent`, nie zapytaniem.** `users`
+tylko ogłasza fakt, a nasłuchujący sprzątają u siebie: `groups` kasuje członkostwa, a grupę, w której
+usunięty był sam, **kasuje razem z nim**, `friends` kasuje znajomości, zaproszenia i osobisty link,
+`notifications` kasuje device-tokeny i ustawienia,
+`ranks` kasuje rangę z historią, `achievements` kasuje odznaki, `leaderboard` usuwa wpis
+z sorted setu i znacznik.
+**Dokładając moduł z danymi per user, dopisz go do tej listy** — `leaderboard` wypadł z niej przy
+pierwszym podejściu i usunięte konto zostawało w globalnym rankingu jako wiersz z samym UUID
+(przegląd 2026-08-23).
+
+**Gracz prowadzący grupę z innymi osobami nie usunie konta, dopóki jej nie przekaże** (decyzja usera
+2026-09-28, K72). Odmowa to 409 z `reason: GROUPS_TO_HAND_OVER` i listą `groups` (`id`, `name`). Grup
+**nie da się rozwiązać** (§11), więc to jedyny sposób, żeby grupa nie została bez nikogo, kto ją prowadzi.
+`users` nie może zapytać `groups` o własność (cykl: `groups` zależy od `users`), więc pytanie odwraca
+interfejs **`shared.LedGroups`**, implementowany przez `groups` — ta sama sztuczka co `PlayerActivity`
+niżej. Sprawdzenie i zdarzenie to dwa momenty, więc między nimi ktoś może dołączyć do grupy, w której
+gracz był sam; wtedy `groups` przy sprzątaniu **przekazuje ją najdłużej obecnemu członkowi**, zamiast
+ją kasować albo zostawiać bez właściciela. To siatka bezpieczeństwa, nie ścieżka, którą obsługuje front.
+
+**Świadoma luka:** access token żyje do 15 minut, więc usunięte konto może jeszcze przez ten czas
+wołać API. Refresh jest już rewokowany, więc sesja nie przedłuży się ani o minutę.
+Zamknięcie tej szpary wymaga listy unieważnionych tokenów — do zrobienia, gdy ktoś uzna, że warto.
+
+**Wyjątek: przerwana rejestracja kasuje konto twardo** (decyzja usera 2026-09-28,
+`DELETE /api/me/account/sign-up`, `SignUpAbandonService`). Konto powstaje już przy weryfikacji kodu albo
+logowaniu Apple/Google (§7a), a „Przerwij" na kroku nazwy obiecuje graczowi, że nic nie zostanie
+zapisane — anonimizacja zostawiałaby martwy wiersz i łamała tę obietnicę. Twarde skasowanie jest
+bezpieczne **wyłącznie** dla konta, które nic po sobie nie zostawiło, więc serwer odmawia 409:
+`NICKNAME_CHOSEN`, gdy `login_generated` jest już fałszywe, i `ACCOUNT_IN_USE`, gdy gracz ma typ albo
+członkostwo w grupie. Tamte dwa fakty leżą w `predictions` i `groups`, a `users` nie może ich zapytać
+(cykl), więc pytanie odwraca interfejs **`shared.PlayerActivity`** — ta sama sztuczka co
+`PersonalDataContributor` (§7f). Kasowane są `users`, `user_identities`, `refresh_tokens` i kody
+(własne plus `LOGIN` na ten adres), a potem leci **ten sam `UserDeletedEvent`**, więc urządzenia,
+ustawienia pushy i reszta sprzątają się tą samą drogą co przy usunięciu konta.
+**Dokładając moduł, w którym gracz może zostawić ślad, którego nie wolno skasować twardo (typ, wynik,
+członkostwo), dopisz mu `PlayerActivity`** — inaczej przerwana rejestracja skasuje konto, na które
+ten ślad wskazuje. Ustawień i tokenów urządzeń to nie dotyczy: te sprząta zdarzenie.
+
+---
+
+## 8. Sekrety i dane wrażliwe
+
+Trzy różne kategorie — nie mieszać:
+
+**Sekrety aplikacji** (klucz API-Football, hasła do baz, `AUTH_RSA_PRIVATE_KEY`, SMTP, klucz FCM):
+- NIGDY w kodzie, w commitowanym `application.yaml`, w `docker-compose.yml` z wartościami,
+  ani w obrazie Dockera. Konfiguracja czyta wszystko przez `${ZMIENNA}` — trzymaj tak.
+- Dev: `.env` (szablon `.env.example`), w `.gitignore`. Compose czyta go sam.
+- Prod: menedżer sekretów hosta lub Vault / Docker/K8s Secrets. **Ten sam obraz na dev
+  i prod** — różni się tylko źródło zmiennych środowiskowych.
+
+**Hasła**: nie ma żadnych i nie będzie — auth jest passwordless (§7a).
+
+**PII userów** (email, login) — Postgres, podlega RODO:
+- Szyfrowanie at-rest na poziomie wolumenu bazy (przełącznik hostingu). Szyfrowanie
+  kolumnowe tylko dla naprawdę wrażliwych pól — email zwykle go nie wymaga.
+- **Płatności (jeśli kiedyś wejdą): nie trzymać u siebie** — operator (Stripe/Przelewy24),
+  dane kart nie dotykają naszej bazy.
+- **Usunięcie konta = anonimizacja, nie twardy DELETE** — predykcje i punkty muszą przetrwać,
+  inaczej rozsypią się rankingi. Jedyny wyjątek to przerwana rejestracja, gdzie nie ma czego
+  chronić (§7e).
+- **Minimalizacja danych**: zbieraj tylko to, co potrzebne. Jeśli data urodzenia miałaby
+  służyć wyłącznie weryfikacji wieku — rozważ flagę „18+" zamiast pełnej daty.
+- **Logi: zero PII i zero tokenów.** `shared/LogMasking` (2026-08-22) czyści adresy e-mail
+  (`<email>@domena`, domena zostaje, bo bez niej nie zdiagnozujesz dostawcy poczty), JWT-y,
+  nagłówki `Bearer` i długie sekrety (hashe, tokeny urządzeń). **Identyfikatory zostają** —
+  UUID usera i `apiId` meczu są nam potrzebne do debugowania i nie są danymi wrażliwymi.
+  Wołają go **oba miejsca logujące wyjątki**: `config/GlobalExceptionHandler`
+  i `AuthExceptionHandler`. To nie kosmetyka: komunikat `DataIntegrityViolationException`
+  z Postgresa cytuje wartość, która złamała unique — czyli **adres e-mail wprost w stacktrace**.
+  Dlatego logujemy `LogMasking.describe(e)` zamiast przekazywać wyjątek do loggera.
+  Poziom naszych pakietów to `LOG_LEVEL_APP` (**domyślnie `INFO`**, dev podnosi do `DEBUG`).
+  ⚠️ Maskowanie działa na **naszych** logach; biblioteki logujące własnym kanałem (Hibernate SQL,
+  Spring) go nie przechodzą — trzymaj je na `INFO` i nie włączaj `show-sql` na produkcji.
+
+---
+

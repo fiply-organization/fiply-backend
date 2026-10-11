@@ -1,0 +1,114 @@
+# Infra — docker-compose i produkcja (§9)
+
+Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) zostały, więc odwołania między plikami dalej działają — mapa w `CLAUDE.md`.
+
+## 9. Infra (docker-compose)
+
+Serwisy: `app` (8080), `postgres` (5432), `redis` (6379), `mailpit` (SMTP 1025 / UI 8025),
+`api-football-mock` (8090), `caddy` (80/443). Sekrety przez `.env` — NIE commituj.
+
+**Co wstaje, wybiera `COMPOSE_PROFILES` w `.env`** (2026-08-31). `postgres`, `redis` i `app`
+wstają zawsze; `dev` dokłada Mailpita i mocka, `proxy` dokłada Caddy'ego. Compose czyta tę zmienną
+sam, więc lokalne `docker compose up -d --build` zostaje bez zmian — `.env.example` ma `dev`.
+
+**Na produkcji ustaw `proxy` i NIE ustawiaj `dev`.** Wcześniej guard miał wyłącznie `caddy`,
+a mock i Mailpit nie miały żadnego, więc udokumentowana komenda produkcyjna podnosiła je **razem
+z aplikacją**: symulator dostawcy mielący świat w tle i skrzynka przechwytująca pocztę na maszynie,
+która ma wysyłać kody logowania przez SES. Zajmowały grosze pamięci, ale to nie o pamięć chodzi —
+narzędzia deweloperskie nie mają czego szukać obok produkcyjnej bazy. Sprawdzisz to bez wdrażania:
+`docker compose config --services` wypisuje dokładnie to, co ruszy.
+
+**Compose jest gotowy na serwer, i każda z czterech rzeczy ma powód** (2026-09-24):
+
+- **`restart: unless-stopped`** na `postgres`, `redis`, `app` i `caddy`. Po restarcie hosta albo
+  OOM-kill aplikacja wstaje sama; `unless-stopped`, nie `always`, żeby ręczne `docker compose stop`
+  zostało zatrzymaniem.
+- **Limity pamięci.** `app` ma `APP_MEM_LIMIT` (2 GB), a JVM bierze **65%** z limitu kontenera, nie
+  z hosta — bez limitu `MaxRAMPercentage` liczył się od 8 GB CX33, czyli ~6 GB sterty obok Postgresa.
+  65, nie 75, bo przy 2 GB reszta (metaspace, code cache, bufory) potrzebuje ~0,5 GB i przy 75%
+  kontener dostawałby OOM-kill od jądra zamiast `OutOfMemoryError` od JVM. `redis` ma `REDIS_MEM_LIMIT`
+  (768 MB) i `--maxmemory` 512 MB z **`noeviction`**: ranking to sorted set bez kopii w bazie (§2),
+  więc przy pełnej pamięci Redis ma **odmówić zapisu**, a nie po cichu wyrzucić czyjś wynik.
+- **Rotacja logów** — kotwica `x-logging` (`json-file`, 5 × 20 MB) na każdej usłudze. Bez niej logi
+  Dockera rosną do zapełnienia dysku.
+- **Czas zamykania.** `stop_grace_period: 45s` dla `app`, bo Docker domyślnie daje 10 s, a asynchroniczne
+  listenery ginęły w pół kroku. W środku mieści się: łagodne zamknięcie HTTP
+  (`spring.lifecycle.timeout-per-shutdown-phase`, 20 s) i dokończenie zadań executora
+  (`spring.task.execution.shutdown.await-termination-period`, 20 s). **Zmieniając którąkolwiek z tych
+  trzech liczb, sprawdź, czy suma dalej mieści się w `stop_grace_period`**; co nie zdąży, podniesie
+  ponawianie publikacji (§2b), ale kosztem kilkunastu minut opóźnienia.
+
+**Wszystkie porty są związane do `127.0.0.1`** — na maszynie z publicznym IP `5432:5432`
+wystawiłoby Postgresa całemu internetowi. Dev działa bez zmian (`localhost:8080` itd.),
+bo pętla zwrotna jest osiągalna z hosta; z zewnątrz nie ma nic.
+
+**Produkcja: jeden origin za reverse proxy.** `caddy` siedzi na 80/443 i rozdziela po ścieżce:
+`/api/*` → `app:8080`, reszta → statyki frontu z `WEB_DIST_PATH` (katalog z `npm run build`).
+Dzięki temu front i API są **tym samym originem**, więc CORS znika, a ciastko refresha
+(§7a) działa z `SameSite=Strict`. Caddy bierze certyfikat z Let's Encrypt sam.
+`actuator`, `swagger-ui` i `v3/api-docs` proxy zwraca jako 404 — nie są osiągalne z zewnątrz
+niezależnie od konfiguracji springdoc.
+
+```
+COMPOSE_PROFILES=proxy SITE_ADDRESS=typer.pl WEB_DIST_PATH=/srv/typer-web docker compose up -d
+```
+
+Flaga `--profile proxy` **nadpisuje** `COMPOSE_PROFILES` z `.env`, a nie sumuje się z nią
+(sprawdzone: przy `dev` w `.env` i tak wstają tylko `app`, `postgres`, `redis`, `caddy`), więc obie
+drogi są poprawne. Groźne jest co innego: **gołe `docker compose up -d` na serwerze, na którym
+w `.env` został `dev`** — wtedy mock i Mailpit wracają, i to bez żadnego ostrzeżenia. Dlatego na
+produkcji do `.env` wpisuje się `COMPOSE_PROFILES=proxy`; wtedy nawet komenda bez flagi jest dobra.
+
+**Profil `prod` odmawia startu z konfiguracją deweloperską** (2026-09-24). Wzorem `.env` na serwer jest
+**`.env.production.example`**, nie `.env.example` — ten drugi ma `AUTH_COOKIE_SECURE=false`
+i `COMPOSE_PROFILES=dev`, a kopiuje się go odruchowo. `SPRING_PROFILES_ACTIVE=prod` włącza
+`application-prod.yaml` (Swagger wyłączony, ciastko `Secure`) i `config/ProductionConfigurationCheck`,
+który przerywa start **jednym błędem z pełną listą**, gdy: pusty klucz RSA, issuer `.local`, poczta na
+Mailpicie albo `localhost`, pusty klucz API-Football, URL albo ligi mocka (`1001`/`1002`), brak
+jakiegokolwiek client id Google/Apple, Swagger włączony, ciastko bez `Secure` albo `PUBLIC_URL` inny niż
+publiczny https (link w mailu z eksportem, §7f). Dotąd każda z tych
+rzeczy kończyła się po cichu: WARN i tymczasowy klucz, kody logowania wysyłane w próżnię, pusta baza.
+⚠️ **Zmienna środowiskowa wygrywa z `application-prod.yaml`** — compose przekazuje
+`SPRINGDOC_*_ENABLED` i `AUTH_COOKIE_SECURE` z domyślnymi wartościami, więc sam plik profilu ich nie
+wymusi. Dlatego walidator sprawdza **wartości efektywne**, a nie ufa plikowi. Dokładając zmienną, bez
+której produkcja działa „prawie", dopisz ją do walidatora i do wzoru.
+
+**Porty hosta są konfigurowalne i domyślnie związane do `127.0.0.1`** (`DOCKER_BIND_HOST`,
+`POSTGRES_HOST_PORT` itd.). Wiązanie do pętli zwrotnej trzyma bazę poza internetem na maszynie
+z publicznym IP. Jeśli kontener staje w stanie **`Created`** i `docker compose start` mówi
+*„Ports are not available … forbidden by its access permissions"*, to **port hosta jest zajęty**
+— najczęściej przez lokalnie zainstalowanego Postgresa na 5432. Nie odwiązuj od `127.0.0.1`,
+tylko zmień port hosta (`POSTGRES_HOST_PORT=5433`); aplikacja i tak gada z bazą po sieci
+dockerowej, a port hosta służy wyłącznie narzędziom (psql, IDE).
+
+**Mock API-Football** (`mock-api-football/`, pełny opis w jego README): lokalny,
+deterministyczny symulator API-Football v3 (Node, zero zależności, bez bazy — świat
+= funkcja `(seed, czas)`). 2 ligi (1001/1002) × 10 drużyn, sezony = rok kalendarzowy,
+mecz w lidze co `MOCK_CYCLE_MINUTES` (default 120; ligi przesunięte o pół cyklu → ~2 mecze
+zawsze live, progresują w czasie rzeczywistym). Przełączenie:
+`API_FOOTBALL_BASE_URL=http://api-football-mock:8080` + dowolny niepusty `API_FOOTBALL_KEY`
+(z hosta: `http://localhost:8090`). Klucz `force-429` wymusza HTTP 429.
+
+```
+cp .env.example .env      # API_FOOTBALL_KEY, hasła; opcj. GOOGLE/APPLE_CLIENT_IDS + AUTH_RSA_PRIVATE_KEY
+docker compose up -d --build
+./gradlew test            # w tym granice modułów; contextLoads wymaga Dockera (Testcontainers)
+```
+
+**Seed dev grup** (`dev/seed-dev-groups.sql`, **poza** classpath Flyway): membership wymaga
+userów sprovisionowanych w runtime, więc Flyway tego nie zna. Rerunnable
+(`ON CONFLICT DO NOTHING`). Odpal po starcie stacku i po zarejestrowaniu userów:
+
+```
+docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < dev/seed-dev-groups.sql
+```
+
+**Mail.** Dev: `mailpit`, kody lądują w UI `http://localhost:8025`, nic nie wychodzi na świat.
+Prod: **Amazon SES SMTP** — **NIE wysyłać kodów z SMTP samego VPS-a** (Hetzner: IP na
+blacklistach, a deliverability kodu logowania jest krytyczna). Host aplikacji: Hetzner CX33.
+
+**Setup od zera**: `git clone` → wrzuć otrzymany `.env` do roota → `docker compose up -d --build`.
+Reset bazy po zmianie migracji: `docker compose down -v`.
+
+---
+

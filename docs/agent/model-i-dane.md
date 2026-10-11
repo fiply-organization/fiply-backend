@@ -1,0 +1,174 @@
+# Model domeny i warstwa danych (§4, §6)
+
+Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) zostały, więc odwołania między plikami dalej działają — mapa w `CLAUDE.md`.
+
+## 4. Model domeny
+
+Pełny docelowy model w `db-uml.txt`. **Poniżej to, co realnie istnieje w bazie** —
+migracje `V1`–`V9`, 30 tabel (29 aplikacyjnych + `event_publication` Modulitha):
+
+**Jeden plik migracji na moduł, w kolejności zależności** (uporządkowane 2026-08-02):
+
+- **`V1`** — `event_publication` (Modulith).
+- **`V2` (users)** — `users` (z `points_calculated_at`; `login_generated` ma `DEFAULT FALSE`, bo encja
+  zawsze zapisuje je jawnie, a ręczny insert to konto założone celowo), `user_identities`, `refresh_tokens`,
+  `email_login_codes`.
+- **`V3` (football)** — `leagues`, `seasons` (+ pięć flag `covers_*`, §10, i `history_synced_at`),
+  `teams` i `players` (+ generowane `search_name`, §10), `fixtures`
+  (+ `version` = optimistic locking, `winner_side`, `penalty_home`/`penalty_away`),
+  `fixture_events`, `season_team_results` (etap poprzedniego sezonu, §10), `clean_sheet_backlog` (§10),
+  `standings`, `player_statistics`,
+  `fixture_lineups`, `fixture_lineup_players`, `fixture_statistics`, `fixture_predictions`.
+- **`V4` (groups)** — `point_rulesets` (+ seed domyślnego), `groups`, `group_members`,
+  `group_leagues` (wiersz na **sezon**, `finished_at` po jego końcu; najwyżej jeden aktywny na rozgrywki),
+  `group_season_members` (skład grupy zamrożony w chwili końca sezonu).
+- **`V5` (predictions)** — `user_predictions` (+ `max_points` do skuteczności, `fixture_season_year`,
+  snapshot sezonu meczu, i `held_at`, typ wstrzymany przez przełożenie, §5), `season_market_results`.
+- **`V6` (notifications)** — `device_tokens`, `notification_settings` (przełącznik per rodzaj pusha:
+  `match_start`, `match_goals`, `match_results`, `friends`, `groups` — wszystkie `DEFAULT TRUE`).
+- **`V7` (ranks)** — `rank_seasons` (sezon rang: daty i `frozen_at`), `player_rank_seasons` (stan gracza
+  w sezonie: dywizja, pasek, tarcza, skuteczność, szczyt), `rank_changes` (awanse i spadki) i `rank_days`
+  (stan na koniec każdego dnia z typami, do wykresu i do wczorajszej pozycji w tabeli rangi). Wszystkie trzy tabele gracza są **wynikiem przeliczenia
+  od zera** (§11, 2026-09-29), więc zmiana wzoru nie wymaga migracji danych.
+- **`V8` (achievements)** — `user_achievements` (`UNIQUE (user_id, code)`). **Tabeli odznak NIE MA**
+  i nie powinno być: katalog to enum `Achievement`, dokładnie z tego samego powodu co przy
+  `season_markets` (§4 wyżej) — tabela byłaby stanem do seedowania, który rozjeżdża się z kodem.
+- **`V9` (friends)** — `friendships` (jeden wiersz na parę: zaproszenie ma `accepted_at = NULL`,
+  znajomość ma datę; unikat na `(LEAST, GREATEST)` obu id, więc para nie ma dwóch wierszy w dwóch
+  kierunkach) i `friend_links` (kod osobistego linku, jeden na gracza, powstaje przy pierwszym odczycie).
+
+Dopisując tabelę, **dopisz ją do pliku swojego modułu** — nie twórz nowej wersji. Nowy moduł
+dostaje nowy plik na końcu (tak powstało `V7` razem z modułem `ranks`).
+
+**Planowane, tabel NIE MA** (nie zakładaj, że istnieją): `Country`, `Venue`, `Odds`,
+`Bookmaker`, `Injury`, `Transfer`, `TeamStatistics`, `Achievement`, `UserAchievement`,
+`UserFavorite{Team,League,Player}`, `Notification`, `CurrencyTransaction`.
+
+**`season_markets` NIE ISTNIEJE i nie powinno** (decyzja 2026-08-01). Rynek sezonowy nie ma
+własnego stanu do przechowania: *które* rynki istnieją mówi enum `SeasonMarketType`,
+*czy* są dostępne wynika z **kształtu sezonu** (`SeasonInfo`: `singleTable`, `relegationZone`,
+`knockout`, `decidedByFinal`) — 6 rynków w lidze (mistrz i spadkowicz, **bez drugiego miejsca**),
+6 w pucharze (finał wyłania zwycięzcę i drugie miejsce, ale nikogo nie degraduje), 4 w fazie
+grupowej (rank restartuje się w każdej grupie), 8 w rozgrywce z fazą ligową (§11, 2026-09-06),
+*deadline* liczy się **per rynek** z tego samego kształtu, a *status* z deadline'u. Persystujemy
+wyłącznie **rozstrzygnięcie** — `season_market_results`. Tabela rynków byłaby stanem, który
+trzeba seedować i pilnować, żeby nie rozjechał się z enumem.
+
+Kluczowe decyzje modelowe:
+- **Season należy do League** → `Standing`/`PlayerStatistics` NIE mają `leagueId`
+  (liga wynika z sezonu).
+- **`Player.teamId` = denormalizowany „obecny klub"** (nullable). Historia przez
+  `PlayerStatistics(season, team)`. `PlayerTeamSeason` to opcja post-MVP.
+- **`teams` NIE ma FK do ligi** (drużyna gra w wielu rozgrywkach). Skład rozgrywek
+  wyprowadzamy z `fixtures` bieżącego sezonu — działa też dla pucharów bez tabeli.
+- **Referencje między modułami po `apiId` football**, nie po naszych UUID-ach:
+  `user_predictions.fixture_api_id`, `group_leagues.league_api_id`, ścieżki REST.
+  Zero cross-module FK (§2a.1).
+- **Sezon identyfikujemy parą `(league_api_id, season_year)`, nie „season apiId"**
+  (korekta 2026-08-01). API-Football **nie ma identyfikatorów sezonów** — sezon to
+  `(liga, rok)`, i tak też wygląda nasza tabela `seasons` (`UNIQUE(league_id, year)`).
+  Pierwotna kolumna `user_predictions.season_api_id` była projektowana zawczasu i nie miała
+  czym się wypełnić: jedna wartość na ligę kolidowałaby między latami w partial unique.
+  Nie sięgaj po `seasons.id` — to wewnętrzny surogat modułu `football`.
+- **Predykcja nie ma kolumny statusu** — stan jest pochodny: saved = wiersz istnieje,
+  locked = `now ≥ kickoff`, resolved/void = kolumny `result`/`outcome`.
+
+---
+
+## 6. Warstwa danych — konwencje
+
+- Schemat robi **Flyway** (`db/migration`), nie Hibernate.
+- **Migracje edytujemy W MIEJSCU** (decyzja 2026-07-28). Projekt nie jest na produkcji,
+  więc zamiast dokładać `V6`, `V7`… **dopisujemy do istniejących plików**.
+  Konsekwencja: po każdej zmianie schematu **`docker compose down -v`**, inaczej Flyway
+  wywali się na niezgodnym checksumie. Ta reguła przestanie obowiązywać w dniu pierwszego
+  deployu na produkcję — wtedy wraca „nowy schemat = nowa wersja".
+- **Pieniądze/kursy = `NUMERIC` w SQL i `BigDecimal` w Javie.** Nigdy `float`/`double`
+  (`oddSnapshot`, `odd`, `currency`, `amount`). `Transfer.fee` to `String`
+  (API zwraca też „free"/„loan"/„undisclosed").
+- **FK ≠ UNIQUE.** Pamiętaj o composite unique, inaczej sync zrobi duplikaty:
+  - `Season(leagueId, year)`
+  - `Standing(seasonId, teamId)`, `TeamStatistics(seasonId, teamId)`
+  - `PlayerStatistics(seasonId, teamId, playerId)`
+  - `FixtureStatistic(fixtureId, teamId)`, `FixtureLineup(fixtureId, teamId)`
+  - `Odds(fixtureId, bookmakerId, market, value)`
+  - `GroupMember(groupId, userId)`, `GroupLeague(groupId, leagueApiId)`
+  - `UserAchievement(userId, achievementId)`, `UserFavorite*(userId, X)`
+  - `UserIdentity(provider, subject)`
+  - `apiId` UNIQUE na encjach z API
+- **`user_predictions` — partial unique indexes** (nazwy kolumn dokładnie takie, `season_api_id`
+  **nie istnieje** — patrz korekta w §4):
+  - `uq_user_predictions_fixture (user_id, fixture_api_id, bet_type) WHERE fixture_api_id IS NOT NULL`
+  - `uq_user_predictions_season (user_id, league_api_id, season_year, market_type) WHERE market_type IS NOT NULL`
+  - CHECK `ck_user_predictions_scope`: `scope='MATCH'` ⇒ `fixture_api_id`, `fixture_league_api_id`,
+    `kickoff_at` i `bet_type` NOT NULL, a `league_api_id`/`season_year`/`market_type` NULL;
+    `'SEASON'` odwrotnie.
+- **`fixture_league_api_id` to celowa denormalizacja, osobna od `league_api_id`** (2026-08-30).
+  Statystyki profilu grupują typy meczowe po rozgrywkach, a `predictions` nie może joinować do
+  `fixtures` (§2a.1). Wcześniej robił to `IN` ze **wszystkimi** kiedykolwiek obstawionymi meczami —
+  pełny skan i twardy limit 65 535 parametrów Postgresa. Liga meczu **nigdy się nie zmienia**, więc
+  snapshot przy zapisie nie ma jak się zestarzeć i nie potrzebuje zdarzenia synchronizującego.
+  Osobna kolumna, a nie `league_api_id`, bo tamta należy do zakresu `SEASON` i CHECK trzyma je
+  rozłącznie — jedna kolumna na dwie role zamazałaby, który wiersz jest typem sezonowym.
+- **`kickoff_at` to drugi taki snapshot, ale ZMIENNY — i dlatego ma zdarzenie** (2026-08-30).
+  Historia typów stronicuje się kluczem `(kickoff_at, fixture_api_id)`, a klucz sortowania musi leżeć
+  w module, który stronicuje; wcześniej `history()` wrzucał **wszystkie** kiedykolwiek obstawione
+  mecze do jednego `IN`, na każdej stronie. Mecze się przekładają, więc sam snapshot by się zestarzał
+  i ustawił typ w historii w złym miejscu. Utrzymuje go `FixtureRescheduledEvent`: `FixtureSyncWriter`
+  publikuje je, gdy `upsertFixture` zmienił godzinę, a `FixtureScheduleListener` dociąga aktualny
+  termin **przez port** (nie z treści zdarzenia) i przepisuje go na wszystkie typy tego meczu —
+  zapis wartości bezwzględnej, więc duplikat dostawy i zamieniona kolejność nic nie psują (§2a.4).
+  **Dokładając kolumnę tego rodzaju, sprawdź najpierw, czy źródło jest niezmienne**: jeśli tak,
+  wystarczy snapshot przy zapisie; jeśli nie, snapshot **bez** zdarzenia jest długiem, nie
+  optymalizacją.
+- Indeksy na wszystkich FK używanych w joinach/filtrach.
+- **Kolumny statystyk są NULLOWALNE.** Brak danej to `null`, nie `0` — front ma ukryć
+  wiersz, a nie pokazać fałszywe zero. Dotyczy też `player_statistics` (naprawione 2026-08-23;
+  wcześniej kolumny były `NOT NULL`, a sync wstawiał zera za dostawcę, więc zawodnik z pola
+  raportował „0 obron" tak samo jak bramkarz, który faktycznie nie obronił nic).
+  **Wyjątek: `clean_sheets` zostaje `NOT NULL DEFAULT 0`** — tej liczby nie dostajemy od dostawcy,
+  tylko liczymy ją sami ze składów (§3.10 `todo.md`), więc zero jest tu zmierzonym faktem.
+  Ta sama zasada rozdziela dwa źródła `PlayerCandidate`: kandydaci z kadry meczu liczeni
+  z **naszych** `fixture_events` mają realne zera, kandydaci ligowi z danych dostawcy mają `null`.
+  ⚠️ **Czyste konto liczy się z pełnego meczu (`goals`), NIE z 90 minut (`fulltime`) — i to jest
+  celowe** (sprawdzone 2026-09-13). `countCleanSheets` jest jedynym miejscem, które świadomie nie
+  stosuje reguły „90 minut" z §5, bo tamta reguła dotyczy **rozliczania zakładów**, a czyste konto
+  jest statystyką piłkarską: bramkarz, który wpuścił w dogrywce, nie zachował czystego konta
+  i żaden serwis wyników nie napisze inaczej. Przejście na `fulltime` rozjechałoby naszą koronę
+  czystych kont z całym światem. **Nie „ujednolicaj" tego z §5** — wygląda na niespójność, a nie jest.
+- `groups` to **poprawna** nazwa tabeli w Postgresie (`GROUP` jest zarezerwowane, `GROUPS` nie).
+
+**Cache odczytów katalogu (2026-08-30).** Publiczny katalog jest jedynym miejscem z cache'em:
+składy meczu, ustawienia, statystyki, forma, liderzy i tabela idą przez Redis z TTL
+`app.cache.catalog-ttl` (**60 s**). Szczyt ruchu wypada godzinę przed gwizdkiem i te odczyty
+liczą agregaty od zera, a token do nich nie jest potrzebny, więc origin dostaje pełne uderzenie.
+Cztery rzeczy trzymają to przy zdrowiu:
+
+- **TTL zostaje krótki.** Dłuższy pokazuje nieaktualny skład albo tabelę komuś, kto właśnie
+  obstawia — a to jest dokładnie moment, w którym te ekrany się ogląda.
+- **Detal meczu i oś czasu NIE są cache'owane celowo** — niosą wynik na żywo, a minuta opóźnienia
+  po pushu „GOL!" to ekran kłamiący użytkownikowi, którego sami tam wysłaliśmy. Są też tanie.
+- **Krawędź cache'uje dokładnie to, co origin.** Klient nie wysyła tokenu na katalog (decyzja usera
+  2026-08-30), więc te sześć odczytów wychodzi z `Cache-Control: public, max-age=<TTL>` — z **tej
+  samej** właściwości, żeby obie warstwy nie mogły się rozjechać. Nagłówek nadaje `EdgeCacheAdvice`
+  po adnotacji `@EdgeCached` na metodzie, **nie po liście ścieżek**: lista odtworzyłaby pułapkę
+  matcherów z §7 w drugim miejscu. Z tego samego powodu advice **nie ma `assignableTypes`** — lista
+  kontrolerów byłaby drugą listą do zapomnienia, po której nowa adnotacja po cichu nic by nie
+  robiła, a `supports()` i tak przepuszcza wyłącznie metody z adnotacją. `ResponseBodyAdvice`,
+  a nie interceptor — `@RestController`
+  commituje ciało przed `postHandle`, więc jedyny moment na nagłówek to `preHandle`, a ten otagowałby
+  też odpowiedź błędu i kazał krawędzi trzymać 404 przez minutę. Spring Security dopisuje `no-store`
+  domyślnie, ale **wycofuje się w całości**, gdy `Cache-Control` już jest; dlatego pilnuje tego test
+  przez pełny łańcuch filtrów (`CatalogCacheHeadersTest`), a nie sam kontroler.
+- **W testach cache jest wyłączony** (`spring.cache.type=none` w `@IntegrationTest`). Włączony
+  sprawia, że testy zaczynają widzieć nawzajem swoje wyniki i psują się zależnie od kolejności.
+
+Wartości serializujemy **typowanym** `JacksonJsonRedisSerializer` per cache (`FootballCacheConfig`),
+nie serializatorem generycznym: domyślne typowanie zapisuje do Redisa nazwy klas i wywraca się na
+niemodyfikowalnych kolekcjach z `List.of`. Sprawdza to `CatalogCacheTest` — **przez skonfigurowaną
+parę serializacyjną, nie przez zapis i odczyt z Redisa**. Wariant z prawdziwym round-tripem był
+niestabilny w pełnym zestawie (przechodził solo, w suicie gubił losowy podzbiór wpisów) i badał
+głównie Springa; para serializacyjna bada dokładnie to, co możemy zepsuć sami.
+
+---
+
