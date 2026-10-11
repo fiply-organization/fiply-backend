@@ -45,8 +45,10 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
       nie zmienia. Transfer aplikacji na inne konto zmienia `sub` (jest per zespół, a `user_identities` wiąże konto
       po `(provider, subject)`) i wymagałby migracji identyfikatorów Apple (transfer identifier, 60 dni).
       Potwierdzić z Apple przed rozpoczęciem.
-- [ ] **API-Football Pro** — kupić dopiero tuż przed wdrożeniem backendu (płatne co miesiąc).
-- [ ] **Wdrożenie backendu na `fiply-prod`:** `.env` ze wzoru `.env.production.example` (+ dane SMTP SES z menedżera
+- [ ] **Backend na `fiply-prod` w etapie testowym** (mock API-Football, prawdziwy SES) — kroki w §2 „Etap testowy”.
+      Aplikacja Patryka na 2026-10-11 nie woła jeszcze API (same mocki), więc integruje się z tym serwerem.
+- [ ] **API-Football Pro** — kupić dopiero przed testami zamkniętymi (płatne co miesiąc).
+- [ ] **Przejście na prawdziwe API na `fiply-prod`:** `.env` ze wzoru `.env.production.example` (+ dane SMTP SES z menedżera
       haseł, wygenerowany `AUTH_RSA_PRIVATE_KEY`), usunąć tymczasowego Caddy'ego (§2), `docker compose up -d`,
       dry-run na prawdziwym API, potem P2-1, backupy (O-3), monitoring (O-4), zamrożenie migracji (O-5).
 
@@ -77,6 +79,69 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
       `docker compose up` usuń tymczasowy**: `docker rm -f fiply-landing`. W `.env`: `SITE_ADDRESS=fiply.app` (bez
       `www`, przekierowanie `www` robi Caddyfile), `WEB_DIST_PATH=/srv/fiply-web`, `PUBLIC_URL=https://fiply.app`.
       Aktualizacja strony: z `D:iply-web` skopiować pliki do `/srv/fiply-web` (opis w README tego repo).
+
+### Etap testowy: backend z mockiem API-Football
+
+Profil `prod`, prawdziwy SES i HTTPS, tylko dane piłkarskie z mocka (2 ligi, ~2 mecze zawsze na żywo).
+Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
+
+- [ ] **1. Klucz do repo (tylko odczyt):**
+      ```
+      ssh-keygen -t ed25519 -N "" -C fiply-prod -f ~/.ssh/fiply_backend
+      printf 'Host github.com\n  IdentityFile ~/.ssh/fiply_backend\n  IdentitiesOnly yes\n' >> ~/.ssh/config
+      cat ~/.ssh/fiply_backend.pub
+      ```
+      Klucz publiczny: GitHub → `fiply-backend` → Settings → Deploy keys → Add, **bez** „Allow write access”.
+- [ ] **2. Repo:**
+      ```
+      sudo mkdir -p /srv/typer && sudo chown deploy:deploy /srv/typer
+      git clone git@github.com:fiply-organization/fiply-backend.git /srv/typer
+      ```
+      Ścieżka `/srv/typer` jest zakładana przez skrypty kopii (O-3).
+- [ ] **3. `.env`** — `cp .env.production.example .env`, `chmod 600 .env`, a w nim:
+      ```
+      COMPOSE_PROFILES=proxy,mock
+      SPRING_PROFILES_ACTIVE=prod
+      SITE_ADDRESS=fiply.app
+      PUBLIC_URL=https://fiply.app
+      WEB_DIST_PATH=/srv/fiply-web
+      CORS_ALLOWED_ORIGINS=https://fiply.app
+      APPLE_TEAM_ID=UQWKFNH6ZB
+      POSTGRES_PASSWORD=<openssl rand -hex 32>
+      AUTH_ISSUER=https://fiply.app
+      AUTH_RSA_PRIVATE_KEY=<jedna linia, niżej>
+      AUTH_MAIL_FROM=noreply@fiply.app
+      APPLE_CLIENT_IDS=com.fiply.app
+      MAIL_USERNAME=<SES SMTP z menedżera haseł>
+      MAIL_PASSWORD=<SES SMTP z menedżera haseł>
+      FOOTBALL_ALLOW_MOCK=true
+      API_FOOTBALL_KEY=mock
+      API_FOOTBALL_BASE_URL=http://api-football-mock:8080
+      FOOTBALL_SYNC_LEAGUES=1001,1002
+      ```
+      Klucz RSA (PKCS#8, nagłówki i białe znaki aplikacja ignoruje, więc mieści się w jednej linii):
+      `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 | grep -v -- ----- | tr -d '\n'`.
+      Hasło bazy i klucz RSA zapisz też w menedżerze haseł.
+- [ ] **4. Start** (najpierw build, żeby landing nie leżał w czasie kompilacji):
+      ```
+      cd /srv/typer
+      docker compose build
+      docker rm -f fiply-landing
+      docker compose up -d
+      ```
+      `docker compose config --services` musi pokazać `api-football-mock postgres redis app caddy` — bez `mailpit`.
+- [ ] **5. Sprawdzenie:**
+      - `docker compose ps` — wszystko `healthy`/`Up`; `docker compose logs app | grep FOOTBALL_ALLOW_MOCK` — jeden WARN.
+      - `https://fiply.app`, `/privacy`, `/delete-account` — landing jak wcześniej.
+      - `curl https://fiply.app/api/scoring-rules` — JSON; `curl https://fiply.app/.well-known/apple-app-site-association`
+        — `UQWKFNH6ZB.com.fiply.app`.
+      - Kod logowania na własny adres (`http/auth.http`) przychodzi z `noreply@fiply.app`.
+- [ ] **6. Patrykowi:** baza API `https://fiply.app/api`, kontrakt `api/openapi.json` jak dotąd.
+- [ ] **Aktualizacja:** `cd /srv/typer && git pull && docker compose up -d --build`. Na tym etapie migracje wolno
+      jeszcze edytować w miejscu — wtedy `docker compose down -v` (kasuje konta testowe).
+- [ ] **Przejście na prawdziwe API:** `docker compose down -v`, w `.env` usunąć cztery linie mocka i
+      `FOOTBALL_ALLOW_MOCK`, `COMPOSE_PROFILES=proxy`, wpisać klucz Pro i ligi ze wzoru, `docker compose up -d`.
+      Potem dry-run, P2-1, O-3, O-4, O-5 (pozycja w §0).
 
 - [ ] **`APPLE_TEAM_ID` i `ANDROID_CERT_SHA256`** w `.env` serwera, gdy Patryk je poda (K32). Bez nich
       linki `https://<domena>/join/KOD` i `/friend/KOD` otworzą się w przeglądarce, a nie w aplikacji.

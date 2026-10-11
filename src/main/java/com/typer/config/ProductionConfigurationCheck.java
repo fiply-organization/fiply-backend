@@ -1,5 +1,6 @@
 package com.typer.config;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+@Slf4j
 @Component
 @Profile("prod")
 class ProductionConfigurationCheck implements InitializingBean {
@@ -31,6 +33,9 @@ class ProductionConfigurationCheck implements InitializingBean {
         if (!problems.isEmpty()) {
             throw new IllegalStateException("Refusing to start with the prod profile: " + String.join("; ", problems));
         }
+        if (mockFootballAllowed()) {
+            log.warn("FOOTBALL_ALLOW_MOCK is on: football data comes from the API-Football mock, not the real provider");
+        }
     }
 
     List<String> problems() {
@@ -47,11 +52,8 @@ class ProductionConfigurationCheck implements InitializingBean {
         if (blank("apifootball.key")) {
             problems.add("API_FOOTBALL_KEY is empty");
         }
-        if (LOCAL_HOSTS.contains(host(value("apifootball.base-url")))) {
-            problems.add("API_FOOTBALL_BASE_URL points at the local mock");
-        }
-        if (leagueIds().stream().anyMatch(MOCK_LEAGUE_IDS::contains)) {
-            problems.add("FOOTBALL_SYNC_LEAGUES contains the mock's leagues 1001 and 1002");
+        if (!mockFootballAllowed()) {
+            footballSourceProblems(problems);
         }
         if (blank("app.oauth.google.client-ids") && blank("app.oauth.apple.client-ids")) {
             problems.add("GOOGLE_CLIENT_IDS and APPLE_CLIENT_IDS are both empty, so social sign-in would reject everybody");
@@ -67,6 +69,19 @@ class ProductionConfigurationCheck implements InitializingBean {
             problems.add("PUBLIC_URL must be the public https address, or the data export email carries a dead link");
         }
         return problems;
+    }
+
+    private boolean mockFootballAllowed() {
+        return enabled("app.football.allow-mock", false);
+    }
+
+    private void footballSourceProblems(List<String> problems) {
+        if (LOCAL_HOSTS.contains(host(value("apifootball.base-url")))) {
+            problems.add("API_FOOTBALL_BASE_URL points at the local mock");
+        }
+        if (leagueIds().stream().anyMatch(MOCK_LEAGUE_IDS::contains)) {
+            problems.add("FOOTBALL_SYNC_LEAGUES contains the mock's leagues 1001 and 1002");
+        }
     }
 
     private String value(String property) {

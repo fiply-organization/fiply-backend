@@ -73,6 +73,14 @@ rzeczy kończyła się po cichu: WARN i tymczasowy klucz, kody logowania wysyła
 wymusi. Dlatego walidator sprawdza **wartości efektywne**, a nie ufa plikowi. Dokładając zmienną, bez
 której produkcja działa „prawie", dopisz ją do walidatora i do wzoru.
 
+**Etap testowy: produkcja z mockiem API-Football** (2026-10-11). Zanim aplikacja zacznie gadać z API
+i opłaci się plan Pro, serwer chodzi z profilem `prod` i prawdziwym SES-em, ale dane piłkarskie bierze
+z mocka. Walidator przepuszcza mocka **tylko** przy jawnym `FOOTBALL_ALLOW_MOCK=true` i wtedy pomija
+wyłącznie dwie kontrole źródła danych (URL i ligi `1001`/`1002`); reszta zostaje, a start loguje WARN.
+Mock ma osobny profil compose `mock` (obok `dev`), więc `COMPOSE_PROFILES=proxy,mock` podnosi mocka
+**bez** Mailpita. Przejście na prawdziwe API = `docker compose down -v` (świat mocka nie miesza się
+z prawdziwymi danymi) i dopiero potem zamrożenie migracji (O-5). Kroki: `DO-USTAWIENIA.md` §2.
+
 **Porty hosta są konfigurowalne i domyślnie związane do `127.0.0.1`** (`DOCKER_BIND_HOST`,
 `POSTGRES_HOST_PORT` itd.). Wiązanie do pętli zwrotnej trzyma bazę poza internetem na maszynie
 z publicznym IP. Jeśli kontener staje w stanie **`Created`** i `docker compose start` mówi

@@ -42,7 +42,7 @@ services:
       retries: 10
 
   api-football-mock:
-    profiles: ["dev"]
+    profiles: ["dev", "mock"]
     build: ./mock-api-football
     container_name: typer-api-football-mock
     logging: *logging
@@ -107,6 +107,7 @@ services:
       APP_DISPLAY_ZONE: ${APP_DISPLAY_ZONE:-Europe/Warsaw}
       APP_CACHE_CATALOG_TTL: ${APP_CACHE_CATALOG_TTL:-60s}
       KNOCKOUT_LEAGUE_IDS: ${KNOCKOUT_LEAGUE_IDS:-2,3,848}
+      FOOTBALL_ALLOW_MOCK: ${FOOTBALL_ALLOW_MOCK:-false}
       API_FOOTBALL_MAX_PAGES: ${API_FOOTBALL_MAX_PAGES:-60}
       API_FOOTBALL_MIN_REQUEST_INTERVAL: ${API_FOOTBALL_MIN_REQUEST_INTERVAL:-250ms}
       FOOTBALL_SYNC_ENABLED: ${FOOTBALL_SYNC_ENABLED:-true}

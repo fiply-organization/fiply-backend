@@ -120,6 +120,7 @@ app:
     catalog-ttl: ${APP_CACHE_CATALOG_TTL:60s}
   football:
     knockout-league-ids: ${KNOCKOUT_LEAGUE_IDS:2,3,848}
+    allow-mock: ${FOOTBALL_ALLOW_MOCK:false}
   auth:
     issuer: ${AUTH_ISSUER:https://api.typer.local}
     access-ttl: ${AUTH_ACCESS_TTL:15m}

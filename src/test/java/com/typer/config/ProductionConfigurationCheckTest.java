@@ -69,6 +69,23 @@ class ProductionConfigurationCheckTest {
     }
 
     @Test
+    void anExplicitMockSwitchLetsTheMockFeedFootballDataWhileEveryOtherCheckStays() {
+        MockEnvironment environment = readyForProduction()
+                .withProperty("app.football.allow-mock", "true")
+                .withProperty("apifootball.base-url", "http://api-football-mock:8080")
+                .withProperty("football.sync.league-api-ids", "1001,1002");
+
+        assertThat(new ProductionConfigurationCheck(environment).problems()).isEmpty();
+
+        environment.withProperty("apifootball.key", "").withProperty("app.auth.cookie.secure", "false");
+
+        assertThat(new ProductionConfigurationCheck(environment).problems())
+                .hasSize(2)
+                .anySatisfy(problem -> assertThat(problem).contains("API_FOOTBALL_KEY"))
+                .anySatisfy(problem -> assertThat(problem).contains("AUTH_COOKIE_SECURE"));
+    }
+
+    @Test
     void theCheckOnlyExistsUnderTheProdProfile() {
         assertThat(ProductionConfigurationCheck.class.getAnnotation(Profile.class).value()).containsExactly("prod");
     }
