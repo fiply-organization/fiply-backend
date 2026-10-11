@@ -18,22 +18,24 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
 - [ ] **GitHub:** sprawdzić, że ty i Patryk macie 2FA na kontach, potem w organizacji Settings → Authentication
       security → Require two-factor authentication (bez 2FA GitHub usuwa członka z organizacji).
 - [ ] **GitHub:** raz odpalić CI po przeniesieniu: `gh workflow run ci.yml --repo fiply-organization/fiply-backend`.
-- [x] **Decyzja (2026-10-11): konta w sklepach na spółkę** (sp. z o.o., do założenia). Apple nie przyjmie JDG
-      jako organizacji; spółka daje wydawcę „Fiply”, adres firmy zamiast prywatnego (DSA) i brak wymogu 12 testerów.
-- [ ] **Umowa wspólników** (ty + Patryk): udziały, zarząd, kto co wnosi, co przy odejściu wspólnika.
-- [ ] **Założenie sp. z o.o. przez S24** (online, wzorzec umowy): kapitał min. 5000 zł, potem rachunek firmowy,
-      CRBR w 7 dni od wpisu, księgowość, ewentualnie VAT-R.
-- [ ] **Przeniesienie praw do kodu i marki na spółkę** (umowa przeniesienia autorskich praw majątkowych
-      od ciebie i Patryka): backend, aplikacja, web, domena `fiply.app`.
-- [ ] **D-U-N-S dla spółki** — zaraz po wpisie do KRS (darmowy, do ~2 tygodni); sprawdzić przez narzędzie Apple.
-- [ ] **Apple Developer Program** (99 USD/rok) i **Google Play Console** (25 USD) jako organizacja, na D-U-N-S.
-      Apple sprawdza stronę `https://fiply.app` i e-mail w domenie. W sklepach: polityka
-      `https://fiply.app/privacy`, usuwanie konta `https://fiply.app/delete-account`, kontakt `support@fiply.app`.
-- [ ] **Od Patryka:** client ID Google (`GOOGLE_CLIENT_IDS`) i service account Firebase (`FCM_CREDENTIALS_B64`) —
-      można już teraz; `APPLE_CLIENT_IDS`, `APPLE_TEAM_ID` i `ANDROID_CERT_SHA256` (linki zaproszeń) dopiero
-      z kont spółki — z kont prywatnych trzeba by je potem zmieniać.
-- [ ] **Przeczytać `/privacy`** i potwierdzić: administratorem staje się spółka (nazwa, adres, KRS po rejestracji),
-      wiek 16+, ścieżka w aplikacji Ustawienia → Konto → Eksportuj dane / Usuń konto (potwierdzić z Patrykiem).
+- [x] **Decyzja (2026-10-11): najpierw testy bez firmy, spółka za ~2–3 miesiące** (gdy projekt ruszy na serio).
+      Konta w sklepach na razie osobiste, bez zarabiania (w UE deklaracja „nie jestem przedsiębiorcą” w DSA,
+      więc bez publicznego adresu). Potem aplikacje przechodzą na konta spółki.
+- [ ] **Na czyje nazwisko konta osobiste** (ty czy Patryk) — właściciel konta jest wydawcą i administratorem w `/privacy`.
+- [ ] **Apple Developer Program** (99 USD/rok) i **Google Play Console** (25 USD) jako osoba prywatna. Testy:
+      TestFlight i zamknięte testy Google (12 testerów przez 14 dni to i tak warunek publikacji z konta osobistego —
+      zbierać chętnych od razu). W sklepach: polityka `https://fiply.app/privacy`, usuwanie konta
+      `https://fiply.app/delete-account`, kontakt `support@fiply.app`.
+- [ ] **Od Patryka:** client ID Google i Apple (`GOOGLE_CLIENT_IDS`, `APPLE_CLIENT_IDS`), service account Firebase
+      (`FCM_CREDENTIALS_B64`), `APPLE_TEAM_ID` i `ANDROID_CERT_SHA256` (linki zaproszeń).
+- [ ] **Przeczytać `/privacy`** i potwierdzić: administrator = właściciel kont, wiek 16+, ścieżka w aplikacji
+      Ustawienia → Konto → Eksportuj dane / Usuń konto (potwierdzić z Patrykiem).
+- [ ] **Później, przy zakładaniu spółki:** umowa wspólników, sp. z o.o. przez S24, przeniesienie praw do kodu
+      i domeny na spółkę, D-U-N-S, konta organizacji, transfer aplikacji, `/privacy` na spółkę.
+      ⚠️ **Transfer aplikacji iOS zmienia `sub` z Sign in with Apple** (jest per zespół, a `user_identities` wiąże
+      konto po `(provider, subject)`) — przed transferem trzeba zbudować migrację identyfikatorów Apple
+      (transfer identifier, Apple daje na to 60 dni), inaczej gracze z logowaniem Apple stracą konta.
+      Zmieni się też `APPLE_TEAM_ID` i klucz APNs.
 - [ ] **API-Football Pro** — kupić dopiero tuż przed wdrożeniem backendu (płatne co miesiąc).
 - [ ] **Wdrożenie backendu na `fiply-prod`:** `.env` ze wzoru `.env.production.example` (+ dane SMTP SES z menedżera
       haseł, wygenerowany `AUTH_RSA_PRIVATE_KEY`), usunąć tymczasowego Caddy'ego (§2), `docker compose up -d`,
