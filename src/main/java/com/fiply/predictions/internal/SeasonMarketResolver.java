@@ -1,0 +1,137 @@
+package com.fiply.predictions.internal;
+
+import com.fiply.predictions.internal.domain.PendingSeason;
+import com.fiply.predictions.internal.domain.PredictionResult;
+import com.fiply.predictions.internal.domain.SeasonMarketResult;
+import com.fiply.predictions.internal.domain.SeasonMarketResultRepository;
+import com.fiply.predictions.internal.domain.UserPrediction;
+import com.fiply.predictions.internal.domain.UserPredictionRepository;
+import com.fiply.predictions.internal.port.CompetitionPort;
+import com.fiply.predictions.internal.port.GroupContextPort;
+import com.fiply.shared.events.UserPointsRecalculatedEvent;
+import com.fiply.shared.game.PredictionOutcome;
+import com.fiply.shared.game.SeasonMarketType;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class SeasonMarketResolver {
+
+    private final UserPredictionRepository predictionRepository;
+    private final SeasonMarketResultRepository resultRepository;
+    private final CompetitionPort competitionPort;
+    private final GroupContextPort groupContextPort;
+    private final ApplicationEventPublisher eventPublisher;
+    private final Clock clock;
+
+    @Transactional
+    public int resolveSettledSeasons() {
+        int resolved = 0;
+        for (PendingSeason pending : predictionRepository.findSeasonsAwaitingSettlement()) {
+            resolved += resolveSeason(pending.leagueApiId(), pending.seasonYear());
+        }
+        return resolved;
+    }
+
+    @Transactional
+    public int resolveSeason(long leagueApiId, int seasonYear) {
+        Optional<CompetitionPort.SeasonOutcomeView> outcome =
+                competitionPort.finishedSeasonOutcome(leagueApiId, seasonYear);
+        if (outcome.isEmpty()) {
+            return 0;
+        }
+        Map<SeasonMarketType, Set<Long>> winners = outcome.get().winners();
+        if (winners.isEmpty()) {
+            log.warn("Season {}/{} has ended but carries no data to settle its markets", leagueApiId, seasonYear);
+            return 0;
+        }
+        OffsetDateTime resolvedAt = OffsetDateTime.now(clock);
+        Set<SeasonMarketType> corrected = new LinkedHashSet<>();
+        winners.forEach((type, winnerApiIds) -> {
+            if (storeResult(leagueApiId, seasonYear, type, winnerApiIds, resolvedAt)) {
+                corrected.add(type);
+            }
+        });
+
+        boolean decidedByFinal = outcome.get().decidedByFinal();
+        Set<UUID> affectedUsers = new LinkedHashSet<>();
+        int settled = 0;
+        for (UserPrediction prediction : predictionRepository.findByLeagueApiIdAndSeasonYear(leagueApiId, seasonYear)) {
+            Set<Long> winnerApiIds = winners.get(prediction.getMarketType());
+            if (winnerApiIds == null) {
+                continue;
+            }
+            if (prediction.getResult() != PredictionResult.PENDING
+                    && !corrected.contains(prediction.getMarketType())) {
+                continue;
+            }
+            boolean hit = winnerApiIds.contains(pickedId(prediction));
+            int pointsForHit = groupContextPort.seasonMarketPoints(prediction.getMarketType(), decidedByFinal);
+            prediction.applyScoring(
+                    hit ? PredictionOutcome.HIT : PredictionOutcome.MISS,
+                    hit ? PredictionResult.WON : PredictionResult.LOST,
+                    hit ? pointsForHit : 0,
+                    pointsForHit,
+                    resolvedAt);
+            affectedUsers.add(prediction.getUserId());
+            settled++;
+        }
+        publishPoints(affectedUsers);
+        return settled;
+    }
+
+    private boolean storeResult(long leagueApiId, int seasonYear, SeasonMarketType type, Set<Long> winnerApiIds,
+                                OffsetDateTime resolvedAt) {
+        List<SeasonMarketResult> stored =
+                resultRepository.findByLeagueApiIdAndSeasonYearAndMarketTypeOrderById(leagueApiId, seasonYear, type);
+        Set<Long> storedWinners = stored.stream()
+                .map(SeasonMarketResult::winnerApiId)
+                .collect(Collectors.toSet());
+        if (storedWinners.equals(winnerApiIds)) {
+            return false;
+        }
+        if (!stored.isEmpty()) {
+            resultRepository.deleteAll(stored);
+            resultRepository.flush();
+        }
+        boolean team = type.candidate() == SeasonMarketType.Candidate.TEAM;
+        winnerApiIds.forEach(winnerApiId -> resultRepository.save(team
+                ? SeasonMarketResult.team(leagueApiId, seasonYear, type, winnerApiId, resolvedAt)
+                : SeasonMarketResult.player(leagueApiId, seasonYear, type, winnerApiId, resolvedAt)));
+        return true;
+    }
+
+    private void publishPoints(Set<UUID> affectedUsers) {
+        if (affectedUsers.isEmpty()) {
+            return;
+        }
+        predictionRepository.lockPointsSettlement();
+        Instant calculatedAt = Instant.now(clock);
+        for (UUID userId : affectedUsers) {
+            eventPublisher.publishEvent(new UserPointsRecalculatedEvent(
+                    userId, predictionRepository.sumGlobalPointsByUserId(userId), calculatedAt));
+        }
+    }
+
+    private static Long pickedId(UserPrediction prediction) {
+        return prediction.getPredictedTeamApiId() != null
+                ? prediction.getPredictedTeamApiId()
+                : prediction.getPredictedPlayerApiId();
+    }
+}

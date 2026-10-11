@@ -1,0 +1,64 @@
+package com.fiply.predictions.internal;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+import java.time.OffsetDateTime;
+
+@Schema(description = "A match card for a competition list, with the user's prediction summary.")
+public record CompetitionFixture(
+        @Schema(description = "Fixture apiId") long fixtureId,
+        @Schema(description = "Competition apiId") long competitionId,
+        TeamCard home,
+        TeamCard away,
+        OffsetDateTime kickoffTime,
+        @Schema(description = "Predictions lock at this time (equal to kickoff)") OffsetDateTime lockTime,
+        @Schema(description = "scheduled | live | finished | postponed | abandoned | cancelled") String status,
+        @Schema(description = "Live minute when in play, otherwise null") Integer liveMinute,
+        @Schema(description = "Added time on top of liveMinute, so a card prints 45+2'; null when none is being "
+                + "played or the match is not live. Read every minute with the rest of the list, so it can lag "
+                + "behind the pitch by up to a minute") Integer liveExtraMinute,
+        @Schema(description = "Part of the match being played, null unless live: FIRST_HALF, HALF_TIME, "
+                + "SECOND_HALF, BREAK (before extra time), EXTRA_TIME, PENALTIES, INTERRUPTED") String livePeriod,
+        @Schema(description = "Current/final score, null before kickoff") Score score,
+        @Schema(description = "Round as the provider names it, for example \"Regular Season - 12\", "
+                + "\"Semi-finals\" or \"Final\". Null when the provider gives none. The wording is the "
+                + "provider's, so match on it loosely rather than parsing it into a fixed ladder")
+        String round,
+        @Schema(description = "The user's prediction summary. Always present, with betsPlaced 0 when nothing is "
+                + "placed, so the card can print how many markets the match offers")
+        Summary prediction
+) {
+
+    @Schema(description = "Team card: id, name, short code, crest.")
+    public record TeamCard(
+            long id,
+            String name,
+            @Schema(description = "Short code shown on match cards", example = "FCB") String code,
+            String crest
+    ) {
+    }
+
+    @Schema(description = "Score line. Penalties are null unless the tie actually went to a shoot-out, "
+            + "and home/away stay the score at the end of play, which is what bets are settled against.")
+    public record Score(
+            Integer home,
+            Integer away,
+            @Schema(description = "Shoot-out score, null when there was none") Integer penaltyHome,
+            @Schema(description = "Shoot-out score, null when there was none") Integer penaltyAway
+    ) {
+    }
+
+    @Schema(name = "MatchPredictionSummary", description = "Compact prediction summary.")
+    public record Summary(
+            @Schema(description = "Markets the user has picked on this match, 0 when none") int betsPlaced,
+            @Schema(description = "Markets the match offers, the same for every match") int betsTotal,
+            @Schema(description = "Predicted score, null when the score bet was not placed", example = "2:1")
+            String exactScoreLabel,
+            @Schema(description = "Whether the user's bets on this match have been settled") boolean resolved,
+            @Schema(description = "Points earned, null until settled") Integer points,
+            @Schema(description = "How many of the user's bets hit, null until settled. A void match settles "
+                    + "with 0 hits and 0 points")
+            Integer hits
+    ) {
+    }
+}

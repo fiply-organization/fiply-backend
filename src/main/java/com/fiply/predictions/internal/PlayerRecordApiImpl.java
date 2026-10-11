@@ -1,0 +1,22 @@
+package com.fiply.predictions.internal;
+
+import com.fiply.predictions.PlayerRecordApi;
+import com.fiply.predictions.internal.domain.UserPredictionRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+class PlayerRecordApiImpl implements PlayerRecordApi {
+
+    private final UserPredictionRepository repository;
+
+    @Override
+    @Transactional(readOnly = true)
+    public PlayerRecord recordOf(UUID userId) {
+        return repository.recordOf(userId);
+    }
+}

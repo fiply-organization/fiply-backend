@@ -193,7 +193,7 @@ karta jest pusta, a nowe typy liczą się normalnie. Punktów to nie zmienia, wi
   od nowa, więc wstrzymane typy rozliczają się normalnie z wynikiem — `scoring` bierze każdy typ meczu
   i o `held_at` nie wie.
 
-Zdarzenia są **chude** (`com.typer.shared.events`, `fixtureApiId` + `occurredAt`) i jest ich dziesięć:
+Zdarzenia są **chude** (`com.fiply.shared.events`, `fixtureApiId` + `occurredAt`) i jest ich dziesięć:
 `FixtureFinishedEvent`, `FixtureResultCorrectedEvent`, `FixtureCancelledEvent`,
 `FixturePostponedEvent` i `FixtureReopenedEvent` (mecz przełożony i jego nowy termin, wyżej),
 `FixtureKickedOffEvent` (pierwszy gwizdek, push o starcie meczu, §7c),
@@ -202,7 +202,7 @@ Zdarzenia są **chude** (`com.typer.shared.events`, `fixtureApiId` + `occurredAt
 `UserDeletedEvent(userId, occurredAt)` (§7e). Konsument dociąga
 aktualną prawdę przez własny port — stąd idempotencja i odporność na kolejność.
 
-Enumy gry w `com.typer.shared.game` (pięć): `BetType` (`EXACT_SCORE`/`SCORER`/`ASSIST`/`CARDS`),
+Enumy gry w `com.fiply.shared.game` (pięć): `BetType` (`EXACT_SCORE`/`SCORER`/`ASSIST`/`CARDS`),
 `PredictionOutcome`, `CardsBucket`, `PredictionScope` oraz `SeasonMarketType` — rynki sezonowe
 mają **własny enum i własną kolumnę `market_type`**, `BetType` zostaje meczowy.
 

@@ -4,7 +4,7 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 
 ## 10. Warstwa klienta API-Football
 
-Wszystko w `com.typer.football.internal.client` (niewidoczne dla innych modułów).
+Wszystko w `com.fiply.football.internal.client` (niewidoczne dla innych modułów).
 
 Warstwy: **API JSON → DTO → mapper → encja JPA**. Żelazna zasada: **DTO ≠ encja.**
 DTO odwzorowuje brzydki kształt API (nullable, snake_case), encja to nasz czysty model.

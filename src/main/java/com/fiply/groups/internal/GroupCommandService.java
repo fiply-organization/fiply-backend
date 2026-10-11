@@ -1,0 +1,259 @@
+package com.fiply.groups.internal;
+
+import com.fiply.groups.internal.domain.Group;
+import com.fiply.groups.internal.domain.GroupLeague;
+import com.fiply.groups.internal.domain.GroupLeagueRepository;
+import com.fiply.groups.internal.domain.GroupMember;
+import com.fiply.groups.internal.domain.GroupMemberRepository;
+import com.fiply.groups.internal.domain.GroupRepository;
+import com.fiply.groups.internal.domain.GroupSeasonMemberRepository;
+import com.fiply.groups.internal.domain.InviteCode;
+import com.fiply.groups.internal.domain.MemberRole;
+import com.fiply.groups.internal.port.CurrentUserPort;
+import com.fiply.groups.internal.port.UserDirectoryPort;
+import com.fiply.shared.CompetitionCalendar;
+import com.fiply.shared.CompetitionCalendar.Phase;
+import com.fiply.shared.CompetitionCalendar.SeasonFacts;
+import com.fiply.shared.game.CompetitionSeason;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class GroupCommandService {
+
+    private final GroupRepository groupRepository;
+    private final GroupMemberRepository memberRepository;
+    private final GroupLeagueRepository leagueRepository;
+    private final GroupSeasonMemberRepository seasonMemberRepository;
+    private final GroupSeasons groupSeasons;
+    private final CurrentUserPort currentUserPort;
+    private final UserDirectoryPort userDirectoryPort;
+    private final CompetitionCalendar competitionCalendar;
+    private final Clock clock;
+    private final ApplicationEventPublisher eventPublisher;
+
+    @Transactional
+    public UUID createGroup(String name, List<Long> leagueApiIds) {
+        String trimmed = requireName(name);
+        UUID userId = currentUserPort.currentUserId();
+        requireNickname(userId);
+        OffsetDateTime now = OffsetDateTime.now(clock);
+
+        Group group = groupRepository.save(Group.create(trimmed, now));
+        memberRepository.save(GroupMember.join(group, userId, MemberRole.OWNER, now));
+        if (leagueApiIds != null) {
+            new LinkedHashSet<>(leagueApiIds).forEach(leagueApiId -> trackCurrentSeason(group, leagueApiId));
+        }
+        return group.getId();
+    }
+
+    @Transactional
+    public void rename(UUID groupId, String name) {
+        ownedGroup(groupId).rename(requireName(name));
+    }
+
+    @Transactional
+    public void update(UUID groupId, String name, List<Long> leagueApiIds) {
+        Group group = ownedGroup(groupId);
+        group.rename(requireName(name));
+        retrackLeagues(group, leagueApiIds);
+    }
+
+    @Transactional
+    public void replaceLeagues(UUID groupId, List<Long> leagueApiIds) {
+        retrackLeagues(ownedGroup(groupId), leagueApiIds);
+    }
+
+    @Transactional
+    public JoinOutcome joinByCode(String code) {
+        Group group = groupRepository.findByInviteCode(InviteCode.normalize(code))
+                .orElseThrow(() -> new InvalidInviteCodeException(code));
+        UUID userId = currentUserPort.currentUserId();
+        if (memberRepository.findByGroupAndUserId(group, userId).isPresent()) {
+            return new JoinOutcome(group.getId(), true);
+        }
+        requireNickname(userId);
+        groupSeasons.activeSeasonsAfterFreezing(group);
+        memberRepository.save(GroupMember.join(group, userId, MemberRole.MEMBER, OffsetDateTime.now(clock)));
+        memberRepository.findByGroup(group).stream()
+                .filter(GroupMember::isOwner)
+                .findFirst()
+                .ifPresent(owner -> eventPublisher.publishEvent(
+                        new MemberJoined(group.getId(), group.getName(), owner.getUserId(), userId)));
+        return new JoinOutcome(group.getId(), false);
+    }
+
+    private void requireNickname(UUID userId) {
+        if (!userDirectoryPort.hasChosenNickname(userId)) {
+            throw new NicknameRequiredException(userId);
+        }
+    }
+
+    @Transactional
+    public String rotateInviteCode(UUID groupId) {
+        return ownedGroup(groupId).rotateInviteCode();
+    }
+
+    @Transactional
+    public void leave(UUID groupId) {
+        Group group = groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+        UUID userId = currentUserPort.currentUserId();
+        GroupMember member = memberRepository.findByGroupAndUserId(group, userId)
+                .orElseThrow(() -> new GroupNotFoundException(groupId));
+        if (!member.isOwner()) {
+            groupSeasons.activeSeasonsAfterFreezing(group);
+            memberRepository.delete(member);
+            return;
+        }
+        if (memberRepository.countByGroup(group) > 1) {
+            throw new OwnerCannotLeaveException(groupId);
+        }
+        discard(group);
+    }
+
+    @Transactional
+    public void removeMember(UUID groupId, UUID memberId) {
+        Group group = ownedGroup(groupId);
+        if (currentUserPort.currentUserId().equals(memberId)) {
+            throw new OwnerCannotLeaveException(groupId);
+        }
+        List<GroupLeague> active = groupSeasons.activeSeasonsAfterFreezing(group);
+        if (!inPlay(active).isEmpty()) {
+            throw new GroupLockedException(GroupLockedException.Reason.MEMBER_REMOVAL_LOCKED,
+                    "Nobody can be removed while a competition the group tracks is being played");
+        }
+        GroupMember member = memberRepository.findByGroupAndUserId(group, memberId)
+                .orElseThrow(() -> new InvalidGroupException("Player " + memberId + " is not in this group"));
+        memberRepository.delete(member);
+        group.rotateInviteCode();
+    }
+
+    @Transactional
+    public void handOver(UUID groupId, UUID newOwnerId) {
+        Group group = ownedGroup(groupId);
+        UUID userId = currentUserPort.currentUserId();
+        if (userId.equals(newOwnerId)) {
+            return;
+        }
+        GroupMember successor = memberRepository.findByGroupAndUserId(group, newOwnerId)
+                .orElseThrow(() -> new InvalidGroupException("Player " + newOwnerId + " is not in this group"));
+        GroupMember current = memberRepository.findByGroupAndUserId(group, userId).orElseThrow();
+        current.changeRole(MemberRole.MEMBER);
+        memberRepository.flush();
+        successor.changeRole(MemberRole.OWNER);
+    }
+
+    @Transactional
+    public void forgetMember(UUID userId) {
+        seasonMemberRepository.deleteByUserId(userId);
+        memberRepository.findByUserId(userId).forEach(member -> {
+            if (member.isOwner()) {
+                passOnOrDiscard(member);
+            } else {
+                memberRepository.delete(member);
+            }
+        });
+    }
+
+    private void passOnOrDiscard(GroupMember owner) {
+        Group group = owner.getGroup();
+        Optional<GroupMember> successor = memberRepository.findByGroupOrderByJoinedAtAscIdAsc(group).stream()
+                .filter(member -> !member.getUserId().equals(owner.getUserId()))
+                .findFirst();
+        if (successor.isEmpty()) {
+            discard(group);
+            return;
+        }
+        memberRepository.delete(owner);
+        memberRepository.flush();
+        successor.get().changeRole(MemberRole.OWNER);
+    }
+
+    private void discard(Group group) {
+        seasonMemberRepository.deleteByGroup(group);
+        leagueRepository.deleteByGroup(group);
+        memberRepository.deleteByGroup(group);
+        leagueRepository.flush();
+        memberRepository.flush();
+        groupRepository.delete(group);
+    }
+
+    private Group ownedGroup(UUID groupId) {
+        Group group = groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+        GroupMember member = memberRepository.findByGroupAndUserId(group, currentUserPort.currentUserId())
+                .orElseThrow(() -> new GroupNotFoundException(groupId));
+        if (!member.isOwner()) {
+            throw new NotGroupOwnerException(groupId);
+        }
+        return group;
+    }
+
+    private Set<Long> inPlay(List<GroupLeague> active) {
+        Map<CompetitionSeason, SeasonFacts> facts = groupSeasons.facts(active);
+        return active.stream()
+                .filter(season -> {
+                    SeasonFacts seasonFacts = facts.get(season.season());
+                    return seasonFacts != null && seasonFacts.phase() == Phase.IN_PLAY;
+                })
+                .map(GroupLeague::getLeagueApiId)
+                .collect(Collectors.toSet());
+    }
+
+    private void retrackLeagues(Group group, List<Long> leagueApiIds) {
+        if (leagueApiIds == null) {
+            return;
+        }
+        Set<Long> wanted = new LinkedHashSet<>(leagueApiIds);
+        List<GroupLeague> active = groupSeasons.activeSeasonsAfterFreezing(group);
+        List<GroupLeague> dropped = active.stream()
+                .filter(season -> !wanted.contains(season.getLeagueApiId()))
+                .toList();
+        Set<Long> droppedInPlay = inPlay(dropped);
+        if (!droppedInPlay.isEmpty()) {
+            throw new GroupLockedException(GroupLockedException.Reason.COMPETITION_IN_PLAY,
+                    "Competitions " + droppedInPlay + " are being played and cannot leave the group until they end");
+        }
+        if (!dropped.isEmpty()) {
+            leagueRepository.deleteAll(dropped);
+            leagueRepository.flush();
+        }
+        Set<Long> kept = active.stream()
+                .map(GroupLeague::getLeagueApiId)
+                .filter(wanted::contains)
+                .collect(Collectors.toSet());
+        wanted.stream()
+                .filter(leagueApiId -> !kept.contains(leagueApiId))
+                .forEach(leagueApiId -> trackCurrentSeason(group, leagueApiId));
+    }
+
+    private void trackCurrentSeason(Group group, long leagueApiId) {
+        CompetitionSeason season = competitionCalendar.currentSeason(leagueApiId)
+                .orElseThrow(() -> new InvalidGroupException("Competition " + leagueApiId + " has no current season"));
+        if (leagueRepository.findByGroupAndLeagueApiIdAndSeasonYear(group, leagueApiId, season.seasonYear())
+                .isPresent()) {
+            return;
+        }
+        leagueRepository.save(GroupLeague.track(group, season));
+    }
+
+    private static String requireName(String name) {
+        String trimmed = name == null ? "" : name.trim();
+        if (trimmed.isEmpty()) {
+            throw new InvalidGroupException("Group name is required");
+        }
+        return trimmed;
+    }
+}

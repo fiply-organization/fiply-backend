@@ -448,7 +448,7 @@ function predictionJson(m, nowMs) {
 export const routes = {
   '/status': (params, nowMs, ctx) =>
     envelope('status', params, {
-      account: { firstname: 'Mock', lastname: 'User', email: 'mock@typer.local' },
+      account: { firstname: 'Mock', lastname: 'User', email: 'mock@fiply.local' },
       subscription: {
         plan: 'Mock Unlimited',
         end: `${currentSeason(nowMs) + 1}-12-31`,

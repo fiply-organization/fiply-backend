@@ -1,0 +1,142 @@
+package com.fiply.football.internal.sync;
+
+import com.fiply.football.internal.client.dto.common.TeamRef;
+import com.fiply.football.internal.client.dto.fixture.FixtureStatisticsDto;
+import com.fiply.football.internal.domain.Fixture;
+import com.fiply.football.internal.domain.FixtureRepository;
+import com.fiply.football.internal.domain.FixtureStatistic;
+import com.fiply.football.internal.domain.FixtureStatisticRepository;
+import com.fiply.football.internal.domain.League;
+import com.fiply.football.internal.domain.Season;
+import com.fiply.football.internal.domain.Team;
+import com.fiply.football.internal.domain.TeamRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class FixtureStatisticsSyncWriterTest {
+
+    private static final long FIXTURE_API_ID = 9001L;
+
+    @Mock
+    FixtureStatisticRepository statisticRepository;
+
+    @Mock
+    FixtureRepository fixtureRepository;
+
+    @Mock
+    TeamRepository teamRepository;
+
+    private FixtureStatisticsSyncWriter writer;
+    private Fixture fixture;
+    private Team home;
+
+    @BeforeEach
+    void setUp() {
+        writer = new FixtureStatisticsSyncWriter(statisticRepository, fixtureRepository, teamRepository);
+        League league = League.fromApi(1001L, "Mock League", "League", null, "Mockland", "MK", null);
+        Season season = Season.fromApi(league, 2026, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"), true);
+        home = Team.fromApi(2001L, "Mock United", "MUN", null);
+        Team away = Team.fromApi(2002L, "Mock City", "MCI", null);
+        fixture = Fixture.fromApi(FIXTURE_API_ID, season, home, away,
+                OffsetDateTime.parse("2026-07-05T14:00:00+00:00"), "Regular Season - 5");
+    }
+
+    private static FixtureStatisticsDto dto(FixtureStatisticsDto.Statistic... statistics) {
+        return new FixtureStatisticsDto(new TeamRef(2001L, "Mock United", null), Arrays.asList(statistics));
+    }
+
+    private static FixtureStatisticsDto.Statistic stat(String type, Object value) {
+        return new FixtureStatisticsDto.Statistic(type, value);
+    }
+
+    private FixtureStatistic stubCreatedRow() {
+        FixtureStatistic created = FixtureStatistic.fromApi(fixture, home);
+        when(fixtureRepository.findDetailedByApiId(FIXTURE_API_ID)).thenReturn(Optional.of(fixture));
+        when(teamRepository.findByApiId(2001L)).thenReturn(Optional.of(home));
+        when(statisticRepository.findByFixtureAndTeam(fixture, home)).thenReturn(Optional.empty());
+        when(statisticRepository.save(any(FixtureStatistic.class))).thenReturn(created);
+        return created;
+    }
+
+    @Test
+    void upsertStatistics_parsesNumbersPercentagesAndDecimals() {
+        FixtureStatistic created = stubCreatedRow();
+
+        writer.upsertStatistics(FIXTURE_API_ID, List.of(dto(
+                stat("Ball Possession", "62%"),
+                stat("expected_goals", "1.87"),
+                stat("Total Shots", 14),
+                stat("Shots on Goal", 6),
+                stat("Goalkeeper Saves", 3),
+                stat("Yellow Cards", 2))));
+
+        assertThat(created.getPossession()).isEqualTo(62);
+        assertThat(created.getExpectedGoals()).isEqualByComparingTo(new BigDecimal("1.87"));
+        assertThat(created.getShotsTotal()).isEqualTo(14);
+        assertThat(created.getShotsOnGoal()).isEqualTo(6);
+        assertThat(created.getGoalkeeperSaves()).isEqualTo(3);
+        assertThat(created.getYellowCards()).isEqualTo(2);
+    }
+
+    @Test
+    void upsertStatistics_missingAndNullValuesStayNullRatherThanZero() {
+        FixtureStatistic created = stubCreatedRow();
+
+        writer.upsertStatistics(FIXTURE_API_ID, List.of(dto(
+                stat("Total Shots", 5),
+                stat("Ball Possession", null))));
+
+        assertThat(created.getShotsTotal()).isEqualTo(5);
+        assertThat(created.getPossession()).isNull();
+        assertThat(created.getExpectedGoals()).isNull();
+        assertThat(created.getCornerKicks()).isNull();
+    }
+
+    @Test
+    void upsertStatistics_unparsableValueIsDroppedInsteadOfFailing() {
+        FixtureStatistic created = stubCreatedRow();
+
+        writer.upsertStatistics(FIXTURE_API_ID, List.of(dto(
+                stat("Total Shots", "n/a"),
+                stat("expected_goals", ""))));
+
+        assertThat(created.getShotsTotal()).isNull();
+        assertThat(created.getExpectedGoals()).isNull();
+    }
+
+    @Test
+    void upsertStatistics_skipsWhenFixtureIsNotSynced() {
+        when(fixtureRepository.findDetailedByApiId(FIXTURE_API_ID)).thenReturn(Optional.empty());
+
+        writer.upsertStatistics(FIXTURE_API_ID, List.of(dto(stat("Total Shots", 5))));
+
+        verify(statisticRepository, never()).save(any());
+    }
+
+    @Test
+    void upsertStatistics_skipsRowsForUnsyncedTeams() {
+        when(fixtureRepository.findDetailedByApiId(FIXTURE_API_ID)).thenReturn(Optional.of(fixture));
+        when(teamRepository.findByApiId(2001L)).thenReturn(Optional.empty());
+
+        writer.upsertStatistics(FIXTURE_API_ID, List.of(dto(stat("Total Shots", 5))));
+
+        verify(statisticRepository, never()).save(any());
+    }
+}

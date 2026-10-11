@@ -4,14 +4,20 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 
 ## 9. Infra (docker-compose)
 
-Serwisy: `app` (8080), `postgres` (5432), `redis` (6379), `mailpit` (SMTP 1025 / UI 8025),
-`api-football-mock` (8090), `caddy` (80/443). Sekrety przez `.env` — NIE commituj.
+Serwisy: `backend` (8080), `postgres` (5432), `redis` (6379), `mailpit` (SMTP 1025 / UI 8025),
+`football-mock` (8090), `proxy` (Caddy, 80/443). Sekrety przez `.env` — NIE commituj.
 
-**Co wstaje, wybiera `COMPOSE_PROFILES` w `.env`** (2026-08-31). `postgres`, `redis` i `app`
+**Nazwy: projekt compose na środowisko, bez `container_name`** (2026-10-11). `name:` w compose bierze
+`COMPOSE_PROJECT_NAME` z `.env` (`fiply-dev`, `fiply-prod`, lokalnie domyślnie `fiply-local`), a Compose
+nazywa kontenery `<projekt>-<usługa>-1`, wolumeny `<projekt>_pg-data`, sieć `<projekt>_default`. Dzięki temu
+dwa środowiska na jednym hoście się nie zderzają; sztywne `container_name` by to uniemożliwiły. Skrypty kopii
+liczą nazwy kontenerów z `BACKUP_COMPOSE_PROJECT`. Baza i użytkownik: `fiply`.
+
+**Co wstaje, wybiera `COMPOSE_PROFILES` w `.env`** (2026-08-31). `postgres`, `redis` i `backend`
 wstają zawsze; `dev` dokłada Mailpita i mocka, `proxy` dokłada Caddy'ego. Compose czyta tę zmienną
 sam, więc lokalne `docker compose up -d --build` zostaje bez zmian — `.env.example` ma `dev`.
 
-**Na produkcji ustaw `proxy` i NIE ustawiaj `dev`.** Wcześniej guard miał wyłącznie `caddy`,
+**Na produkcji ustaw `proxy` i NIE ustawiaj `dev`.** Wcześniej guard miał wyłącznie Caddy'ego,
 a mock i Mailpit nie miały żadnego, więc udokumentowana komenda produkcyjna podnosiła je **razem
 z aplikacją**: symulator dostawcy mielący świat w tle i skrzynka przechwytująca pocztę na maszynie,
 która ma wysyłać kody logowania przez SES. Zajmowały grosze pamięci, ale to nie o pamięć chodzi —
@@ -20,10 +26,10 @@ narzędzia deweloperskie nie mają czego szukać obok produkcyjnej bazy. Sprawdz
 
 **Compose jest gotowy na serwer, i każda z czterech rzeczy ma powód** (2026-09-24):
 
-- **`restart: unless-stopped`** na `postgres`, `redis`, `app` i `caddy`. Po restarcie hosta albo
+- **`restart: unless-stopped`** na `postgres`, `redis`, `backend` i `proxy`. Po restarcie hosta albo
   OOM-kill aplikacja wstaje sama; `unless-stopped`, nie `always`, żeby ręczne `docker compose stop`
   zostało zatrzymaniem.
-- **Limity pamięci.** `app` ma `APP_MEM_LIMIT` (2 GB), a JVM bierze **65%** z limitu kontenera, nie
+- **Limity pamięci.** `backend` ma `APP_MEM_LIMIT` (2 GB), a JVM bierze **65%** z limitu kontenera, nie
   z hosta — bez limitu `MaxRAMPercentage` liczył się od 8 GB CX33, czyli ~6 GB sterty obok Postgresa.
   65, nie 75, bo przy 2 GB reszta (metaspace, code cache, bufory) potrzebuje ~0,5 GB i przy 75%
   kontener dostawałby OOM-kill od jądra zamiast `OutOfMemoryError` od JVM. `redis` ma `REDIS_MEM_LIMIT`
@@ -31,7 +37,7 @@ narzędzia deweloperskie nie mają czego szukać obok produkcyjnej bazy. Sprawdz
   więc przy pełnej pamięci Redis ma **odmówić zapisu**, a nie po cichu wyrzucić czyjś wynik.
 - **Rotacja logów** — kotwica `x-logging` (`json-file`, 5 × 20 MB) na każdej usłudze. Bez niej logi
   Dockera rosną do zapełnienia dysku.
-- **Czas zamykania.** `stop_grace_period: 45s` dla `app`, bo Docker domyślnie daje 10 s, a asynchroniczne
+- **Czas zamykania.** `stop_grace_period: 45s` dla `backend`, bo Docker domyślnie daje 10 s, a asynchroniczne
   listenery ginęły w pół kroku. W środku mieści się: łagodne zamknięcie HTTP
   (`spring.lifecycle.timeout-per-shutdown-phase`, 20 s) i dokończenie zadań executora
   (`spring.task.execution.shutdown.await-termination-period`, 20 s). **Zmieniając którąkolwiek z tych
@@ -42,9 +48,9 @@ narzędzia deweloperskie nie mają czego szukać obok produkcyjnej bazy. Sprawdz
 wystawiłoby Postgresa całemu internetowi. Dev działa bez zmian (`localhost:8080` itd.),
 bo pętla zwrotna jest osiągalna z hosta; z zewnątrz nie ma nic.
 
-**Produkcja: osobny host na każdą rolę** (decyzja 2026-10-11, zastąpiła „jeden origin”). `caddy` na 80/443
+**Produkcja: osobny host na każdą rolę** (decyzja 2026-10-11, zastąpiła „jeden origin”). `proxy` (Caddy) na 80/443
 obsługuje trzy adresy: `SITE_ADDRESS` (`fiply.app`: landing, później web, pliki linków `/.well-known/*`,
-`/api/*` → 404), `www.` (przekierowanie) i `API_ADDRESS` (wyłącznie `/api/*` → `app:8080`, reszta 404, więc
+`/api/*` → 404), `www.` (przekierowanie) i `API_ADDRESS` (wyłącznie `/api/*` → `backend:8080`, reszta 404, więc
 `actuator`, `swagger-ui` i `v3/api-docs` nie są osiągalne z zewnątrz). Produkcja to `api.fiply.app`, etap
 testowy `dev-api.fiply.app`. Powód: adres API siedzi w każdym wydanym buildzie, a osobny host pozwala
 przenieść API, landing albo środowisko testowe zmianą jednego rekordu DNS. `PUBLIC_URL` i `AUTH_ISSUER`
@@ -52,7 +58,7 @@ to host API (link eksportu prowadzi pod `/api`); każde środowisko ma własny i
 z `dev-api` nie przejdzie na produkcji. Web na `fiply.app` gada z `api.fiply.app` przez CORS
 (`CORS_ALLOWED_ORIGINS`), a ciastko refresha z `SameSite=Strict` dalej działa — to ta sama witryna
 (ta sama domena rejestrowalna), inny tylko origin. Certyfikaty Caddy bierze sam z Let's Encrypt.
-⚠️ Jeden compose = jeden `caddy` na 80/443. Gdy obok `dev-api` stanie produkcja, oba stacki muszą
+⚠️ Jeden compose = jeden `proxy` (Caddy) na 80/443. Gdy obok `dev-api` stanie produkcja, oba stacki muszą
 stać za jednym Caddym — to praca na dzień startu.
 
 ```
@@ -60,7 +66,7 @@ COMPOSE_PROFILES=proxy SITE_ADDRESS=fiply.app API_ADDRESS=api.fiply.app WEB_DIST
 ```
 
 Flaga `--profile proxy` **nadpisuje** `COMPOSE_PROFILES` z `.env`, a nie sumuje się z nią
-(sprawdzone: przy `dev` w `.env` i tak wstają tylko `app`, `postgres`, `redis`, `caddy`), więc obie
+(sprawdzone: przy `dev` w `.env` i tak wstają tylko `backend`, `postgres`, `redis`, `proxy`), więc obie
 drogi są poprawne. Groźne jest co innego: **gołe `docker compose up -d` na serwerze, na którym
 w `.env` został `dev`** — wtedy mock i Mailpit wracają, i to bez żadnego ostrzeżenia. Dlatego na
 produkcji do `.env` wpisuje się `COMPOSE_PROFILES=proxy`; wtedy nawet komenda bez flagi jest dobra.
@@ -100,7 +106,7 @@ deterministyczny symulator API-Football v3 (Node, zero zależności, bez bazy �
 = funkcja `(seed, czas)`). 2 ligi (1001/1002) × 10 drużyn, sezony = rok kalendarzowy,
 mecz w lidze co `MOCK_CYCLE_MINUTES` (default 120; ligi przesunięte o pół cyklu → ~2 mecze
 zawsze live, progresują w czasie rzeczywistym). Przełączenie:
-`API_FOOTBALL_BASE_URL=http://api-football-mock:8080` + dowolny niepusty `API_FOOTBALL_KEY`
+`API_FOOTBALL_BASE_URL=http://football-mock:8080` + dowolny niepusty `API_FOOTBALL_KEY`
 (z hosta: `http://localhost:8090`). Klucz `force-429` wymusza HTTP 429.
 
 ```

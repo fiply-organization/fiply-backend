@@ -11,7 +11,7 @@ Zasada żelazna: **moduły komunikują się przez publiczne API modułu i zdarze
 (ApplicationEvents), NIGDY przez wspólne tabele ani wewnętrzne klasy innego
 modułu.** `ApplicationModules.verify()` pilnuje tego w testach — naruszenie = czerwony test.
 
-Moduły (`com.typer.<moduł>`); kolumna „zależy od" to **faktyczna** zawartość
+Moduły (`com.fiply.<moduł>`); kolumna „zależy od" to **faktyczna** zawartość
 `allowedDependencies` w `package-info.java` — jeśli zmieniasz, zmień w obu miejscach:
 
 | moduł | zależy od | odpowiedzialność |

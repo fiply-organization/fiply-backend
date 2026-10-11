@@ -863,6 +863,6 @@ Nie zgaduj — dopytaj.
 ---
 
 *Podstawa: `widoki.pdf` (43 ramki, przegląd 2026-08-01) + cross-reference z kodem
-(`SecurityConfig`, kontrolery `football`/`predictions`/`groups`, DTO w `com.typer.football`
-i `com.typer.predictions.internal`). Decyzje produktowe pochodzą z `todo.md` §7 i `CLAUDE.md` §5/§11 —
+(`SecurityConfig`, kontrolery `football`/`predictions`/`groups`, DTO w `com.fiply.football`
+i `com.fiply.predictions.internal`). Decyzje produktowe pochodzą z `todo.md` §7 i `CLAUDE.md` §5/§11 —
 tu są tylko **przywołane**, nie podważane.*

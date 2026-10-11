@@ -1,0 +1,39 @@
+package com.fiply.users.internal.domain;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.OffsetDateTime;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface UserRepository extends JpaRepository<User, UUID> {
+
+    List<User> findByIdIn(Collection<UUID> userIds);
+
+    @Modifying
+    @Query("""
+            update User u
+               set u.points = :totalPoints,
+                   u.pointsCalculatedAt = :calculatedAt,
+                   u.updatedAt = :calculatedAt
+             where u.id = :userId
+               and (u.pointsCalculatedAt is null or u.pointsCalculatedAt < :calculatedAt)
+            """)
+    int applyPointsIfNewer(@Param("userId") UUID userId,
+                           @Param("totalPoints") int totalPoints,
+                           @Param("calculatedAt") OffsetDateTime calculatedAt);
+
+    @Query("select u from User u where lower(u.email) = lower(:email)")
+    Optional<User> findByEmail(@Param("email") String email);
+
+    @Query("select case when count(u) > 0 then true else false end from User u where lower(u.email) = lower(:email)")
+    boolean existsByEmail(@Param("email") String email);
+
+    @Query("select case when count(u) > 0 then true else false end from User u where lower(u.login) = lower(:login)")
+    boolean existsByLogin(@Param("login") String login);
+}

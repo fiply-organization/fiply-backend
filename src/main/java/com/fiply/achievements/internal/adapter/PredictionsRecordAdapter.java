@@ -1,0 +1,23 @@
+package com.fiply.achievements.internal.adapter;
+
+import com.fiply.achievements.internal.PlayerRecord;
+import com.fiply.achievements.internal.port.PlayerRecordPort;
+import com.fiply.predictions.PlayerRecordApi;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.util.UUID;
+
+@Component
+@RequiredArgsConstructor
+class PredictionsRecordAdapter implements PlayerRecordPort {
+
+    private final PlayerRecordApi playerRecordApi;
+
+    @Override
+    public PlayerRecord of(UUID userId) {
+        PlayerRecordApi.PlayerRecord record = playerRecordApi.recordOf(userId);
+        return new PlayerRecord(record.settledBets(), record.exactScores(),
+                record.seasonMarketHits(), record.points());
+    }
+}

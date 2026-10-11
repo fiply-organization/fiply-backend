@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-CONTAINER="${BACKUP_PG_CONTAINER:-typer-postgres}"
-BACKUP_DIR="${BACKUP_DIR:-/var/backups/typer}"
+PROJECT="${BACKUP_COMPOSE_PROJECT:-fiply-prod}"
+CONTAINER="${BACKUP_PG_CONTAINER:-$PROJECT-postgres-1}"
+BACKUP_DIR="${BACKUP_DIR:-/var/backups/$PROJECT}"
 KEEP_DAYS="${BACKUP_KEEP_DAYS:-14}"
 REMOTE="${BACKUP_RCLONE_REMOTE:-}"
 REMOTE_KEEP_DAYS="${BACKUP_REMOTE_KEEP_DAYS:-60}"
@@ -35,7 +36,7 @@ umask 077
 mkdir -p "$BACKUP_DIR"
 
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
-file="$BACKUP_DIR/typer-$stamp.dump"
+file="$BACKUP_DIR/fiply-$stamp.dump"
 partial="$file.partial"
 
 log "dumping from container $CONTAINER"
@@ -64,10 +65,10 @@ if [[ -n "$REMOTE" ]]; then
     log "copying to $REMOTE"
     rclone copy "$file" "$REMOTE"
     rclone copy "$file.sha256" "$REMOTE"
-    rclone delete "$REMOTE" --min-age "${REMOTE_KEEP_DAYS}d" --include 'typer-*.dump*'
+    rclone delete "$REMOTE" --min-age "${REMOTE_KEEP_DAYS}d" --include 'fiply-*.dump*'
 fi
 
-find "$BACKUP_DIR" -maxdepth 1 -name 'typer-*.dump*' -mtime +"$KEEP_DAYS" -print -delete \
+find "$BACKUP_DIR" -maxdepth 1 -name 'fiply-*.dump*' -mtime +"$KEEP_DAYS" -print -delete \
     | sed 's/^/removed old local copy: /' || true
 
 ping_monitor ""

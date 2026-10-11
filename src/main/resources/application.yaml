@@ -3,7 +3,7 @@ spring:
     basename: messages
     fallback-to-system-locale: false
   application:
-    name: typer
+    name: fiply-backend
   threads:
     virtual:
       enabled: true
@@ -21,11 +21,11 @@ spring:
       simple:
         concurrency-limit: ${SCHEDULING_CONCURRENCY:1}
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/typer}
-    username: ${SPRING_DATASOURCE_USERNAME:typer}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/fiply}
+    username: ${SPRING_DATASOURCE_USERNAME:fiply}
     password: ${SPRING_DATASOURCE_PASSWORD}
     hikari:
-      pool-name: typer-pool
+      pool-name: fiply-pool
       maximum-pool-size: ${DB_POOL_SIZE:20}
       minimum-idle: 2
   jpa:
@@ -126,12 +126,12 @@ app:
     site-url: ${MAIL_SITE_URL:https://fiply.app}
     logo-url: ${MAIL_LOGO_URL:https://fiply.app/static/icon-192.png}
   auth:
-    issuer: ${AUTH_ISSUER:https://api.typer.local}
+    issuer: ${AUTH_ISSUER:https://api.fiply.local}
     access-ttl: ${AUTH_ACCESS_TTL:15m}
     refresh-ttl: ${AUTH_REFRESH_TTL:30d}
     email-code-ttl: ${AUTH_EMAIL_CODE_TTL:10m}
     email-change-ttl: ${AUTH_EMAIL_CHANGE_TTL:30m}
-    mail-from: ${AUTH_MAIL_FROM:no-reply@typer.local}
+    mail-from: ${AUTH_MAIL_FROM:noreply@fiply.local}
     rsa-private-key: ${AUTH_RSA_PRIVATE_KEY:}
     rate-limit:
       requests: ${AUTH_RATE_LIMIT_REQUESTS:20}
@@ -202,6 +202,6 @@ management:
 logging:
   level:
     root: INFO
-    com.typer: ${LOG_LEVEL_APP:INFO}
+    com.fiply: ${LOG_LEVEL_APP:INFO}
     org.springframework.modulith: INFO
     org.springframework.modulith.events.core.DefaultEventPublicationRegistry: WARN

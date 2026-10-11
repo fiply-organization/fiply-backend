@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-CONTAINER="${BACKUP_PG_CONTAINER:-typer-postgres}"
-APP_CONTAINER="${BACKUP_APP_CONTAINER:-typer-app}"
-BACKUP_DIR="${BACKUP_DIR:-/var/backups/typer}"
-CHECK_DB="typer_restore_check"
+PROJECT="${BACKUP_COMPOSE_PROJECT:-fiply-prod}"
+CONTAINER="${BACKUP_PG_CONTAINER:-$PROJECT-postgres-1}"
+APP_CONTAINER="${BACKUP_APP_CONTAINER:-$PROJECT-backend-1}"
+BACKUP_DIR="${BACKUP_DIR:-/var/backups/$PROJECT}"
+CHECK_DB="fiply_restore_check"
 
 usage() {
     cat <<'EOF'
@@ -12,7 +13,7 @@ Usage:
   restore-postgres.sh [dump]                      restore into a scratch database, compare with the live one, drop it
   restore-postgres.sh --into-live --yes [dump]    replace the live database with the dump (stops the app meanwhile)
 
-Without a dump the newest typer-*.dump in BACKUP_DIR is used.
+Without a dump the newest fiply-*.dump in BACKUP_DIR is used.
 EOF
 }
 
@@ -33,10 +34,10 @@ for arg in "$@"; do
 done
 
 if [[ -z "$dump" ]]; then
-    dump="$(ls -1t "$BACKUP_DIR"/typer-*.dump 2>/dev/null | head -n 1 || true)"
+    dump="$(ls -1t "$BACKUP_DIR"/fiply-*.dump 2>/dev/null | head -n 1 || true)"
 fi
 if [[ -z "$dump" || ! -s "$dump" ]]; then
-    log "no dump to restore (looked for typer-*.dump in $BACKUP_DIR)"
+    log "no dump to restore (looked for fiply-*.dump in $BACKUP_DIR)"
     exit 1
 fi
 if [[ -f "$dump.sha256" ]]; then
@@ -83,8 +84,8 @@ if [[ "$confirmed" == false ]]; then
     exit 1
 fi
 
-REDIS_CONTAINER="${BACKUP_REDIS_CONTAINER:-typer-redis}"
-INCOMING_DB="typer_restore_incoming"
+REDIS_CONTAINER="${BACKUP_REDIS_CONTAINER:-$PROJECT-redis-1}"
+INCOMING_DB="fiply_restore_incoming"
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 kept_db="${live_db}_before_${stamp}"
 

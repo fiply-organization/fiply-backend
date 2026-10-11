@@ -1,0 +1,122 @@
+package com.fiply.ranks.internal;
+
+import com.fiply.ranks.RankFamily;
+import com.fiply.ranks.RankLadderApi;
+import com.fiply.ranks.RankTier;
+import com.fiply.ranks.internal.domain.PlayerRankSeasonRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+class RankLadderService implements RankLadderApi {
+
+    private static final int BAR_TARGET = 100;
+    private static final int UNRANKED_INDEX = -1;
+
+    private final PlayerRankSeasonRepository playerSeasons;
+    private final RankCalendar calendar;
+    private final RankEngine engine;
+
+    @Override
+    @Transactional(readOnly = true)
+    public LadderPage ladder(String sport, Set<UUID> circle, RankFamily family, UUID viewer, Integer start,
+                             int size) {
+        String stored = RankSport.require(sport);
+        LocalDate today = calendar.today();
+        String seasonKey = calendar.latestStarted(today).key();
+        boolean everyone = circle == null;
+        List<UUID> players = everyone ? List.of(viewer) : List.copyOf(circle);
+        Bounds bounds = Bounds.of(family);
+
+        Object[] counts = playerSeasons.ladderSize(stored, seasonKey, everyone, players, bounds.min(), bounds.max())
+                .getFirst();
+        int ranked = number(counts[0]);
+        int unranked = number(counts[1]);
+        Optional<Long> viewerPosition = playerSeasons.positionOf(stored, seasonKey, everyone, players,
+                bounds.min(), bounds.max(), viewer);
+        boolean viewerMissing = viewerPosition.isEmpty() && (family == null || family == RankFamily.UNRANKED)
+                && playerSeasons.findByUserIdAndSportAndSeasonKey(viewer, stored, seasonKey).isEmpty();
+        int total = ranked + (viewerMissing ? 1 : 0);
+        int viewerAt = viewerPosition.map(Long::intValue).orElse(viewerMissing ? total : 1);
+        int from = start != null ? Math.max(0, start) : aroundViewer(viewerAt, total, size);
+
+        List<LadderEntry> entries = new ArrayList<>();
+        for (Object[] row : playerSeasons.ladder(stored, seasonKey, everyone, players, bounds.min(), bounds.max(),
+                from + 1L, (long) from + size)) {
+            entries.add(entry(row));
+        }
+        if (viewerMissing && from < total && from + size >= total) {
+            entries.add(new LadderEntry(viewer, RankTier.UNRANKED, 0, engine.minPredictions(), null, total,
+                    unranked + 1, null));
+        }
+        return new LadderPage(seasonKey, total, from, withPreviousPositions(entries, stored, seasonKey, today,
+                everyone, players, bounds));
+    }
+
+    private List<LadderEntry> withPreviousPositions(List<LadderEntry> entries, String sport, String seasonKey,
+                                                    LocalDate today, boolean everyone, List<UUID> players,
+                                                    Bounds bounds) {
+        if (entries.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> pageUsers = entries.stream().map(LadderEntry::userId).toList();
+        Map<UUID, Integer> previous = new HashMap<>();
+        for (Object[] row : playerSeasons.previousPositions(sport, seasonKey, today, everyone, players,
+                bounds.min(), bounds.max(), pageUsers)) {
+            previous.put(UUID.fromString((String) row[0]), number(row[1]));
+        }
+        return entries.stream()
+                .map(entry -> new LadderEntry(entry.userId(), entry.tier(), entry.progress(), entry.progressTarget(),
+                        entry.accuracy(), entry.position(), entry.placeInTier(), previous.get(entry.userId())))
+                .toList();
+    }
+
+    private LadderEntry entry(Object[] row) {
+        RankTier tier = RankTier.valueOf((String) row[1]);
+        double bar = ((Number) row[2]).doubleValue();
+        int settled = number(row[3]);
+        Double accuracy = row[4] == null ? null : ((Number) row[4]).doubleValue();
+        return tier.isRanked()
+                ? new LadderEntry(UUID.fromString((String) row[0]), tier, (int) Math.floor(bar), BAR_TARGET,
+                accuracy, number(row[5]), number(row[6]), null)
+                : new LadderEntry(UUID.fromString((String) row[0]), tier, settled, engine.minPredictions(),
+                accuracy, number(row[5]), number(row[6]), null);
+    }
+
+    static int aroundViewer(int viewerPosition, int total, int size) {
+        int centred = viewerPosition - 1 - size / 2;
+        return Math.max(0, Math.min(centred, total - size));
+    }
+
+    record Bounds(int min, int max) {
+
+        static Bounds of(RankFamily family) {
+            if (family == null) {
+                return new Bounds(UNRANKED_INDEX, Integer.MAX_VALUE);
+            }
+            if (family == RankFamily.UNRANKED) {
+                return new Bounds(UNRANKED_INDEX, UNRANKED_INDEX);
+            }
+            List<Integer> indexes = java.util.Arrays.stream(RankTier.values())
+                    .filter(family::contains)
+                    .map(RankEngine::indexOf)
+                    .toList();
+            return new Bounds(java.util.Collections.min(indexes), java.util.Collections.max(indexes));
+        }
+    }
+
+    private static int number(Object value) {
+        return ((Number) value).intValue();
+    }
+}

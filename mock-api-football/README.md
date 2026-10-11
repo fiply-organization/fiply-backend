@@ -28,7 +28,7 @@ stadiony (`teamId + 800`), pseudo-transfery, kontuzje, trofea.
 ## Uruchomienie
 
 ```
-docker compose up -d api-football-mock      # z korzenia repo; port hosta 8090
+docker compose up -d football-mock      # z korzenia repo; port hosta 8090
 ```
 
 albo bez Dockera:
@@ -49,7 +49,7 @@ curl -H "x-apisports-key: dev" "http://localhost:8090/fixtures?live=all"
 W `.env` (serwis `app` w composie czyta te zmienne):
 
 ```
-API_FOOTBALL_BASE_URL=http://api-football-mock:8080
+API_FOOTBALL_BASE_URL=http://football-mock:8080
 API_FOOTBALL_KEY=mock-local-key
 ```
 

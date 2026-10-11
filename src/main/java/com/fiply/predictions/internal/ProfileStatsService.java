@@ -1,0 +1,101 @@
+package com.fiply.predictions.internal;
+
+import com.fiply.predictions.internal.domain.GroupedTally;
+import com.fiply.predictions.internal.domain.PredictionTally;
+import com.fiply.predictions.internal.domain.UserPredictionRepository;
+import com.fiply.predictions.internal.port.CompetitionPort;
+import com.fiply.predictions.internal.port.CompetitionPort.CompetitionRef;
+import com.fiply.predictions.internal.port.CurrentUserPort;
+import com.fiply.predictions.internal.port.UserDirectoryPort;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class ProfileStatsService {
+
+    private final UserPredictionRepository repository;
+    private final CompetitionPort competitionPort;
+    private final CurrentUserPort currentUserPort;
+    private final UserDirectoryPort userDirectoryPort;
+
+    @Transactional(readOnly = true)
+    public ProfileStats stats() {
+        return statsFor(currentUserPort.currentUserId());
+    }
+
+    @Transactional(readOnly = true)
+    public ProfileStats statsOf(UUID playerId) {
+        requireVisible(playerId);
+        return statsFor(playerId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CompetitionAccuracy> competitionAccuracy() {
+        return competitionAccuracyFor(currentUserPort.currentUserId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<CompetitionAccuracy> competitionAccuracyOf(UUID playerId) {
+        requireVisible(playerId);
+        return competitionAccuracyFor(playerId);
+    }
+
+    private void requireVisible(UUID playerId) {
+        UUID viewerId = currentUserPort.currentUserId();
+        if (!viewerId.equals(playerId) && !userDirectoryPort.isActive(playerId)) {
+            throw new UserNotVisibleException(playerId);
+        }
+    }
+
+    private ProfileStats statsFor(UUID userId) {
+        PredictionTally tally = repository.tallyByUser(userId);
+        return new ProfileStats(tally.settled(), tally.accuracy(), tally.points(),
+                repository.longestPointsStreak(userId));
+    }
+
+    private List<CompetitionAccuracy> competitionAccuracyFor(UUID userId) {
+        Map<Long, Hits> byCompetition = new HashMap<>();
+        collect(repository.tallyByFixtureCompetition(userId), byCompetition);
+        collect(repository.tallyByLeague(userId), byCompetition);
+
+        Map<Long, CompetitionRef> catalog = competitionPort.competitions().stream()
+                .collect(Collectors.toMap(CompetitionRef::apiId, Function.identity(), (first, second) -> first));
+        return byCompetition.entrySet().stream()
+                .filter(entry -> entry.getValue().possible() > 0 && catalog.containsKey(entry.getKey()))
+                .map(entry -> row(catalog.get(entry.getKey()), entry.getValue()))
+                .sorted(Comparator.comparingDouble(CompetitionAccuracy::accuracy).reversed()
+                        .thenComparing(Comparator.comparingLong(CompetitionAccuracy::predictions).reversed())
+                        .thenComparing(CompetitionAccuracy::name))
+                .toList();
+    }
+
+    private static void collect(List<GroupedTally> tallies, Map<Long, Hits> byCompetition) {
+        tallies.forEach(tally -> byCompetition.merge(tally.key(), Hits.of(tally), Hits::plus));
+    }
+
+    private static CompetitionAccuracy row(CompetitionRef competition, Hits hits) {
+        return new CompetitionAccuracy(competition.apiId(), competition.name(), competition.logo(),
+                (double) hits.points() / hits.possible(), hits.settled(), hits.points());
+    }
+
+    private record Hits(long settled, long points, long possible) {
+
+        static Hits of(GroupedTally tally) {
+            return new Hits(tally.settled(), tally.points(), tally.possible());
+        }
+
+        Hits plus(Hits other) {
+            return new Hits(settled + other.settled, points + other.points, possible + other.possible);
+        }
+    }
+}

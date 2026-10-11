@@ -50,7 +50,7 @@ Klienci: web (React), iOS + Android (React Native + Expo). To repo = **backend**
 ## 2. Architektura w skrócie
 
 **Modularny monolit** na Spring Boot 4.1 + **Spring Modulith** (Java 25). Moduły
-(`com.typer.<moduł>`) komunikują się **wyłącznie przez publiczne API modułu i zdarzenia**,
+(`com.fiply.<moduł>`) komunikują się **wyłącznie przez publiczne API modułu i zdarzenia**,
 nigdy przez wspólne tabele ani cudze klasy wewnętrzne — `ApplicationModules.verify()` pilnuje
 tego w testach. Kolumna „zależy od" to `allowedDependencies` z `package-info.java`; zmieniasz
 jedno — zmień oba (i tabelę w `docs/agent/architektura.md`).

@@ -89,12 +89,12 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
 Profil `prod`, prawdziwy SES i HTTPS, tylko dane piłkarskie z mocka (2 ligi, ~2 mecze zawsze na żywo).
 Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
 
-- [x] **1–2. Kod na serwerze** (2026-10-11): `/srv/typer`, wysyłany z komputera, bo organizacja ma wyłączone
+- [x] **1–2. Kod na serwerze** (2026-10-11): `/srv/fiply-dev`, wysyłany z komputera, bo organizacja ma wyłączone
       deploy keys (`HTTP 422: Deploy keys are disabled`), a na serwerze nie trzymamy poświadczeń do GitHuba:
       ```
-      git archive --format=tar HEAD | ssh.exe deploy@62.238.4.89 'tar -C /srv/typer -xf -'
+      git archive --format=tar HEAD | ssh.exe deploy@62.238.4.89 'tar -C /srv/fiply-dev -xf -'
       ```
-      Ścieżka `/srv/typer` jest zakładana przez skrypty kopii (O-3). Klucz `~/.ssh/fiply_backend` na serwerze
+      Produkcja dostanie osobny katalog `/srv/fiply-prod`, a w `.env` `COMPOSE_PROJECT_NAME=fiply-prod`. Klucz `~/.ssh/fiply_backend` na serwerze
       został wygenerowany, ale nie jest nigdzie dodany — gdyby kiedyś `git pull`, trzeba włączyć deploy keys
       w ustawieniach organizacji.
 - [x] **3. `.env`** — `cp .env.production.example .env`, `chmod 600 .env`, a w nim:
@@ -116,7 +116,7 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
       MAIL_PASSWORD=<SES SMTP z menedżera haseł>
       FOOTBALL_ALLOW_MOCK=true
       API_FOOTBALL_KEY=mock
-      API_FOOTBALL_BASE_URL=http://api-football-mock:8080
+      API_FOOTBALL_BASE_URL=http://football-mock:8080
       FOOTBALL_SYNC_LEAGUES=1001,1002
       ```
       Klucz RSA (PKCS#8, nagłówki i białe znaki aplikacja ignoruje, więc mieści się w jednej linii):
@@ -124,21 +124,21 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
       Hasło bazy i klucz RSA zapisz też w menedżerze haseł.
 - [x] **4. Start** (najpierw build, żeby landing nie leżał w czasie kompilacji):
       ```
-      cd /srv/typer
+      cd /srv/fiply-dev
       docker compose build
       docker rm -f fiply-landing
       docker compose up -d
       ```
-      `docker compose config --services` musi pokazać `api-football-mock postgres redis app caddy` — bez `mailpit`.
+      `docker compose config --services` musi pokazać `football-mock postgres redis backend proxy` — bez `mailpit`.
 - [x] **5. Sprawdzenie** (2026-10-11: landing 200, `www` 301, `fiply.app/api` 404, `dev-api` `/api` 200, actuator/Swagger 404, AASA z Team ID, WARN mocka, sync 2 ligi / 77 meczów):
-      - `docker compose ps` — wszystko `healthy`/`Up`; `docker compose logs app | grep FOOTBALL_ALLOW_MOCK` — jeden WARN.
+      - `docker compose ps` — wszystko `healthy`/`Up`; `docker compose logs backend | grep FOOTBALL_ALLOW_MOCK` — jeden WARN.
       - `https://fiply.app`, `/privacy`, `/delete-account` — landing jak wcześniej.
       - `curl https://dev-api.fiply.app/api/scoring-rules` — JSON; `https://dev-api.fiply.app/actuator/health` — 404;
         `curl https://fiply.app/.well-known/apple-app-site-association` — `UQWKFNH6ZB.com.fiply.app`.
       - Kod logowania na własny adres (`http/auth.http`) przychodzi z `noreply@fiply.app`.
 - [ ] **6. Patrykowi:** adres API z `EXPO_PUBLIC_API_URL` w profilach `eas.json` — development/preview
       `https://dev-api.fiply.app`, production `https://api.fiply.app`; kontrakt `api/openapi.json` jak dotąd.
-- [ ] **Aktualizacja:** `git archive` jak w kroku 1–2, potem `cd /srv/typer && docker compose up -d --build`. Na tym etapie migracje wolno
+- [ ] **Aktualizacja:** `git archive` jak w kroku 1–2, potem `cd /srv/fiply-dev && docker compose up -d --build`. Na tym etapie migracje wolno
       jeszcze edytować w miejscu — wtedy `docker compose down -v` (kasuje konta testowe).
 - [ ] **Start produkcji na `api.fiply.app`:** osobny stack (własna baza, `.env`, klucz RSA, issuer
       `https://api.fiply.app`, klucz Pro, ligi ze wzoru, bez mocka), a `dev-api` zostaje do testów. Jeden Caddy na
@@ -157,7 +157,7 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
 - [ ] Przed deployem: sekcja **O** w `prod-readiness.md`.
 - [ ] **Kopie zapasowe bazy (O-3)** — skrypty `deploy/backup-postgres.sh` i `deploy/restore-postgres.sh`:
   1. Zewnętrzny storage w `rclone` (np. Hetzner Storage Box po SFTP albo bucket S3): `rclone config`.
-     **Na nim zrób remote typu `crypt`** (np. `typer-crypt` wskazujący na `storagebox:typer`) i jego używaj
+     **Na nim zrób remote typu `crypt`** (np. `fiply-crypt` wskazujący na `storagebox:fiply`) i jego używaj
      w cronie — kopia zawiera e-maile graczy, a bez szyfrowania leży jawnym tekstem u obcego dostawcy (RODO).
      Hasła `crypt` zapisz poza serwerem: bez nich kopie są bezużyteczne. Bez rclone kopie leżą tylko na
      tym samym dysku co baza.
@@ -165,20 +165,20 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
      a `/fail` po błędzie, więc brak kopii przyjdzie jako alert, nie jako niespodzianka przy awarii.
   3. Cron na serwerze, przed nocnymi jobami (04:00–04:50):
      ```
-     30 3 * * * BACKUP_RCLONE_REMOTE=typer-crypt: BACKUP_PING_URL=https://hc-ping.com/<uuid> /srv/typer/deploy/backup-postgres.sh >> /var/log/typer-backup.log 2>&1
-     0 6 * * 1 /srv/typer/deploy/restore-postgres.sh >> /var/log/typer-backup.log 2>&1
+     30 3 * * * BACKUP_RCLONE_REMOTE=fiply-crypt: BACKUP_PING_URL=https://hc-ping.com/<uuid> /srv/fiply-prod/deploy/backup-postgres.sh >> /var/log/fiply-backup.log 2>&1
+     0 6 * * 1 /srv/fiply-prod/deploy/restore-postgres.sh >> /var/log/fiply-backup.log 2>&1
      ```
      Druga linia to **cotygodniowa próba odtworzenia** (poniedziałek 06:00): sprawdzenie w samym skrypcie
      kopii czyta tylko spis treści zrzutu, a uszkodzone dane wychodzą dopiero przy prawdziwym odtworzeniu.
      Próba nie dotyka żywej bazy; jej błąd widać w logu (warto podpiąć pod alerty z O-4).
-     Zmienne: `BACKUP_DIR` (domyślnie `/var/backups/typer`), `BACKUP_KEEP_DAYS` (14 dni lokalnie),
-     `BACKUP_REMOTE_KEEP_DAYS` (60 dni zdalnie), `BACKUP_PG_CONTAINER` (`typer-postgres`).
+     Zmienne: `BACKUP_COMPOSE_PROJECT` (domyślnie `fiply-prod`), `BACKUP_DIR` (domyślnie `/var/backups/<projekt>`), `BACKUP_KEEP_DAYS` (14 dni lokalnie),
+     `BACKUP_REMOTE_KEEP_DAYS` (60 dni zdalnie), `BACKUP_PG_CONTAINER` (`<projekt>-postgres-1`).
   4. **Próba odtworzenia** po pierwszej nocy: `deploy/restore-postgres.sh` odtwarza najnowszą kopię do bazy
-     `typer_restore_check`, porównuje liczbę wierszy z żywą bazą i ją kasuje. Żywej bazy nie dotyka.
+     `fiply_restore_check`, porównuje liczbę wierszy z żywą bazą i ją kasuje. Żywej bazy nie dotyka.
      Warto to powtarzać raz w miesiącu.
   5. Prawdziwe odtworzenie po awarii: `deploy/restore-postgres.sh --into-live --yes <plik.dump>`.
-     - Najpierw odtwarza kopię obok (`typer_restore_incoming`); gdy to się nie uda, żywa baza zostaje nietknięta.
-     - Dopiero potem zamienia bazy nazwami w jednej transakcji; stara zostaje jako `typer_before_<czas>`,
+     - Najpierw odtwarza kopię obok (`fiply_restore_incoming`); gdy to się nie uda, żywa baza zostaje nietknięta.
+     - Dopiero potem zamienia bazy nazwami w jednej transakcji; stara zostaje jako `fiply_before_<czas>`,
        dopóki jej sam nie skasujesz.
      - Wylogowuje wszystkich (unieważnia tokeny odświeżania) i usuwa z rankingu w Redisie graczy, których kopia
        nie zna. Punkty w rankingu wyrównają się przy nocnym uzgadnianiu (04:45).

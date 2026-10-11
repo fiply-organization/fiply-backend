@@ -1,3 +1,5 @@
+name: ${COMPOSE_PROJECT_NAME:-fiply-local}
+
 x-logging: &logging
   driver: json-file
   options:
@@ -7,26 +9,24 @@ x-logging: &logging
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: typer-postgres
     restart: unless-stopped
     logging: *logging
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-typer}
-      POSTGRES_USER: ${POSTGRES_USER:-typer}
+      POSTGRES_DB: ${POSTGRES_DB:-fiply}
+      POSTGRES_USER: ${POSTGRES_USER:-fiply}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set up}
     ports:
       - "${DOCKER_BIND_HOST:-127.0.0.1}:${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
       - pg-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-typer} -d ${POSTGRES_DB:-typer}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fiply} -d ${POSTGRES_DB:-fiply}"]
       interval: 5s
       timeout: 3s
       retries: 10
 
   redis:
     image: redis:7-alpine
-    container_name: typer-redis
     restart: unless-stopped
     logging: *logging
     mem_limit: ${REDIS_MEM_LIMIT:-768m}
@@ -41,10 +41,9 @@ services:
       timeout: 3s
       retries: 10
 
-  api-football-mock:
+  football-mock:
     profiles: ["dev", "mock"]
     build: ./mock-api-football
-    container_name: typer-api-football-mock
     logging: *logging
     environment:
       MOCK_SEED: ${MOCK_API_FOOTBALL_SEED:-42}
@@ -55,7 +54,6 @@ services:
   mailpit:
     profiles: ["dev"]
     image: axllent/mailpit:latest
-    container_name: typer-mailpit
     logging: *logging
     environment:
       MP_MAX_MESSAGES: 500
@@ -63,25 +61,24 @@ services:
       - "${DOCKER_BIND_HOST:-127.0.0.1}:${MAILPIT_SMTP_HOST_PORT:-1025}:1025"
       - "${DOCKER_BIND_HOST:-127.0.0.1}:${MAILPIT_UI_HOST_PORT:-8025}:8025"
 
-  app:
+  backend:
     build: .
-    container_name: typer-app
     restart: unless-stopped
     logging: *logging
     mem_limit: ${APP_MEM_LIMIT:-2g}
     stop_grace_period: 45s
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-typer}
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-typer}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-fiply}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-fiply}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set up}
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       API_FOOTBALL_KEY: ${API_FOOTBALL_KEY:?set up}
       API_FOOTBALL_BASE_URL: ${API_FOOTBALL_BASE_URL:-https://v3.football.api-sports.io}
-      AUTH_ISSUER: ${AUTH_ISSUER:-https://api.typer.local}
+      AUTH_ISSUER: ${AUTH_ISSUER:-https://api.fiply.local}
       AUTH_RSA_PRIVATE_KEY: ${AUTH_RSA_PRIVATE_KEY:-}
-      AUTH_MAIL_FROM: ${AUTH_MAIL_FROM:-no-reply@typer.local}
+      AUTH_MAIL_FROM: ${AUTH_MAIL_FROM:-noreply@fiply.local}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
       GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
       APPLE_CLIENT_IDS: ${APPLE_CLIENT_IDS:-}
@@ -144,9 +141,8 @@ services:
       redis:
         condition: service_healthy
 
-  caddy:
+  proxy:
     image: caddy:2-alpine
-    container_name: typer-caddy
     profiles: ["proxy"]
     restart: unless-stopped
     logging: *logging
@@ -166,7 +162,7 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
-      app:
+      backend:
         condition: service_healthy
 
 volumes:

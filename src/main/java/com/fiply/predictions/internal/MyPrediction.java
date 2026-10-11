@@ -1,0 +1,84 @@
+package com.fiply.predictions.internal;
+
+import com.fiply.predictions.internal.domain.UserPrediction;
+import com.fiply.predictions.internal.port.CompetitionPort;
+import com.fiply.predictions.internal.port.GroupContextPort;
+import com.fiply.shared.game.BetType;
+import com.fiply.shared.game.CardsBucket;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+import java.util.List;
+import java.util.Map;
+
+@Schema(description = "The user's current bets for a fixture plus lock state and group context.")
+public record MyPrediction(
+        @Schema(description = "Fixture apiId") long fixtureId,
+        @Schema(description = "True once predictions can no longer be changed (kickoff passed or not upcoming)") boolean locked,
+        @Schema(description = "Predicted exact score, null if not placed") ExactScoreView exactScore,
+        @Schema(description = "Predicted goalscorer apiId, null if not placed") Long scorerPlayerId,
+        @Schema(description = "Predicted assist apiId, null if not placed") Long assistPlayerId,
+        @Schema(description = "Predicted cards bucket, null if not placed") CardsBucket cardsBucket,
+        @Schema(description = "Groups this prediction counts in") List<GroupContextPort.GroupRef> groups,
+        @Schema(description = "The picked goalscorer to print, null if not placed. Resolved from the player "
+                + "himself, not from this match's squads, so a player who left the squad still has a name")
+        PickedPlayer scorer,
+        @Schema(description = "The picked assister to print, null if not placed; same rules as scorer")
+        PickedPlayer assist,
+        @Schema(description = "The same summary the day's list carries for this match")
+        CompetitionFixture.Summary summary
+) {
+
+    @Schema(description = "Predicted exact score.")
+    public record ExactScoreView(Integer home, Integer away) {
+    }
+
+    @Schema(description = "A picked player as he is printed.")
+    public record PickedPlayer(
+            @Schema(description = "Player apiId") long id,
+            @Schema(description = "Null only when the player is unknown to us altogether") String name,
+            @Schema(description = "Null when the provider never sent a photo") String photo
+    ) {
+    }
+
+    static MyPrediction from(long fixtureId,
+                             boolean locked,
+                             Map<BetType, UserPrediction> byType,
+                             Map<Long, CompetitionPort.CandidateRef> players,
+                             CompetitionFixture.Summary summary,
+                             List<GroupContextPort.GroupRef> groups) {
+        UserPrediction exact = byType.get(BetType.EXACT_SCORE);
+        ExactScoreView exactScore = exact == null
+                ? null
+                : new ExactScoreView(exact.getPredictedHomeGoals(), exact.getPredictedAwayGoals());
+        return new MyPrediction(
+                fixtureId,
+                locked,
+                exactScore,
+                playerId(byType.get(BetType.SCORER)),
+                playerId(byType.get(BetType.ASSIST)),
+                cardsBucket(byType.get(BetType.CARDS)),
+                groups,
+                picked(playerId(byType.get(BetType.SCORER)), players),
+                picked(playerId(byType.get(BetType.ASSIST)), players),
+                summary
+        );
+    }
+
+    private static PickedPlayer picked(Long playerApiId, Map<Long, CompetitionPort.CandidateRef> players) {
+        if (playerApiId == null) {
+            return null;
+        }
+        CompetitionPort.CandidateRef ref = players.get(playerApiId);
+        return ref == null
+                ? new PickedPlayer(playerApiId, null, null)
+                : new PickedPlayer(playerApiId, ref.name(), ref.imageUrl());
+    }
+
+    private static Long playerId(UserPrediction prediction) {
+        return prediction == null ? null : prediction.getPredictedPlayerApiId();
+    }
+
+    private static CardsBucket cardsBucket(UserPrediction prediction) {
+        return prediction == null ? null : prediction.getPredictedCardsBucket();
+    }
+}
