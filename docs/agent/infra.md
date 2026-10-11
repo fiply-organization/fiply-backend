@@ -42,15 +42,21 @@ narzędzia deweloperskie nie mają czego szukać obok produkcyjnej bazy. Sprawdz
 wystawiłoby Postgresa całemu internetowi. Dev działa bez zmian (`localhost:8080` itd.),
 bo pętla zwrotna jest osiągalna z hosta; z zewnątrz nie ma nic.
 
-**Produkcja: jeden origin za reverse proxy.** `caddy` siedzi na 80/443 i rozdziela po ścieżce:
-`/api/*` → `app:8080`, reszta → statyki frontu z `WEB_DIST_PATH` (katalog z `npm run build`).
-Dzięki temu front i API są **tym samym originem**, więc CORS znika, a ciastko refresha
-(§7a) działa z `SameSite=Strict`. Caddy bierze certyfikat z Let's Encrypt sam.
-`actuator`, `swagger-ui` i `v3/api-docs` proxy zwraca jako 404 — nie są osiągalne z zewnątrz
-niezależnie od konfiguracji springdoc.
+**Produkcja: osobny host na każdą rolę** (decyzja 2026-10-11, zastąpiła „jeden origin”). `caddy` na 80/443
+obsługuje trzy adresy: `SITE_ADDRESS` (`fiply.app`: landing, później web, pliki linków `/.well-known/*`,
+`/api/*` → 404), `www.` (przekierowanie) i `API_ADDRESS` (wyłącznie `/api/*` → `app:8080`, reszta 404, więc
+`actuator`, `swagger-ui` i `v3/api-docs` nie są osiągalne z zewnątrz). Produkcja to `api.fiply.app`, etap
+testowy `dev-api.fiply.app`. Powód: adres API siedzi w każdym wydanym buildzie, a osobny host pozwala
+przenieść API, landing albo środowisko testowe zmianą jednego rekordu DNS. `PUBLIC_URL` i `AUTH_ISSUER`
+to host API (link eksportu prowadzi pod `/api`); każde środowisko ma własny issuer i klucz RSA, więc token
+z `dev-api` nie przejdzie na produkcji. Web na `fiply.app` gada z `api.fiply.app` przez CORS
+(`CORS_ALLOWED_ORIGINS`), a ciastko refresha z `SameSite=Strict` dalej działa — to ta sama witryna
+(ta sama domena rejestrowalna), inny tylko origin. Certyfikaty Caddy bierze sam z Let's Encrypt.
+⚠️ Jeden compose = jeden `caddy` na 80/443. Gdy obok `dev-api` stanie produkcja, oba stacki muszą
+stać za jednym Caddym — to praca na dzień startu.
 
 ```
-COMPOSE_PROFILES=proxy SITE_ADDRESS=typer.pl WEB_DIST_PATH=/srv/typer-web docker compose up -d
+COMPOSE_PROFILES=proxy SITE_ADDRESS=fiply.app API_ADDRESS=api.fiply.app WEB_DIST_PATH=/srv/fiply-web docker compose up -d
 ```
 
 Flaga `--profile proxy` **nadpisuje** `COMPOSE_PROFILES` z `.env`, a nie sumuje się z nią

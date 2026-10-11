@@ -152,6 +152,7 @@ services:
     logging: *logging
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+      API_ADDRESS: ${API_ADDRESS:-api.localhost}
       APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
       ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-}
       APP_BUNDLE_ID: ${APP_BUNDLE_ID:-com.fiply.app}

@@ -2,10 +2,6 @@
 
 	encode zstd gzip
 
-	handle /api/* {
-		reverse_proxy app:8080
-	}
-
 	handle /.well-known/apple-app-site-association {
 		header Content-Type application/json
 		respond `{"applinks":{"details":[{"appIDs":["{$APPLE_TEAM_ID}.{$APP_BUNDLE_ID:com.fiply.app}"],"components":[{"/":"/join/*"},{"/":"/friend/*"}]}]}}` 200
@@ -16,15 +12,7 @@
 		respond `[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"{$APP_BUNDLE_ID:com.fiply.app}","sha256_cert_fingerprints":["{$ANDROID_CERT_SHA256}"]}}]` 200
 	}
 
-	handle /actuator/* {
-		respond 404
-	}
-
-	handle /swagger-ui/* {
-		respond 404
-	}
-
-	handle /v3/api-docs* {
+	handle /api/* {
 		respond 404
 	}
 
@@ -41,4 +29,17 @@
 
 www.{$SITE_ADDRESS:localhost} {
 	redir https://{$SITE_ADDRESS:localhost}{uri} permanent
+}
+
+{$API_ADDRESS:api.localhost} {
+
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy app:8080
+	}
+
+	handle {
+		respond 404
+	}
 }

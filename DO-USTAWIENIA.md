@@ -77,8 +77,8 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
 - [ ] **Landing działa z tymczasowego Caddy'ego** (kontener `fiply-landing`, strona w `/srv/fiply-web`, Caddyfile
       w `/srv/fiply-landing`). Compose stawia własnego Caddy'ego na tych samych portach, więc **przed pierwszym
       `docker compose up` usuń tymczasowy**: `docker rm -f fiply-landing`. W `.env`: `SITE_ADDRESS=fiply.app` (bez
-      `www`, przekierowanie `www` robi Caddyfile), `WEB_DIST_PATH=/srv/fiply-web`, `PUBLIC_URL=https://fiply.app`.
-      Aktualizacja strony: z `D:iply-web` skopiować pliki do `/srv/fiply-web` (opis w README tego repo).
+      `www`, przekierowanie `www` robi Caddyfile), `WEB_DIST_PATH=/srv/fiply-web`, a API ma osobny host (`API_ADDRESS`).
+      Aktualizacja strony: z `D:\fiply-web` skopiować pliki do `/srv/fiply-web` (opis w README tego repo).
 
 ### Etap testowy: backend z mockiem API-Football
 
@@ -103,12 +103,13 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
       COMPOSE_PROFILES=proxy,mock
       SPRING_PROFILES_ACTIVE=prod
       SITE_ADDRESS=fiply.app
-      PUBLIC_URL=https://fiply.app
+      API_ADDRESS=dev-api.fiply.app
+      PUBLIC_URL=https://dev-api.fiply.app
       WEB_DIST_PATH=/srv/fiply-web
       CORS_ALLOWED_ORIGINS=https://fiply.app
       APPLE_TEAM_ID=UQWKFNH6ZB
       POSTGRES_PASSWORD=<openssl rand -hex 32>
-      AUTH_ISSUER=https://fiply.app
+      AUTH_ISSUER=https://dev-api.fiply.app
       AUTH_RSA_PRIVATE_KEY=<jedna linia, niżej>
       AUTH_MAIL_FROM=noreply@fiply.app
       APPLE_CLIENT_IDS=com.fiply.app
@@ -133,23 +134,24 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
 - [ ] **5. Sprawdzenie:**
       - `docker compose ps` — wszystko `healthy`/`Up`; `docker compose logs app | grep FOOTBALL_ALLOW_MOCK` — jeden WARN.
       - `https://fiply.app`, `/privacy`, `/delete-account` — landing jak wcześniej.
-      - `curl https://fiply.app/api/scoring-rules` — JSON; `curl https://fiply.app/.well-known/apple-app-site-association`
-        — `UQWKFNH6ZB.com.fiply.app`.
+      - `curl https://dev-api.fiply.app/api/scoring-rules` — JSON; `https://dev-api.fiply.app/actuator/health` — 404;
+        `curl https://fiply.app/.well-known/apple-app-site-association` — `UQWKFNH6ZB.com.fiply.app`.
       - Kod logowania na własny adres (`http/auth.http`) przychodzi z `noreply@fiply.app`.
-- [ ] **6. Patrykowi:** baza API `https://fiply.app/api`, kontrakt `api/openapi.json` jak dotąd.
+- [ ] **6. Patrykowi:** adres API z `EXPO_PUBLIC_API_URL` w profilach `eas.json` — development/preview
+      `https://dev-api.fiply.app`, production `https://api.fiply.app`; kontrakt `api/openapi.json` jak dotąd.
 - [ ] **Aktualizacja:** `cd /srv/typer && git pull && docker compose up -d --build`. Na tym etapie migracje wolno
       jeszcze edytować w miejscu — wtedy `docker compose down -v` (kasuje konta testowe).
-- [ ] **Przejście na prawdziwe API:** `docker compose down -v`, w `.env` usunąć cztery linie mocka i
-      `FOOTBALL_ALLOW_MOCK`, `COMPOSE_PROFILES=proxy`, wpisać klucz Pro i ligi ze wzoru, `docker compose up -d`.
-      Potem dry-run, P2-1, O-3, O-4, O-5 (pozycja w §0).
+- [ ] **Start produkcji na `api.fiply.app`:** osobny stack (własna baza, `.env`, klucz RSA, issuer
+      `https://api.fiply.app`, klucz Pro, ligi ze wzoru, bez mocka), a `dev-api` zostaje do testów. Jeden Caddy na
+      80/443 musi wtedy obsłużyć oba stacki — do zrobienia przed startem. Potem dry-run, P2-1, O-3, O-4, O-5 (§0).
 
 - [ ] **`APPLE_TEAM_ID` i `ANDROID_CERT_SHA256`** w `.env` serwera, gdy Patryk je poda (K32). Bez nich
       linki `https://<domena>/join/KOD` i `/friend/KOD` otworzą się w przeglądarce, a nie w aplikacji.
       `APP_BUNDLE_ID` ma domyślnie `com.fiply.app`. Sprawdzenie po wdrożeniu:
       `curl https://<domena>/.well-known/apple-app-site-association`.
 
-- [ ] **`PUBLIC_URL=https://<twoja-domena>`** w `.env` serwera. To ta sama domena co
-      `SITE_ADDRESS`, z przedrostkiem `https://`. Bez tego profil `prod` **nie wystartuje**
+- [ ] **`PUBLIC_URL=https://<API_ADDRESS>`** w `.env` serwera — host API z przedrostkiem `https://`
+      (link eksportu prowadzi pod `/api`). Bez tego profil `prod` **nie wystartuje**
       (`ProductionConfigurationCheck`), bo mail z eksportem danych niósłby martwy link.
 - [ ] Plik `.env` na serwer twórz ze wzoru **`.env.production.example`**, nie z `.env.example`.
       Pozostałe wymagane zmienne są we wzorze, a walidator przy starcie wypisze, czego brakuje.
