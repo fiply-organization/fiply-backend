@@ -55,7 +55,9 @@ class AuthController {
             description = "Set to \"cookie\" to receive the refresh token as an HttpOnly cookie")
     @ApiResponses({
             @ApiResponse(responseCode = "401", description = "Invalid or untrusted identity token"),
-            @ApiResponse(responseCode = "409", description = "Email is already associated with another account"),
+            @ApiResponse(responseCode = "409", description = "The provider does not vouch for the address "
+                    + "(email_verified is not true) and an account with that address already exists, so it is "
+                    + "not linked: sign in with the method that created the account"),
             @ApiResponse(responseCode = "400", description = "Validation failed"),
             @ApiResponse(responseCode = "502", description = "Apple or Google could not be reached to check "
                     + "the token, so nothing is known about it yet. Worth retrying; the request said nothing "
