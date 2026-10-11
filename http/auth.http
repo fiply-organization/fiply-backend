@@ -6,6 +6,7 @@
 ### 1. Email code — request a 6-digit code (always 200, even for unknown emails)
 POST {{host}}/api/auth/email/start
 Content-Type: application/json
+Accept-Language: pl
 
 {
   "email": "dev@example.com"

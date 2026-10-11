@@ -2,6 +2,7 @@ package com.typer.users.internal.web;
 
 import com.typer.users.internal.AuthService;
 import com.typer.users.internal.LoginResult;
+import com.typer.users.internal.domain.Language;
 import com.typer.users.internal.identity.AuthProperties;
 import com.typer.users.internal.identity.AuthTokens;
 import com.typer.users.internal.identity.Provider;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.test.web.servlet.MockMvc;
@@ -120,7 +122,18 @@ class AuthControllerTest {
                         .content("{\"email\":\"jan@example.com\"}"))
                 .andExpect(status().isOk());
 
-        verify(authService).startEmailCode("jan@example.com");
+        verify(authService).startEmailCode("jan@example.com", Language.EN);
+    }
+
+    @Test
+    void startEmailCode_passesThePhonesLanguageForAnAddressWithNoAccountYet() throws Exception {
+        mockMvc.perform(post("/api/auth/email/start")
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "pl-PL,pl;q=0.9,en;q=0.8")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"jan@example.com\"}"))
+                .andExpect(status().isOk());
+
+        verify(authService).startEmailCode("jan@example.com", Language.PL);
     }
 
     @Test

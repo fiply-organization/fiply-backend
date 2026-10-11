@@ -6,15 +6,16 @@ import com.typer.users.internal.domain.EmailLoginCodeRepository;
 import com.typer.users.internal.domain.User;
 import com.typer.users.internal.domain.UserRepository;
 import com.typer.users.internal.identity.exception.InvalidCredentialsException;
+import com.typer.users.internal.mail.BrandedMail;
+import com.typer.users.internal.mail.MailOutbox;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.MessageSource;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -29,19 +30,19 @@ public class EmailCodeService {
     private final EmailCodeAttemptBudget budget;
     private final EmailCodeSendBudget sendBudget;
     private final AuthProperties properties;
-    private final JavaMailSender mailSender;
+    private final MailOutbox mailOutbox;
     private final UserRepository userRepository;
     private final MessageSource messages;
     private final Clock clock;
     private final TransactionOperations transactions;
 
-    public void start(String email) {
+    public void start(String email, Language languageOfNewcomer) {
         sendBudget.spendOne(email, EmailCodePurpose.LOGIN);
         budget.refill(email, EmailCodePurpose.LOGIN);
         OffsetDateTime now = OffsetDateTime.now(clock);
         String code = replacePendingCode(email, EmailCodePurpose.LOGIN, now,
                 (hash, expiresAt) -> EmailLoginCode.issueForLogin(email, hash, now, expiresAt));
-        send(email, "mail.login", code, languageOfAddress(email));
+        send(email, "mail.login", code, languageOfAddress(email, languageOfNewcomer));
     }
 
     public void startEmailChange(String email, UUID userId) {
@@ -109,8 +110,8 @@ public class EmailCodeService {
                 budget.spendOne(email, purpose, MAX_ATTEMPTS), expired);
     }
 
-    private Language languageOfAddress(String email) {
-        return userRepository.findByEmail(email).map(User::getLanguage).orElse(Language.EN);
+    private Language languageOfAddress(String email, Language languageOfNewcomer) {
+        return userRepository.findByEmail(email).map(User::getLanguage).orElse(languageOfNewcomer);
     }
 
     private Language languageOfPlayer(UUID userId) {
@@ -119,14 +120,13 @@ public class EmailCodeService {
 
     private void send(String to, String key, String code, Language language) {
         Locale locale = language.locale();
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(properties.mailFrom());
-        message.setTo(to);
-        message.setSubject(messages.getMessage(key + ".subject", null, locale));
-        message.setText(messages.getMessage(key + ".body", new Object[]{code}, locale)
-                + System.lineSeparator()
-                + messages.getMessage("mail.expiry", new Object[]{properties.emailCodeTtl().toMinutes()}, locale));
-        mailSender.send(message);
+        mailOutbox.send(BrandedMail.withCode(to, locale,
+                messages.getMessage(key + ".subject", null, locale),
+                messages.getMessage(key + ".heading", null, locale),
+                messages.getMessage(key + ".intro", null, locale),
+                code,
+                List.of(messages.getMessage("mail.expiry", new Object[]{properties.emailCodeTtl().toMinutes()}, locale),
+                        messages.getMessage("mail.ignore", null, locale))));
     }
 
     @FunctionalInterface

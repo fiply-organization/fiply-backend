@@ -1,5 +1,6 @@
 package com.typer.users.internal;
 
+import com.typer.users.internal.domain.Language;
 import com.typer.users.internal.identity.AuthTokens;
 import com.typer.users.internal.identity.EmailCodeService;
 import com.typer.users.internal.identity.Provider;
@@ -23,8 +24,8 @@ public class AuthService {
         return issue(socialVerifiers.verify(provider, idToken));
     }
 
-    public void startEmailCode(String email) {
-        emailCodeService.start(email);
+    public void startEmailCode(String email, Language languageOfNewcomer) {
+        emailCodeService.start(email, languageOfNewcomer);
     }
 
     public LoginResult verifyEmailCode(String email, String code) {

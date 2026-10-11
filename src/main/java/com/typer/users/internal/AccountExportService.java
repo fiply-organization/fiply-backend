@@ -3,12 +3,11 @@ package com.typer.users.internal;
 import com.typer.shared.PersonalDataContributor;
 import com.typer.users.internal.domain.User;
 import com.typer.users.internal.domain.UserRepository;
-import com.typer.users.internal.identity.AuthProperties;
+import com.typer.users.internal.mail.BrandedMail;
+import com.typer.users.internal.mail.MailOutbox;
 import com.typer.users.internal.port.CurrentUserPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.MessageSource;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,8 +32,7 @@ public class AccountExportService {
     private final List<PersonalDataContributor> contributors;
     private final AccountExportLinks links;
     private final AccountExportProperties properties;
-    private final AuthProperties authProperties;
-    private final JavaMailSender mailSender;
+    private final MailOutbox mailOutbox;
     private final MessageSource messages;
     private final Clock clock;
 
@@ -88,13 +86,13 @@ public class AccountExportService {
     private void send(User user, String token) {
         Locale locale = user.getLanguage().locale();
         String link = stripTrailingSlash(properties.linkBase()) + DOWNLOAD_PATH + token;
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(authProperties.mailFrom());
-        message.setTo(user.getEmail());
-        message.setSubject(messages.getMessage("mail.export.subject", null, locale));
-        message.setText(messages.getMessage("mail.export.body",
-                new Object[]{link, properties.linkTtl().toHours()}, locale));
-        mailSender.send(message);
+        mailOutbox.send(BrandedMail.withAction(user.getEmail(), locale,
+                messages.getMessage("mail.export.subject", null, locale),
+                messages.getMessage("mail.export.heading", null, locale),
+                messages.getMessage("mail.export.intro", null, locale),
+                new BrandedMail.Action(messages.getMessage("mail.export.button", null, locale), link),
+                List.of(messages.getMessage("mail.export.expiry", new Object[]{properties.linkTtl().toHours()}, locale),
+                        messages.getMessage("mail.export.ignore", null, locale))));
     }
 
     private static String stripTrailingSlash(String base) {

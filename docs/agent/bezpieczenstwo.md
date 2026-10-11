@@ -142,6 +142,14 @@ maila woła go metoda `@Transactional`, której rollback po odrzuceniu kodu **ka
 z odmową** i bezpiecznik nigdy nie przepalał (poprawione 2026-08-23 po przeglądzie). Trzymaj tę własność przy każdej zmianie; do domknięcia zostaje
 ujednolicenie komunikatu konfliktu (anty-enumeracja, `todo.md` §6 K1).
 
+**Maile wychodzą wyłącznie przez `users.internal.mail.MailOutbox`** (2026-10-11): HTML w barwach aplikacji
+(szablony `resources/mail/*.html`, wszystkie wstawki escapowane) plus wersja tekstowa, nadawca `MAIL_FROM_NAME`
+(„Fiply”) przed `AUTH_MAIL_FROM`. Logo jest **hostowanym PNG** (`MAIL_LOGO_URL`, domyślnie ikona z landingu),
+nie załącznikiem — mail zostaje lekki, a bez obrazków nagłówek i tak niesie napis „Fiply”; SVG odpada, bo Gmail
+go nie wyświetla. Testy mockują `MailOutbox` i czytają `BrandedMail.text()`. Język maila z kodem: konto ma
+własny `language`, a adres bez konta dostaje język z `Accept-Language` żądania (`Language.preferredIn`,
+domyślnie EN) — aplikacja powinna wysyłać ten nagłówek z językiem telefonu.
+
 **Zmiana adresu e-mail to CZTERY kroki (rozszerzone 2026-09-13), nie dwa:** kod na **obecny** adres
 (`/email/current/start`, `/email/current/verify`), dopiero potem nowy adres i kod na niego
 (`/email/start`, `/email/verify`). Powód jest jeden i konkretny: bez pierwszej pary skradziona sesja

@@ -8,13 +8,13 @@ import com.typer.users.internal.domain.UserRepository;
 import com.typer.users.internal.domain.EmailLoginCode;
 import com.typer.users.internal.domain.EmailLoginCodeRepository;
 import com.typer.users.internal.identity.exception.InvalidCredentialsException;
+import com.typer.users.internal.mail.BrandedMail;
+import com.typer.users.internal.mail.MailOutbox;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionOperations;
 
@@ -48,7 +48,7 @@ class EmailCodeServiceTest {
     @Mock
     EmailLoginCodeRepository repository;
     @Mock
-    JavaMailSender mailSender;
+    MailOutbox mailOutbox;
     @Mock
     EmailCodeAttempts attempts;
     @Mock
@@ -78,7 +78,7 @@ class EmailCodeServiceTest {
     }
 
     private EmailCodeService service(TransactionOperations transactions) {
-        return new EmailCodeService(repository, attempts, budget, sendBudget, properties, mailSender, userRepository,
+        return new EmailCodeService(repository, attempts, budget, sendBudget, properties, mailOutbox, userRepository,
                 messages(), clock, transactions);
     }
 
@@ -90,15 +90,15 @@ class EmailCodeServiceTest {
         return EmailLoginCode.issueForLogin(EMAIL, Tokens.sha256Hex(code), now(), now().plusMinutes(5));
     }
 
-    private SimpleMailMessage sentFor(String email) {
+    private BrandedMail sentFor(String email, Language languageOfNewcomer) {
         when(repository.findByEmailAndPurposeAndConsumedAtIsNull(email, EmailCodePurpose.LOGIN))
                 .thenReturn(List.of());
         when(repository.save(any(EmailLoginCode.class))).thenAnswer(i -> i.getArgument(0));
 
-        service().start(email);
+        service().start(email, languageOfNewcomer);
 
-        ArgumentCaptor<SimpleMailMessage> captor = ArgumentCaptor.forClass(SimpleMailMessage.class);
-        verify(mailSender).send(captor.capture());
+        ArgumentCaptor<BrandedMail> captor = ArgumentCaptor.forClass(BrandedMail.class);
+        verify(mailOutbox).send(captor.capture());
         return captor.getValue();
     }
 
@@ -108,22 +108,34 @@ class EmailCodeServiceTest {
         player.changeLanguage(Language.PL);
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(player));
 
-        SimpleMailMessage sent = sentFor(EMAIL);
+        BrandedMail sent = sentFor(EMAIL, Language.EN);
 
-        assertThat(sent.getSubject()).isEqualTo("Twój kod logowania");
-        assertThat(sent.getText()).contains("Kod wygasa za 10 min.");
+        assertThat(sent.subject()).isEqualTo("Twój kod logowania do Fiply");
+        assertThat(sent.text()).contains("Kod wygasa za 10 min.");
+    }
+
+    @Test
+    void start_writesToAnAddressWithNoAccountInTheLanguageTheAppAskedFor() {
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
+
+        BrandedMail sent = sentFor(EMAIL, Language.PL);
+
+        assertThat(sent.subject())
+                .as("a newcomer has no stored language yet, so the phone's language decides")
+                .isEqualTo("Twój kod logowania do Fiply");
+        assertThat(sent.locale()).isEqualTo(Language.PL.locale());
     }
 
     @Test
     void start_fallsBackToEnglishForAnAddressWithNoAccount() {
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
-        SimpleMailMessage sent = sentFor(EMAIL);
+        BrandedMail sent = sentFor(EMAIL, Language.EN);
 
-        assertThat(sent.getSubject())
+        assertThat(sent.subject())
                 .as("sign-in codes go to addresses that may not have an account, and must not say so")
-                .isEqualTo("Your sign-in code");
-        assertThat(sent.getText()).contains("It expires in 10 minutes.");
+                .isEqualTo("Your Fiply sign-in code");
+        assertThat(sent.text()).contains("It expires in 10 minutes.");
     }
 
     @Test
@@ -132,7 +144,7 @@ class EmailCodeServiceTest {
                 .thenReturn(List.of());
         when(repository.save(any(EmailLoginCode.class))).thenAnswer(i -> i.getArgument(0));
 
-        service().start(EMAIL);
+        service().start(EMAIL, Language.EN);
 
         ArgumentCaptor<EmailLoginCode> codeCaptor = ArgumentCaptor.forClass(EmailLoginCode.class);
         verify(repository).save(codeCaptor.capture());
@@ -141,10 +153,10 @@ class EmailCodeServiceTest {
         assertThat(codeCaptor.getValue().getUserId()).isNull();
         assertThat(codeCaptor.getValue().getExpiresAt()).isEqualTo(now().plusMinutes(10));
 
-        ArgumentCaptor<SimpleMailMessage> mailCaptor = ArgumentCaptor.forClass(SimpleMailMessage.class);
-        verify(mailSender).send(mailCaptor.capture());
-        assertThat(mailCaptor.getValue().getTo()).containsExactly(EMAIL);
-        assertThat(mailCaptor.getValue().getText()).matches("(?s).*\\b\\d{6}\\b.*");
+        ArgumentCaptor<BrandedMail> mailCaptor = ArgumentCaptor.forClass(BrandedMail.class);
+        verify(mailOutbox).send(mailCaptor.capture());
+        assertThat(mailCaptor.getValue().to()).isEqualTo(EMAIL);
+        assertThat(mailCaptor.getValue().code()).matches("\\d{6}");
     }
 
     @Test
@@ -159,7 +171,7 @@ class EmailCodeServiceTest {
         verify(repository).save(codeCaptor.capture());
         assertThat(codeCaptor.getValue().getPurpose()).isEqualTo(EmailCodePurpose.EMAIL_CHANGE);
         assertThat(codeCaptor.getValue().getUserId()).isEqualTo(PLAYER);
-        verify(mailSender).send(any(SimpleMailMessage.class));
+        verify(mailOutbox).send(any(BrandedMail.class));
     }
 
     @Test
@@ -227,11 +239,11 @@ class EmailCodeServiceTest {
                     .as("a slow SMTP server must not hold a database connection")
                     .isFalse();
             return null;
-        }).when(mailSender).send(any(SimpleMailMessage.class));
+        }).when(mailOutbox).send(any(BrandedMail.class));
 
-        service(tracking).start(EMAIL);
+        service(tracking).start(EMAIL, Language.EN);
 
-        verify(mailSender).send(any(SimpleMailMessage.class));
+        verify(mailOutbox).send(any(BrandedMail.class));
     }
 
     @Test
@@ -239,11 +251,11 @@ class EmailCodeServiceTest {
         doThrow(new TooManyCodeRequestsException(Duration.ofMinutes(12)))
                 .when(sendBudget).spendOne(EMAIL, EmailCodePurpose.LOGIN);
 
-        assertThatThrownBy(() -> service().start(EMAIL))
+        assertThatThrownBy(() -> service().start(EMAIL, Language.EN))
                 .isInstanceOf(TooManyCodeRequestsException.class);
 
         verify(repository, never()).save(any(EmailLoginCode.class));
-        verifyNoInteractions(mailSender);
+        verifyNoInteractions(mailOutbox);
         verify(budget, never()).refill(EMAIL, EmailCodePurpose.LOGIN);
     }
 
@@ -334,7 +346,7 @@ class EmailCodeServiceTest {
         service().startEmailChange(EMAIL, PLAYER);
 
         verify(budget).refill(EMAIL, EmailCodePurpose.EMAIL_CHANGE);
-        verifyNoInteractions(mailSender);
+        verifyNoInteractions(mailOutbox);
         verify(repository).save(any(EmailLoginCode.class));
     }
 
@@ -369,7 +381,7 @@ class EmailCodeServiceTest {
                 .isInstanceOf(InvalidCredentialsException.class);
 
         assertThat(code.getConsumedAt()).as("somebody else's code stays untouched").isNull();
-        verifyNoInteractions(mailSender);
+        verifyNoInteractions(mailOutbox);
     }
 
     @Test

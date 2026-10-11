@@ -19,6 +19,21 @@ public enum Language {
         return locale;
     }
 
+    public static Language preferredIn(String acceptLanguage) {
+        if (acceptLanguage == null || acceptLanguage.isBlank()) {
+            return EN;
+        }
+        try {
+            return Locale.LanguageRange.parse(acceptLanguage).stream()
+                    .map(range -> range.getRange().split("-")[0])
+                    .flatMap(tag -> parse(tag).stream())
+                    .findFirst()
+                    .orElse(EN);
+        } catch (IllegalArgumentException e) {
+            return EN;
+        }
+    }
+
     public static Optional<Language> parse(String tag) {
         return tag == null
                 ? Optional.empty()

@@ -2,6 +2,7 @@ package com.typer.users.internal.web;
 
 import com.typer.users.internal.AuthService;
 import com.typer.users.internal.LoginResult;
+import com.typer.users.internal.domain.Language;
 import com.typer.users.internal.identity.AuthTokens;
 import com.typer.users.internal.identity.exception.InvalidCredentialsException;
 import com.typer.users.internal.web.dto.EmailCodeStartRequest;
@@ -24,6 +25,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -70,14 +72,18 @@ class AuthController {
             description = "Always responds 200 regardless of whether an account exists, to avoid leaking account "
                     + "existence. Every new code retires the previous one and starts its own five attempts; a "
                     + "code lives ten minutes, and an address gets at most one a minute.")
+    @Parameter(in = ParameterIn.HEADER, name = HttpHeaders.ACCEPT_LANGUAGE,
+            description = "Language of the email for an address with no account yet (pl or en, default en). "
+                    + "An existing account always gets its own language.")
     @ApiResponses({
             @ApiResponse(responseCode = "400", description = "Validation failed"),
             @ApiResponse(responseCode = "503", description = MAIL_UNAVAILABLE)
     })
     @PostMapping("/email/start")
     @ResponseStatus(HttpStatus.OK)
-    void startEmailCode(@Valid @RequestBody EmailCodeStartRequest body) {
-        authService.startEmailCode(body.email());
+    void startEmailCode(@Valid @RequestBody EmailCodeStartRequest body,
+                        @RequestHeader(value = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage) {
+        authService.startEmailCode(body.email(), Language.preferredIn(acceptLanguage));
     }
 
     @Operation(summary = "Exchange an emailed 6-digit code for tokens",

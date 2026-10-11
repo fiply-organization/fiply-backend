@@ -6,7 +6,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mail.javamail.JavaMailSender;
+import com.typer.users.internal.mail.BrandedMail;
+import com.typer.users.internal.mail.MailOutbox;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -34,7 +35,7 @@ class EmailChangeFlowIntegrationTest {
     JdbcTemplate jdbcTemplate;
 
     @MockitoBean
-    JavaMailSender mailSender;
+    MailOutbox mailSender;
 
     @BeforeEach
     void givenAnAccountThatSignsInByEmail() {

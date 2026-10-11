@@ -8,8 +8,8 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.mail.MailSendException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import com.typer.users.internal.mail.BrandedMail;
+import com.typer.users.internal.mail.MailOutbox;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -50,7 +50,7 @@ class AccountExportIntegrationTest {
     private static final Pattern LINK = Pattern.compile("/api/account-export/([A-Za-z0-9_-]+)");
 
     @MockitoBean
-    JavaMailSender mailSender;
+    MailOutbox mailSender;
 
     @Autowired
     AccountExportService accountExportService;
@@ -79,14 +79,14 @@ class AccountExportIntegrationTest {
         reset(mailSender);
     }
 
-    private SimpleMailMessage sentMail() {
-        ArgumentCaptor<SimpleMailMessage> mail = ArgumentCaptor.forClass(SimpleMailMessage.class);
+    private BrandedMail sentMail() {
+        ArgumentCaptor<BrandedMail> mail = ArgumentCaptor.forClass(BrandedMail.class);
         verify(mailSender).send(mail.capture());
         return mail.getValue();
     }
 
-    private String tokenFrom(SimpleMailMessage mail) {
-        Matcher matcher = LINK.matcher(mail.getText());
+    private String tokenFrom(BrandedMail mail) {
+        Matcher matcher = LINK.matcher(mail.text());
         assertThat(matcher.find()).as("the mail has to carry the download link").isTrue();
         return matcher.group(1);
     }
@@ -95,8 +95,8 @@ class AccountExportIntegrationTest {
     void theLinkGoesToTheAddressOnTheAccountAndServesEveryModulesSection() {
         accountExportService.requestLink();
 
-        SimpleMailMessage mail = sentMail();
-        assertThat(mail.getTo()).containsExactly("leaving@example.com");
+        BrandedMail mail = sentMail();
+        assertThat(mail.to()).isEqualTo("leaving@example.com");
         AccountExport export = accountExportService.download(tokenFrom(mail));
 
         assertThat(export.account().id()).isEqualTo(PLAYER.toString());
@@ -136,12 +136,12 @@ class AccountExportIntegrationTest {
         assertThatThrownBy(accountExportService::requestLink)
                 .isInstanceOfSatisfying(ExportRequestedTooSoonException.class,
                         e -> assertThat(e.retryAfter()).isPositive());
-        verify(mailSender, never()).send(any(SimpleMailMessage.class));
+        verify(mailSender, never()).send(any(BrandedMail.class));
     }
 
     @Test
     void aMailThatNeverLeftDoesNotHoldThePlayerBackForAnHour() {
-        doThrow(new MailSendException("SMTP down")).when(mailSender).send(any(SimpleMailMessage.class));
+        doThrow(new MailSendException("SMTP down")).when(mailSender).send(any(BrandedMail.class));
 
         assertThatThrownBy(accountExportService::requestLink).isInstanceOf(MailSendException.class);
 
