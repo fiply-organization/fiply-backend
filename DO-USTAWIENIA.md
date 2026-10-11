@@ -85,19 +85,14 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
 Profil `prod`, prawdziwy SES i HTTPS, tylko dane piłkarskie z mocka (2 ligi, ~2 mecze zawsze na żywo).
 Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
 
-- [ ] **1. Klucz do repo (tylko odczyt):**
+- [x] **1–2. Kod na serwerze** (2026-10-11): `/srv/typer`, wysyłany z komputera, bo organizacja ma wyłączone
+      deploy keys (`HTTP 422: Deploy keys are disabled`), a na serwerze nie trzymamy poświadczeń do GitHuba:
       ```
-      ssh-keygen -t ed25519 -N "" -C fiply-prod -f ~/.ssh/fiply_backend
-      printf 'Host github.com\n  IdentityFile ~/.ssh/fiply_backend\n  IdentitiesOnly yes\n' >> ~/.ssh/config
-      cat ~/.ssh/fiply_backend.pub
+      git archive --format=tar HEAD | ssh.exe deploy@62.238.4.89 'tar -C /srv/typer -xf -'
       ```
-      Klucz publiczny: GitHub → `fiply-backend` → Settings → Deploy keys → Add, **bez** „Allow write access”.
-- [ ] **2. Repo:**
-      ```
-      sudo mkdir -p /srv/typer && sudo chown deploy:deploy /srv/typer
-      git clone git@github.com:fiply-organization/fiply-backend.git /srv/typer
-      ```
-      Ścieżka `/srv/typer` jest zakładana przez skrypty kopii (O-3).
+      Ścieżka `/srv/typer` jest zakładana przez skrypty kopii (O-3). Klucz `~/.ssh/fiply_backend` na serwerze
+      został wygenerowany, ale nie jest nigdzie dodany — gdyby kiedyś `git pull`, trzeba włączyć deploy keys
+      w ustawieniach organizacji.
 - [ ] **3. `.env`** — `cp .env.production.example .env`, `chmod 600 .env`, a w nim:
       ```
       COMPOSE_PROFILES=proxy,mock
@@ -139,7 +134,7 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
       - Kod logowania na własny adres (`http/auth.http`) przychodzi z `noreply@fiply.app`.
 - [ ] **6. Patrykowi:** adres API z `EXPO_PUBLIC_API_URL` w profilach `eas.json` — development/preview
       `https://dev-api.fiply.app`, production `https://api.fiply.app`; kontrakt `api/openapi.json` jak dotąd.
-- [ ] **Aktualizacja:** `cd /srv/typer && git pull && docker compose up -d --build`. Na tym etapie migracje wolno
+- [ ] **Aktualizacja:** `git archive` jak w kroku 1–2, potem `cd /srv/typer && docker compose up -d --build`. Na tym etapie migracje wolno
       jeszcze edytować w miejscu — wtedy `docker compose down -v` (kasuje konta testowe).
 - [ ] **Start produkcji na `api.fiply.app`:** osobny stack (własna baza, `.env`, klucz RSA, issuer
       `https://api.fiply.app`, klucz Pro, ligi ze wzoru, bez mocka), a `dev-api` zostaje do testów. Jeden Caddy na
