@@ -21,6 +21,10 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
 - [x] **Decyzja (2026-10-11): najpierw testy bez firmy, spółka za ~2–3 miesiące** (gdy projekt ruszy na serio).
       Konta w sklepach na razie osobiste, bez zarabiania (w UE deklaracja „nie jestem przedsiębiorcą” w DSA,
       więc bez publicznego adresu). Potem aplikacje przechodzą na konta spółki.
+- [x] **Logo nadawcy w Gmailu** (2026-10-11): konto Google na `noreply@fiply.app` ze zdjęciem = logo, widoczność
+      „Każdy”. Działa tylko w Gmailu; hasło i 2FA w menedżerze haseł.
+- [ ] **Po starcie: DMARC `p=quarantine`, potem BIMI** — logo nadawcy we wszystkich skrzynkach. Wymaga logo w SVG Tiny PS,
+      rekordu `default._bimi.fiply.app` i certyfikatu VMC (znak towarowy) albo CMC (logo w użyciu od roku). Sprawa dla spółki.
 - [x] **Konta osobiste na Patryka** (2026-10-11) — jego nazwisko jest wydawcą w sklepach.
 - [ ] **Administrator danych w `/privacy`:** dziś Karol Wojnar, wydawca to Patryk — ustalić: Karol, Patryk albo
       obaj jako współadministratorzy (art. 26 RODO), i poprawić stronę.
