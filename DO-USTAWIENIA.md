@@ -26,6 +26,8 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
       obaj jako współadministratorzy (art. 26 RODO), i poprawić stronę.
       Login kont: `contact@fiply.app` (e-mail nie zmienia właściciela; Apple i Google weryfikują osobę dokumentem).
       Drugą osobę dodać jako członka zespołu (App Store Connect / użytkownicy Play Console), nie dzielić hasła.
+- [x] **Google Play Console** założone i opłacone 2026-10-11 (konto osobiste na `contact@fiply.app`),
+      czeka na weryfikację tożsamości Patryka.
 - [ ] **Apple Developer Program** (99 USD/rok) i **Google Play Console** (25 USD) jako osoba prywatna. Testy:
       TestFlight i zamknięte testy Google (12 testerów przez 14 dni to i tak warunek publikacji z konta osobistego —
       zbierać chętnych od razu). W sklepach: polityka `https://fiply.app/privacy`, usuwanie konta
