@@ -21,7 +21,9 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
 - [x] **Decyzja (2026-10-11): najpierw testy bez firmy, spółka za ~2–3 miesiące** (gdy projekt ruszy na serio).
       Konta w sklepach na razie osobiste, bez zarabiania (w UE deklaracja „nie jestem przedsiębiorcą” w DSA,
       więc bez publicznego adresu). Potem aplikacje przechodzą na konta spółki.
-- [ ] **Na czyje nazwisko konta osobiste** (ty czy Patryk) — właściciel konta jest wydawcą i administratorem w `/privacy`.
+- [x] **Konta osobiste na Patryka** (2026-10-11) — jego nazwisko jest wydawcą w sklepach.
+- [ ] **Administrator danych w `/privacy`:** dziś Karol Wojnar, wydawca to Patryk — ustalić: Karol, Patryk albo
+      obaj jako współadministratorzy (art. 26 RODO), i poprawić stronę.
       Login kont: `contact@fiply.app` (e-mail nie zmienia właściciela; Apple i Google weryfikują osobę dokumentem).
       Drugą osobę dodać jako członka zespołu (App Store Connect / użytkownicy Play Console), nie dzielić hasła.
 - [ ] **Apple Developer Program** (99 USD/rok) i **Google Play Console** (25 USD) jako osoba prywatna. Testy:
