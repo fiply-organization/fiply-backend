@@ -109,6 +109,8 @@ app:
   display-zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}
   account:
     login-change-interval: ${ACCOUNT_LOGIN_CHANGE_INTERVAL:30d}
+    abandoned-sign-up-ttl: ${ACCOUNT_ABANDONED_SIGN_UP_TTL:30d}
+    abandoned-sign-up-cron: ${ACCOUNT_ABANDONED_SIGN_UP_CRON:0 10 5 * * *}
     export:
       link-base: ${PUBLIC_URL:http://localhost:8080}
       link-ttl: ${ACCOUNT_EXPORT_LINK_TTL:48h}

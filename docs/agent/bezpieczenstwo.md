@@ -448,6 +448,14 @@ ją kasować albo zostawiać bez właściciela. To siatka bezpieczeństwa, nie �
 wołać API. Refresh jest już rewokowany, więc sesja nie przedłuży się ani o minutę.
 Zamknięcie tej szpary wymaga listy unieważnionych tokenów — do zrobienia, gdy ktoś uzna, że warto.
 
+**Porzucone rejestracje sprząta serwer** (decyzja usera 2026-10-11). Od tej daty „Anuluj” na kroku nazwy w
+aplikacji tylko wylogowuje (`POST /api/auth/logout`), a konto z wygenerowaną nazwą zostaje. Nocny
+`AbandonedSignUpCleanupJob` (05:10, `ACCOUNT_ABANDONED_SIGN_UP_CRON`) kasuje je tą samą ścieżką co
+`DELETE /api/me/account/sign-up`, gdy konto ma `login_generated`, status `ACTIVE`, jest starsze niż
+`ACCOUNT_ABANDONED_SIGN_UP_TTL` (30 dni) i `PlayerActivity` nic nie zgłasza. Warunki są sprawdzane
+ponownie w transakcji każdego konta, bo gracz mógł w międzyczasie wybrać nazwę. Do tego czasu takie konto
+jest niewidoczne: typy, grupy i znajomi odbijają `NICKNAME_REQUIRED`, a ranking bierze się z punktów.
+
 **Wyjątek: przerwana rejestracja kasuje konto twardo** (decyzja usera 2026-09-28,
 `DELETE /api/me/account/sign-up`, `SignUpAbandonService`). Konto powstaje już przy weryfikacji kodu albo
 logowaniu Apple/Google (§7a), a „Przerwij" na kroku nazwy obiecuje graczowi, że nic nie zostanie

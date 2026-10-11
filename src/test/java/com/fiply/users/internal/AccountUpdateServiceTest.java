@@ -77,7 +77,7 @@ class AccountUpdateServiceTest {
     void setUp() {
         service = new AccountUpdateService(userRepository, identityRepository, refreshTokenRepository,
                 emailCodeService, emailChangeTicket, currentUserPort, eventPublisher, clock,
-                new AccountProperties(Duration.ofDays(30)), List.<LedGroups>of(userId -> List.copyOf(ledWithOthers)));
+                new AccountProperties(Duration.ofDays(30), Duration.ofDays(30)), List.<LedGroups>of(userId -> List.copyOf(ledWithOthers)));
         player = User.provision("patryk", CURRENT_EMAIL);
         lenient().when(currentUserPort.currentUserId()).thenReturn(PLAYER);
     }

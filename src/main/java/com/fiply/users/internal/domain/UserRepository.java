@@ -36,4 +36,12 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     @Query("select case when count(u) > 0 then true else false end from User u where lower(u.login) = lower(:login)")
     boolean existsByLogin(@Param("login") String login);
+
+    @Query("""
+            select u.id from User u
+             where u.loginGenerated = true
+               and u.status = com.fiply.users.internal.domain.UserStatus.ACTIVE
+               and u.createdAt < :before
+            """)
+    List<UUID> findUnfinishedSignUpsCreatedBefore(@Param("before") OffsetDateTime before);
 }
