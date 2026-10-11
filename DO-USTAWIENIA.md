@@ -45,7 +45,7 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
       nie zmienia. Transfer aplikacji na inne konto zmienia `sub` (jest per zespół, a `user_identities` wiąże konto
       po `(provider, subject)`) i wymagałby migracji identyfikatorów Apple (transfer identifier, 60 dni).
       Potwierdzić z Apple przed rozpoczęciem.
-- [ ] **Backend na `fiply-prod` w etapie testowym** (mock API-Football, prawdziwy SES) — kroki w §2 „Etap testowy”.
+- [x] **Backend na `fiply-prod` w etapie testowym** (działa od 2026-10-11 pod `https://dev-api.fiply.app`) (mock API-Football, prawdziwy SES) — kroki w §2 „Etap testowy”.
       Aplikacja Patryka na 2026-10-11 nie woła jeszcze API (same mocki), więc integruje się z tym serwerem.
 - [ ] **API-Football Pro** — kupić dopiero przed testami zamkniętymi (płatne co miesiąc).
 - [ ] **Przejście na prawdziwe API na `fiply-prod`:** `.env` ze wzoru `.env.production.example` (+ dane SMTP SES z menedżera
@@ -74,7 +74,7 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
       Logowanie wyłącznie `ssh -i ~/.ssh/fiply_prod deploy@62.238.4.89`; `root` i hasła są wyłączone
       (`/etc/ssh/sshd_config.d/10-fiply.conf`). Docker, swap 2 GB, automatyczne łatki bezpieczeństwa.
       DNS `fiply.app` i `www` (A/AAAA) wskazuje na serwer.
-- [ ] **Landing działa z tymczasowego Caddy'ego** (kontener `fiply-landing`, strona w `/srv/fiply-web`, Caddyfile
+- [x] ~~**Landing działa z tymczasowego Caddy'ego**~~ (zastąpiony Caddym z compose 2026-10-11) (kontener `fiply-landing`, strona w `/srv/fiply-web`, Caddyfile
       w `/srv/fiply-landing`). Compose stawia własnego Caddy'ego na tych samych portach, więc **przed pierwszym
       `docker compose up` usuń tymczasowy**: `docker rm -f fiply-landing`. W `.env`: `SITE_ADDRESS=fiply.app` (bez
       `www`, przekierowanie `www` robi Caddyfile), `WEB_DIST_PATH=/srv/fiply-web`, a API ma osobny host (`API_ADDRESS`).
@@ -93,7 +93,7 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
       Ścieżka `/srv/typer` jest zakładana przez skrypty kopii (O-3). Klucz `~/.ssh/fiply_backend` na serwerze
       został wygenerowany, ale nie jest nigdzie dodany — gdyby kiedyś `git pull`, trzeba włączyć deploy keys
       w ustawieniach organizacji.
-- [ ] **3. `.env`** — `cp .env.production.example .env`, `chmod 600 .env`, a w nim:
+- [x] **3. `.env`** — `cp .env.production.example .env`, `chmod 600 .env`, a w nim:
       ```
       COMPOSE_PROFILES=proxy,mock
       SPRING_PROFILES_ACTIVE=prod
@@ -118,7 +118,7 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
       Klucz RSA (PKCS#8, nagłówki i białe znaki aplikacja ignoruje, więc mieści się w jednej linii):
       `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 | grep -v -- ----- | tr -d '\n'`.
       Hasło bazy i klucz RSA zapisz też w menedżerze haseł.
-- [ ] **4. Start** (najpierw build, żeby landing nie leżał w czasie kompilacji):
+- [x] **4. Start** (najpierw build, żeby landing nie leżał w czasie kompilacji):
       ```
       cd /srv/typer
       docker compose build
@@ -126,7 +126,7 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
       docker compose up -d
       ```
       `docker compose config --services` musi pokazać `api-football-mock postgres redis app caddy` — bez `mailpit`.
-- [ ] **5. Sprawdzenie:**
+- [x] **5. Sprawdzenie** (2026-10-11: landing 200, `www` 301, `fiply.app/api` 404, `dev-api` `/api` 200, actuator/Swagger 404, AASA z Team ID, WARN mocka, sync 2 ligi / 77 meczów):
       - `docker compose ps` — wszystko `healthy`/`Up`; `docker compose logs app | grep FOOTBALL_ALLOW_MOCK` — jeden WARN.
       - `https://fiply.app`, `/privacy`, `/delete-account` — landing jak wcześniej.
       - `curl https://dev-api.fiply.app/api/scoring-rules` — JSON; `https://dev-api.fiply.app/actuator/health` — 404;
