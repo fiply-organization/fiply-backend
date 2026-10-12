@@ -98,28 +98,47 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
             select count(distinct p.fixtureApiId)
             from UserPrediction p
             where p.userId = :userId and p.fixtureApiId is not null
+              and (:anyLeague = true or p.fixtureLeagueApiId = :leagueApiId)
+              and (:anySeason = true or p.fixtureSeasonYear = :seasonYear)
             """)
-    long countHistoryMatches(@Param("userId") UUID userId);
+    long countHistoryMatches(@Param("userId") UUID userId,
+                             @Param("anyLeague") boolean anyLeague,
+                             @Param("leagueApiId") long leagueApiId,
+                             @Param("anySeason") boolean anySeason,
+                             @Param("seasonYear") int seasonYear);
 
     @Query("""
             select new com.fiply.predictions.internal.domain.HistoryEntry(p.fixtureApiId, p.kickoffAt)
             from UserPrediction p
             where p.userId = :userId and p.fixtureApiId is not null
+              and (:anyLeague = true or p.fixtureLeagueApiId = :leagueApiId)
+              and (:anySeason = true or p.fixtureSeasonYear = :seasonYear)
             group by p.fixtureApiId, p.kickoffAt
             order by p.kickoffAt desc, p.fixtureApiId desc
             """)
-    List<HistoryEntry> findHistoryPage(@Param("userId") UUID userId, Limit limit);
+    List<HistoryEntry> findHistoryPage(@Param("userId") UUID userId,
+                                       @Param("anyLeague") boolean anyLeague,
+                                       @Param("leagueApiId") long leagueApiId,
+                                       @Param("anySeason") boolean anySeason,
+                                       @Param("seasonYear") int seasonYear,
+                                       Limit limit);
 
     @Query("""
             select new com.fiply.predictions.internal.domain.HistoryEntry(p.fixtureApiId, p.kickoffAt)
             from UserPrediction p
             where p.userId = :userId and p.fixtureApiId is not null
+              and (:anyLeague = true or p.fixtureLeagueApiId = :leagueApiId)
+              and (:anySeason = true or p.fixtureSeasonYear = :seasonYear)
               and (p.kickoffAt < :before
                    or (p.kickoffAt = :before and p.fixtureApiId < :beforeApiId))
             group by p.fixtureApiId, p.kickoffAt
             order by p.kickoffAt desc, p.fixtureApiId desc
             """)
     List<HistoryEntry> findHistoryPageBefore(@Param("userId") UUID userId,
+                                             @Param("anyLeague") boolean anyLeague,
+                                             @Param("leagueApiId") long leagueApiId,
+                                             @Param("anySeason") boolean anySeason,
+                                             @Param("seasonYear") int seasonYear,
                                              @Param("before") OffsetDateTime before,
                                              @Param("beforeApiId") Long beforeApiId,
                                              Limit limit);

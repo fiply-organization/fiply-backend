@@ -88,15 +88,21 @@ public class PredictionQueryService {
     }
 
     @Transactional(readOnly = true)
-    public PredictionHistory history(Integer limit, String cursor) {
+    public PredictionHistory history(Long leagueApiId, Integer seasonYear, Integer limit, String cursor) {
         UUID userId = currentUserPort.currentUserId();
         int pageSize = Pagination.pageSize(limit);
         HistoryCursor position = HistoryCursor.parse(cursor);
         Limit page = Limit.of(pageSize + 1);
+        boolean anyLeague = leagueApiId == null;
+        long league = anyLeague ? 0L : leagueApiId;
+        boolean anySeason = seasonYear == null;
+        int season = anySeason ? 0 : seasonYear;
         List<HistoryEntry> entries = position.kickoffAt() == null
-                ? repository.findHistoryPage(userId, page)
-                : repository.findHistoryPageBefore(userId, position.kickoffAt(), position.fixtureApiId(), page);
-        return historyPage(userId, entries, repository.countHistoryMatches(userId), pageSize);
+                ? repository.findHistoryPage(userId, anyLeague, league, anySeason, season, page)
+                : repository.findHistoryPageBefore(userId, anyLeague, league, anySeason, season,
+                        position.kickoffAt(), position.fixtureApiId(), page);
+        return historyPage(userId, entries,
+                repository.countHistoryMatches(userId, anyLeague, league, anySeason, season), pageSize);
     }
 
     @Transactional(readOnly = true)

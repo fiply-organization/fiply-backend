@@ -8,7 +8,8 @@ import java.util.List;
         + "the competition list uses, so the client renders both with one component.")
 public record PredictionHistory(
         List<CompetitionFixture> rows,
-        @Schema(description = "Matches in the whole history, not on this page - the number the profile row "
+        @Schema(description = "Matches in the whole history, or in the part a filter keeps, not on this page - "
+                + "the number the profile row "
                 + "shows next to \"Prediction history\". Counts matches, so it matches what opening the "
                 + "screen lists; the bet tally on the profile counts bets and is a different number",
                 example = "128")

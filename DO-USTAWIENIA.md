@@ -15,7 +15,7 @@ Zrobione 2026-10-10/11: domena `fiply.app` (OVH, skrzynka `contact@` + aliasy `s
 `kontakt@`), SES w produkcji (O-2), serwer `fiply-prod` (§2), landing z `/privacy` i `/delete-account` pod
 https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply-backend`, `fiply-web`, `fiply-app`).
 
-- [ ] **GitHub:** sprawdzić, że ty i Patryk macie 2FA na kontach, potem w organizacji Settings → Authentication
+- [x] **GitHub (2026-10-12):** sprawdzić, że ty i Patryk macie 2FA na kontach, potem w organizacji Settings → Authentication
       security → Require two-factor authentication (bez 2FA GitHub usuwa członka z organizacji).
 - [ ] **GitHub:** raz odpalić CI po przeniesieniu: `gh workflow run ci.yml --repo fiply-organization/fiply-backend`.
 - [x] **Decyzja (2026-10-11): najpierw testy bez firmy, spółka za ~2–3 miesiące** (gdy projekt ruszy na serio).

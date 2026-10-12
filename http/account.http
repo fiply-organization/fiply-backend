@@ -137,6 +137,10 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/me/predictions?limit=2&cursor={{history.response.body.nextCursor}}
 Authorization: Bearer {{token}}
 
+### 14a. Prediction history — one competition season only
+GET {{host}}/api/me/predictions?leagueApiId=39&season=2025&limit=2
+Authorization: Bearer {{token}}
+
 ### 15. Delete my account — anonymises it; a group you are alone in goes with it
 ### 409 GROUPS_TO_HAND_OVER lists the groups you run with others: hand each over first (PUT /api/groups/{id}/owner).
 DELETE {{host}}/api/me/account

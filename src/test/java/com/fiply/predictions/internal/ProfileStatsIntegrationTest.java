@@ -135,19 +135,28 @@ class ProfileStatsIntegrationTest {
 
     @Test
     void historyWalksTheMatchesByKickoffNotByWhenTheBetWasPlaced() {
-        PredictionHistory firstPage = predictionQueryService.history(2, null);
+        PredictionHistory firstPage = predictionQueryService.history(null, null, 2, null);
 
         assertThat(firstPage.rows()).extracting(CompetitionFixture::fixtureId)
                 .as("all three bets were placed in the same instant, so only kickoff can order them")
                 .containsExactly(970201L, 970102L);
         assertThat(firstPage.nextCursor()).isNotNull();
 
-        PredictionHistory secondPage = predictionQueryService.history(2, firstPage.nextCursor());
+        PredictionHistory secondPage = predictionQueryService.history(null, null, 2, firstPage.nextCursor());
 
         assertThat(secondPage.rows()).extracting(CompetitionFixture::fixtureId).containsExactly(970101L);
         assertThat(secondPage.nextCursor()).as("nothing older left").isNull();
         assertThat(secondPage.rows().getFirst().prediction().betsPlaced())
                 .as("the card carries my own summary for that match")
                 .isEqualTo(2);
+    }
+
+    @Test
+    void historyNarrowedToOneCompetitionLeavesTheOthersOut() {
+        PredictionHistory history = predictionQueryService.history(970001L, null, null, null);
+
+        assertThat(history.rows()).extracting(CompetitionFixture::fixtureId)
+                .containsExactly(970102L, 970101L);
+        assertThat(history.total()).isEqualTo(2);
     }
 }

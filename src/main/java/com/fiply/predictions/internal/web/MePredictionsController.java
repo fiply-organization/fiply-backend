@@ -25,13 +25,18 @@ class MePredictionsController {
     @Operation(summary = "My prediction history",
             description = "Ordered by kickoff, most recent first, so a match typed a week ahead still shows "
                     + "up on the day it is played. The cursor is opaque; pass back what the previous page "
-                    + "returned.")
+                    + "returned, with the same filters.")
     @ApiResponse(responseCode = "400", description = "Cursor is not one this endpoint issued")
     @GetMapping
-    PredictionHistory history(@Parameter(description = "Page size, 20 by default, 100 at most")
+    PredictionHistory history(@Parameter(description = "Only this competition's matches")
+                              @RequestParam(required = false) Long leagueApiId,
+                              @Parameter(description = "Only matches of this season year; with leagueApiId it is "
+                                      + "one competition season", example = "2025")
+                              @RequestParam(required = false) Integer season,
+                              @Parameter(description = "Page size, 20 by default, 100 at most")
                               @RequestParam(required = false) Integer limit,
                               @Parameter(description = "Cursor from the previous page")
                               @RequestParam(required = false) String cursor) {
-        return predictionQueryService.history(limit, cursor);
+        return predictionQueryService.history(leagueApiId, season, limit, cursor);
     }
 }
