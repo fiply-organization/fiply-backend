@@ -49,7 +49,8 @@ class SportControllerTest {
         when(footballApi.competitions()).thenReturn(List.of(
                 new CompetitionInfo(1001L, "Mock League A", "League", "logoA", "Mockland", "flagA", 2026,
                         "26/27", true, false, false,
-                        new SeasonProgress(0.66, 25, 38, null, null, LocalDate.parse("2027-05-30")))
+                        new SeasonProgress(0.66, 25, 38, null, null, LocalDate.parse("2026-08-15"),
+                                LocalDate.parse("2027-05-30")))
         ));
 
         mockMvc.perform(get("/api/sports/football/competitions"))
@@ -60,6 +61,7 @@ class SportControllerTest {
                 .andExpect(jsonPath("$[0].seasonLabel").value("26/27"))
                 .andExpect(jsonPath("$[0].progress.roundsPlayed").value(25))
                 .andExpect(jsonPath("$[0].progress.roundsTotal").value(38))
+                .andExpect(jsonPath("$[0].progress.startsOn").value("2026-08-15"))
                 .andExpect(jsonPath("$[0].progress.endsOn").value("2027-05-30"));
     }
 

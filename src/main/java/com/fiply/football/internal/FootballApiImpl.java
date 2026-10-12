@@ -829,6 +829,7 @@ public class FootballApiImpl implements FootballApi {
                 isDecidedByFinal(league),
                 currentSeason == null ? null : SeasonProgressCalculator.of(
                         seasonId == null ? List.of() : rounds.getOrDefault(seasonId, List.of()),
+                        currentSeason.getStartDate(),
                         currentSeason.getEndDate())
         );
     }

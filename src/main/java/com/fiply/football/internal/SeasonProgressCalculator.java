@@ -20,7 +20,7 @@ final class SeasonProgressCalculator {
     private SeasonProgressCalculator() {
     }
 
-    static SeasonProgress of(Collection<RoundTally> rounds, LocalDate endsOn) {
+    static SeasonProgress of(Collection<RoundTally> rounds, LocalDate startsOn, LocalDate endsOn) {
         long fixtures = rounds.stream().mapToLong(RoundTally::fixtures).sum();
         long done = rounds.stream().mapToLong(RoundTally::done).sum();
         List<RoundTally> numbered = rounds.stream()
@@ -40,6 +40,7 @@ final class SeasonProgressCalculator {
                 roundsTotal,
                 stage.flatMap(round -> KnockoutRound.of(round.round())).orElse(null),
                 stage.map(RoundTally::round).orElse(null),
+                startsOn,
                 endsOn);
     }
 

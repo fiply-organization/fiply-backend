@@ -21,6 +21,9 @@ public record SeasonProgress(
         @Schema(description = "The provider's own name for that round, for OTHER, which has no fixed place",
                 example = "2nd Round")
         String stageLabel,
+        @Schema(description = "First day of the season as the provider dates it, usually its first matchday, "
+                + "for a \"Start\" line; null when the provider gives none", example = "2026-08-15")
+        LocalDate startsOn,
         @Schema(description = "Last day of the season, null when the provider gives none", example = "2027-05-30")
         LocalDate endsOn
 ) {
