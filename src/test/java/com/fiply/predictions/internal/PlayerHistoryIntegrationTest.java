@@ -82,6 +82,49 @@ class PlayerHistoryIntegrationTest {
     }
 
     @Test
+    void comparingASeasonListsEveryFinishedMatchWithBothSidesBets() {
+        signedInAs(VIEWER);
+
+        PredictionHistory sheet = predictionQueryService.comparedFixtures(PEER, HISTORY_LEAGUE, 2026, null, null);
+
+        assertThat(sheet.rows()).extracting(CompetitionFixture::fixtureId)
+                .as("finished matches only, newest first, including one nobody bet on")
+                .containsExactly(973102L, 973101L, 973103L);
+        assertThat(sheet.total()).isEqualTo(3);
+        CompetitionFixture both = sheet.rows().get(1);
+        assertThat(both.bets()).extracting(PredictionResultView.BetResult::predicted).containsExactly("2:1");
+        assertThat(both.viewerBets()).extracting(PredictionResultView.BetResult::predicted).containsExactly("1:1");
+        CompetitionFixture theirsOnly = sheet.rows().getFirst();
+        assertThat(theirsOnly.bets()).hasSize(1);
+        assertThat(theirsOnly.viewerBets()).as("the viewer skipped this one").isEmpty();
+        CompetitionFixture nobody = sheet.rows().getLast();
+        assertThat(nobody.bets()).isEmpty();
+        assertThat(nobody.viewerBets()).isEmpty();
+        assertThat(nobody.prediction().betsPlaced()).isZero();
+    }
+
+    @Test
+    void theComparisonSheetPagesWithItsOwnCursor() {
+        signedInAs(VIEWER);
+
+        PredictionHistory first = predictionQueryService.comparedFixtures(PEER, HISTORY_LEAGUE, 2026, 2, null);
+        PredictionHistory second = predictionQueryService.comparedFixtures(PEER, HISTORY_LEAGUE, 2026, 2,
+                first.nextCursor());
+
+        assertThat(first.rows()).extracting(CompetitionFixture::fixtureId).containsExactly(973102L, 973101L);
+        assertThat(second.rows()).extracting(CompetitionFixture::fixtureId).containsExactly(973103L);
+        assertThat(second.nextCursor()).isNull();
+    }
+
+    @Test
+    void aStrangersSeasonCannotBeCompared() {
+        signedInAs(VIEWER);
+
+        assertThatThrownBy(() -> predictionQueryService.comparedFixtures(STRANGER, HISTORY_LEAGUE, 2026, null, null))
+                .isInstanceOf(UserNotVisibleException.class);
+    }
+
+    @Test
     void myOwnHistoryCanLeaveOutTheMatchesStillToBePlayed() {
         signedInAs(PEER);
 

@@ -274,6 +274,10 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/users/{{otherUserId}}/predictions?leagueApiId=1001&season=2026
 Authorization: Bearer {{token}}
 
+### 12b-quinquies. Compare bets with a group mate over a whole competition season — every finished match, both sides
+GET {{host}}/api/me/compare/{{otherUserId}}/fixtures?leagueApiId=1001&season=2026&limit=20
+Authorization: Bearer {{token}}
+
 ### 12b-bis. Standing among friends — my accepted friends and me (see http/friends.http)
 GET {{host}}/api/leaderboard?scope=FRIENDS
 Authorization: Bearer {{token}}

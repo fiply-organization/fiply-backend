@@ -17,7 +17,8 @@ OVERRIDING SYSTEM VALUE VALUES
     (973101, 973101, 973001, 973001, 973002, now() - interval '3 days', 'FT', 'FINISHED', 2, 1, now(), now()),
     (973102, 973102, 973001, 973002, 973001, now() - interval '2 days', 'FT', 'FINISHED', 0, 0, now(), now()),
     (973201, 973201, 973002, 973001, 973002, now() - interval '1 day', 'FT', 'FINISHED', 1, 3, now(), now()),
-    (973301, 973301, 973001, 973001, 973002, now() + interval '2 days', 'NS', 'UPCOMING', NULL, NULL, now(), now())
+    (973301, 973301, 973001, 973001, 973002, now() + interval '2 days', 'NS', 'UPCOMING', NULL, NULL, now(), now()),
+    (973103, 973103, 973001, 973002, 973001, now() - interval '4 days', 'FT', 'FINISHED', 3, 3, now(), now())
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO users (id, login, email, role, status, points, created_at, updated_at)

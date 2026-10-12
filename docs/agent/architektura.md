@@ -55,7 +55,7 @@ Kto czym włada w URL-ach:
 `/api/fixtures/{id}/**` (katalog: detal, `players`, `lineups`, `stats`, `form`, `events`);
 `predictions` → `/api/fixtures/{id}/{prediction*,predictions/**,ranking}`,
 `/api/competitions/{id}/{fixtures,season-markets,season-predictions}`, `/api/competitions/counts`,
-`/api/me/{fixtures/days,season-markets,compare/{userId}}`, `/api/users/{userId}/{predictions,stats/**}`
+`/api/me/{fixtures/days,season-markets,compare/{userId},compare/{userId}/fixtures}`, `/api/users/{userId}/{predictions,stats/**}`
 (rozliczone typy i statystyki współczłonka grupy — ta sama reguła widoczności co porównanie, obcy dostaje 404);
 `groups` → `/api/groups/**`, `/api/me/groups`;
 `notifications` → `/api/me/devices` (`DeviceController`)

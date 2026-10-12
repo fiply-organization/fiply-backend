@@ -114,9 +114,7 @@ public class PredictionQueryService {
     public PredictionHistory settledHistoryOf(UUID playerId, Long leagueApiId, Integer seasonYear, Integer limit,
                                               String cursor) {
         UUID viewerId = currentUserPort.currentUserId();
-        if (!viewerId.equals(playerId) && !groupContextPort.groupPeers(viewerId).contains(playerId)) {
-            throw new UserNotVisibleException(playerId);
-        }
+        requireVisible(viewerId, playerId);
         int pageSize = Pagination.pageSize(limit);
         HistoryCursor position = HistoryCursor.parse(cursor);
         Limit page = Limit.of(pageSize + 1);
@@ -130,6 +128,49 @@ public class PredictionQueryService {
                         position.kickoffAt(), position.fixtureApiId(), page);
         return historyPage(playerId, viewerId.equals(playerId) ? null : viewerId, entries,
                 repository.countSettledHistoryMatches(playerId, anyLeague, league, anySeason, season), pageSize);
+    }
+
+    @Transactional(readOnly = true)
+    public PredictionHistory comparedFixtures(UUID playerId, long leagueApiId, int seasonYear, Integer limit,
+                                              String cursor) {
+        UUID viewerId = currentUserPort.currentUserId();
+        requireVisible(viewerId, playerId);
+        int pageSize = Pagination.pageSize(limit);
+        HistoryCursor position = HistoryCursor.parse(cursor);
+        List<FixturePort.FixtureListItem> items = fixturePort.listFinishedFixtures(leagueApiId, seasonYear,
+                position.kickoffAt(), position.fixtureApiId(), pageSize + 1);
+        long total = fixturePort.countFinishedFixtures(leagueApiId, seasonYear);
+        if (items.isEmpty()) {
+            return new PredictionHistory(List.of(), total, null);
+        }
+
+        boolean more = items.size() > pageSize;
+        List<FixturePort.FixtureListItem> page = more ? items.subList(0, pageSize) : items;
+        List<Long> fixtureIds = page.stream().map(FixturePort.FixtureListItem::apiId).toList();
+        Map<Long, List<UserPrediction>> theirs = repository.findByUserIdAndFixtureApiIdIn(playerId, fixtureIds)
+                .stream()
+                .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
+        Map<Long, List<UserPrediction>> mine = repository.findByUserIdAndFixtureApiIdIn(viewerId, fixtureIds)
+                .stream()
+                .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
+        Set<Long> pickedPlayers = new HashSet<>(pickedPlayerIds(flatten(theirs)));
+        pickedPlayers.addAll(pickedPlayerIds(flatten(mine)));
+        Map<Long, String> playerNames = fixturePort.playerNames(fixtureIds, pickedPlayers);
+
+        List<CompetitionFixture> cards = page.stream()
+                .map(item -> toCard(item.leagueApiId(), item, summarize(theirs.get(item.apiId())),
+                        betResults(theirs.get(item.apiId()), playerNames),
+                        betResults(mine.get(item.apiId()), playerNames)))
+                .toList();
+        FixturePort.FixtureListItem last = page.getLast();
+        return new PredictionHistory(cards, total,
+                more ? HistoryCursor.of(new HistoryEntry(last.apiId(), last.kickoffAt())) : null);
+    }
+
+    private void requireVisible(UUID viewerId, UUID playerId) {
+        if (!viewerId.equals(playerId) && !groupContextPort.groupPeers(viewerId).contains(playerId)) {
+            throw new UserNotVisibleException(playerId);
+        }
     }
 
     private PredictionHistory historyPage(UUID userId, UUID viewerId, List<HistoryEntry> entries, long total,

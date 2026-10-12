@@ -230,6 +230,10 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
     `/api/users/{userId}/predictions` niosą `bets` (rynki z `outcome` i punktami, jak `/prediction/result`), a cudza
     historia też `viewerBets` (typy pytającego do porównania); `?started=true` w mojej historii odcina mecze przed
     kickoffem (SQL po `kickoff_at`, który podąża za przełożeniem). Imiona piłkarzy jednym zbiorczym `playerNames`.
+  - [x] ~~Porównanie typów w grupie po całym sezonie~~ — **zrobione 2026-10-12**: `GET /api/me/compare/{userId}/fixtures?leagueApiId=&season=`
+    — wszystkie zakończone mecze rozgrywek i sezonu (od najnowszych, kursor), także bez typów, z `bets` drugiej osoby
+    i `viewerBets` pytającego; mecze bierze z `football` (`finishedFixtures`), więc sezon jest tylko taki, jaki zsynchronizowaliśmy,
+    póki był bieżący (stare sprzed startu — razem z need 244).
   - **Polskie nazwy rund (stage `OTHER`, rundy pucharów krajowych).** Tekst to sprawa klienta; serwer nie ma
     lepszego źródła niż słownik aplikacji. Ewentualnie numer rundy — do decyzji.
 - [ ] **H2H z historii dostawcy (zrobić razem z pierwszym buildem aplikacji na `api.fiply.app`).** Dziś „Ostatnie

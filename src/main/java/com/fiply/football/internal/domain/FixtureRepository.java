@@ -50,6 +50,32 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
             """)
     List<Fixture> findByKickoffRange(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
 
+    @Query("""
+            select f from Fixture f
+            join fetch f.homeTeam
+            join fetch f.awayTeam
+            join fetch f.season s
+            join fetch s.league l
+            where l.apiId = :leagueApiId and s.year = :seasonYear
+              and f.status = com.fiply.football.FixtureStatus.FINISHED
+              and (:fromStart = true or f.kickoffAt < :before
+                   or (f.kickoffAt = :before and f.apiId < :beforeApiId))
+            order by f.kickoffAt desc, f.apiId desc
+            """)
+    List<Fixture> findFinishedPage(@Param("leagueApiId") Long leagueApiId,
+                                   @Param("seasonYear") Integer seasonYear,
+                                   @Param("fromStart") boolean fromStart,
+                                   @Param("before") OffsetDateTime before,
+                                   @Param("beforeApiId") Long beforeApiId,
+                                   Limit limit);
+
+    @Query("""
+            select count(f) from Fixture f
+            where f.season.league.apiId = :leagueApiId and f.season.year = :seasonYear
+              and f.status = com.fiply.football.FixtureStatus.FINISHED
+            """)
+    long countFinished(@Param("leagueApiId") Long leagueApiId, @Param("seasonYear") Integer seasonYear);
+
     @Query("select min(f.kickoffAt) from Fixture f where f.season = :season")
     Optional<OffsetDateTime> findEarliestKickoff(@Param("season") Season season);
 

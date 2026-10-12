@@ -89,6 +89,7 @@ public class FootballApiImpl implements FootballApi {
 
     private static final Limit LEADERBOARD_SIZE = Limit.of(5);
     private static final Limit PICKER_SIZE = Limit.of(50);
+    private static final OffsetDateTime NO_CURSOR_KICKOFF = OffsetDateTime.parse("1970-01-01T00:00:00Z");
     private static final Duration LINEUPS_AVAILABLE_BEFORE_KICKOFF = Duration.ofHours(1);
     private static final String GOALKEEPER_POSITION = "Goalkeeper";
     private static final String DEFENDER_POSITION = "Defender";
@@ -204,6 +205,22 @@ public class FootballApiImpl implements FootballApi {
         return fixtureRepository.findDetailedByApiIds(apiIds).stream()
                 .map(this::toFixtureInfo)
                 .toList();
+    }
+
+    @Override
+    public List<FixtureInfo> finishedFixtures(long leagueApiId, int seasonYear, OffsetDateTime beforeKickoff,
+                                              Long beforeApiId, int limit) {
+        boolean fromStart = beforeKickoff == null;
+        return fixtureRepository.findFinishedPage(leagueApiId, seasonYear, fromStart,
+                        fromStart ? NO_CURSOR_KICKOFF : beforeKickoff, fromStart ? 0L : beforeApiId, Limit.of(limit))
+                .stream()
+                .map(this::toFixtureInfo)
+                .toList();
+    }
+
+    @Override
+    public long countFinishedFixtures(long leagueApiId, int seasonYear) {
+        return fixtureRepository.countFinished(leagueApiId, seasonYear);
     }
 
     @Override

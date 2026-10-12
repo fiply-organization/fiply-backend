@@ -3,6 +3,7 @@ package com.fiply.football;
 import com.fiply.shared.game.SeasonMarketType;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.Collection;
@@ -66,4 +67,9 @@ public interface FootballApi {
     Optional<FixtureResultSnapshot> resultSnapshot(long fixtureApiId);
 
     List<FixtureInfo> fixtures(Collection<Long> apiIds);
+
+    List<FixtureInfo> finishedFixtures(long leagueApiId, int seasonYear, OffsetDateTime beforeKickoff,
+                                       Long beforeApiId, int limit);
+
+    long countFinishedFixtures(long leagueApiId, int seasonYear);
 }

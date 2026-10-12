@@ -85,6 +85,9 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/leaderboard/ladder")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/compare/00000000-0000-0000-0000-000000000001"))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/compare/00000000-0000-0000-0000-000000000001/fixtures")
+                        .param("leagueApiId", "39").param("season", "2025"))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/auth/social"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/competitions/555/season-markets")).andExpect(status().isUnauthorized());
