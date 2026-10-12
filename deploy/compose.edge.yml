@@ -1,5 +1,6 @@
 services:
   backend:
+    ports: !reset []
     networks:
       default: {}
       edge:

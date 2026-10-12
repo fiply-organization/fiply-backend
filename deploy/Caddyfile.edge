@@ -3,7 +3,17 @@
 	encode zstd gzip
 
 	handle /api/* {
-		reverse_proxy fiply-dev-backend:8080
+		reverse_proxy {
+			dynamic a {
+				name fiply-dev-backend
+				port 8080
+				refresh 1s
+			}
+			lb_policy round_robin
+			lb_try_duration 15s
+			lb_try_interval 250ms
+			fail_duration 10s
+		}
 	}
 
 	handle {

@@ -138,7 +138,7 @@ Streszczenie — uzasadnienia i wyjątki w plikach z mapy.
 - Dławik jest na kliencie — **żadnego `Thread.sleep` w pętlach syncu**. Nie loguj `account` z `/status`.
 - `covers_*`: brak bloku znaczy „pokryte" (fail-open), filtr stoi w zapytaniu, nie w pętli.
 
-**Infra (§9)** — produkcja: `COMPOSE_PROFILES=proxy`, wzór `.env.production.example`, `SPRING_PROFILES_ACTIVE=prod`
+**Infra (§9)** — wdrożenie przez `deploy/deploy.sh` (bez przestoju): migracje **zgodne wstecz**, każde `@Scheduled` z `@SchedulerLock`. Produkcja: `COMPOSE_PROFILES=proxy`, wzór `.env.production.example`, `SPRING_PROFILES_ACTIVE=prod`
 (walidator `ProductionConfigurationCheck`). Porty wiązane do `127.0.0.1`. Zajęty port hosta → zmień port, nie wiązanie.
 
 ---

@@ -5,7 +5,7 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 ## 4. Model domeny
 
 Pełny docelowy model w `db-uml.txt`. **Poniżej to, co realnie istnieje w bazie** —
-migracje `V1`–`V10`, 31 tabel (30 aplikacyjnych + `event_publication` Modulitha):
+migracje `V1`–`V11`, 32 tabele (30 aplikacyjnych + `event_publication` Modulitha + `shedlock`):
 
 **Jeden plik migracji na moduł, w kolejności zależności** (uporządkowane 2026-08-02):
 
@@ -39,6 +39,8 @@ migracje `V1`–`V10`, 31 tabel (30 aplikacyjnych + `event_publication` Modulith
 - **`V10` (moderation)** — `player_reports` (jeden wiersz na parę zgłaszający–zgłoszony, unikat na parze;
   powtórne zgłoszenie robi upsert powodu i daty). Pierwszy plik dodany, gdy produkcja miała już dane —
   nowy moduł i tak dostaje nowy plik na końcu, więc nie łamie trybu edycji w miejscu (O-5 dalej otwarte).
+- **`V11` (config)** — `shedlock`: blokady zadań cyklicznych, żeby przy wdrożeniu bez przestoju dwie kopie
+  backendu nie odpaliły tego samego zadania (`docs/agent/infra.md`).
 
 Dopisując tabelę, **dopisz ją do pliku swojego modułu** — nie twórz nowej wersji. Nowy moduł
 dostaje nowy plik na końcu (tak powstało `V7` razem z modułem `ranks`).

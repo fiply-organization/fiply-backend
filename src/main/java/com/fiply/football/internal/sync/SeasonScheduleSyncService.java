@@ -8,6 +8,7 @@ import com.fiply.football.internal.domain.SeasonRepository;
 import com.fiply.football.internal.gateway.FixtureApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -27,6 +28,7 @@ public class SeasonScheduleSyncService {
     private final FixtureSyncWriter writer;
 
     @Scheduled(cron = "${football.sync.season-schedule-cron:0 15 4 * * *}")
+    @SchedulerLock(name = "football.season-schedule", lockAtMostFor = "PT1H")
     public void syncSeasonSchedule() {
         if (!properties.isEnabled()) {
             return;

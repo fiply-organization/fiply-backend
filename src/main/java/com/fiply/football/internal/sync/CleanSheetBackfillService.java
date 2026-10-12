@@ -9,6 +9,7 @@ import com.fiply.football.internal.domain.CleanSheetBacklogRepository;
 import com.fiply.football.internal.gateway.LineupApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -35,6 +36,7 @@ public class CleanSheetBackfillService {
     private int reserve;
 
     @Scheduled(cron = "${football.sync.clean-sheet-backfill-cron:0 50 4 * * *}")
+    @SchedulerLock(name = "football.clean-sheet-backfill", lockAtMostFor = "PT1H")
     public void countPreviousSeasonCleanSheets() {
         if (!properties.isEnabled() || batch < 1) {
             return;

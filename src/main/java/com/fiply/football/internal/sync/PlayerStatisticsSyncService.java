@@ -8,6 +8,7 @@ import com.fiply.football.internal.domain.SeasonRepository;
 import com.fiply.football.internal.gateway.PlayerStatisticsApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -27,6 +28,7 @@ public class PlayerStatisticsSyncService {
     private final PlayerStatisticsSyncWriter writer;
 
     @Scheduled(cron = "${football.sync.player-statistics-cron:0 30 4 * * *}")
+    @SchedulerLock(name = "football.player-statistics", lockAtMostFor = "PT1H")
     public void syncPlayerStatistics() {
         if (!properties.isEnabled()) {
             return;

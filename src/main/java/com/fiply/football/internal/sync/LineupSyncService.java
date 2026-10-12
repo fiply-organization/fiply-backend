@@ -9,6 +9,7 @@ import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.gateway.LineupApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -37,6 +38,7 @@ public class LineupSyncService {
     private final LineupSyncWriter writer;
 
     @Scheduled(fixedDelayString = "${football.sync.lineups-interval:PT5M}", initialDelayString = "PT90S")
+    @SchedulerLock(name = "football.lineups")
     public void syncLineups() {
         if (!properties.isEnabled()) {
             return;
@@ -52,6 +54,7 @@ public class LineupSyncService {
     }
 
     @Scheduled(fixedDelayString = "${football.sync.lineup-backfill-interval:PT6H}", initialDelayString = "PT4M")
+    @SchedulerLock(name = "football.lineup-backfill")
     public void backfillMissedLineups() {
         if (!properties.isEnabled()) {
             return;

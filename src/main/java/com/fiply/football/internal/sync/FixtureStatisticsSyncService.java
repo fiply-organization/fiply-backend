@@ -8,6 +8,7 @@ import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.gateway.FixtureStatisticsApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -30,6 +31,7 @@ public class FixtureStatisticsSyncService {
     private final FixtureStatisticsSyncWriter writer;
 
     @Scheduled(fixedDelayString = "${football.sync.statistics-interval:PT5M}", initialDelayString = "PT2M")
+    @SchedulerLock(name = "football.fixture-statistics")
     public void syncStatistics() {
         if (!properties.isEnabled()) {
             return;

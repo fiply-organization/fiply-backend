@@ -9,6 +9,7 @@ import com.fiply.football.internal.domain.SeasonRepository;
 import com.fiply.football.internal.gateway.StandingApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -37,6 +38,7 @@ public class StandingSyncService {
     private final Map<Long, OffsetDateTime> lastSynced = new ConcurrentHashMap<>();
 
     @Scheduled(fixedDelayString = "${football.sync.standings-interval:PT30M}", initialDelayString = "PT45S")
+    @SchedulerLock(name = "football.standings")
     public void syncStandings() {
         if (!properties.isEnabled()) {
             return;

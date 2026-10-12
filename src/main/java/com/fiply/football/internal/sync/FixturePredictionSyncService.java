@@ -8,6 +8,7 @@ import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.gateway.PredictionApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -34,6 +35,7 @@ public class FixturePredictionSyncService {
     private final FixturePredictionSyncWriter writer;
 
     @Scheduled(fixedDelayString = "${football.sync.predictions-interval:PT30M}", initialDelayString = "PT3M")
+    @SchedulerLock(name = "football.fixture-predictions")
     public void syncPredictions() {
         if (!properties.isEnabled()) {
             return;

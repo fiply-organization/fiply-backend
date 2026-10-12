@@ -71,6 +71,27 @@ drogi są poprawne. Groźne jest co innego: **gołe `docker compose up -d` na se
 w `.env` został `dev`** — wtedy mock i Mailpit wracają, i to bez żadnego ostrzeżenia. Dlatego na
 produkcji do `.env` wpisuje się `COMPOSE_PROFILES=proxy`; wtedy nawet komenda bez flagi jest dobra.
 
+**Wdrożenie bez przestoju: `deploy/deploy.sh`** (decyzja usera 2026-10-12). Na serwerze, w katalogu stacku
+(`/srv/fiply-dev` albo `/srv/fiply-prod`), po wysłaniu kodu `git archive` uruchamia się `deploy/deploy.sh`
+zamiast `docker compose up -d --build`. Skrypt buduje obrazy, stawia **drugi** kontener backendu obok
+działającego (`--scale backend=2 --no-recreate`), czeka, aż healthcheck (`/actuator/health/readiness`) powie
+`healthy`, i dopiero wtedy łagodnie zatrzymuje stary (`stop_grace_period`, `server.shutdown: graceful`). Gdy nowy
+nie wstanie w `DEPLOY_HEALTH_TIMEOUT` (240 s), skrypt go usuwa, a stary obsługuje ruch dalej. Przed buildem
+oznacza bieżący obraz jako `:previous`, więc `deploy/deploy.sh rollback` wraca do poprzedniej wersji tą samą
+drogą. Trzy rzeczy, bez których to nie działa:
+- **Caddy zna backend z DNS-u, nie z jednego adresu** (`dynamic a`, odświeżanie co 1 s) i przy odmowie połączenia
+  ponawia na innej kopii (`lb_try_duration 15s`). Dlatego na serwerze backend **nie ma portu hosta**
+  (`ports: !reset []` w `deploy/compose.edge.yml`) — dwie kopie biłyby się o ten sam port. Lokalnie port zostaje.
+- **Migracje muszą być zgodne wstecz.** Przez kilkadziesiąt sekund stara wersja działa na schemacie po migracji
+  nowej. Najpierw tylko dodajemy (tabela, kolumna z wartością domyślną lub nullowalna), kasujemy i zmieniamy
+  nazwy dopiero wdrożenie później, gdy żaden działający kod ich nie czyta.
+- **Każde `@Scheduled` ma `@SchedulerLock`** (ShedLock, tabela `shedlock`, `V11`). Bez tego obie kopie odpaliłyby
+  te same zadania, a sync na żywo wysłałby podwójny push o golu. Nowe zadanie cykliczne = nowa adnotacja
+  z nazwą `moduł.zadanie`; `lockAtMostFor` to tylko bezpiecznik na wypadek śmierci procesu z blokadą.
+Zmiana `Caddyfile` wchodzi przez `caddy reload` (skrypt robi to sam, gdy w stacku jest `proxy`), ale bind mount
+pojedynczego pliku trzyma stary i-węzeł — gdy `tar` podmieni plik, przeładowanie przeczyta starą treść. Wtedy
+jednorazowo `docker compose up -d --force-recreate proxy` (kilka sekund przerwy na wszystkich domenach).
+
 **Profil `prod` odmawia startu z konfiguracją deweloperską** (2026-09-24). Wzorem `.env` na serwer jest
 **`.env.production.example`**, nie `.env.example` — ten drugi ma `AUTH_COOKIE_SECURE=false`
 i `COMPOSE_PROFILES=dev`, a kopiuje się go odruchowo. `SPRING_PROFILES_ACTIVE=prod` włącza

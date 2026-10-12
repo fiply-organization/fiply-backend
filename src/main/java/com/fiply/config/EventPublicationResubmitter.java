@@ -1,5 +1,6 @@
 package com.fiply.config;
 
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.modulith.events.FailedEventPublications;
 import org.springframework.modulith.events.ResubmissionOptions;
@@ -28,6 +29,7 @@ class EventPublicationResubmitter {
 
     @Scheduled(fixedDelayString = "${app.events.resubmit-interval}",
             initialDelayString = "${app.events.resubmit-interval}")
+    @SchedulerLock(name = "events.resubmit-failed")
     void resubmitFailed() {
         failedPublications.resubmit(options);
     }

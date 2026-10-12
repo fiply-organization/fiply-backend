@@ -5,6 +5,7 @@ import com.fiply.predictions.internal.domain.UserPredictionRepository;
 import com.fiply.shared.events.UserPointsRecalculatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Limit;
@@ -34,6 +35,7 @@ class PointsReconciliation {
     private final Clock clock;
 
     @Scheduled(cron = "${predictions.points-reconciliation.cron:0 45 4 * * *}")
+    @SchedulerLock(name = "predictions.points-reconciliation", lockAtMostFor = "PT1H")
     void republishEveryTotal() {
         UUID after = BEFORE_EVERYONE;
         int players = 0;

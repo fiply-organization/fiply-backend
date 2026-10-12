@@ -9,6 +9,7 @@ import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.gateway.FixtureApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -34,6 +35,7 @@ public class LiveFixtureSyncService {
 
     @Scheduled(fixedDelayString = "PT60S", initialDelayString = "PT20S",
             scheduler = FootballSyncConfig.LIVE_POLL_SCHEDULER)
+    @SchedulerLock(name = "football.live-fixtures", lockAtMostFor = "PT2M")
     public void syncLiveFixtures() {
         if (!properties.isEnabled()) {
             return;
@@ -44,6 +46,7 @@ public class LiveFixtureSyncService {
     }
 
     @Scheduled(fixedDelayString = "${football.sync.stale-sweep-interval:PT6H}", initialDelayString = "PT5M")
+    @SchedulerLock(name = "football.stale-sweep")
     public void sweepStaleFixtures() {
         if (!properties.isEnabled()) {
             return;

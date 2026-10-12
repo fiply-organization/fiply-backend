@@ -12,6 +12,7 @@ import com.fiply.football.internal.domain.SeasonRepository;
 import com.fiply.football.internal.gateway.FixtureApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -45,6 +46,7 @@ public class FixtureWindowSyncService {
     private OffsetDateTime previousSweep;
 
     @Scheduled(fixedDelayString = "PT15M", initialDelayString = "PT30S")
+    @SchedulerLock(name = "football.fixture-window")
     public void syncWindow() {
         if (!properties.isEnabled()) {
             return;

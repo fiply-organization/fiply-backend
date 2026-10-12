@@ -11,6 +11,7 @@ import com.fiply.football.internal.gateway.SquadApiClient;
 import com.fiply.football.internal.gateway.TeamApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
@@ -42,6 +43,7 @@ public class ReferenceSyncService {
     }
 
     @Scheduled(cron = "${football.sync.reference-cron:0 0 4 * * *}")
+    @SchedulerLock(name = "football.reference", lockAtMostFor = "PT1H")
     public void scheduledSync() {
         syncAll();
     }

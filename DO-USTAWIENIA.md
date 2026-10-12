@@ -141,7 +141,8 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
 - [ ] **6. Patrykowi:** adres API z `EXPO_PUBLIC_API_URL` w profilach `eas.json` — development/preview
       `https://dev-api.fiply.app`, production `https://api.fiply.app`; kontrakt `api/openapi.json` jak dotąd.
 - [ ] **Aktualizacja:** `git archive` jak w kroku 1–2 do `/srv/fiply-dev` albo `/srv/fiply-prod`, potem w tym katalogu
-      `docker compose up -d --build`. Migracje wolno jeszcze edytować w miejscu — wtedy `docker compose down -v`
+      `deploy/deploy.sh` (bez przestoju; `deploy/deploy.sh rollback` wraca do poprzedniego obrazu, opis w
+      `docs/agent/infra.md`). Dawniej `docker compose up -d --build`, które zatrzymywało backend na ~30 s. Migracje wolno jeszcze edytować w miejscu — wtedy `docker compose down -v`
       (kasuje konta testowe; na prod tylko przed startem, potem O-5).
 - [x] **Start produkcji na `api.fiply.app`** (2026-10-12): osobny stack `fiply-prod` z portami hosta 18080/15432/16379.
       **Jeden Caddy** stoi w stacku prod i obsługuje `fiply.app`, `api.fiply.app` oraz `dev-api.fiply.app`; do deva

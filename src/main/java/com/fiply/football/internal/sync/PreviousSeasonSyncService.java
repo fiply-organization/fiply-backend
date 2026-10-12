@@ -15,6 +15,7 @@ import com.fiply.football.internal.gateway.PlayerStatisticsApiClient;
 import com.fiply.football.internal.gateway.StandingApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
@@ -41,6 +42,7 @@ public class PreviousSeasonSyncService {
     private final PreviousSeasonWriter previousSeasonWriter;
 
     @Scheduled(cron = "${football.sync.previous-season-cron:0 40 4 * * *}")
+    @SchedulerLock(name = "football.previous-seasons", lockAtMostFor = "PT1H")
     public void syncPreviousSeasons() {
         if (!properties.isEnabled()) {
             return;
