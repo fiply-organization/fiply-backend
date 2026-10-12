@@ -1,0 +1,12 @@
+{$DEV_API_ADDRESS:dev-api.localhost} {
+
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy fiply-dev-backend:8080
+	}
+
+	handle {
+		respond 404
+	}
+}

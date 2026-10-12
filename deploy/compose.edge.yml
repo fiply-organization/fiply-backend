@@ -1,0 +1,21 @@
+services:
+  backend:
+    networks:
+      default: {}
+      edge:
+        aliases:
+          - ${COMPOSE_PROJECT_NAME}-backend
+
+  proxy:
+    environment:
+      DEV_API_ADDRESS: ${DEV_API_ADDRESS:-dev-api.localhost}
+    networks:
+      default: {}
+      edge: {}
+    volumes:
+      - ./deploy/Caddyfile.edge:/etc/caddy/sites/edge.caddy:ro
+
+networks:
+  edge:
+    external: true
+    name: ${EDGE_NETWORK:-fiply-edge}

@@ -43,3 +43,5 @@ www.{$SITE_ADDRESS:localhost} {
 		respond 404
 	}
 }
+
+import /etc/caddy/sites/*
