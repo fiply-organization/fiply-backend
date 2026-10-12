@@ -192,7 +192,9 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
        jedynym śladem jest log aplikacji: `Account <id> deleted at the player's request`. Takie konta trzeba
        usunąć ponownie — to obowiązek z RODO, a endpointu admina do tego nie ma, więc to dziś ręczna operacja
        w bazie (anonimizacja jak w `User.anonymize`).
-  6. Snapshoty wolumenu u dostawcy serwera (Hetzner: backup serwera, +20% ceny) jako druga, niezależna warstwa.
+  6. ✅ **Backup serwera w Hetznerze włączony** (sprawdzone 2026-10-12): codziennie ok. 14:50 UTC, 7 dni wstecz, +20% ceny.
+     To kopia całego dysku z działającą bazą (crash-consistent), u tego samego dostawcy — punkty 1–5 nadal potrzebne
+     przed pierwszymi prawdziwymi użytkownikami.
 
 ## 3. Aplikacja mobilna — do przekazania autorowi aplikacji
 
