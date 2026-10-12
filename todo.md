@@ -223,6 +223,19 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
     najpierw projekt. Do tego lista sezonów z etykietą i parametr sezonu (klucz cache katalogu!).
   - **Polskie nazwy rund (stage `OTHER`, rundy pucharów krajowych).** Tekst to sprawa klienta; serwer nie ma
     lepszego źródła niż słownik aplikacji. Ewentualnie numer rundy — do decyzji.
+- [ ] **H2H z historii dostawcy (zrobić razem z pierwszym buildem aplikacji na `api.fiply.app`).** Dziś „Ostatnie
+  spotkania między sobą” (`FixtureFormAssembler.headToHead`) liczy się tylko z naszej tabeli `fixtures`, czyli z
+  bieżącego sezonu 11 rozgrywek — zwykle 0–1 mecz. Plan (wariant A, 2026-10-12):
+  - źródło `/fixtures/headtohead?h2h=A-B&last=10` (1 zapytanie na parę drużyn, <1% puli). Nie `h2h` z
+    `/predictions`: tam max 5 meczów, ze sparingami i z duplikatem (sprawdzone na Atlético–Man Utd);
+  - zadanie co 30 min dla meczów w ciągu ~48 h, raz na **parę** drużyn (wspólne dla A–B i B–A), odświeżenie
+    tylko gdy para zagrała od ostatniego pobrania;
+  - nowa tabela w `football` ze snapshotem nazw i herbów drużyn oraz rozgrywek (mogą być spoza naszej bazy);
+  - odczyt: nasze mecze + zapisane, bez duplikatów i sparingów, 5 najnowszych **sprzed** kickoffu (decyzja 15);
+    kontrakt `FixtureForm.HeadToHead` bez zmian;
+  - **pierwsza nowa migracja (`V10__…`)** — prod ma dane, edycja w miejscu + `down -v` odpada (O-5);
+  - do decyzji: sparingi pomijać (propozycja), 5 czy 10 meczów; opcjonalnie tym samym mechanizmem
+    „Ostatnie spotkania” drużyny z `/fixtures?team=X&last=5` (2 zapytania na mecz).
 
 ## 3. Świadomie poza MVP — nie zaczynaj bez nowej decyzji
 
