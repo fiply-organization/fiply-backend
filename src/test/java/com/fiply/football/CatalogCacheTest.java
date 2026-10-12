@@ -35,9 +35,9 @@ class CatalogCacheTest {
     @Test
     void theBracketSurvivesTheRoundTrip() {
         BracketLeg firstLeg = new BracketLeg(555L, 2001L, 2002L,
-                OffsetDateTime.parse("2026-04-28T19:00:00Z"), FixtureStatus.FINISHED, 1, 1, null, null);
+                OffsetDateTime.parse("2026-04-28T19:00:00Z"), FixtureStatus.FINISHED, 1, 1, null, null, null, null);
         BracketLeg secondLeg = new BracketLeg(556L, 2002L, 2001L,
-                OffsetDateTime.parse("2026-05-05T19:00:00Z"), FixtureStatus.FINISHED, 1, 1, 3, 4);
+                OffsetDateTime.parse("2026-05-05T19:00:00Z"), FixtureStatus.FINISHED, 1, 1, 3, 4, null, null);
         BracketTie tie = new BracketTie(555L,
                 new TeamInfo(2001L, "FC Barcelona", "FCB", "logo", null),
                 new TeamInfo(2002L, "Real Madrid", "RMA", "logo", null),

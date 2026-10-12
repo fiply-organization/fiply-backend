@@ -68,8 +68,12 @@ class SeasonMarketController {
                     + "MARKET_CLOSED), or is UPCOMING and does not take picks yet (reason MARKET_NOT_OPEN)"),
             @ApiResponse(responseCode = "422", description = "A market is not offered here, repeats, or the "
                     + "candidate does not play this season; or, with reason CONTRADICTORY_PICKS, the picks after "
-                    + "this save name one club as champion and relegated, as champion and losing finalist, or "
-                    + "as first and last of a league phase. Send only the markets the GET above listed"),
+                    + "this save name one club in two markets that exclude each other. That is the whole list: "
+                    + "COMPETITION_WINNER with RUNNER_UP, COMPETITION_WINNER with WORST_RELEGATED, and "
+                    + "LEAGUE_PHASE_WINNER with LEAGUE_PHASE_LAST (RUNNER_UP and WORST_RELEGATED are never "
+                    + "offered together). A champion may also win the league phase, and player markets "
+                    + "exclude nothing: one player can be picked for all four. The check covers the picks "
+                    + "already saved, not only the request. Send only the markets the GET above listed"),
             @ApiResponse(responseCode = "400", description = "Empty or malformed pick list")
     })
     @PutMapping("/api/competitions/{competitionId}/season-predictions")

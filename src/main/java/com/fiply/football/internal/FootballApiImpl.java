@@ -615,7 +615,9 @@ public class FootballApiImpl implements FootballApi {
                 leg.getGoalsHome(),
                 leg.getGoalsAway(),
                 leg.getPenaltyHome(),
-                leg.getPenaltyAway());
+                leg.getPenaltyAway(),
+                leg.getStatus() == FixtureStatus.LIVE ? leg.getElapsed() : null,
+                leg.getStatus() == FixtureStatus.LIVE ? leg.getElapsedExtra() : null);
     }
 
     private record Aggregate(Integer home, Integer away, Integer penaltyHome, Integer penaltyAway) {
@@ -868,7 +870,7 @@ public class FootballApiImpl implements FootballApi {
                 fixture.getPenaltyAway(),
                 EXTRA_TIME_STATUSES.contains(fixture.getApiStatus()),
                 live ? fixture.getElapsedExtra() : null,
-                live ? LivePeriod.fromProviderStatus(fixture.getApiStatus()).orElse(null) : null
+                live ? LivePeriod.fromProviderStatus(fixture.getApiStatus(), fixture.getElapsed()).orElse(null) : null
         );
     }
 
