@@ -92,6 +92,16 @@ Zmiana `Caddyfile` wchodzi przez `caddy reload` (skrypt robi to sam, gdy w stack
 pojedynczego pliku trzyma stary i-węzeł — gdy `tar` podmieni plik, przeładowanie przeczyta starą treść. Wtedy
 jednorazowo `docker compose up -d --force-recreate proxy` (kilka sekund przerwy na wszystkich domenach).
 
+**Wdrożenie z GitHuba** (2026-10-13). `.github/workflows/deploy.yml`: testy (`ci.yml` jako `workflow_call`),
+potem `git archive HEAD | ssh deploy@… "receive <env>"` i `ssh … "deploy <env>"`, na końcu smoke test
+`/api/sports` i `/api/scoring-rules`. Push na `master` wdraża **dev**, **prod** wyłącznie ręcznie (`workflow_dispatch`).
+Rejestru obrazów nie ma celowo: prywatne paczki GHCR na darmowym planie mają 500 MB, a serwer i tak buduje w ~75 s,
+więc na serwerze nie leży żaden token GitHuba. Klucz Actions ma w `authorized_keys` `command="/home/deploy/ci-gate.sh",restrict`
+— bramka (kopia w `deploy/ci-gate.sh`, na serwer kopiowana ręcznie, bo `receive` nie może jej sam podmienić)
+przepuszcza wyłącznie `receive|deploy dev|prod`. Zmieniając bramkę, wgraj ją ręcznie:
+`ssh.exe deploy@62.238.4.89 "install -m 755 /dev/stdin ~/ci-gate.sh" < deploy/ci-gate.sh`.
+Blok `dev-api` w Caddym żyje w `/srv/fiply-prod/deploy/Caddyfile.edge`, więc jego zmiana wchodzi dopiero z wdrożeniem **prod**.
+
 **Profil `prod` odmawia startu z konfiguracją deweloperską** (2026-09-24). Wzorem `.env` na serwer jest
 **`.env.production.example`**, nie `.env.example` — ten drugi ma `AUTH_COOKIE_SECURE=false`
 i `COMPOSE_PROFILES=dev`, a kopiuje się go odruchowo. `SPRING_PROFILES_ACTIVE=prod` włącza

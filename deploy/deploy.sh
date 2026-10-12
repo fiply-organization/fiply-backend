@@ -46,10 +46,23 @@ image_of() {
     docker compose config --images | grep -E -- "-${SERVICE}(:latest)?$" | head -n 1 | sed 's/:latest$//'
 }
 
+proxy_sees_current_files() {
+    docker compose exec -T proxy cat /etc/caddy/Caddyfile | cmp -s - deploy/Caddyfile || return 1
+    if [[ -f deploy/Caddyfile.edge ]] && docker compose exec -T proxy test -f /etc/caddy/sites/edge.caddy; then
+        docker compose exec -T proxy cat /etc/caddy/sites/edge.caddy | cmp -s - deploy/Caddyfile.edge || return 1
+    fi
+}
+
 reload_proxy() {
-    if [[ -n "$(docker compose ps -q proxy 2>/dev/null)" ]]; then
+    if [[ -z "$(docker compose ps -q proxy 2>/dev/null)" ]]; then
+        return 0
+    fi
+    if proxy_sees_current_files; then
         log "reloading the proxy configuration"
         docker compose exec -T proxy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+    else
+        log "the proxy still holds the replaced Caddyfile, recreating it"
+        docker compose up -d --no-deps --force-recreate proxy
     fi
 }
 

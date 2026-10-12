@@ -1,0 +1,79 @@
+name: Deploy
+
+on:
+  push:
+    branches: [master]
+    paths-ignore:
+      - '**/*.md'
+      - '**/*.pdf'
+      - 'docs/**'
+      - 'http/**'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [dev, prod]
+        default: dev
+
+concurrency:
+  group: deploy-${{ inputs.environment || 'dev' }}
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    name: Tests
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy to ${{ inputs.environment || 'dev' }}
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TARGET: ${{ inputs.environment || 'dev' }}
+    steps:
+      - name: Refuse prod from anything but master
+        if: env.TARGET == 'prod' && github.ref != 'refs/heads/master'
+        run: |
+          echo "Production deploys only from master, this run is on $GITHUB_REF" >&2
+          exit 1
+
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Send the code
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          git archive --format=tar HEAD \
+            | ssh -i ~/.ssh/deploy_key -o BatchMode=yes "deploy@$DEPLOY_HOST" "receive $TARGET"
+
+      - name: Roll out
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: ssh -i ~/.ssh/deploy_key -o BatchMode=yes "deploy@$DEPLOY_HOST" "deploy $TARGET"
+
+      - name: Smoke test
+        run: |
+          if [ "$TARGET" = prod ]; then api=https://api.fiply.app; else api=https://dev-api.fiply.app; fi
+          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null "$api/api/sports"
+          curl -fsS -o /dev/null "$api/api/scoring-rules"
+          {
+            echo "## Deployed to $TARGET"
+            echo "Commit \`${GITHUB_SHA::7}\`, $api answers."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Forget the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

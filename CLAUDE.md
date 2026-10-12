@@ -157,13 +157,13 @@ Streszczenie — uzasadnienia i wyjątki w plikach z mapy.
 - Po zmianach `./gradlew test` — pilnuje też granic modułów. Liczbę przejść czytaj
   z `build/test-results/test/*.xml`: Gradle drukuje podsumowanie **tylko przy porażce**, więc
   „BUILD SUCCESSFUL" nie mówi, ile testów faktycznie się wykonało.
-- **CI to `.github/workflows/ci.yml`** — dwa joby (`./gradlew test` na JDK 25 i `npm test` mocka).
-  ⚠️ **Chodzi wyłącznie na żądanie** (`workflow_dispatch`, decyzja usera 2026-09-13): przed
-  wdrożeniem na produkcję odpala się je ręcznie — przyciskiem „Run workflow" albo
-  `gh workflow run ci.yml`. Wyzwalacze na push i PR są **zdjęte**, żeby prywatne repo nie płaciło
-  minutami za przebieg po każdym commicie; **do tego czasu jedynym automatem jest hook `pre-push`**
-  (niżej). Liczba testów ląduje w podsumowaniu joba — z tego samego powodu co wyżej: Gradle sam
-  jej nie drukuje.
+- **CI/CD to `.github/workflows/`** (decyzja usera 2026-10-13, zastąpiła „CI tylko na żądanie” z 2026-09-13):
+  `deploy.yml` przy każdym pushu na `master` odpala testy z `ci.yml` (backend na JDK 25 + `npm test` mocka),
+  a gdy przejdą, **wdraża dev** przez `deploy/deploy.sh` (bez przestoju). **Prod tylko ręcznie**:
+  „Run workflow” → `prod` (wyłącznie z `master`). Push samej dokumentacji (`*.md`, `docs/`, `http/`) nic nie
+  odpala. GitHub łączy się kluczem, który na serwerze przechodzi przez `~/ci-gate.sh` (`deploy/ci-gate.sh`):
+  wolno mu tylko `receive|deploy dev|prod`. Sekrety: `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`.
+  Liczba testów ląduje w podsumowaniu joba — Gradle sam jej nie drukuje.
 - **Hook `pre-push` leży w `.githooks/` i każdy klon musi go włączyć raz:**
   `git config core.hooksPath .githooks` (Git nie wersjonuje `.git/hooks`).
   ⚠️ **Gdy Docker nie działa, hook przepuszcza push** i tylko o tym mówi. Bez Dockera wywala się
