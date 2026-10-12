@@ -59,6 +59,8 @@ public interface FootballApi {
 
     Map<Long, CandidateRef> playerRefs(Collection<Long> playerApiIds);
 
+    PlayerPastSeason playerPastSeason(long leagueApiId, Collection<Long> playerApiIds);
+
     Optional<FixtureResultSnapshot> resultSnapshot(long fixtureApiId);
 
     List<FixtureInfo> fixtures(Collection<Long> apiIds);

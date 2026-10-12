@@ -18,6 +18,7 @@ import com.fiply.football.FixtureStatus;
 import com.fiply.football.FixtureStatistics;
 import com.fiply.football.FootballApi;
 import com.fiply.football.PlayerCandidate;
+import com.fiply.football.PlayerPastSeason;
 import com.fiply.football.QualificationZone;
 import com.fiply.football.SeasonInfo;
 import com.fiply.football.SeasonOutcome;
@@ -765,6 +766,14 @@ public class FootballApiImpl implements FootballApi {
                         Player::getApiId,
                         player -> new CandidateRef(player.getApiId(), player.getName(), player.getPhoto()),
                         (first, second) -> first));
+    }
+
+    @Override
+    public PlayerPastSeason playerPastSeason(long leagueApiId, Collection<Long> playerApiIds) {
+        return pickerHistory.previousOf(leagueApiId)
+                .map(previous -> new PlayerPastSeason(seasonLabel(previous),
+                        pickerHistory.playerFigures(previous, playerApiIds)))
+                .orElseGet(PlayerPastSeason::none);
     }
 
     @Override

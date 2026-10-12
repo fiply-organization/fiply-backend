@@ -59,7 +59,26 @@ public record SeasonMarketView(
             String name,
             @Schema(description = "Team logo or player photo, so a saved pick renders without asking the "
                     + "picker again. Null when the candidate is no longer known or carries no image")
-            String imageUrl
+            String imageUrl,
+            @Schema(description = "Only on myPick of a PLAYER market, null everywhere else: the previous "
+                    + "season or edition of this competition, as PlayerCandidate.previousSeasonLabel. Null "
+                    + "when we hold no previous season", example = "25/26")
+            String previousSeasonLabel,
+            @Schema(description = "Only on myPick of a PLAYER market: the picked player's numbers in that "
+                    + "season, the same line the picker prints, so a player from outside the picker's list "
+                    + "still has it. Null while previousSeasonLabel is set means the player did not play in it")
+            PastFigures previousSeason
+    ) {
+    }
+
+    @Schema(name = "SeasonMarketPickPastFigures",
+            description = "A picked player's numbers in the previous season or edition, read the same way as "
+                    + "PlayerPastFigures: null is unknown, 0 is zero.")
+    public record PastFigures(
+            @Schema(description = "Goals, null when the provider reported none") Integer goals,
+            @Schema(description = "Assists, null when the provider reported none") Integer assists,
+            @Schema(description = "Clean sheets, null when we did not collect that season's line-ups")
+            Integer cleanSheets
     ) {
     }
 

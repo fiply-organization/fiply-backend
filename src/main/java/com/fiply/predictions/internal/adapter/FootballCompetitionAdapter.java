@@ -62,6 +62,20 @@ class FootballCompetitionAdapter implements CompetitionPort {
         return toRefs(footballApi.playerRefs(playerApiIds));
     }
 
+    @Override
+    public PlayerPastSeason playerPastSeason(long leagueApiId, Collection<Long> playerApiIds) {
+        com.fiply.football.PlayerPastSeason past = playerApiIds.isEmpty()
+                ? com.fiply.football.PlayerPastSeason.none()
+                : footballApi.playerPastSeason(leagueApiId, playerApiIds);
+        return new PlayerPastSeason(past.label(), past.figures().entrySet().stream()
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        entry -> new PastFigures(
+                                entry.getValue().goals(),
+                                entry.getValue().assists(),
+                                entry.getValue().cleanSheets()))));
+    }
+
     private static Map<Long, CandidateRef> toRefs(Map<Long, com.fiply.football.CandidateRef> refs) {
         return refs.entrySet().stream()
                 .collect(Collectors.toMap(

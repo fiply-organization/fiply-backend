@@ -56,7 +56,7 @@ public class SeasonMarketService {
                 .anyMatch(type -> picksAreOver(statusOf(type, season, resolved)));
         Map<SeasonMarketType, MarketPicks> tallies = anyClosed ? tallyPicks(leagueApiId, season.year()) : Map.of();
 
-        Refs refs = resolveRefs(offered, picks, results, tallies);
+        Refs refs = resolveRefs(leagueApiId, offered, picks, results, tallies);
         List<SeasonMarketView> markets = new ArrayList<>(offered.size());
         for (SeasonMarketType type : offered) {
             SeasonMarketView.Status status = statusOf(type, season, resolved);
@@ -209,7 +209,8 @@ public class SeasonMarketService {
         return SeasonMarketView.Status.CLOSED;
     }
 
-    private Refs resolveRefs(List<SeasonMarketType> offered,
+    private Refs resolveRefs(long leagueApiId,
+                             List<SeasonMarketType> offered,
                              Map<SeasonMarketType, UserPrediction> picks,
                              Map<SeasonMarketType, List<Long>> results,
                              Map<SeasonMarketType, MarketPicks> tallies) {
@@ -226,7 +227,13 @@ public class SeasonMarketService {
                         .forEach(option -> addIfPresent(bucket, option.candidateApiId()));
             }
         }
-        return new Refs(competitionPort.teamRefs(teamIds), competitionPort.playerRefs(playerIds));
+        Set<Long> myPlayers = offered.stream()
+                .filter(type -> type.candidate() == SeasonMarketType.Candidate.PLAYER)
+                .map(type -> pickedId(picks.get(type)))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        return new Refs(competitionPort.teamRefs(teamIds), competitionPort.playerRefs(playerIds),
+                competitionPort.playerPastSeason(leagueApiId, myPlayers));
     }
 
     private static void addIfPresent(Set<Long> bucket, Long candidateApiId) {
@@ -253,7 +260,7 @@ public class SeasonMarketService {
                 type.candidate(),
                 SeasonMarketAvailability.deadlineFor(type, season),
                 status,
-                toPick(type, myPickId, refs),
+                toMyPick(type, myPickId, refs),
                 winnerApiIds.stream().map(winnerApiId -> toPick(type, winnerApiId, refs)).toList(),
                 settled ? pick.getOutcome() : null,
                 groupContextPort.seasonMarketPoints(type, season.decidedByFinal()),
@@ -327,11 +334,26 @@ public class SeasonMarketService {
         return new SeasonMarketView.Pick(
                 candidateApiId,
                 ref == null ? null : ref.name(),
-                ref == null ? null : ref.imageUrl());
+                ref == null ? null : ref.imageUrl(),
+                null,
+                null);
+    }
+
+    private static SeasonMarketView.Pick toMyPick(SeasonMarketType type, Long candidateApiId, Refs refs) {
+        SeasonMarketView.Pick pick = toPick(type, candidateApiId, refs);
+        if (pick == null || type.candidate() != SeasonMarketType.Candidate.PLAYER) {
+            return pick;
+        }
+        CompetitionPort.PlayerPastSeason past = refs.pastSeason();
+        CompetitionPort.PastFigures figures = past.figures().get(candidateApiId);
+        return new SeasonMarketView.Pick(pick.id(), pick.name(), pick.imageUrl(), past.label(),
+                figures == null ? null : new SeasonMarketView.PastFigures(
+                        figures.goals(), figures.assists(), figures.cleanSheets()));
     }
 
     private record Refs(Map<Long, CompetitionPort.CandidateRef> teams,
-                        Map<Long, CompetitionPort.CandidateRef> players) {
+                        Map<Long, CompetitionPort.CandidateRef> players,
+                        CompetitionPort.PlayerPastSeason pastSeason) {
     }
 
     private record MarketPicks(long total, List<PickCounts.SeasonCandidate> candidates) {

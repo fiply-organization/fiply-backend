@@ -45,6 +45,8 @@ class SeasonMarketIntegrationTest {
         jdbcTemplate.update("delete from season_market_results where league_api_id = ?", LEAGUE);
         jdbcTemplate.update("update standings set group_label = 'Season League' where season_id = 910001");
         jdbcTemplate.update("update seasons set start_date = (now() + interval '10 days')::date where id = 910001");
+        jdbcTemplate.update("delete from player_statistics where season_id = 910091");
+        jdbcTemplate.update("delete from seasons where id = 910091");
     }
 
     private void signedIn() {
@@ -149,6 +151,33 @@ class SeasonMarketIntegrationTest {
                 .isEqualTo("https://media.example/teams/910001.png");
         assertThat(marketOf(summary, SeasonMarketType.TOP_SCORER).myPick().imageUrl())
                 .isEqualTo("https://media.example/players/910001.png");
+    }
+
+    @Test
+    void aPickedPlayerCarriesHisPreviousSeasonLineEvenFromOutsideThePickersList() {
+        jdbcTemplate.update("""
+                insert into seasons (id, league_id, year, start_date, end_date, current, history_synced_at)
+                overriding system value values (910091, 910001, 2025, '2025-08-01', '2026-05-31', false, now())
+                """);
+        jdbcTemplate.update("""
+                insert into player_statistics (season_id, team_id, player_id, appearances, goals, assists,
+                                               updated_at)
+                values (910091, 910001, 910001, 30, 12, null, now())
+                """);
+        signedIn();
+
+        commandService.savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, CHAMPION),
+                player(SeasonMarketType.TOP_SCORER, SCORER))));
+
+        SeasonMarketView.Summary summary = marketService.markets(LEAGUE);
+        SeasonMarketView.Pick scorer = marketOf(summary, SeasonMarketType.TOP_SCORER).myPick();
+        assertThat(scorer.previousSeasonLabel()).isEqualTo("25/26");
+        assertThat(scorer.previousSeason().goals()).isEqualTo(12);
+        assertThat(scorer.previousSeason().assists()).as("not reported is unknown, not zero").isNull();
+        assertThat(scorer.previousSeason().cleanSheets()).as("line-ups of that season were not counted").isNull();
+        assertThat(marketOf(summary, SeasonMarketType.COMPETITION_WINNER).myPick().previousSeasonLabel())
+                .as("only a player pick carries the line").isNull();
     }
 
     @Test

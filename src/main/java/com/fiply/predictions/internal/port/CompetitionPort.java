@@ -23,6 +23,8 @@ public interface CompetitionPort {
 
     Map<Long, CandidateRef> playerRefs(Collection<Long> playerApiIds);
 
+    PlayerPastSeason playerPastSeason(long leagueApiId, Collection<Long> playerApiIds);
+
     Optional<SeasonOutcomeView> finishedSeasonOutcome(long leagueApiId, int seasonYear);
 
     List<CompetitionRef> competitions();
@@ -31,6 +33,12 @@ public interface CompetitionPort {
     }
 
     record CandidateRef(long apiId, String name, String imageUrl) {
+    }
+
+    record PlayerPastSeason(String label, Map<Long, PastFigures> figures) {
+    }
+
+    record PastFigures(Integer goals, Integer assists, Integer cleanSheets) {
     }
 
     record SeasonOutcomeView(Map<SeasonMarketType, Set<Long>> winners, boolean decidedByFinal) {
