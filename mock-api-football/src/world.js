@@ -1,6 +1,11 @@
 import { pick, pickInt, rngFor } from './rng.js';
 
 const MEDIA = 'https://media.mock-football.local';
+const PICTURES = 'https://api.dicebear.com/9.x';
+
+function picture(style, seed, extra = '') {
+  return `${PICTURES}/${style}/png?seed=${seed}&size=128${extra}`;
+}
 
 const FIRST_NAMES = [
   'Adam', 'Boris', 'Casper', 'Damian', 'Emil', 'Felix', 'Gustav', 'Hugo', 'Igor', 'Jonas',
@@ -129,7 +134,7 @@ function buildPlayer(team, slot, group) {
     nationality: domestic ? team.country.name : 'Farland',
     height: `${pickInt(rng, 168, 198)} cm`,
     weight: `${pickInt(rng, 62, 92)} kg`,
-    photo: `${MEDIA}/players/${id}.png`
+    photo: picture('personas', `player-${id}`)
   };
 }
 
@@ -182,7 +187,7 @@ function buildCoach(team) {
     nationality: team.country.name,
     height: `${pickInt(rng, 172, 194)} cm`,
     weight: `${pickInt(rng, 70, 95)} kg`,
-    photo: `${MEDIA}/coachs/${id}.png`
+    photo: picture('personas', `coach-${id}`)
   };
 }
 
@@ -199,7 +204,6 @@ function buildTeam(leagueSeed, index) {
     leagueId: leagueSeed.id,
     founded: pickInt(rng, 1890, 1995),
     national: false,
-    logo: `${MEDIA}/teams/${id}.png`,
     strength: 0.75 + rng() * 0.6,
     formation: pick(rng, FORMATIONS),
     colorPrimary: pick(rng, COLOR_PALETTE),
@@ -214,6 +218,7 @@ function buildTeam(leagueSeed, index) {
       image: `${MEDIA}/venues/${id + 800}.png`
     }
   };
+  team.logo = picture('shapes', `team-${id}`, `&backgroundColor=${team.colorPrimary}`);
   team.players = buildSquad(team);
   team.coach = buildCoach(team);
   const { starters, bench } = buildLineup(team);
@@ -229,7 +234,7 @@ function buildLeague(seed) {
     name: seed.name,
     type: 'League',
     kind: 'league',
-    logo: `${MEDIA}/leagues/${seed.id}.png`,
+    logo: picture('rings', `league-${seed.id}`),
     country: seed.country
   };
   league.teams = seed.teams.map((entry, index) => buildTeam(seed, index));
@@ -264,7 +269,7 @@ function buildTournament(seed) {
     name: seed.name,
     type: 'Cup',
     kind: seed.kind,
-    logo: `${MEDIA}/leagues/${seed.id}.png`,
+    logo: picture('rings', `league-${seed.id}`),
     country: WORLD,
     teams: seed.participants.map(id => teamsById.get(id))
   };
