@@ -30,6 +30,25 @@ const COUNTRIES = [
   { name: 'Mockovia', code: 'MK', flag: `${MEDIA}/flags/mk.svg` }
 ];
 
+const WORLD = { name: 'World', code: null, flag: null };
+
+const TOURNAMENT_SEEDS = [
+  {
+    id: 1003,
+    ordinal: 3,
+    name: 'Mock Cup',
+    kind: 'cup',
+    participants: [1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110, 1203, 1204, 1205, 1206, 1207, 1208, 1209, 1210]
+  },
+  {
+    id: 1004,
+    ordinal: 4,
+    name: 'Mock Champions League',
+    kind: 'leaguePhase',
+    participants: [1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1201, 1202, 1203, 1204, 1205, 1206, 1207, 1208]
+  }
+];
+
 const LEAGUE_SEEDS = [
   {
     id: 1001,
@@ -209,22 +228,24 @@ function buildLeague(seed) {
     ordinal: seed.ordinal,
     name: seed.name,
     type: 'League',
+    kind: 'league',
     logo: `${MEDIA}/leagues/${seed.id}.png`,
     country: seed.country
   };
   league.teams = seed.teams.map((entry, index) => buildTeam(seed, index));
   league.teams.forEach(team => {
     team.league = league;
+    team.competitions = [league];
   });
   return league;
 }
 
-const leagues = LEAGUE_SEEDS.map(buildLeague);
+const domesticLeagues = LEAGUE_SEEDS.map(buildLeague);
 const teamsById = new Map();
 const playersById = new Map();
 const coachesById = new Map();
 
-for (const league of leagues) {
+for (const league of domesticLeagues) {
   for (const team of league.teams) {
     teamsById.set(team.id, team);
     coachesById.set(team.coach.id, team.coach);
@@ -236,15 +257,32 @@ for (const league of leagues) {
   }
 }
 
+function buildTournament(seed) {
+  const tournament = {
+    id: seed.id,
+    ordinal: seed.ordinal,
+    name: seed.name,
+    type: 'Cup',
+    kind: seed.kind,
+    logo: `${MEDIA}/leagues/${seed.id}.png`,
+    country: WORLD,
+    teams: seed.participants.map(id => teamsById.get(id))
+  };
+  tournament.teams.forEach(team => team.competitions.push(tournament));
+  return tournament;
+}
+
+const leagues = [...domesticLeagues, ...TOURNAMENT_SEEDS.map(buildTournament)];
+
 export const world = {
   media: MEDIA,
-  countries: COUNTRIES,
+  countries: [...COUNTRIES, WORLD],
   leagues,
   referees: REFEREES,
   teamsById,
   playersById,
   coachesById,
-  allTeams: leagues.flatMap(league => league.teams),
+  allTeams: domesticLeagues.flatMap(league => league.teams),
   allPlayers: [...playersById.values()],
   allCoaches: [...coachesById.values()],
   leagueById(id) {

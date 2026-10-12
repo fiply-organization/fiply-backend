@@ -2,7 +2,8 @@ import { pickInt, rngFor, chance, pick } from './rng.js';
 import { lruGet, lruSet } from './lru.js';
 import { world } from './world.js';
 import { isoUtc, match, leagueRef, distinctPicks } from './simulation.js';
-import { kickoffMs, lastFinishedWindow, seasonWindowRange } from './schedule.js';
+import { finishedWindows, kickoffMs } from './schedule.js';
+import { hasLeaguePhase, isTournament, leaguePhaseDescription, slotAt } from './tournaments.js';
 
 const cache = new Map();
 const CACHE_LIMIT = 200;
@@ -13,19 +14,16 @@ function cached(key, factory) {
 }
 
 export function finishedSeasonMatches(league, year, nowMs) {
-  const { first, last } = seasonWindowRange(league, year);
-  const end = Math.min(last, lastFinishedWindow(league, nowMs));
-  const result = [];
-  for (let w = first; w <= end; w++) {
-    result.push(match(league, w));
-  }
-  return result;
+  return finishedWindows(league, year, nowMs).map(w => match(league, w));
 }
 
 function finishedSeasonCount(league, year, nowMs) {
-  const { first, last } = seasonWindowRange(league, year);
-  const end = Math.min(last, lastFinishedWindow(league, nowMs));
-  return Math.max(0, end - first + 1);
+  return finishedWindows(league, year, nowMs).length;
+}
+
+function tableMatches(league, year, nowMs) {
+  const matches = finishedSeasonMatches(league, year, nowMs);
+  return isTournament(league) ? matches.filter(m => !slotAt(league, m.w).knockout) : matches;
 }
 
 function emptyRow(team) {
@@ -46,7 +44,7 @@ function emptyRow(team) {
 export function standings(league, year, nowMs) {
   const key = `standings:${league.id}:${year}:${finishedSeasonCount(league, year, nowMs)}`;
   return cached(key, () => {
-    const matches = finishedSeasonMatches(league, year, nowMs);
+    const matches = tableMatches(league, year, nowMs);
     const rows = new Map(league.teams.map(team => [team.id, emptyRow(team)]));
     for (const m of matches) {
       const homeRow = rows.get(m.home.id);
@@ -118,7 +116,9 @@ export function standingsJson(league, year, nowMs, teamId) {
     group: league.name,
     form: row.formArr.slice(-5).join(''),
     status: 'same',
-    description: row.rank <= 2 ? 'Championship Round' : row.rank >= 9 ? 'Relegation' : null,
+    description: hasLeaguePhase(league)
+      ? leaguePhaseDescription(league, row.rank)
+      : row.rank <= 2 ? 'Championship Round' : row.rank >= 9 ? 'Relegation' : null,
     all: rowStats(row, 'total'),
     home: rowStats(row, 'home'),
     away: rowStats(row, 'away'),
@@ -176,7 +176,7 @@ export function playerAggregates(league, year, nowMs) {
         }
       }
       for (const event of m.events) {
-        if (event.type === 'Goal') {
+        if (event.type === 'Goal' && !event.shootout) {
           recordOf(world.playersById.get(event.playerId)).goals++;
           if (event.assistId !== null) {
             recordOf(world.playersById.get(event.assistId)).assists++;
@@ -392,7 +392,7 @@ export function teamStatisticsJson(league, year, team, nowMs) {
       }
       for (const event of m.events) {
         const ours = event.teamId === team.id;
-        if (event.type === 'Goal') {
+        if (event.type === 'Goal' && !event.shootout) {
           const bucket = bucketOf(event.minute);
           if (ours) {
             minutesFor[bucket]++;

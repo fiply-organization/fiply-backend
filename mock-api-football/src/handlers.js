@@ -1,4 +1,5 @@
 import { config } from './config.js';
+import { isTournament, roundLabelsOf } from './tournaments.js';
 import { world, ageOf, transfersFor, sidelinedFor } from './world.js';
 import {
   allowedWindowRange,
@@ -13,6 +14,7 @@ import {
   ROUNDS_PER_SEASON,
   seasonOf,
   seasonWindowRange,
+  seasonWindows,
   seasonYears,
   statusAt,
   windowAt,
@@ -100,14 +102,14 @@ function containsIgnoreCase(haystack, needle) {
 }
 
 function equalsIgnoreCase(a, b) {
-  return a.toLowerCase() === b.toLowerCase();
+  return a != null && b != null && a.toLowerCase() === b.toLowerCase();
 }
 
 function currentSeason(nowMs) {
   return new Date(nowMs).getUTCFullYear();
 }
 
-function seasonEntries(nowMs, seasonFilter, currentOnly) {
+function seasonEntries(league, nowMs, seasonFilter, currentOnly) {
   const [previous, current] = seasonYears(nowMs);
   return [previous, current]
     .filter(year => (seasonFilter ? year === seasonFilter : true))
@@ -124,7 +126,7 @@ function seasonEntries(nowMs, seasonFilter, currentOnly) {
           statistics_fixtures: true,
           statistics_players: true
         },
-        standings: true,
+        standings: league.kind !== 'cup',
         players: true,
         top_scorers: true,
         top_assists: true,
@@ -140,7 +142,7 @@ function leagueJson(league, nowMs, seasonFilter, currentOnly) {
   return {
     league: { id: league.id, name: league.name, type: league.type, logo: league.logo },
     country: league.country,
-    seasons: seasonEntries(nowMs, seasonFilter, currentOnly)
+    seasons: seasonEntries(league, nowMs, seasonFilter, currentOnly)
   };
 }
 
@@ -191,7 +193,7 @@ function selectFixtureMatches(params, nowMs) {
   }
   let leagues = world.leagues;
   if (team) {
-    leagues = [team.league];
+    leagues = team.competitions;
   } else if (params.league) {
     const league = world.leagueById(int(params.league));
     if (!league) {
@@ -212,13 +214,7 @@ function selectFixtureMatches(params, nowMs) {
       const toMs = params.to ? dayRangeMs(params.to)?.[1] : kickoffMs(league, allowed.last);
       windows = fromMs !== undefined && toMs !== undefined ? windowsInRange(league, fromMs, toMs, nowMs) : [];
     } else {
-      const year = season ?? currentSeason(nowMs);
-      const range = seasonWindowRange(league, year);
-      const allowed = allowedWindowRange(league, nowMs);
-      windows = [];
-      for (let w = Math.max(range.first, allowed.first); w <= Math.min(range.last, allowed.last); w++) {
-        windows.push(w);
-      }
+      windows = seasonWindows(league, season ?? currentSeason(nowMs), nowMs);
     }
     for (const w of windows) {
       if (team) {
@@ -273,11 +269,11 @@ function fixtureFromParam(get, params, nowMs) {
   return { match: match(parsed.league, parsed.w) };
 }
 
-function playersWithStatistics(players, params, nowMs) {
+function playersWithStatistics(players, params, nowMs, league) {
   const season = params.season ? int(params.season) : currentSeason(nowMs);
   return players.map(player => ({
     player: playerProfileJson(player, nowMs),
-    statistics: [playerSeasonStatisticsJson(player, player.team.league, season, nowMs)]
+    statistics: [playerSeasonStatisticsJson(player, league ?? player.team.league, season, nowMs)]
   }));
 }
 
@@ -504,7 +500,7 @@ export const routes = {
     }
     if (params.team) {
       const team = world.teamsById.get(int(params.team));
-      leagues = team ? leagues.filter(league => league.id === team.leagueId) : [];
+      leagues = team ? leagues.filter(league => team.competitions.includes(league)) : [];
     }
     if (params.search) {
       leagues = leagues.filter(league => containsIgnoreCase(league.name, params.search));
@@ -532,7 +528,7 @@ export const routes = {
       teams = teams.filter(team => equalsIgnoreCase(team.name, params.name));
     }
     if (params.league) {
-      teams = teams.filter(team => team.leagueId === int(params.league));
+      teams = teams.filter(team => team.competitions.some(league => league.id === int(params.league)));
     }
     if (params.country) {
       teams = teams.filter(team => equalsIgnoreCase(team.country.name, params.country));
@@ -559,7 +555,7 @@ export const routes = {
     const league = world.leagueById(int(params.league));
     const team = world.teamsById.get(int(params.team));
     const season = int(params.season);
-    if (!league || !team || team.leagueId !== league.id || !seasonYears(nowMs).includes(season)) {
+    if (!league || !team || !team.competitions.includes(league) || !seasonYears(nowMs).includes(season)) {
       return envelope('teams/statistics', params, null);
     }
     return envelope('teams/statistics', params, teamStatisticsJson(league, season, team, nowMs));
@@ -596,7 +592,7 @@ export const routes = {
       return guard;
     }
     const league = world.leagueById(int(params.league));
-    if (!league || !seasonYears(nowMs).includes(int(params.season))) {
+    if (!league || league.kind === 'cup' || !seasonYears(nowMs).includes(int(params.season))) {
       return envelope('standings', params, []);
     }
     const teamId = params.team ? int(params.team) : null;
@@ -623,6 +619,11 @@ export const routes = {
     const league = world.leagueById(int(params.league));
     if (!league) {
       return envelope('fixtures/rounds', params, []);
+    }
+    if (isTournament(league)) {
+      const played = seasonWindows(league, int(params.season), nowMs).map(w => matchFor(league, w).round);
+      const labels = roundLabelsOf(league).filter(label => played.includes(label));
+      return envelope('fixtures/rounds', params, params.current === 'true' ? labels.slice(-1) : labels);
     }
     if (params.current === 'true') {
       const pairing = matchFor(league, windowAt(league, nowMs));
@@ -713,6 +714,7 @@ export const routes = {
       return failure('players', params, { required: 'At least one of id, team, league or search is required.' });
     }
     let players;
+    let statisticsLeague = null;
     if (params.id) {
       const player = world.playersById.get(int(params.id));
       players = player ? [player] : [];
@@ -722,6 +724,7 @@ export const routes = {
     } else if (params.league) {
       const league = world.leagueById(int(params.league));
       players = league ? league.teams.flatMap(team => team.players) : [];
+      statisticsLeague = league;
     } else {
       players = world.allPlayers;
     }
@@ -731,7 +734,7 @@ export const routes = {
       );
     }
     const { slice, paging } = paginate(players, params, 20);
-    return envelope('players', params, playersWithStatistics(slice, params, nowMs), paging);
+    return envelope('players', params, playersWithStatistics(slice, params, nowMs, statisticsLeague), paging);
   },
 
   '/players/seasons': (params, nowMs) => envelope('players/seasons', params, seasonYears(nowMs)),

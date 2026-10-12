@@ -1,12 +1,20 @@
 import { CANCELLED, CORRECTION_DELAY_MINUTES, GOAL_TAKEN_BACK, NO_SCORE, chaosOf } from './chaos.js';
 import { config } from './config.js';
 import { world } from './world.js';
+import { match } from './simulation.js';
+import { editionSlots, isPublished, isTournament, knockoutStatus, pairingAt, slotAt } from './tournaments.js';
 
 const windowMs = config.cycleMinutes * 60000;
 const scale = config.matchScale;
 
+const OFFSET_SHARE_BY_ORDINAL = { 1: 0, 2: 2, 3: 1, 4: 3 };
+
 function leagueOffsetMs(league) {
-  return league.ordinal === 2 ? Math.floor(windowMs / 2) : 0;
+  return Math.floor(windowMs * (OFFSET_SHARE_BY_ORDINAL[league.ordinal] ?? 0) / 4);
+}
+
+export function firstWindowFrom(league, timeMs) {
+  return Math.ceil((timeMs - leagueOffsetMs(league)) / windowMs);
 }
 
 export function kickoffMs(league, w) {
@@ -17,7 +25,7 @@ export function windowAt(league, timeMs) {
   return Math.floor((timeMs - leagueOffsetMs(league)) / windowMs);
 }
 
-function roundRobinRounds(teams) {
+export function roundRobinRounds(teams) {
   const n = teams.length;
   const rotating = teams.slice(1);
   const rounds = [];
@@ -49,6 +57,9 @@ function matchList(league) {
 export const ROUNDS_PER_SEASON = 18;
 
 export function matchFor(league, w) {
+  if (isTournament(league)) {
+    return pairingAt(league, w);
+  }
   const list = matchList(league);
   const idx = ((w % list.length) + list.length) % list.length;
   return list[idx];
@@ -71,6 +82,12 @@ export function parseFixtureId(id, nowMs) {
   const { first, last } = allowedWindowRange(league, nowMs);
   if (w < first || w > last) {
     return null;
+  }
+  if (isTournament(league)) {
+    const slot = slotAt(league, w);
+    if (!slot || !isPublished(slot, nowMs)) {
+      return null;
+    }
   }
   return { league, w };
 }
@@ -105,7 +122,7 @@ export function statusAt(league, w, nowMs) {
   if (minutes < 0) {
     return { short: 'NS', long: 'Not Started', elapsed: null, phase: 'pre' };
   }
-  if (chaosOf(fixtureIdOf(league, w)) === CANCELLED) {
+  if (!isTournament(league) && chaosOf(fixtureIdOf(league, w)) === CANCELLED) {
     return { short: 'CANC', long: 'Match Cancelled', elapsed: null, phase: 'post' };
   }
   if (minutes < 45 * scale) {
@@ -121,6 +138,10 @@ export function statusAt(league, w, nowMs) {
       elapsed: Math.min(90, 46 + Math.floor((minutes - 60 * scale) / scale)),
       phase: 'live'
     };
+  }
+  if (isTournament(league)) {
+    const extended = slotAt(league, w)?.knockout ? knockoutStatus(match(league, w), minutes) : null;
+    return extended ?? { short: 'FT', long: 'Match Finished', elapsed: 90, phase: 'post' };
   }
   const twist = chaosOf(fixtureIdOf(league, w));
   if (twist === NO_SCORE) {
@@ -139,9 +160,58 @@ export function secondHalfStartMs(league, w) {
   return kickoffMs(league, w) + Math.floor(60 * scale * 60000);
 }
 
+function publishedSlotWindows(league, nowMs, fromMs, toMs) {
+  const { first, last } = allowedWindowRange(league, nowMs);
+  return seasonYears(nowMs)
+    .flatMap(year => editionSlots(league, year))
+    .filter(slot => slot.w >= first && slot.w <= last && isPublished(slot, nowMs))
+    .filter(slot => {
+      const kickoff = kickoffMs(league, slot.w);
+      return kickoff >= fromMs && kickoff <= toMs;
+    })
+    .map(slot => slot.w);
+}
+
+export function seasonWindows(league, year, nowMs) {
+  const range = seasonWindowRange(league, year);
+  const allowed = allowedWindowRange(league, nowMs);
+  if (isTournament(league)) {
+    return editionSlots(league, year)
+      .filter(slot => slot.w >= allowed.first && slot.w <= allowed.last && isPublished(slot, nowMs))
+      .map(slot => slot.w);
+  }
+  const windows = [];
+  for (let w = Math.max(range.first, allowed.first); w <= Math.min(range.last, allowed.last); w++) {
+    windows.push(w);
+  }
+  return windows;
+}
+
+export function finishedWindows(league, year, nowMs) {
+  if (isTournament(league)) {
+    return seasonWindows(league, year, nowMs).filter(w => statusAt(league, w, nowMs).phase === 'post');
+  }
+  const { first, last } = seasonWindowRange(league, year);
+  const end = Math.min(last, lastFinishedWindow(league, nowMs));
+  const windows = [];
+  for (let w = first; w <= end; w++) {
+    windows.push(w);
+  }
+  return windows;
+}
+
 export function liveWindows(nowMs) {
   const result = [];
   for (const league of world.leagues) {
+    if (isTournament(league)) {
+      const spanMs = 3 * windowMs;
+      for (const w of publishedSlotWindows(league, nowMs, nowMs - spanMs, nowMs)) {
+        if (statusAt(league, w, nowMs).phase === 'live') {
+          result.push({ league, w });
+        }
+      }
+      continue;
+    }
     const w = windowAt(league, nowMs);
     const { first, last } = allowedWindowRange(league, nowMs);
     if (w < first || w > last) {
@@ -162,6 +232,9 @@ export function lastFinishedWindow(league, nowMs) {
 }
 
 export function windowsInRange(league, fromMs, toMs, nowMs) {
+  if (isTournament(league)) {
+    return publishedSlotWindows(league, nowMs, fromMs, toMs);
+  }
   const { first, last } = allowedWindowRange(league, nowMs);
   const offset = leagueOffsetMs(league);
   const lo = Math.max(first, Math.ceil((fromMs - offset) / windowMs));
@@ -174,5 +247,5 @@ export function windowsInRange(league, fromMs, toMs, nowMs) {
 }
 
 export function roundLabel(round) {
-  return `Regular Season - ${round}`;
+  return typeof round === 'string' ? round : `Regular Season - ${round}`;
 }

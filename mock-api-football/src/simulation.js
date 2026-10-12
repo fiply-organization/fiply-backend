@@ -12,6 +12,7 @@ import {
   statusAt,
   allowedWindowRange
 } from './schedule.js';
+import { SHOOTOUT_COMMENT } from './tournaments.js';
 
 const SCORER_WEIGHTS = { Attacker: 8, Midfielder: 3, Defender: 1, Goalkeeper: 0 };
 
@@ -63,11 +64,11 @@ function outfieldStarters(team) {
   return team.starters.filter(entry => entry.player.position !== 'Goalkeeper').map(entry => entry.player);
 }
 
-function goalEvents(rng, team, count) {
+function goalEvents(rng, team, count, firstMinute = 1, lastMinute = 90) {
   const starters = team.starters.map(entry => entry.player);
   const events = [];
   for (let i = 0; i < count; i++) {
-    const minute = pickInt(rng, 1, 90);
+    const minute = pickInt(rng, firstMinute, lastMinute);
     const scorer = weightedPick(rng, starters, player => SCORER_WEIGHTS[player.position]);
     const penalty = chance(rng, 0.08);
     let assist = null;
@@ -127,6 +128,62 @@ function substitutionEvents(rng, team) {
   }));
 }
 
+function shootout(rng, home, away) {
+  const takers = team => outfieldStarters(team);
+  const kicks = [];
+  const scored = { [home.id]: 0, [away.id]: 0 };
+  for (let round = 0; round < 5 || scored[home.id] === scored[away.id]; round++) {
+    for (const team of [home, away]) {
+      const taker = takers(team)[round % takers(team).length];
+      const goal = chance(rng, 0.76);
+      if (goal) {
+        scored[team.id]++;
+      }
+      kicks.push({
+        minute: 121,
+        teamId: team.id,
+        type: 'Goal',
+        detail: goal ? 'Penalty' : 'Missed Penalty',
+        playerId: taker.id,
+        assistId: null,
+        comments: SHOOTOUT_COMMENT,
+        shootout: true
+      });
+    }
+    if (round > 30) {
+      break;
+    }
+  }
+  return { kicks, score: { home: scored[home.id], away: scored[away.id] } };
+}
+
+function decide(rng, pairing, rates, events, goalsHome, goalsAway) {
+  const fulltime = { home: goalsHome, away: goalsAway };
+  if (!pairing.knockout || goalsHome !== goalsAway) {
+    return { fulltime, extratime: null, penalty: null };
+  }
+  const extraHome = poisson(rng, rates.home * 0.3, 2);
+  const extraAway = poisson(rng, rates.away * 0.3, 2);
+  events.push(...goalEvents(rng, pairing.home, extraHome, 91, 120), ...goalEvents(rng, pairing.away, extraAway, 91, 120));
+  const extratime = { home: extraHome, away: extraAway };
+  if (extraHome !== extraAway) {
+    return { fulltime, extratime, penalty: null };
+  }
+  const { kicks, score } = shootout(rng, pairing.home, pairing.away);
+  events.push(...kicks);
+  return { fulltime, extratime, penalty: score };
+}
+
+function winnerOf(home, away, goalsHome, goalsAway, penalty) {
+  if (goalsHome !== goalsAway) {
+    return goalsHome > goalsAway ? home : away;
+  }
+  if (penalty) {
+    return penalty.home > penalty.away ? home : away;
+  }
+  return null;
+}
+
 export function match(league, w) {
   const id = fixtureIdOf(league, w);
   const cache = matchCacheFor(seasonOf(league, w));
@@ -134,7 +191,8 @@ export function match(league, w) {
   if (cached) {
     return cached;
   }
-  const { home, away, round } = matchFor(league, w);
+  const pairing = matchFor(league, w);
+  const { home, away, round } = pairing;
   const rng = rngFor('match', id);
   const referee = pick(rng, world.referees);
   const rates = lambdas(home, away);
@@ -147,7 +205,11 @@ export function match(league, w) {
     ...cardEvents(rng, away),
     ...substitutionEvents(rng, home),
     ...substitutionEvents(rng, away)
-  ].sort((a, b) => a.minute - b.minute);
+  ];
+  const { fulltime, extratime, penalty } = decide(rng, pairing, rates, events, goalsHome, goalsAway);
+  events.sort((a, b) => a.minute - b.minute);
+  const totalHome = goalsHome + (extratime ? extratime.home : 0);
+  const totalAway = goalsAway + (extratime ? extratime.away : 0);
   const htHome = events.filter(e => e.type === 'Goal' && e.teamId === home.id && e.minute <= 45).length;
   const htAway = events.filter(e => e.type === 'Goal' && e.teamId === away.id && e.minute <= 45).length;
   const result = {
@@ -157,8 +219,13 @@ export function match(league, w) {
     home,
     away,
     round,
-    goalsHome,
-    goalsAway,
+    knockout: Boolean(pairing.knockout),
+    goalsHome: totalHome,
+    goalsAway: totalAway,
+    fulltime,
+    extratime,
+    penalty,
+    winner: winnerOf(home, away, totalHome, totalAway, penalty),
     htHome,
     htAway,
     events,
@@ -176,7 +243,12 @@ export function visibleEvents(m, status) {
     return [];
   }
   if (status.phase === 'live') {
-    return m.events.filter(event => event.minute <= status.elapsed);
+    const played = m.events.filter(event => !event.shootout && event.minute <= status.elapsed);
+    if (status.shootoutProgress === undefined) {
+      return played;
+    }
+    const kicks = m.events.filter(event => event.shootout);
+    return [...played, ...kicks.slice(0, Math.floor(kicks.length * Math.min(1, status.shootoutProgress)))];
   }
   if (!status.goalTakenBack) {
     return m.events;
@@ -189,7 +261,7 @@ export function scoreAt(m, status) {
   if (status.phase === 'pre' || status.short === 'CANC' || status.short === 'AWD') {
     return { home: null, away: null };
   }
-  const visible = visibleEvents(m, status);
+  const visible = visibleEvents(m, status).filter(e => !e.shootout);
   return {
     home: visible.filter(e => e.type === 'Goal' && e.teamId === m.home.id).length,
     away: visible.filter(e => e.type === 'Goal' && e.teamId === m.away.id).length
@@ -228,10 +300,14 @@ export function fixtureJson(m, nowMs) {
   const secondHalfKnown = status.phase === 'post' || (status.phase === 'live' && status.elapsed >= 46);
   let winnerHome = null;
   let winnerAway = null;
-  if (status.phase !== 'pre' && score.home !== score.away) {
+  if (status.phase === 'post' && m.knockout && m.winner) {
+    winnerHome = m.winner.id === m.home.id;
+    winnerAway = !winnerHome;
+  } else if (status.phase !== 'pre' && score.home !== score.away) {
     winnerHome = score.home > score.away;
     winnerAway = !winnerHome;
   }
+  const decided = status.phase === 'post' && m.knockout;
   return {
     fixture: {
       id: m.id,
@@ -254,9 +330,11 @@ export function fixtureJson(m, nowMs) {
     goals: { home: score.home, away: score.away },
     score: {
       halftime: halftimeKnown ? { home: m.htHome, away: m.htAway } : { home: null, away: null },
-      fulltime: status.phase === 'post' ? { home: score.home, away: score.away } : { home: null, away: null },
-      extratime: { home: null, away: null },
-      penalty: { home: null, away: null }
+      fulltime: status.phase !== 'post'
+        ? { home: null, away: null }
+        : decided ? m.fulltime : { home: score.home, away: score.away },
+      extratime: decided && m.extratime ? m.extratime : { home: null, away: null },
+      penalty: decided && m.penalty ? m.penalty : { home: null, away: null }
     }
   };
 }
@@ -264,13 +342,13 @@ export function fixtureJson(m, nowMs) {
 export function eventsJson(m, nowMs) {
   const status = matchStatus(m, nowMs);
   return visibleEvents(m, status).map(event => ({
-    time: { elapsed: event.minute, extra: null },
+    time: { elapsed: event.shootout ? 120 : event.minute, extra: null },
     team: teamRef(world.teamsById.get(event.teamId)),
     player: playerRefById(event.playerId),
     assist: playerRefById(event.assistId),
     type: event.type,
     detail: event.detail,
-    comments: null
+    comments: event.comments ?? null
   }));
 }
 

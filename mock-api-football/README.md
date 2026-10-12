@@ -25,6 +25,21 @@ składy i statystyki są generowane z PRNG zasianego ID-kiem. Konsekwencje:
 → po 22 zawodników (ID `teamId * 100 + 1..22`), trenerzy (`teamId * 100 + 99`),
 stadiony (`teamId + 800`), pseudo-transfery, kontuzje, trofea.
 
+Do tego dwa turnieje (kraj „World”, typ `Cup`), po 16 drużyn wziętych z obu lig. Edycja to rok
+kalendarzowy, a rundy są rozłożone na cały rok, więc co miesiąc coś się dzieje:
+
+- **1003 Mock Cup** — *Round of 16* (marzec), *Quarter-finals* (czerwiec), *Semi-finals* (październik),
+  *Final* (grudzień). Bez tabeli (`coverage.standings = false`, `/standings` zwraca pustą listę).
+- **1004 Mock Champions League** — 4 kolejki *League Stage* (luty–maj) z tabelą i opisami stref,
+  *Knockout Round Play-offs* (miejsca 5–12, lipiec), ćwierćfinały (miejsca 1–4 kontra zwycięzcy baraży,
+  wrzesień), półfinały (listopad) i finał (grudzień). Backend musi mieć 1004 w `KNOCKOUT_LEAGUE_IDS`.
+
+Mecz następnej rundy pojawia się w `/fixtures` dopiero, gdy skończy się cała poprzednia runda. Remis
+w meczu pucharowym idzie przez przerwę (`BT`, minuta 90), dogrywkę (`ET`), przerwę (`BT`, 105), a przy
+dalszym remisie przez przerwę (`BT`, 120) i karne (`P`) — kończy się `AET` albo `PEN`, z wynikiem po
+90 minutach w `score.fulltime`, golami dogrywki w `score.extratime` i serią w `score.penalty`. Strzały
+z serii są zdarzeniami z `comments: "Penalty Shootout"`.
+
 ## Uruchomienie
 
 ```
@@ -118,8 +133,8 @@ Wszystkie odpowiedzi w kopercie `{get, parameters, errors, results, paging, resp
 - parametr `timezone` jest ignorowany — wszystko w UTC (`+00:00`),
 - gęstość terminarza jest nierealistyczna (mecz ligi co 2 h, ~12 meczów/dzień/ligę) —
   to celowe: zawsze jest co typować, co oglądać live i co rozliczać,
-- statusy meczów tylko `NS / 1H / HT / 2H / FT`, a przy `MOCK_CHAOS` dochodzą `CANC` i `AWD`
-  (nadal bez `PST`/`AET`/`PEN`),
+- statusy meczów ligowych tylko `NS / 1H / HT / 2H / FT`, a przy `MOCK_CHAOS` dochodzą `CANC` i `AWD`
+  (bez `PST`; `BT`, `ET`, `P`, `AET` i `PEN` mają tylko mecze pucharowe turniejów),
 - kursy: 3 bukmacherów (Bet365=8, Unibet=16, 1xBet=11) × 3 rynki (Match Winner=1,
   Goals Over/Under=2.5=5, Both Teams Score=8),
 - składy wyjściowe są stałe per drużyna (zmienne są zmiany w trakcie meczu),
