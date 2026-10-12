@@ -11,6 +11,8 @@ public interface PlayerFormPort {
 
     List<SettledBet> settledMatchBets(UUID userId, Instant kickoffFrom, Instant kickoffTo);
 
+    int longestPointsStreak(UUID userId, Instant kickoffFrom, Instant kickoffTo);
+
     boolean isVisibleTo(UUID viewerId, UUID playerId);
 
     record SettledBet(UUID id, BetType betType, int points, int maxPoints, OffsetDateTime settledAt) {

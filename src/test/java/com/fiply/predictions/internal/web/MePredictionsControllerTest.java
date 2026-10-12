@@ -43,7 +43,7 @@ class MePredictionsControllerTest {
 
     @Test
     void history_returnsMatchCardsAndTheNextCursor() throws Exception {
-        when(predictionQueryService.history(null, null, null, null)).thenReturn(new PredictionHistory(List.of(card()), 128, "1:903"));
+        when(predictionQueryService.history(null, null, null, null, null)).thenReturn(new PredictionHistory(List.of(card()), 128, "1:903"));
 
         mockMvc.perform(get("/api/me/predictions"))
                 .andExpect(status().isOk())
@@ -54,27 +54,37 @@ class MePredictionsControllerTest {
 
     @Test
     void history_passesLimitAndCursorThrough() throws Exception {
-        when(predictionQueryService.history(null, null, 5, "1:903")).thenReturn(new PredictionHistory(List.of(), 0, null));
+        when(predictionQueryService.history(null, null, null, 5, "1:903")).thenReturn(new PredictionHistory(List.of(), 0, null));
 
         mockMvc.perform(get("/api/me/predictions").param("limit", "5").param("cursor", "1:903"))
                 .andExpect(status().isOk());
 
-        verify(predictionQueryService).history(null, null, 5, "1:903");
+        verify(predictionQueryService).history(null, null, null, 5, "1:903");
+    }
+
+    @Test
+    void history_passesTheStartedFilterThrough() throws Exception {
+        when(predictionQueryService.history(null, null, true, null, null)).thenReturn(new PredictionHistory(List.of(), 0, null));
+
+        mockMvc.perform(get("/api/me/predictions").param("started", "true"))
+                .andExpect(status().isOk());
+
+        verify(predictionQueryService).history(null, null, true, null, null);
     }
 
     @Test
     void history_passesCompetitionAndSeasonFiltersThrough() throws Exception {
-        when(predictionQueryService.history(39L, 2025, null, null)).thenReturn(new PredictionHistory(List.of(), 0, null));
+        when(predictionQueryService.history(39L, 2025, null, null, null)).thenReturn(new PredictionHistory(List.of(), 0, null));
 
         mockMvc.perform(get("/api/me/predictions").param("leagueApiId", "39").param("season", "2025"))
                 .andExpect(status().isOk());
 
-        verify(predictionQueryService).history(39L, 2025, null, null);
+        verify(predictionQueryService).history(39L, 2025, null, null, null);
     }
 
     @Test
     void history_madeUpCursor_returns400() throws Exception {
-        when(predictionQueryService.history(null, null, null, "nonsense")).thenThrow(new InvalidCursorException("nonsense"));
+        when(predictionQueryService.history(null, null, null, null, "nonsense")).thenThrow(new InvalidCursorException("nonsense"));
 
         mockMvc.perform(get("/api/me/predictions").param("cursor", "nonsense"))
                 .andExpect(status().isBadRequest())
@@ -91,6 +101,6 @@ class MePredictionsControllerTest {
                 "finished", null, null, null,
                 new CompetitionFixture.Score(2, 1, null, null),
                 "Regular Season - 12",
-                new CompetitionFixture.Summary(2, 4, "2:1", true, 3, 1));
+                new CompetitionFixture.Summary(2, 4, "2:1", true, 3, 1), List.of(), null);
     }
 }

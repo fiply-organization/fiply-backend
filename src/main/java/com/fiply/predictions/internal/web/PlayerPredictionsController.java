@@ -28,7 +28,10 @@ class PlayerPredictionsController {
             description = "The same cards as my own history, carrying that player's picks and points. Only "
                     + "matches already settled are listed, and only a player who shares a group with the "
                     + "caller can be looked at; anybody else answers 404, the same as a player who does not "
-                    + "exist. Newest kickoff first, with the same opaque cursor as my own history.")
+                    + "exist. Newest kickoff first, with the same opaque cursor as my own history. Each row "
+                    + "carries that player's bets one per market with outcome and points (bets) and, for "
+                    + "comparing, the caller's own bets on the same match (viewerBets); looking at yourself "
+                    + "leaves viewerBets null.")
     @ApiResponses({
             @ApiResponse(responseCode = "404", description = "No such player among the people you share a group with"),
             @ApiResponse(responseCode = "400", description = "Cursor is not one this endpoint issued")

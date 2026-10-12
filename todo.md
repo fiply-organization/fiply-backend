@@ -221,6 +221,15 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
     ale ich nie zapisuje (`PreviousSeasonSyncService` liczy z nich tylko wyniki drużyn), więc drabinki z bazy
     nie zbudujesz. Zapis przez zwykły `FixtureSyncWriter` odpaliłby zdarzenia rozliczeń dla starych meczów —
     najpierw projekt. Do tego lista sezonów z etykietą i parametr sezonu (klucz cache katalogu!).
+  - [x] ~~Zgłaszanie gracza (potrzeba 136)~~ — **zrobione 2026-10-12**: moduł `moderation`, `POST /api/users/{userId}/report`
+    (`{reason}`, 204; siebie 422, nieaktywny 404; powtórka nadpisuje powód), lista `GET /api/admin/reports` dla ADMIN-a,
+    RODO (eksport własnych zgłoszeń, kasowanie obu stron przy usunięciu konta). Otwarte dalej: K33, K34 (obsługa i kary).
+  - [x] ~~Seria meczów z punktami w sezonie rangi~~ — **zrobione 2026-10-12**: `RankView.longestPointsStreak` (okno
+    sezonu rangi po kickoffie, liczone przy odczycie); `ProfileStats.longestPointsStreak` zostaje za cały czas.
+  - [x] ~~Wynik typu w historii i filtr trwających~~ — **zrobione 2026-10-12**: wiersze `/api/me/predictions` i
+    `/api/users/{userId}/predictions` niosą `bets` (rynki z `outcome` i punktami, jak `/prediction/result`), a cudza
+    historia też `viewerBets` (typy pytającego do porównania); `?started=true` w mojej historii odcina mecze przed
+    kickoffem (SQL po `kickoff_at`, który podąża za przełożeniem). Imiona piłkarzy jednym zbiorczym `playerNames`.
   - **Polskie nazwy rund (stage `OTHER`, rundy pucharów krajowych).** Tekst to sprawa klienta; serwer nie ma
     lepszego źródła niż słownik aplikacji. Ewentualnie numer rundy — do decyzji.
 - [ ] **H2H z historii dostawcy (zrobić razem z pierwszym buildem aplikacji na `api.fiply.app`).** Dziś „Ostatnie
@@ -233,7 +242,7 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
   - nowa tabela w `football` ze snapshotem nazw i herbów drużyn oraz rozgrywek (mogą być spoza naszej bazy);
   - odczyt: nasze mecze + zapisane, bez duplikatów i sparingów, 5 najnowszych **sprzed** kickoffu (decyzja 15);
     kontrakt `FixtureForm.HeadToHead` bez zmian;
-  - **pierwsza nowa migracja (`V10__…`)** — prod ma dane, edycja w miejscu + `down -v` odpada (O-5);
+  - **nowa migracja (`V11__…`; `V10` zajął `moderation`)** — prod ma dane, edycja w miejscu + `down -v` odpada (O-5);
   - do decyzji: sparingi pomijać (propozycja), 5 czy 10 meczów; opcjonalnie tym samym mechanizmem
     „Ostatnie spotkania” drużyny z `/fixtures?team=X&last=5` (2 zapytania na mecz).
 

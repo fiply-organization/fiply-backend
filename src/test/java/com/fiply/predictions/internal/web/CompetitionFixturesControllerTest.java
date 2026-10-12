@@ -53,7 +53,7 @@ class CompetitionFixturesControllerTest {
                         new CompetitionFixture.TeamCard(10L, "Home", "HOM", "h"),
                         new CompetitionFixture.TeamCard(20L, "Away", "AWY", "a"),
                         kickoff, kickoff, "live", 45, 2, "FIRST_HALF",
-                        new CompetitionFixture.Score(1, 0, null, null), "Regular Season - 12", null)));
+                        new CompetitionFixture.Score(1, 0, null, null), "Regular Season - 12", null, null, null)));
 
         mockMvc.perform(get("/api/competitions/1001/fixtures")
                         .param("date", "2026-07-06")

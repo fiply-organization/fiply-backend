@@ -31,6 +31,13 @@ class PlayerFormApiImpl implements PlayerFormApi {
 
     @Override
     @Transactional(readOnly = true)
+    public int longestPointsStreak(UUID userId, Instant kickoffFrom, Instant kickoffTo) {
+        return repository.longestPointsStreakBetween(userId, kickoffFrom.atOffset(ZoneOffset.UTC),
+                kickoffTo.atOffset(ZoneOffset.UTC));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public boolean isVisibleTo(UUID viewerId, UUID playerId) {
         return viewerId.equals(playerId) || userDirectoryPort.isActive(playerId);
     }

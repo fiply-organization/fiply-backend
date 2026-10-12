@@ -46,5 +46,7 @@ VALUES
     ('9cb00000-0000-0000-0000-000000000003', '9c000000-0000-0000-0000-000000000002', 'MATCH', 973201, 973002, 2026,
      'EXACT_SCORE', 1, 0, NULL, 'LOST', 'MISS', 0, now(), now(), now() - interval '1 day'),
     ('9cb00000-0000-0000-0000-000000000004', '9c000000-0000-0000-0000-000000000002', 'MATCH', 973301, 973001, 2026,
-     'EXACT_SCORE', 3, 0, NULL, 'PENDING', NULL, 0, now(), now(), now() + interval '2 days')
+     'EXACT_SCORE', 3, 0, NULL, 'PENDING', NULL, 0, now(), now(), now() + interval '2 days'),
+    ('9cb00000-0000-0000-0000-000000000005', '9c000000-0000-0000-0000-000000000001', 'MATCH', 973101, 973001, 2026,
+     'EXACT_SCORE', 1, 1, NULL, 'LOST', 'MISS', 0, now(), now(), now() - interval '3 days')
 ON CONFLICT DO NOTHING;

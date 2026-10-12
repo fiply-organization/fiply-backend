@@ -1,6 +1,7 @@
 package com.fiply.predictions.internal;
 
 import com.fiply.IntegrationTest;
+import com.fiply.shared.game.PredictionOutcome;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,6 +56,44 @@ class PlayerHistoryIntegrationTest {
         assertThat(history.rows().getLast().prediction().points())
                 .as("the card carries that player's points, not the viewer's")
                 .isEqualTo(4);
+    }
+
+    @Test
+    void eachRowCarriesThePlayersBetsAndTheViewersOwnForComparing() {
+        signedInAs(VIEWER);
+
+        CompetitionFixture opener = predictionQueryService.settledHistoryOf(PEER, null, null, null, null)
+                .rows().getLast();
+
+        assertThat(opener.fixtureId()).isEqualTo(973101L);
+        assertThat(opener.bets()).singleElement().satisfies(bet -> {
+            assertThat(bet.predicted()).isEqualTo("2:1");
+            assertThat(bet.outcome()).isEqualTo(PredictionOutcome.EXACT_HIT);
+            assertThat(bet.points()).isEqualTo(4);
+        });
+        assertThat(opener.viewerBets()).singleElement().satisfies(bet -> {
+            assertThat(bet.predicted()).as("the viewer's own pick on the same match").isEqualTo("1:1");
+            assertThat(bet.outcome()).isEqualTo(PredictionOutcome.MISS);
+        });
+        assertThat(predictionQueryService.settledHistoryOf(PEER, null, null, null, null).rows().getFirst()
+                .viewerBets())
+                .as("a match the viewer did not bet on compares with nothing")
+                .isEmpty();
+    }
+
+    @Test
+    void myOwnHistoryCanLeaveOutTheMatchesStillToBePlayed() {
+        signedInAs(PEER);
+
+        PredictionHistory everything = predictionQueryService.history(null, null, null, null, null);
+        PredictionHistory started = predictionQueryService.history(null, null, true, null, null);
+
+        assertThat(everything.total()).isEqualTo(4);
+        assertThat(started.rows()).extracting(CompetitionFixture::fixtureId)
+                .as("Sunday's match has not kicked off yet")
+                .containsExactly(973201L, 973102L, 973101L);
+        assertThat(started.total()).isEqualTo(3);
+        assertThat(started.rows().getFirst().viewerBets()).as("my own history compares with nobody").isNull();
     }
 
     @Test

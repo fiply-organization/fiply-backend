@@ -12,6 +12,14 @@ public interface FixtureEventRepository extends JpaRepository<FixtureEvent, Long
 
     List<FixtureEvent> findByFixture(Fixture fixture);
 
+    @Query("""
+            select e from FixtureEvent e
+            where e.fixture.apiId in :fixtureApiIds
+              and (e.playerApiId in :playerApiIds or e.assistPlayerApiId in :playerApiIds)
+            """)
+    List<FixtureEvent> findByFixtureApiIdsAndPlayers(@Param("fixtureApiIds") Collection<Long> fixtureApiIds,
+                                                     @Param("playerApiIds") Collection<Long> playerApiIds);
+
     @Modifying
     @Query("delete from FixtureEvent e where e.fixture = :fixture")
     void deleteByFixture(@Param("fixture") Fixture fixture);

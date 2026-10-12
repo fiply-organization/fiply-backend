@@ -3,6 +3,7 @@ package com.fiply.predictions.internal;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 
 @Schema(description = "A match card for a competition list, with the user's prediction summary.")
 public record CompetitionFixture(
@@ -28,7 +29,18 @@ public record CompetitionFixture(
         String round,
         @Schema(description = "The user's prediction summary. Always present, with betsPlaced 0 when nothing is "
                 + "placed, so the card can print how many markets the match offers")
-        Summary prediction
+        Summary prediction,
+        @Schema(description = "The player's bets on this match, one per market, with "
+                + "the same per-market outcome as /api/fixtures/{fixtureId}/prediction/result: while a bet is "
+                + "PENDING its outcome is null and its points 0. Filled only in a prediction history "
+                + "(/api/me/predictions, /api/users/{userId}/predictions), where it is the history owner's bets; "
+                + "null in every other list")
+        List<PredictionResultView.BetResult> bets,
+        @Schema(description = "The caller's own bets on the same match, for comparing "
+                + "side by side, shaped like bets; empty when the caller did not bet on it. Filled only in "
+                + "another player's history (/api/users/{userId}/predictions); null everywhere else, my own "
+                + "history included")
+        List<PredictionResultView.BetResult> viewerBets
 ) {
 
     @Schema(description = "Team card: id, name, short code, crest.")

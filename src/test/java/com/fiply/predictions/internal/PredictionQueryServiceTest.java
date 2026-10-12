@@ -103,9 +103,9 @@ class PredictionQueryServiceTest {
     @Test
     void history_withoutAnyBets_asksFootballNothing() {
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
-        when(repository.findHistoryPage(USER_ID, true, 0L, true, 0, Limit.of(21))).thenReturn(List.of());
+        when(repository.findHistoryPage(USER_ID, true, 0L, true, 0, true, NOW, Limit.of(21))).thenReturn(List.of());
 
-        PredictionHistory history = service().history(null, null, null, null);
+        PredictionHistory history = service().history(null, null, null, null, null);
 
         assertThat(history.rows()).isEmpty();
         assertThat(history.nextCursor()).isNull();
@@ -115,7 +115,7 @@ class PredictionQueryServiceTest {
     @Test
     void history_asksForOneMoreThanThePageAndHandsBackACursor() {
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
-        when(repository.findHistoryPage(USER_ID, true, 0L, true, 0, Limit.of(3))).thenReturn(List.of(
+        when(repository.findHistoryPage(USER_ID, true, 0L, true, 0, true, NOW, Limit.of(3))).thenReturn(List.of(
                 new HistoryEntry(903L, NOW.minusDays(1)),
                 new HistoryEntry(902L, NOW.minusDays(2)),
                 new HistoryEntry(901L, NOW.minusDays(3))));
@@ -127,7 +127,7 @@ class PredictionQueryServiceTest {
                 UserPrediction.exactScore(USER_ID, 902L, 0, 0),
                 UserPrediction.scorer(USER_ID, 902L, 4003L)));
 
-        PredictionHistory history = service().history(null, null, 2, null);
+        PredictionHistory history = service().history(null, null, null, 2, null);
 
         assertThat(history.rows()).extracting(CompetitionFixture::fixtureId)
                 .as("newest kickoff first, and only the page the caller asked for")
@@ -138,19 +138,34 @@ class PredictionQueryServiceTest {
                 .isEqualTo(2);
         assertThat(history.nextCursor())
                 .isEqualTo(NOW.minusDays(2).toInstant().toEpochMilli() + ":902");
+        assertThat(history.rows().get(1).bets())
+                .as("the row carries each market's bet, so the list needs no call per match")
+                .extracting(PredictionResultView.BetResult::type)
+                .containsExactly("EXACT_SCORE", "SCORER");
+        assertThat(history.rows().get(1).viewerBets()).as("my own history compares with nobody").isNull();
+    }
+
+    @Test
+    void history_startedOnly_asksForMatchesWhoseKickoffHasPassed() {
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(repository.findHistoryPage(USER_ID, true, 0L, true, 0, false, NOW, Limit.of(21)))
+                .thenReturn(List.of());
+
+        assertThat(service().history(null, null, true, null, null).rows()).isEmpty();
+        verify(repository).countHistoryMatches(USER_ID, true, 0L, true, 0, false, NOW);
     }
 
     @Test
     void history_matchWhoseBetsDisagreeOnKickoff_isStillListedOnce() {
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
-        when(repository.findHistoryPage(USER_ID, true, 0L, true, 0, Limit.of(21))).thenReturn(List.of(
+        when(repository.findHistoryPage(USER_ID, true, 0L, true, 0, true, NOW, Limit.of(21))).thenReturn(List.of(
                 new HistoryEntry(901L, NOW.minusDays(2)),
                 new HistoryEntry(901L, NOW.minusDays(3))));
         when(fixturePort.listFixtures(List.of(901L)))
                 .thenReturn(List.of(playedFixture(901L, NOW.minusDays(2))));
         when(repository.findByUserIdAndFixtureApiIdIn(USER_ID, List.of(901L))).thenReturn(List.of());
 
-        PredictionHistory history = service().history(null, null, null, null);
+        PredictionHistory history = service().history(null, null, null, null, null);
 
         assertThat(history.rows()).extracting(CompetitionFixture::fixtureId)
                 .as("a bet saved as the match was being moved must not double the row in history")
@@ -160,27 +175,27 @@ class PredictionQueryServiceTest {
     @Test
     void history_lastPageEndsWithoutACursor() {
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
-        when(repository.findHistoryPage(USER_ID, true, 0L, true, 0, Limit.of(21)))
+        when(repository.findHistoryPage(USER_ID, true, 0L, true, 0, true, NOW, Limit.of(21)))
                 .thenReturn(List.of(new HistoryEntry(901L, NOW.minusDays(3))));
         when(fixturePort.listFixtures(List.of(901L)))
                 .thenReturn(List.of(playedFixture(901L, NOW.minusDays(3))));
         when(repository.findByUserIdAndFixtureApiIdIn(USER_ID, List.of(901L))).thenReturn(List.of(
                 UserPrediction.exactScore(USER_ID, 901L, 0, 0)));
 
-        assertThat(service().history(null, null, null, null).nextCursor()).isNull();
+        assertThat(service().history(null, null, null, null, null).nextCursor()).isNull();
     }
 
     @Test
     void history_continuesFromTheCursorItIssued() {
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
         OffsetDateTime kickoff = NOW.minusDays(2);
-        when(repository.findHistoryPageBefore(USER_ID, true, 0L, true, 0, kickoff, 902L, Limit.of(21)))
+        when(repository.findHistoryPageBefore(USER_ID, true, 0L, true, 0, true, NOW, kickoff, 902L, Limit.of(21)))
                 .thenReturn(List.of(new HistoryEntry(901L, NOW.minusDays(3))));
         when(fixturePort.listFixtures(List.of(901L)))
                 .thenReturn(List.of(playedFixture(901L, NOW.minusDays(3))));
         when(repository.findByUserIdAndFixtureApiIdIn(USER_ID, List.of(901L))).thenReturn(List.of());
 
-        PredictionHistory history = service().history(null, null, null, kickoff.toInstant().toEpochMilli() + ":902");
+        PredictionHistory history = service().history(null, null, null, null, kickoff.toInstant().toEpochMilli() + ":902");
 
         assertThat(history.rows()).extracting(CompetitionFixture::fixtureId).containsExactly(901L);
     }
@@ -189,17 +204,17 @@ class PredictionQueryServiceTest {
     void history_madeUpCursor_isRejected() {
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
 
-        assertThatThrownBy(() -> service().history(null, null, null, "not-a-cursor"))
+        assertThatThrownBy(() -> service().history(null, null, null, null, "not-a-cursor"))
                 .isInstanceOf(InvalidCursorException.class);
 
-        verify(repository, never()).findHistoryPage(USER_ID, true, 0L, true, 0, Limit.of(21));
+        verify(repository, never()).findHistoryPage(USER_ID, true, 0L, true, 0, true, NOW, Limit.of(21));
     }
 
     @Test
     void history_aPlayerWithoutBetsIsToldTheCursorIsWrongJustTheSame() {
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
 
-        assertThatThrownBy(() -> service().history(null, null, null, "not-a-cursor"))
+        assertThatThrownBy(() -> service().history(null, null, null, null, "not-a-cursor"))
                 .as("whether a request is valid cannot depend on how much the caller has bet")
                 .isInstanceOf(InvalidCursorException.class);
     }
@@ -208,7 +223,7 @@ class PredictionQueryServiceTest {
     void history_aCursorNoCalendarCouldProduceIsRejectedBeforeItReachesPostgres() {
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
 
-        assertThatThrownBy(() -> service().history(null, null, null, "99999999999999999:1"))
+        assertThatThrownBy(() -> service().history(null, null, null, null, "99999999999999999:1"))
                 .isInstanceOf(InvalidCursorException.class);
     }
 

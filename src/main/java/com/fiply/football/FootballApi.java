@@ -55,6 +55,8 @@ public interface FootballApi {
 
     Map<Long, String> playerNames(long fixtureApiId, Collection<Long> playerApiIds);
 
+    Map<Long, String> playerNames(Collection<Long> fixtureApiIds, Collection<Long> playerApiIds);
+
     Map<Long, CandidateRef> teamRefs(Collection<Long> teamApiIds);
 
     Map<Long, CandidateRef> playerRefs(Collection<Long> playerApiIds);

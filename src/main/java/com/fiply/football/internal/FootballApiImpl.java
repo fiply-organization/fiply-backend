@@ -747,6 +747,24 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
+    public Map<Long, String> playerNames(Collection<Long> fixtureApiIds, Collection<Long> playerApiIds) {
+        if (playerApiIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, String> names = new HashMap<>();
+        if (!fixtureApiIds.isEmpty()) {
+            fixtureEventRepository.findByFixtureApiIdsAndPlayers(fixtureApiIds, playerApiIds)
+                    .forEach(event -> {
+                        putName(names, playerApiIds, event.getPlayerApiId(), event.getPlayerName());
+                        putName(names, playerApiIds, event.getAssistPlayerApiId(), event.getAssistName());
+                    });
+        }
+        playerRepository.findByApiIdIn(playerApiIds)
+                .forEach(player -> names.put(player.getApiId(), player.getName()));
+        return Map.copyOf(names);
+    }
+
+    @Override
     public Map<Long, CandidateRef> teamRefs(Collection<Long> teamApiIds) {
         if (teamApiIds.isEmpty()) {
             return Map.of();

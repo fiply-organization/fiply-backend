@@ -100,12 +100,15 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
             where p.userId = :userId and p.fixtureApiId is not null
               and (:anyLeague = true or p.fixtureLeagueApiId = :leagueApiId)
               and (:anySeason = true or p.fixtureSeasonYear = :seasonYear)
+              and (:anyStart = true or p.kickoffAt <= :startedBy)
             """)
     long countHistoryMatches(@Param("userId") UUID userId,
                              @Param("anyLeague") boolean anyLeague,
                              @Param("leagueApiId") long leagueApiId,
                              @Param("anySeason") boolean anySeason,
-                             @Param("seasonYear") int seasonYear);
+                             @Param("seasonYear") int seasonYear,
+                             @Param("anyStart") boolean anyStart,
+                             @Param("startedBy") OffsetDateTime startedBy);
 
     @Query("""
             select new com.fiply.predictions.internal.domain.HistoryEntry(p.fixtureApiId, p.kickoffAt)
@@ -113,6 +116,7 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
             where p.userId = :userId and p.fixtureApiId is not null
               and (:anyLeague = true or p.fixtureLeagueApiId = :leagueApiId)
               and (:anySeason = true or p.fixtureSeasonYear = :seasonYear)
+              and (:anyStart = true or p.kickoffAt <= :startedBy)
             group by p.fixtureApiId, p.kickoffAt
             order by p.kickoffAt desc, p.fixtureApiId desc
             """)
@@ -121,6 +125,8 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
                                        @Param("leagueApiId") long leagueApiId,
                                        @Param("anySeason") boolean anySeason,
                                        @Param("seasonYear") int seasonYear,
+                                       @Param("anyStart") boolean anyStart,
+                                       @Param("startedBy") OffsetDateTime startedBy,
                                        Limit limit);
 
     @Query("""
@@ -129,6 +135,7 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
             where p.userId = :userId and p.fixtureApiId is not null
               and (:anyLeague = true or p.fixtureLeagueApiId = :leagueApiId)
               and (:anySeason = true or p.fixtureSeasonYear = :seasonYear)
+              and (:anyStart = true or p.kickoffAt <= :startedBy)
               and (p.kickoffAt < :before
                    or (p.kickoffAt = :before and p.fixtureApiId < :beforeApiId))
             group by p.fixtureApiId, p.kickoffAt
@@ -139,6 +146,8 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
                                              @Param("leagueApiId") long leagueApiId,
                                              @Param("anySeason") boolean anySeason,
                                              @Param("seasonYear") int seasonYear,
+                                             @Param("anyStart") boolean anyStart,
+                                             @Param("startedBy") OffsetDateTime startedBy,
                                              @Param("before") OffsetDateTime before,
                                              @Param("beforeApiId") Long beforeApiId,
                                              Limit limit);
@@ -305,6 +314,29 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
             from (select count(*) as streak_length from runs where scored group by run) streaks
             """, nativeQuery = true)
     int longestPointsStreak(@Param("userId") UUID userId);
+
+    @Query(value = """
+            with matches as (
+                select p.fixture_api_id, min(p.kickoff_at) as kickoff_at, sum(p.global_points) as points
+                from user_predictions p
+                where p.user_id = :userId
+                  and p.fixture_api_id is not null
+                  and p.result in ('WON', 'LOST')
+                  and p.kickoff_at >= :kickoffFrom and p.kickoff_at < :kickoffTo
+                group by p.fixture_api_id
+            ),
+            runs as (
+                select points > 0 as scored,
+                       count(*) filter (where points = 0)
+                           over (order by kickoff_at, fixture_api_id) as run
+                from matches
+            )
+            select coalesce(max(streak_length), 0)
+            from (select count(*) as streak_length from runs where scored group by run) streaks
+            """, nativeQuery = true)
+    int longestPointsStreakBetween(@Param("userId") UUID userId,
+                                   @Param("kickoffFrom") OffsetDateTime kickoffFrom,
+                                   @Param("kickoffTo") OffsetDateTime kickoffTo);
 
     @Query("""
             select new com.fiply.predictions.internal.domain.GroupedTally(

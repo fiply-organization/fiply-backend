@@ -83,6 +83,11 @@ class FootballFixtureAdapter implements FixturePort {
     }
 
     @Override
+    public Map<Long, String> playerNames(Collection<Long> fixtureApiIds, Collection<Long> playerApiIds) {
+        return footballApi.playerNames(fixtureApiIds, playerApiIds);
+    }
+
+    @Override
     public List<FixtureListItem> listFixtures(Collection<Long> apiIds) {
         return footballApi.fixtures(apiIds).stream()
                 .map(this::toListItem)

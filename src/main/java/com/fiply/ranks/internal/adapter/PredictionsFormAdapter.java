@@ -23,6 +23,11 @@ class PredictionsFormAdapter implements PlayerFormPort {
     }
 
     @Override
+    public int longestPointsStreak(UUID userId, Instant kickoffFrom, Instant kickoffTo) {
+        return playerFormApi.longestPointsStreak(userId, kickoffFrom, kickoffTo);
+    }
+
+    @Override
     public boolean isVisibleTo(UUID viewerId, UUID playerId) {
         return playerFormApi.isVisibleTo(viewerId, playerId);
     }

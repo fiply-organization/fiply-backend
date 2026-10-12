@@ -31,6 +31,10 @@ public record RankView(
         @Schema(description = "When the tier last changed in this season, null before the first rank")
         OffsetDateTime changedAt,
         @Schema(description = "Highest tier reached this season, null before the first rank") RankTier peakTier,
+        @Schema(description = "The longest run of settled matches in a row, by kickoff, among the matches that "
+                + "kicked off in this rank season, in which the player's bets on the match earned at least one point "
+                + "between them. Counted the same way as the lifetime longestPointsStreak in /api/me/stats; 0 until "
+                + "a settled match of the season earned something", example = "4") int longestPointsStreak,
         RankSeasonView season,
         @Schema(description = "The day the next rank season starts, for labels") LocalDate nextSeasonStartsOn,
         @Schema(description = "The moment the next rank season starts, midnight Warsaw time, for counting down",

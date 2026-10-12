@@ -1,6 +1,7 @@
 package com.fiply.predictions.internal;
 
 import com.fiply.IntegrationTest;
+import com.fiply.predictions.PlayerFormApi;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,6 +34,9 @@ class ProfileStatsIntegrationTest {
 
     @Autowired
     PredictionQueryService predictionQueryService;
+
+    @Autowired
+    PlayerFormApi playerFormApi;
 
     @Autowired
     JdbcTemplate jdbcTemplate;
@@ -95,6 +99,31 @@ class ProfileStatsIntegrationTest {
         }
     }
 
+    @Test
+    void theSeasonStreakCountsOnlyMatchesThatKickedOffInsideTheWindow() {
+        UUID streaker = UUID.fromString("97e00000-0000-0000-0000-0000000000f2");
+        OffsetDateTime first = OffsetDateTime.of(2026, 12, 29, 18, 0, 0, 0, ZoneOffset.UTC);
+        Instant springStart = OffsetDateTime.of(2026, 12, 31, 23, 0, 0, 0, ZoneOffset.UTC).toInstant();
+        Instant springEnd = OffsetDateTime.of(2027, 6, 30, 22, 0, 0, 0, ZoneOffset.UTC).toInstant();
+        try {
+            matchBet(streaker, 970911, first, "EXACT_SCORE", "WON", 4);
+            matchBet(streaker, 970912, first.plusDays(1), "EXACT_SCORE", "WON", 2);
+            matchBet(streaker, 970913, first.plusDays(3), "EXACT_SCORE", "WON", 2);
+            matchBet(streaker, 970914, first.plusDays(4), "EXACT_SCORE", "LOST", 0);
+            matchBet(streaker, 970915, first.plusDays(5), "EXACT_SCORE", "WON", 1);
+
+            assertThat(playerFormApi.longestPointsStreak(streaker, springStart, springEnd))
+                    .as("only the third match of the autumn run kicked off in the spring window")
+                    .isEqualTo(1);
+            signInAs(streaker);
+            assertThat(profileStatsService.stats().longestPointsStreak())
+                    .as("the lifetime figure still runs across the season boundary")
+                    .isEqualTo(3);
+        } finally {
+            jdbcTemplate.update("delete from user_predictions where user_id = ?", streaker);
+        }
+    }
+
     private void matchBet(UUID userId, long fixtureApiId, OffsetDateTime kickoff, String betType, String result,
                           int points) {
         jdbcTemplate.update("""
@@ -135,14 +164,14 @@ class ProfileStatsIntegrationTest {
 
     @Test
     void historyWalksTheMatchesByKickoffNotByWhenTheBetWasPlaced() {
-        PredictionHistory firstPage = predictionQueryService.history(null, null, 2, null);
+        PredictionHistory firstPage = predictionQueryService.history(null, null, null, 2, null);
 
         assertThat(firstPage.rows()).extracting(CompetitionFixture::fixtureId)
                 .as("all three bets were placed in the same instant, so only kickoff can order them")
                 .containsExactly(970201L, 970102L);
         assertThat(firstPage.nextCursor()).isNotNull();
 
-        PredictionHistory secondPage = predictionQueryService.history(null, null, 2, firstPage.nextCursor());
+        PredictionHistory secondPage = predictionQueryService.history(null, null, null, 2, firstPage.nextCursor());
 
         assertThat(secondPage.rows()).extracting(CompetitionFixture::fixtureId).containsExactly(970101L);
         assertThat(secondPage.nextCursor()).as("nothing older left").isNull();
@@ -153,7 +182,7 @@ class ProfileStatsIntegrationTest {
 
     @Test
     void historyNarrowedToOneCompetitionLeavesTheOthersOut() {
-        PredictionHistory history = predictionQueryService.history(970001L, null, null, null);
+        PredictionHistory history = predictionQueryService.history(970001L, null, null, null, null);
 
         assertThat(history.rows()).extracting(CompetitionFixture::fixtureId)
                 .containsExactly(970102L, 970101L);

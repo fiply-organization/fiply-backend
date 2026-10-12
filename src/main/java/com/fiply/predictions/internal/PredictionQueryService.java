@@ -21,6 +21,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -83,12 +84,13 @@ public class PredictionQueryService {
         return fixtures.stream()
                 .map(item -> new Scored(item, summarize(predictionsByFixture.get(item.apiId()))))
                 .filter(scored -> matches(effective, scored.item(), scored.summary(), now))
-                .map(scored -> toCard(competitionApiId, scored.item(), scored.summary()))
+                .map(scored -> toCard(competitionApiId, scored.item(), scored.summary(), null, null))
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public PredictionHistory history(Long leagueApiId, Integer seasonYear, Integer limit, String cursor) {
+    public PredictionHistory history(Long leagueApiId, Integer seasonYear, Boolean started, Integer limit,
+                                     String cursor) {
         UUID userId = currentUserPort.currentUserId();
         int pageSize = Pagination.pageSize(limit);
         HistoryCursor position = HistoryCursor.parse(cursor);
@@ -97,12 +99,15 @@ public class PredictionQueryService {
         long league = anyLeague ? 0L : leagueApiId;
         boolean anySeason = seasonYear == null;
         int season = anySeason ? 0 : seasonYear;
+        boolean anyStart = !Boolean.TRUE.equals(started);
+        OffsetDateTime now = OffsetDateTime.now(clock);
         List<HistoryEntry> entries = position.kickoffAt() == null
-                ? repository.findHistoryPage(userId, anyLeague, league, anySeason, season, page)
-                : repository.findHistoryPageBefore(userId, anyLeague, league, anySeason, season,
+                ? repository.findHistoryPage(userId, anyLeague, league, anySeason, season, anyStart, now, page)
+                : repository.findHistoryPageBefore(userId, anyLeague, league, anySeason, season, anyStart, now,
                         position.kickoffAt(), position.fixtureApiId(), page);
-        return historyPage(userId, entries,
-                repository.countHistoryMatches(userId, anyLeague, league, anySeason, season), pageSize);
+        return historyPage(userId, null, entries,
+                repository.countHistoryMatches(userId, anyLeague, league, anySeason, season, anyStart, now),
+                pageSize);
     }
 
     @Transactional(readOnly = true)
@@ -123,11 +128,12 @@ public class PredictionQueryService {
                 ? repository.findSettledHistoryPage(playerId, anyLeague, league, anySeason, season, page)
                 : repository.findSettledHistoryPageBefore(playerId, anyLeague, league, anySeason, season,
                         position.kickoffAt(), position.fixtureApiId(), page);
-        return historyPage(playerId, entries,
+        return historyPage(playerId, viewerId.equals(playerId) ? null : viewerId, entries,
                 repository.countSettledHistoryMatches(playerId, anyLeague, league, anySeason, season), pageSize);
     }
 
-    private PredictionHistory historyPage(UUID userId, List<HistoryEntry> entries, long total, int pageSize) {
+    private PredictionHistory historyPage(UUID userId, UUID viewerId, List<HistoryEntry> entries, long total,
+                                          int pageSize) {
         if (entries.isEmpty()) {
             return new PredictionHistory(List.of(), total, null);
         }
@@ -141,11 +147,21 @@ public class PredictionQueryService {
                 .findByUserIdAndFixtureApiIdIn(userId, fixtureIds)
                 .stream()
                 .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
+        Map<Long, List<UserPrediction>> viewerPredictionsByFixture = viewerId == null
+                ? Map.of()
+                : repository.findByUserIdAndFixtureApiIdIn(viewerId, fixtureIds).stream()
+                        .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
+        Set<Long> pickedPlayers = new HashSet<>(pickedPlayerIds(flatten(predictionsByFixture)));
+        pickedPlayers.addAll(pickedPlayerIds(flatten(viewerPredictionsByFixture)));
+        Map<Long, String> playerNames = fixturePort.playerNames(fixtureIds, pickedPlayers);
 
         List<CompetitionFixture> cards = fixtureIds.stream()
                 .map(itemsByFixture::get)
                 .filter(Objects::nonNull)
-                .map(item -> toCard(item.leagueApiId(), item, summarize(predictionsByFixture.get(item.apiId()))))
+                .map(item -> toCard(item.leagueApiId(), item, summarize(predictionsByFixture.get(item.apiId())),
+                        betResults(predictionsByFixture.get(item.apiId()), playerNames),
+                        viewerId == null ? null
+                                : betResults(viewerPredictionsByFixture.get(item.apiId()), playerNames)))
                 .toList();
         return new PredictionHistory(cards, total, more ? HistoryCursor.of(rows.getLast()) : null);
     }
@@ -223,6 +239,21 @@ public class PredictionQueryService {
                 totalGlobalPoints);
     }
 
+    private static List<UserPrediction> flatten(Map<Long, List<UserPrediction>> byFixture) {
+        return byFixture.values().stream().flatMap(List::stream).toList();
+    }
+
+    private List<PredictionResultView.BetResult> betResults(List<UserPrediction> predictions,
+                                                            Map<Long, String> playerNames) {
+        if (predictions == null) {
+            return List.of();
+        }
+        return predictions.stream()
+                .sorted(Comparator.comparing(UserPrediction::getBetType))
+                .map(prediction -> toBetResult(prediction, playerNames))
+                .toList();
+    }
+
     private Set<Long> pickedPlayerIds(List<UserPrediction> predictions) {
         return predictions.stream()
                 .map(UserPrediction::getPredictedPlayerApiId)
@@ -288,7 +319,10 @@ public class PredictionQueryService {
         };
     }
 
-    private CompetitionFixture toCard(long competitionApiId, FixturePort.FixtureListItem item, CompetitionFixture.Summary summary) {
+    private CompetitionFixture toCard(long competitionApiId, FixturePort.FixtureListItem item,
+                                      CompetitionFixture.Summary summary,
+                                      List<PredictionResultView.BetResult> bets,
+                                      List<PredictionResultView.BetResult> viewerBets) {
         CompetitionFixture.Score score = item.goalsHome() == null && item.goalsAway() == null
                 ? null
                 : new CompetitionFixture.Score(item.goalsHome(), item.goalsAway(),
@@ -306,7 +340,9 @@ public class PredictionQueryService {
                 item.livePeriod(),
                 score,
                 item.round(),
-                summary
+                summary,
+                bets,
+                viewerBets
         );
     }
 
