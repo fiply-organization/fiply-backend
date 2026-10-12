@@ -20,8 +20,8 @@ class ResultSignatureCalculatorTest {
     private static Fixture sampleFixture() {
         League league = League.fromApi(1001L, "League", "League", null, "Mockland", null, null);
         Season season = Season.fromApi(league, 2026, null, null, true);
-        Team home = Team.fromApi(2001L, "Home", null, null);
-        Team away = Team.fromApi(2002L, "Away", null, null);
+        Team home = Team.fromApi(2001L, "Home", null, null, null);
+        Team away = Team.fromApi(2002L, "Away", null, null, null);
         return Fixture.fromApi(9001L, season, home, away, OffsetDateTime.now(), null);
     }
 

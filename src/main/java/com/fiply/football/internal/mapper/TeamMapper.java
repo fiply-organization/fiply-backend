@@ -8,10 +8,11 @@ import org.springframework.stereotype.Component;
 public class TeamMapper {
 
     public Team toEntity(TeamDto dto) {
-        return Team.fromApi(dto.team().id(), dto.team().name(), dto.team().code(), dto.team().logo());
+        return Team.fromApi(dto.team().id(), dto.team().name(), dto.team().code(), dto.team().logo(),
+                dto.team().national());
     }
 
     public void update(Team team, TeamDto dto) {
-        team.updateFromApi(dto.team().name(), dto.team().code(), dto.team().logo());
+        team.updateFromApi(dto.team().name(), dto.team().code(), dto.team().logo(), dto.team().national());
     }
 }

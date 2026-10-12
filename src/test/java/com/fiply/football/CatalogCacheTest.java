@@ -39,8 +39,8 @@ class CatalogCacheTest {
         BracketLeg secondLeg = new BracketLeg(556L, 2002L, 2001L,
                 OffsetDateTime.parse("2026-05-05T19:00:00Z"), FixtureStatus.FINISHED, 1, 1, 3, 4);
         BracketTie tie = new BracketTie(555L,
-                new TeamInfo(2001L, "FC Barcelona", "FCB", "logo"),
-                new TeamInfo(2002L, "Real Madrid", "RMA", "logo"),
+                new TeamInfo(2001L, "FC Barcelona", "FCB", "logo", null),
+                new TeamInfo(2002L, "Real Madrid", "RMA", "logo", null),
                 2, 2, 4, 3, 2001L,
                 List.of(firstLeg, secondLeg),
                 List.of(444L, 445L));
@@ -67,7 +67,7 @@ class CatalogCacheTest {
     void leaderboardsSurviveTheRoundTrip() {
         CompetitionLeaders leaders = new CompetitionLeaders(
                 List.of(new CompetitionLeaders.PlayerLeader(7001L, "R. Lewandowski", "photo",
-                        new TeamInfo(2001L, "FC Barcelona", "FCB", "logo"), 22)),
+                        new TeamInfo(2001L, "FC Barcelona", "FCB", "logo", null), 22)),
                 List.of(),
                 List.of(),
                 List.of());
@@ -82,13 +82,13 @@ class CatalogCacheTest {
                 OffsetDateTime.parse("2026-08-30T18:00:00Z"),
                 true,
                 new FixtureLineups.TeamLineup(
-                        new TeamInfo(2001L, "FC Barcelona", "FCB", "logo"),
+                        new TeamInfo(2001L, "FC Barcelona", "FCB", "logo", null),
                         "4-3-3",
                         new FixtureLineups.Coach(3001L, "H. Flick", "photo"),
                         List.of(new FixtureLineups.LineupPlayer(7001L, "R. Lewandowski", 9, "F", "3:2", 26, 7, 0)),
                         List.of()),
                 new FixtureLineups.TeamLineup(
-                        new TeamInfo(2002L, "Levante", "LEV", "logo"), null, null, List.of(), List.of()));
+                        new TeamInfo(2002L, "Levante", "LEV", "logo", null), null, null, List.of(), List.of()));
 
         assertThat(roundTrip("catalog-fixture-lineups", lineups))
                 .as("kickoff timestamps have to come back as the same moment, offset included")

@@ -105,6 +105,7 @@ class MapperSamplesTest {
         assertThat(team.getApiId()).isEqualTo(2001L);
         assertThat(team.getName()).isEqualTo("Mock United");
         assertThat(team.getCode()).isEqualTo("MCU");
+        assertThat(team.getNational()).as("the provider says it is a club").isFalse();
     }
 
     @Test
@@ -116,7 +117,7 @@ class MapperSamplesTest {
         assertThat(squad.team().id()).isEqualTo(2001L);
         assertThat(squad.players()).hasSize(3);
 
-        Team team = Team.fromApi(2001L, "Mock United", "MCU", null);
+        Team team = Team.fromApi(2001L, "Mock United", "MCU", null, null);
         Player striker = playerMapper.toEntity(squad.players().get(2), team);
         assertThat(striker.getApiId()).isEqualTo(4003L);
         assertThat(striker.getPosition()).isEqualTo("Attacker");
@@ -132,8 +133,8 @@ class MapperSamplesTest {
         FixtureDto dto = response.response().getFirst();
         League league = League.fromApi(1001L, "Mock Premier League", "League", null, "Mockland", "ML", null);
         Season season = Season.fromApi(league, 2026, null, null, true);
-        Team home = Team.fromApi(2001L, "Mock United", "MCU", null);
-        Team away = Team.fromApi(2002L, "Mock City", "MCC", null);
+        Team home = Team.fromApi(2001L, "Mock United", "MCU", null, null);
+        Team away = Team.fromApi(2002L, "Mock City", "MCC", null, null);
 
         Fixture fixture = fixtureMapper.toEntity(dto, season, home, away);
 
@@ -155,8 +156,8 @@ class MapperSamplesTest {
 
         League league = League.fromApi(1001L, "Mock Premier League", "League", null, "Mockland", "ML", null);
         Season season = Season.fromApi(league, 2026, null, null, true);
-        Team home = Team.fromApi(2001L, "Mock United", "MCU", null);
-        Team away = Team.fromApi(2002L, "Mock City", "MCC", null);
+        Team home = Team.fromApi(2001L, "Mock United", "MCU", null, null);
+        Team away = Team.fromApi(2002L, "Mock City", "MCC", null, null);
         Fixture fixture = Fixture.fromApi(9001L, season, home, away, OffsetDateTime.now(), null);
 
         List<FixtureEvent> events = response.response().stream()

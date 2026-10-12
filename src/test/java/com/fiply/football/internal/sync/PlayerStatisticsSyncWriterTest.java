@@ -57,7 +57,7 @@ class PlayerStatisticsSyncWriterTest {
         writer = new PlayerStatisticsSyncWriter(statisticRepository, playerRepository, teamRepository, lineupRepository);
         League league = League.fromApi(LEAGUE_API_ID, "Mock League", "League", null, "Mockland", "MK", null);
         season = Season.fromApi(league, 2026, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"), true);
-        team = Team.fromApi(2001L, "Mock United", "MUN", null);
+        team = Team.fromApi(2001L, "Mock United", "MUN", null, null);
         player = Player.fromApi(7001L, "R. Lewandowski", "Attacker", 9, "photo", team);
     }
 
@@ -146,7 +146,7 @@ class PlayerStatisticsSyncWriterTest {
 
     @Test
     void recalculateCleanSheets_keepsATransferredKeeperSeparatePerClub() {
-        Team newClub = Team.fromApi(2002L, "Mock City", "MCI", null);
+        Team newClub = Team.fromApi(2002L, "Mock City", "MCI", null, null);
         PlayerStatistic atOldClub = PlayerStatistic.fromApi(season, team, player);
         PlayerStatistic atNewClub = PlayerStatistic.fromApi(season, newClub, player);
         when(lineupRepository.countCleanSheets(season, FixtureStatus.FINISHED)).thenReturn(List.of(

@@ -50,8 +50,8 @@ class LineupSyncWriterTest {
         writer = new LineupSyncWriter(lineupRepository, fixtureRepository, teamRepository);
         League league = League.fromApi(1001L, "Mock League", "League", null, "Mockland", "MK", null);
         Season season = Season.fromApi(league, 2026, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"), true);
-        home = Team.fromApi(2001L, "Mock United", "MUN", null);
-        Team away = Team.fromApi(2002L, "Mock City", "MCI", null);
+        home = Team.fromApi(2001L, "Mock United", "MUN", null, null);
+        Team away = Team.fromApi(2002L, "Mock City", "MCI", null, null);
         fixture = Fixture.fromApi(FIXTURE_API_ID, season, home, away,
                 OffsetDateTime.parse("2026-07-05T14:00:00+00:00"), "Regular Season - 5");
     }

@@ -39,6 +39,7 @@ CREATE TABLE teams (
     search_name VARCHAR(120) GENERATED ALWAYS AS (translate(lower(name), 'áàâäãåāăąćĉčċçďđðéèêëēĕėęěğĝġģĥħíìîïĩīĭįıĵķĺļľŀłńňñņóòôöõøōŏőŕřŗśšşșŝťţțŧúùûüũūŭůűųýÿŷźżž', 'aaaaaaaaacccccdddeeeeeeeeegggghhiiiiiiiiijklllllnnnnooooooooorrrsssssttttuuuuuuuuuuyyyzzz')) STORED,
     code    VARCHAR(10),
     logo    VARCHAR(512),
+    national BOOLEAN,
     CONSTRAINT pk_teams PRIMARY KEY (id),
     CONSTRAINT uq_teams_api_id UNIQUE (api_id)
 );

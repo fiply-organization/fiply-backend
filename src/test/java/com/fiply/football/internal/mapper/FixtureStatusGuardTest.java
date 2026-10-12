@@ -28,8 +28,8 @@ class FixtureStatusGuardTest {
         League league = League.fromApi(1001L, "Mock League", "League", null, "Mockland", null, null);
         Season season = Season.fromApi(league, 2026, null, null, true);
         fixture = Fixture.fromApi(9001L, season,
-                Team.fromApi(2001L, "Home", null, null),
-                Team.fromApi(2002L, "Away", null, null),
+                Team.fromApi(2001L, "Home", null, null, null),
+                Team.fromApi(2002L, "Away", null, null, null),
                 KICKOFF, "Regular Season - 5");
     }
 

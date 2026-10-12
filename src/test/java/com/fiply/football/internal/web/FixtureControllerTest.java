@@ -114,14 +114,14 @@ class FixtureControllerTest {
                 KICKOFF.minusHours(1),
                 true,
                 new FixtureLineups.TeamLineup(
-                        new TeamInfo(10L, "Home", "HOM", "homeLogo"),
+                        new TeamInfo(10L, "Home", "HOM", "homeLogo", null),
                         "4-3-3",
                         new FixtureLineups.Coach(5001L, "Hansi Flick", "coach.png"),
                         List.of(new FixtureLineups.LineupPlayer(7002L, "Lewandowski", 9, "F", "4:2", 26, 3, 0),
                                 new FixtureLineups.LineupPlayer(7004L, "Szczesny", 1, "G", "1:1", 0, 0, 12)),
                         List.of(new FixtureLineups.LineupPlayer(7003L, "Torres", 11, "F", null, 10, 1, 0))),
                 new FixtureLineups.TeamLineup(
-                        new TeamInfo(20L, "Away", "AWY", "awayLogo"),
+                        new TeamInfo(20L, "Away", "AWY", "awayLogo", null),
                         null, null, List.of(), List.of()))));
 
         mockMvc.perform(get("/api/fixtures/555/lineups"))
@@ -180,8 +180,8 @@ class FixtureControllerTest {
                 KICKOFF.toLocalDate(),
                 FixtureStatus.UPCOMING,
                 null,
-                new TeamInfo(10L, "Home", "HOM", "homeLogo"),
-                new TeamInfo(20L, "Away", "AWY", "awayLogo"),
+                new TeamInfo(10L, "Home", "HOM", "homeLogo", null),
+                new TeamInfo(20L, "Away", "AWY", "awayLogo", null),
                 null,
                 null,
                 "Regular Season - 12",

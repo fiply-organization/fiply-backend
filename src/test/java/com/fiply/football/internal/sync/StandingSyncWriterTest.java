@@ -45,7 +45,7 @@ class StandingSyncWriterTest {
         writer = new StandingSyncWriter(standingRepository, teamRepository);
         League league = League.fromApi(1001L, "Mock League", "League", null, "Mockland", "MK", null);
         season = Season.fromApi(league, 2026, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"), true);
-        team = Team.fromApi(2001L, "Mock United", "MUN", null);
+        team = Team.fromApi(2001L, "Mock United", "MUN", null, null);
     }
 
     private static StandingsResponseDto.Standing row(String description) {

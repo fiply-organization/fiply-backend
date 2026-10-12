@@ -88,8 +88,8 @@ class FootballApiImplCompetitionsTest {
     void theShootOutComesAfterExtraTimeInTheOrderTheKicksWereTaken() {
         League league = league(45L, "FA Cup");
         Season season = Season.fromApi(league, 2026, LocalDate.parse("2026-08-01"), LocalDate.parse("2027-05-30"), true);
-        Fixture fixture = Fixture.fromApi(1062L, season, Team.fromApi(1L, "Leeds", "LEE", null),
-                Team.fromApi(2L, "Wolves", "WOL", null), OffsetDateTime.parse("2027-01-10T15:00:00Z"), "3rd Round");
+        Fixture fixture = Fixture.fromApi(1062L, season, Team.fromApi(1L, "Leeds", "LEE", null, null),
+                Team.fromApi(2L, "Wolves", "WOL", null, null), OffsetDateTime.parse("2027-01-10T15:00:00Z"), "3rd Round");
         when(fixtureRepository.findDetailedByApiId(1062L)).thenReturn(Optional.of(fixture));
         when(fixtureEventRepository.findByFixture(fixture)).thenReturn(List.of(
                 FixtureEvent.fromApi(fixture, 120, null, 1L, 11L, "First kick", null, null, "Goal", "Penalty", "Penalty Shootout"),

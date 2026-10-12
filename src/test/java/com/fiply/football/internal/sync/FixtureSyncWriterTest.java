@@ -79,8 +79,8 @@ class FixtureSyncWriterTest {
 
         League league = League.fromApi(1001L, "Mock Premier League", "League", null, "Mockland", null, null);
         Season season = Season.fromApi(league, 2026, null, null, true);
-        Team home = Team.fromApi(2001L, "Mock United", null, null);
-        Team away = Team.fromApi(2002L, "Mock City", null, null);
+        Team home = Team.fromApi(2001L, "Mock United", null, null, null);
+        Team away = Team.fromApi(2002L, "Mock City", null, null, null);
         fixture = Fixture.fromApi(9001L, season, home, away,
                 OffsetDateTime.parse("2026-07-05T14:00:00+00:00"), "Regular Season - 5");
     }

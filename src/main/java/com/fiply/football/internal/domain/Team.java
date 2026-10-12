@@ -33,20 +33,24 @@ public class Team {
 
     private String logo;
 
-    private Team(Long apiId, String name, String code, String logo) {
+    private Boolean national;
+
+    private Team(Long apiId, String name, String code, String logo, Boolean national) {
         this.apiId = apiId;
         this.name = name;
         this.code = code;
         this.logo = logo;
+        this.national = national;
     }
 
-    public static Team fromApi(Long apiId, String name, String code, String logo) {
-        return new Team(apiId, name, code, logo);
+    public static Team fromApi(Long apiId, String name, String code, String logo, Boolean national) {
+        return new Team(apiId, name, code, logo, national);
     }
 
-    public void updateFromApi(String name, String code, String logo) {
+    public void updateFromApi(String name, String code, String logo, Boolean national) {
         this.name = name;
         this.code = code;
         this.logo = logo;
+        this.national = national;
     }
 }

@@ -55,8 +55,8 @@ class LiveFixtureSyncServiceTest {
         League league = League.fromApi(1001L, "Mock League", "League", null, "Mockland", "MK", null);
         Season season = Season.fromApi(league, 2026, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"), true);
         return Fixture.fromApi(apiId, season,
-                Team.fromApi(2001L, "Home", "HOM", null),
-                Team.fromApi(2002L, "Away", "AWY", null),
+                Team.fromApi(2001L, "Home", "HOM", null, null),
+                Team.fromApi(2002L, "Away", "AWY", null, null),
                 OffsetDateTime.parse("2026-07-05T14:00:00+00:00"), "Regular Season - 5");
     }
 

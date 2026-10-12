@@ -181,6 +181,6 @@ class FixtureFormAssembler {
     }
 
     private static TeamInfo toTeamInfo(Team team) {
-        return new TeamInfo(team.getApiId(), team.getName(), team.getCode(), team.getLogo());
+        return new TeamInfo(team.getApiId(), team.getName(), team.getCode(), team.getLogo(), team.getNational());
     }
 }

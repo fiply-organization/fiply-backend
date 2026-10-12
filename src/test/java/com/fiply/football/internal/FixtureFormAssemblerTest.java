@@ -49,8 +49,8 @@ class FixtureFormAssemblerTest {
         assembler = new FixtureFormAssembler(fixtureRepository, predictionRepository);
         League league = League.fromApi(1001L, "La liga", "League", null, "Hiszpania", "ES", null);
         season = Season.fromApi(league, 2026, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"), true);
-        home = Team.fromApi(2001L, "FC Barcelona", "FCB", null);
-        away = Team.fromApi(2002L, "Real Madryt", "REA", null);
+        home = Team.fromApi(2001L, "FC Barcelona", "FCB", null, null);
+        away = Team.fromApi(2002L, "Real Madryt", "REA", null, null);
         upcoming = Fixture.fromApi(9001L, season, home, away, KICKOFF, "Regular Season - 5");
     }
 

@@ -69,8 +69,8 @@ class FixtureWindowSyncServiceTest {
 
     private static Fixture fixture(long apiId) {
         return Fixture.fromApi(apiId, season(),
-                Team.fromApi(2001L, "Home", "HOM", null),
-                Team.fromApi(2002L, "Away", "AWY", null),
+                Team.fromApi(2001L, "Home", "HOM", null, null),
+                Team.fromApi(2002L, "Away", "AWY", null, null),
                 OffsetDateTime.parse("2026-07-05T14:00:00+00:00"), "Regular Season - 5");
     }
 

@@ -45,10 +45,10 @@ class CompetitionControllerTest {
     @Test
     void standings_returnsTableRowsWithZones() throws Exception {
         when(footballApi.standings(1001L)).thenReturn(List.of(
-                new StandingRow(1, new TeamInfo(2001L, "FC Barcelona", "FCB", "logo"), null,
+                new StandingRow(1, new TeamInfo(2001L, "FC Barcelona", "FCB", "logo", null), null,
                         20, 13, 3, 4, 35, 18, 17, 42, "WWDLW",
                         QualificationZone.CHAMPIONS_LEAGUE, "Promotion - Champions League (Group Stage: )"),
-                new StandingRow(10, new TeamInfo(2010L, "Levante", "LEV", "logo"), null,
+                new StandingRow(10, new TeamInfo(2010L, "Levante", "LEV", "logo", null), null,
                         20, 3, 4, 13, 12, 40, -28, 13, "LLDLL",
                         QualificationZone.RELEGATION, "Relegation - Segunda Division")));
 
@@ -64,7 +64,7 @@ class CompetitionControllerTest {
 
     @Test
     void leaders_returnsTopScorersAndAssists() throws Exception {
-        TeamInfo barcelona = new TeamInfo(2001L, "FC Barcelona", "FCB", "logo");
+        TeamInfo barcelona = new TeamInfo(2001L, "FC Barcelona", "FCB", "logo", null);
         when(footballApi.competitionLeaders(1001L)).thenReturn(new CompetitionLeaders(
                 List.of(new CompetitionLeaders.PlayerLeader(7001L, "R. Lewandowski", "photo", barcelona, 26)),
                 List.of(new CompetitionLeaders.PlayerLeader(7002L, "Pedri", "photo", barcelona, 13)),

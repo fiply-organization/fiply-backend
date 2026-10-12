@@ -873,7 +873,7 @@ public class FootballApiImpl implements FootballApi {
     }
 
     private static TeamInfo toTeamInfo(Team team) {
-        return new TeamInfo(team.getApiId(), team.getName(), team.getCode(), team.getLogo());
+        return new TeamInfo(team.getApiId(), team.getName(), team.getCode(), team.getLogo(), team.getNational());
     }
 
     private static String normalize(String search) {

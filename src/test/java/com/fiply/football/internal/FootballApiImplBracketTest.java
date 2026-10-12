@@ -74,7 +74,7 @@ class FootballApiImplBracketTest {
     }
 
     private static Team team(long apiId, String name, String code) {
-        return Team.fromApi(apiId, name, code, "logo");
+        return Team.fromApi(apiId, name, code, "logo", null);
     }
 
     private static final Team BAR = team(2001L, "FC Barcelona", "BAR");
