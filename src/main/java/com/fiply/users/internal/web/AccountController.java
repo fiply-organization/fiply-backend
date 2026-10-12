@@ -106,7 +106,9 @@ class AccountController {
             description = "Changing the address starts by proving the current one still belongs to the player, "
                     + "so a stolen session cannot walk the address away. The code goes to the address on the "
                     + "account, which the client does not have to send. Only accounts that sign in by email "
-                    + "can do this at all.")
+                    + "can do this at all: an account that also signs in through Apple or Google is fine, one that "
+                    + "signs in only through them gets PROVIDER_OWNS_EMAIL. Changing the address leaves those "
+                    + "sign-ins working.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Code sent to the current address"),
             @ApiResponse(responseCode = "409",
@@ -122,7 +124,8 @@ class AccountController {
     }
 
     @Operation(summary = "Step 2: confirm the address already on the account",
-            description = "Unlocks the two steps below for a while (app.auth.email-change-ttl). Until this "
+            description = "Unlocks the two steps below for 30 minutes by default (app.auth.email-change-ttl). "
+                    + "Until this "
                     + "succeeds they answer 409 with \"reason\": CURRENT_EMAIL_NOT_CONFIRMED, so the client "
                     + "cannot skip a step by calling them directly.")
     @ApiResponses({

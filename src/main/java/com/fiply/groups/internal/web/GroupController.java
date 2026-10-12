@@ -40,6 +40,8 @@ class GroupController {
                     + "included, so the app can show the code straight away without asking again.")
     @ApiResponses({
             @ApiResponse(responseCode = "400", description = "Missing name"),
+            @ApiResponse(responseCode = "409", description = "The caller has not chosen a nickname yet; "
+                    + "\"reason\" is NICKNAME_REQUIRED"),
             @ApiResponse(responseCode = "422", description = "A competition has no current season to track")
     })
     @PostMapping
@@ -83,7 +85,11 @@ class GroupController {
             description = "The code is the invitation, not the group id: a code can be rotated and a group "
                     + "id cannot, which is what makes removing somebody stick. Joining twice is harmless: "
                     + "the answer says so in alreadyMember and changes nothing.")
-    @ApiResponse(responseCode = "404", description = "No group answers to that code")
+    @ApiResponses({
+            @ApiResponse(responseCode = "404", description = "No group answers to that code"),
+            @ApiResponse(responseCode = "409", description = "The caller has not chosen a nickname yet; "
+                    + "\"reason\" is NICKNAME_REQUIRED. A member joining again gets alreadyMember instead")
+    })
     @PostMapping("/join")
     GroupJoinView join(@Valid @RequestBody JoinGroupRequest request) {
         JoinOutcome outcome = ConflictRetry.call(() -> commandService.joinByCode(request.code()));

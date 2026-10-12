@@ -32,7 +32,9 @@ public record RankLadder(
             @Schema(description = "Accuracy over the last 50 settled match bets of the season, 0..1, the one "
                     + "the rank card shows; null before the first one", example = "0.31") Double accuracy,
             @Schema(description = "Place on the whole ladder in this scope, 1-based", example = "42") int position,
-            @Schema(description = "Place inside the tier, 1-based, restarting in every tier", example = "3")
+            @Schema(description = "Place inside the tier, 1-based, restarting in every tier and "
+                    + "counted over the same scope as position, so with scope=FRIENDS only among friends",
+                    example = "3")
             int placeInTier,
             @Schema(description = "Position on the ladder at the end of yesterday, over the same scope, so the "
                     + "row can show movement; null when the player was not on it yet. A smaller number than "

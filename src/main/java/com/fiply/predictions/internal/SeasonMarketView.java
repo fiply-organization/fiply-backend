@@ -11,8 +11,9 @@ import java.util.List;
         + "is over, how it turned out. Markets that cannot be settled for a competition are not listed at "
         + "all, so this list is the only source of truth about what is on offer: a domestic league offers "
         + "six and drops RUNNER_UP because it plays no final, a cup drops WORST_RELEGATED because it "
-        + "relegates nobody, a group stage drops all three team markets because rank restarts in every "
-        + "group, and a European competition adds LEAGUE_PHASE_WINNER and LEAGUE_PHASE_LAST on top, "
+        + "relegates nobody, a competition of groups alone with no knockout drops all three team markets "
+        + "because rank restarts in every group (a World Cup is a cup: its groups lead to a final, so it "
+        + "offers six), and a European competition adds LEAGUE_PHASE_WINNER and LEAGUE_PHASE_LAST on top, "
         + "because it plays a table first and a bracket afterwards.")
 public record SeasonMarketView(
         @Schema(description = "Competition apiId") long leagueApiId,
@@ -111,6 +112,9 @@ public record SeasonMarketView(
             @Schema(description = "The soonest deadline still ahead across the open markets, so a card can "
                     + "count down without reading every market. Null once nothing is open")
             OffsetDateTime deadline,
+            @Schema(description = "Always in the same order, with the markets not offered here left out: "
+                    + "COMPETITION_WINNER, RUNNER_UP, WORST_RELEGATED, LEAGUE_PHASE_WINNER, LEAGUE_PHASE_LAST, "
+                    + "TOP_SCORER, TOP_ASSISTS, MOST_CLEAN_SHEETS_GK, MOST_CLEAN_SHEETS_DEF")
             List<SeasonMarketView> markets
     ) {
     }

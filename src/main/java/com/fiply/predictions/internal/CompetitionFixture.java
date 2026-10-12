@@ -18,7 +18,9 @@ public record CompetitionFixture(
                 + "played or the match is not live. Read every minute with the rest of the list, so it can lag "
                 + "behind the pitch by up to a minute") Integer liveExtraMinute,
         @Schema(description = "Part of the match being played, null unless live: FIRST_HALF, HALF_TIME, "
-                + "SECOND_HALF, BREAK (before extra time), EXTRA_TIME, PENALTIES, INTERRUPTED") String livePeriod,
+                + "SECOND_HALF, BREAK, EXTRA_TIME, PENALTIES, INTERRUPTED. BREAK is any pause around extra time, "
+                + "before it, between its halves or before penalties, which the provider does not tell apart")
+        String livePeriod,
         @Schema(description = "Current/final score, null before kickoff") Score score,
         @Schema(description = "Round as the provider names it, for example \"Regular Season - 12\", "
                 + "\"Semi-finals\" or \"Final\". Null when the provider gives none. The wording is the "

@@ -6,7 +6,9 @@ import java.util.Map;
 import java.util.Optional;
 
 @Schema(description = "Which part of a match in play we are in, read from the provider's status. HALF_TIME and "
-        + "BREAK (before extra time) are pauses; INTERRUPTED is a match halted on the pitch.")
+        + "BREAK are pauses; INTERRUPTED is a match halted on the pitch. BREAK is every pause around extra time: "
+        + "before it, between its halves and before a shoot-out alike, since the provider gives them one "
+        + "status (BT). Which one it is can only be guessed from the live minute.")
 public enum LivePeriod {
 
     FIRST_HALF, HALF_TIME, SECOND_HALF, BREAK, EXTRA_TIME, PENALTIES, INTERRUPTED;
