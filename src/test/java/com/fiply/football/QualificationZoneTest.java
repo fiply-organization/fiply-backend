@@ -35,6 +35,24 @@ class QualificationZoneTest {
 
     @ParameterizedTest
     @CsvSource({
+            "'Promotion - World Cup (Play Offs)',KNOCKOUT_DIRECT",
+            "'Round of 32',KNOCKOUT_DIRECT",
+            "'Promotion - Euro (Play Offs: 1/8-finals)',KNOCKOUT_DIRECT",
+            "'Ranking of third-placed teams',BEST_THIRD"
+    })
+    void fromGroupDescription_readsTheWordingOfRealTournaments(String description, QualificationZone expected) {
+        assertThat(QualificationZone.fromGroupDescription(description)).isEqualTo(expected);
+    }
+
+    @Test
+    void fromGroupDescription_noDescriptionMeansOut() {
+        assertThat(QualificationZone.fromGroupDescription(null))
+                .as("the World Cup 2026 groups leave the sides that went home without a description")
+                .isEqualTo(QualificationZone.ELIMINATED);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
             "'Promotion - Champions League (Knockout Stage)',KNOCKOUT_DIRECT",
             "'Promotion - Champions League (Play-offs: 1/16-finals)',KNOCKOUT_PLAYOFF",
             "'Play-off Round',KNOCKOUT_PLAYOFF"

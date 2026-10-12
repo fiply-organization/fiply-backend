@@ -482,8 +482,10 @@ public class FootballApiImpl implements FootballApi {
     @Cacheable(cacheNames = FootballCacheConfig.COMPETITION_STANDINGS, key = "#a0")
     public List<StandingRow> standings(long leagueApiId) {
         boolean leaguePhase = knockoutLeagueApiIds.contains(leagueApiId);
-        return standingRepository.findCurrentByLeagueApiId(leagueApiId).stream()
-                .map(standing -> toStandingRow(standing, leaguePhase))
+        List<Standing> rows = standingRepository.findCurrentByLeagueApiId(leagueApiId);
+        boolean groupStage = !leaguePhase && rows.stream().map(Standing::getGroupLabel).distinct().count() > 1;
+        return rows.stream()
+                .map(standing -> toStandingRow(standing, zoneOf(standing, leaguePhase, groupStage)))
                 .toList();
     }
 
@@ -1010,7 +1012,14 @@ public class FootballApiImpl implements FootballApi {
                 season == null ? null : season.seasonCleanSheets());
     }
 
-    private static StandingRow toStandingRow(Standing standing, boolean leaguePhase) {
+    private static QualificationZone zoneOf(Standing standing, boolean leaguePhase, boolean groupStage) {
+        if (leaguePhase) {
+            return QualificationZone.fromLeaguePhaseDescription(standing.getDescription());
+        }
+        return groupStage ? QualificationZone.fromGroupDescription(standing.getDescription()) : standing.getZone();
+    }
+
+    private static StandingRow toStandingRow(Standing standing, QualificationZone zone) {
         return new StandingRow(
                 standing.getRank(),
                 toTeamInfo(standing.getTeam()),
@@ -1024,9 +1033,7 @@ public class FootballApiImpl implements FootballApi {
                 standing.getGoalsDiff(),
                 standing.getPoints(),
                 standing.getForm(),
-                leaguePhase
-                        ? QualificationZone.fromLeaguePhaseDescription(standing.getDescription())
-                        : standing.getZone(),
+                zone,
                 standing.getDescription()
         );
     }

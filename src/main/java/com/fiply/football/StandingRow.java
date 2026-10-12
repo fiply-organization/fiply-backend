@@ -23,7 +23,10 @@ public record StandingRow(
                 + "three instead, because its bands are stages of the same competition rather than entry "
                 + "into another one: KNOCKOUT_DIRECT straight through, KNOCKOUT_PLAYOFF into the extra "
                 + "round, ELIMINATED out. Those three are read from the provider's own wording, so a table "
-                + "that words it differently falls back to ELIMINATED rather than guessing")
+                + "that words it differently falls back to ELIMINATED rather than guessing. A group stage "
+                + "of a tournament uses the same KNOCKOUT_DIRECT and ELIMINATED, plus BEST_THIRD for a side "
+                + "still in the race for a place among the best third-placed teams. The provider's own "
+                + "table ranking the third-placed teams is not served: every team appears once, in its group")
         QualificationZone zone,
         @Schema(description = "Raw API-Football zone description, kept for tooltips")
         String description

@@ -13,9 +13,10 @@ public record FixtureEventInfo(
         String assistName,
         @Schema(description = "Raw API-Football event type: Goal/Card/subst/Var", example = "Goal") String type,
         @Schema(description = "Raw API-Football detail, e.g. Normal Goal, Yellow Card, Own Goal. "
-                + "Passed on unchanged and not a closed list, VAR above all (Goal cancelled, Penalty confirmed, "
-                + "Goal Disallowed - offside and more), so a client needs a fallback for a value it does not "
-                + "know") String detail,
+                + "Passed on unchanged and not a closed list, so a client needs a fallback for a value it does not "
+                + "know. With type Var the two World Cups (2022, 2026) sent Goal cancelled, Penalty confirmed, "
+                + "Penalty cancelled, Goal confirmed, Card upgrade, Card reviewed and Goal Disallowed - offside; "
+                + "a cancelled goal almost always comes as Goal cancelled, without the reason") String detail,
         @Schema(description = "Part of the match the event belongs to. PENALTIES are the shoot-out: those kicks "
                 + "decide who goes through and never change the score, and they come in the order they were "
                 + "taken, after every other event") MatchPeriod period

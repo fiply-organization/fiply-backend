@@ -10,6 +10,7 @@ public enum QualificationZone {
     RELEGATION,
     KNOCKOUT_DIRECT,
     KNOCKOUT_PLAYOFF,
+    BEST_THIRD,
     ELIMINATED,
     NONE;
 
@@ -34,6 +35,22 @@ public enum QualificationZone {
             return PROMOTION;
         }
         return NONE;
+    }
+
+    public static QualificationZone fromGroupDescription(String description) {
+        if (description == null || description.isBlank()) {
+            return ELIMINATED;
+        }
+        String normalized = description.toLowerCase(Locale.ROOT);
+        if (normalized.contains("third-placed") || normalized.contains("third placed")) {
+            return BEST_THIRD;
+        }
+        if (normalized.contains("promotion") || normalized.contains("round of") || normalized.contains("play off")
+                || normalized.contains("playoff") || normalized.contains("play-off") || normalized.contains("final")
+                || normalized.contains("knockout") || normalized.contains("next round")) {
+            return KNOCKOUT_DIRECT;
+        }
+        return ELIMINATED;
     }
 
     public static QualificationZone fromLeaguePhaseDescription(String description) {

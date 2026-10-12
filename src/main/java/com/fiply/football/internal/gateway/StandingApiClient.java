@@ -9,8 +9,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -33,6 +36,9 @@ public class StandingApiClient {
                 .filter(Objects::nonNull)
                 .flatMap(List::stream)
                 .filter(standing -> standing != null && standing.team() != null && standing.team().id() != null)
+                .collect(Collectors.toMap(standing -> standing.team().id(), Function.identity(),
+                        (group, crossGroupRanking) -> group, LinkedHashMap::new))
+                .values().stream()
                 .toList();
     }
 }
