@@ -160,7 +160,12 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
 - [ ] Plik `.env` na serwer twórz ze wzoru **`.env.production.example`**, nie z `.env.example`.
       Pozostałe wymagane zmienne są we wzorze, a walidator przy starcie wypisze, czego brakuje.
 - [ ] Przed deployem: sekcja **O** w `prod-readiness.md`.
-- [ ] **Kopie zapasowe bazy (O-3)** — skrypty `deploy/backup-postgres.sh` i `deploy/restore-postgres.sh`:
+- [ ] **Kopie zapasowe bazy (O-3)** — skrypty `deploy/backup-postgres.sh` i `deploy/restore-postgres.sh`.
+      **Stan 2026-10-12:** na prod działa cron użytkownika `deploy` (`crontab -l`): kopia codziennie 03:30 UTC do
+      `/var/backups/fiply-prod` (14 dni), próba odtworzenia w poniedziałki 06:00 UTC, log `/var/log/fiply-backup.log`.
+      Pierwsza kopia i próba odtworzenia przeszły (do pierwszego konta próba kończy się „the restored database has no
+      users”). **Brakuje kroków 1–2:** zewnętrzny storage w `rclone` i monitor — do tego czasu kopie leżą na tym samym
+      dysku (i w backupie Hetznera, 7 dni). Pełna instrukcja:
   1. Zewnętrzny storage w `rclone` (np. Hetzner Storage Box po SFTP albo bucket S3): `rclone config`.
      **Na nim zrób remote typu `crypt`** (np. `fiply-crypt` wskazujący na `storagebox:fiply`) i jego używaj
      w cronie — kopia zawiera e-maile graczy, a bez szyfrowania leży jawnym tekstem u obcego dostawcy (RODO).
