@@ -4,11 +4,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -150,6 +152,11 @@ class SecurityRulesTest {
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/achievements")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/friends")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/users/00000000-0000-0000-0000-000000000002/report")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"SPAM\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/reports")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/friends/invitations")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/friends/link")).andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/me/friends/00000000-0000-0000-0000-000000000002"))
@@ -173,6 +180,16 @@ class SecurityRulesTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"homeGoals\":2,\"awayGoals\":1}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void adminEndpoints_turnAwayAPlayerWithoutTheAdminRole() throws Exception {
+        mockMvc.perform(get("/api/admin/reports")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/reports")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk());
     }
 
     @Test

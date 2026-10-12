@@ -1,0 +1,42 @@
+package com.fiply.moderation.internal.web;
+
+import com.fiply.moderation.internal.ReportService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.UUID;
+
+@Tag(name = "Moderation", description = "Reporting players to moderation.")
+@RestController
+@RequestMapping("/api/users")
+@RequiredArgsConstructor
+class ReportController {
+
+    private final ReportService reportService;
+
+    @Operation(summary = "Report a player",
+            description = "Sends the player to moderation with one reason from the closed list. Any active player "
+                    + "can be reported, a group in common is not needed. Reporting the same player again replaces "
+                    + "the earlier reason, so it never counts twice; the answer is the same either way.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Report received"),
+            @ApiResponse(responseCode = "404", description = "No active player with that id"),
+            @ApiResponse(responseCode = "422", description = "The player is the caller")
+    })
+    @PostMapping("/{userId}/report")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void report(@PathVariable UUID userId, @Valid @RequestBody ReportRequest request) {
+        reportService.report(userId, request.reason());
+    }
+}

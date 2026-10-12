@@ -50,6 +50,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/fixtures/*/lineups").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/fixtures/*/stats").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/fixtures/*/form").permitAll()
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
             .exceptionHandling(handling -> handling

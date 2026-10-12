@@ -105,7 +105,7 @@ class AccountExportIntegrationTest {
         assertThat(export.data())
                 .as("users cannot reach into any of them, so every module holding something about the "
                         + "player hands its own slice in")
-                .containsKeys("predictions", "groups", "friends", "achievements", "rank", "notifications");
+                .containsKeys("predictions", "groups", "friends", "achievements", "rank", "notifications", "reports");
         assertThat(export.data().get("predictions"))
                 .as("an empty list is an answer; a missing key would look like a bug in the export")
                 .isInstanceOf(List.class);

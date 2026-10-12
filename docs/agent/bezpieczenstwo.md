@@ -39,9 +39,10 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
   tylko wtedy, gdy akurat chodził Mailpit ze stacku deweloperskiego. To zresztą powód, dla którego
   **compose pyta o grupę `readiness`, a nie o agregat**: gwiazdka SES-a nie ma prawa restartować
   aplikacji, która obsługuje ruch.
-- **Autoryzacja rolami: dziś żadna reguła nie wymaga roli** — każdy chroniony endpoint wymaga tylko
-  *authenticated*. Jedyna reguła `ROLE_ADMIN` (zapis punktacji grupy) zniknęła razem z tą punktacją
-  (2026-09-28, §5). Mechanizm został: role z claimu `roles` mapuje
+- **Autoryzacja rolami: jedna reguła — `/api/admin/**` wymaga `ROLE_ADMIN`** (od 2026-10-12, lista zgłoszeń
+  graczy w `moderation`); każdy inny chroniony endpoint wymaga tylko *authenticated*. Wcześniejsza reguła
+  `ROLE_ADMIN` (zapis punktacji grupy) zniknęła razem z tą punktacją (2026-09-28, §5). Nowy endpoint
+  zaplecza kładź pod `/api/admin/`, wtedy reguła łapie go sama. Mechanizm: role z claimu `roles` mapuje
   `config/AppJwtAuthenticationConverter` (`roles` → `ROLE_<UPPER>`, principal = `sub`),
   a claim wypełnia `TokenIssuer` z kolumny `users.role` (`UserGlobalRole`: `USER`/`ADMIN`).
   Dokładając regułę roli, dopisz ją w `SecurityConfig`, **nie** jako `@PreAuthorize` — reguła

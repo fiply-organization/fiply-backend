@@ -1,0 +1,69 @@
+package com.fiply.moderation.internal;
+
+import com.fiply.moderation.internal.domain.PlayerReport;
+import com.fiply.moderation.internal.domain.PlayerReportRepository;
+import com.fiply.moderation.internal.domain.ReportCount;
+import com.fiply.moderation.internal.port.CurrentUserPort;
+import com.fiply.moderation.internal.port.UserDirectoryPort;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Limit;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class ReportService {
+
+    static final int MAX_LIMIT = 500;
+
+    private final PlayerReportRepository reportRepository;
+    private final CurrentUserPort currentUserPort;
+    private final UserDirectoryPort userDirectoryPort;
+    private final Clock clock;
+
+    @Transactional
+    public void report(UUID reportedId, ReportReason reason) {
+        UUID reporterId = currentUserPort.currentUserId();
+        if (reporterId.equals(reportedId)) {
+            throw new SelfReportException();
+        }
+        if (!userDirectoryPort.isActive(reportedId)) {
+            throw new UnknownPlayerException(reportedId);
+        }
+        reportRepository.upsert(UUID.randomUUID(), reporterId, reportedId, reason.name(), OffsetDateTime.now(clock));
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReportView> recent(int limit) {
+        List<PlayerReport> reports = reportRepository.findAllByOrderByReportedAtDescIdDesc(
+                Limit.of(Math.clamp(limit, 1, MAX_LIMIT)));
+        if (reports.isEmpty()) {
+            return List.of();
+        }
+        Set<UUID> reportedIds = reports.stream().map(PlayerReport::getReportedId).collect(Collectors.toSet());
+        Set<UUID> involved = new HashSet<>(reportedIds);
+        reports.forEach(report -> involved.add(report.getReporterId()));
+        Map<UUID, String> logins = userDirectoryPort.logins(involved);
+        Map<UUID, Long> counts = reportRepository.countByReported(reportedIds).stream()
+                .collect(Collectors.toMap(ReportCount::reportedId, ReportCount::reports));
+        return reports.stream()
+                .map(report -> new ReportView(report.getReporterId(), logins.get(report.getReporterId()),
+                        report.getReportedId(), logins.get(report.getReportedId()),
+                        counts.getOrDefault(report.getReportedId(), 0L), report.getReason(), report.getReportedAt()))
+                .toList();
+    }
+
+    @Transactional
+    public int forget(UUID userId) {
+        return reportRepository.deleteInvolving(userId);
+    }
+}

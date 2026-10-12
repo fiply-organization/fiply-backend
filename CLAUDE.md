@@ -67,6 +67,7 @@ jedno — zmień oba (i tabelę w `docs/agent/architektura.md`).
 | `notifications` | `shared` | **wyłącznie dostarczanie** pushy i rejestr urządzeń |
 | `ranks` | `shared`, `predictions` | drabinka 27 progów, pasek dywizji, sezony rang |
 | `achievements` | `shared`, `predictions` | odznaki, bez punktów i bez pusha |
+| `moderation` | `shared`, `users` | zgłoszenia graczy i ich podgląd dla ADMIN-a; kary (K34) jeszcze nie |
 | `shared` | — | typy bazowe i zdarzeń, interfejsy odwracające zależności; **bez logiki domenowej** |
 
 `config` to konfiguracja aplikacji, nie moduł. Kto włada którymi URL-ami — `docs/agent/architektura.md`.

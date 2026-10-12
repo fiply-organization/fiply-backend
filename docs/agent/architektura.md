@@ -26,6 +26,7 @@ Moduły (`com.fiply.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 | `notifications` | `shared` | **wyłącznie dostarczanie**: rejestr device-tokenów + wysyłka push. Nie wie nic o meczach ani typach. |
 | `ranks` | `shared`, `predictions` | drabinka rang (27 progów) w **sezonach rang** (jesień/wiosna), pasek dywizji, historia awansów/spadków i wykres dnia. Pasek rusza się ze **skutecznością z okna ostatnich 50 rozliczonych typów meczowych** względem oczekiwań dywizji, więc spada tak samo jak rośnie (§11, 2026-09-29). |
 | `achievements` | `shared`, `predictions` | odznaki (12 progów na czterech licznikach). Nadawane po rozliczeniu, **bez punktów** — nie zmieniają gry. Pusha o odznace **nie ma** (decyzja aplikacji 71, przyjęta przez usera 2026-10-05), więc moduł nie zależy od `notifications`. |
+| `moderation` | `shared`, `users` | zgłoszenia graczy (jeden wiersz na parę zgłaszający–zgłoszony, powtórka nadpisuje powód) i ich lista dla ADMIN-a (decyzje usera 2026-10-12). Od `users` bierze tylko `isActive` i nick do listy. Kto obsługuje zgłoszenia i jakie są kary (K33, K34) — otwarte. |
 | `shared` | — | wspólne typy bazowe i typy zdarzeń. BEZ logiki domenowej. |
 
 `config` to nie moduł Modulitha, tylko konfiguracja aplikacji (`SecurityConfig`,
@@ -62,6 +63,7 @@ i `/api/me/notification-settings` (`NotificationSettingsController`) — **osobn
 żeby żaden nie mapował gołego `/api/me` i nie zagarniał cudzych podścieżek;
 `ranks` → `/api/me/rank/**` i `/api/users/{userId}/rank/**` (współczłonek grupy albo ja; obcy dostaje 404);
 `friends` → `/api/me/friends/**`;
+`moderation` → `/api/users/{userId}/report` i `/api/admin/reports` (tylko `ROLE_ADMIN`, reguła `/api/admin/**` w `SecurityConfig`);
 `leaderboard` → `/api/leaderboard` i `/api/leaderboard/ladder` (tabela rangi); `groups` dodatkowo `/api/scoring-rules` (publiczne, z rulesetu);
 `users` → `/api/auth/**`, `/api/avatars` (publiczna lista do wyboru) i `/api/me/account/**`
 (`AccountController` — konto zalogowanego gracza; **nie** goły `/api/me`, z tego samego powodu

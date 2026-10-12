@@ -1,0 +1,111 @@
+package com.fiply.moderation.internal;
+
+import com.fiply.IntegrationTest;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.test.context.jdbc.Sql;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
+
+@IntegrationTest
+@Sql("/db/moderation-seed.sql")
+class ReportIntegrationTest {
+
+    private static final UUID ALA = UUID.fromString("40de0000-0000-0000-0000-000000000001");
+    private static final UUID BARTEK = UUID.fromString("40de0000-0000-0000-0000-000000000002");
+    private static final UUID CELINA = UUID.fromString("40de0000-0000-0000-0000-000000000003");
+    private static final UUID DELETED = UUID.fromString("40de0000-0000-0000-0000-000000000004");
+
+    @Autowired
+    ReportService reportService;
+
+    @Autowired
+    JdbcTemplate jdbcTemplate;
+
+    @AfterEach
+    void cleanUp() {
+        SecurityContextHolder.clearContext();
+        jdbcTemplate.update("delete from player_reports where reporter_id::text like '40de%' "
+                + "or reported_id::text like '40de%'");
+    }
+
+    @Test
+    void reportingThePlayerAgainReplacesTheEarlierReason() {
+        signedInAs(ALA);
+        reportService.report(BARTEK, ReportReason.SPAM);
+        reportService.report(BARTEK, ReportReason.HARASSMENT);
+
+        List<ReportView> reports = ours(reportService.recent(100));
+
+        assertThat(reports).hasSize(1);
+        assertThat(reports.getFirst().reason()).isEqualTo(ReportReason.HARASSMENT);
+        assertThat(reports.getFirst().reporterLogin()).isEqualTo("md_ala");
+        assertThat(reports.getFirst().reportedLogin()).isEqualTo("md_bartek");
+        assertThat(reports.getFirst().reportsAgainstPlayer()).isEqualTo(1);
+    }
+
+    @Test
+    void eachReportCarriesHowManyPlayersReportedTheSamePlayer() {
+        signedInAs(ALA);
+        reportService.report(BARTEK, ReportReason.SPAM);
+        signedInAs(CELINA);
+        reportService.report(BARTEK, ReportReason.IMPERSONATION);
+
+        assertThat(ours(reportService.recent(100)))
+                .extracting(ReportView::reportsAgainstPlayer)
+                .containsExactly(2L, 2L);
+    }
+
+    @Test
+    void aPlayerCannotReportThemselvesNorAnAccountThatIsGone() {
+        signedInAs(ALA);
+
+        assertThatThrownBy(() -> reportService.report(ALA, ReportReason.OTHER))
+                .isInstanceOf(SelfReportException.class);
+        assertThatThrownBy(() -> reportService.report(DELETED, ReportReason.OTHER))
+                .isInstanceOf(UnknownPlayerException.class);
+        assertThatThrownBy(() -> reportService.report(UUID.randomUUID(), ReportReason.OTHER))
+                .isInstanceOf(UnknownPlayerException.class);
+    }
+
+    @Test
+    void forgettingAPlayerRemovesReportsByThemAndAboutThem() {
+        signedInAs(ALA);
+        reportService.report(BARTEK, ReportReason.SPAM);
+        signedInAs(BARTEK);
+        reportService.report(CELINA, ReportReason.SPAM);
+        signedInAs(CELINA);
+        reportService.report(ALA, ReportReason.SPAM);
+
+        assertThat(reportService.forget(BARTEK)).isEqualTo(2);
+        assertThat(reportService.forget(BARTEK)).as("a redelivered event finds nothing left").isZero();
+        assertThat(ours(reportService.recent(100)))
+                .extracting(ReportView::reporterId, ReportView::reportedId)
+                .containsExactly(tuple(CELINA, ALA));
+    }
+
+    private static List<ReportView> ours(List<ReportView> reports) {
+        return reports.stream().filter(report -> report.reporterId().toString().startsWith("40de")).toList();
+    }
+
+    private void signedInAs(UUID userId) {
+        Jwt jwt = Jwt.withTokenValue("test-token")
+                .header("alg", "none")
+                .subject(userId.toString())
+                .issuedAt(Instant.now())
+                .expiresAt(Instant.now().plusSeconds(300))
+                .build();
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
+    }
+}
