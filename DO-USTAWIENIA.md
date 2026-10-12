@@ -52,9 +52,11 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
 - [x] **Backend na `fiply-prod` w etapie testowym** (działa od 2026-10-11 pod `https://dev-api.fiply.app`) (mock API-Football, prawdziwy SES) — kroki w §2 „Etap testowy”.
       Aplikacja Patryka na 2026-10-11 nie woła jeszcze API (same mocki), więc integruje się z tym serwerem.
 - [ ] **API-Football Pro** — kupić dopiero przed testami zamkniętymi (płatne co miesiąc).
-- [ ] **Przejście na prawdziwe API na `fiply-prod`:** `.env` ze wzoru `.env.production.example` (+ dane SMTP SES z menedżera
-      haseł, wygenerowany `AUTH_RSA_PRIVATE_KEY`), usunąć tymczasowego Caddy'ego (§2), `docker compose up -d`,
-      dry-run na prawdziwym API, potem P2-1, backupy (O-3), monitoring (O-4), zamrożenie migracji (O-5).
+- [x] **Prod na prawdziwym API** (2026-10-12): `/srv/fiply-prod` pod `https://api.fiply.app`, plan Pro (O-1), klucz
+      wpisany ręcznie w `.env`, nowy `AUTH_RSA_PRIVATE_KEY` i hasło bazy, SES skopiowany z deva.
+- [ ] **Po pierwszej nocy na prod:** checklista P2-1 (`prod-readiness.md`) — terminarz sezonu, statystyki zawodników
+      i poprzednie sezony schodzą dopiero o 04:15–04:50. Potem backupy (O-3), monitoring (O-4), zamrożenie migracji (O-5).
+- [ ] **`GOOGLE_CLIENT_IDS` puste na prod i dev** — logowanie przez Google nie zadziała, dopóki Patryk nie poda identyfikatorów.
 
 ## 1. Lokalnie, na komputerze deweloperskim
 
@@ -138,11 +140,14 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
       - Kod logowania na własny adres (`http/auth.http`) przychodzi z `noreply@fiply.app`.
 - [ ] **6. Patrykowi:** adres API z `EXPO_PUBLIC_API_URL` w profilach `eas.json` — development/preview
       `https://dev-api.fiply.app`, production `https://api.fiply.app`; kontrakt `api/openapi.json` jak dotąd.
-- [ ] **Aktualizacja:** `git archive` jak w kroku 1–2, potem `cd /srv/fiply-dev && docker compose up -d --build`. Na tym etapie migracje wolno
-      jeszcze edytować w miejscu — wtedy `docker compose down -v` (kasuje konta testowe).
-- [ ] **Start produkcji na `api.fiply.app`:** osobny stack (własna baza, `.env`, klucz RSA, issuer
-      `https://api.fiply.app`, klucz Pro, ligi ze wzoru, bez mocka), a `dev-api` zostaje do testów. Jeden Caddy na
-      80/443 musi wtedy obsłużyć oba stacki — do zrobienia przed startem. Potem dry-run, P2-1, O-3, O-4, O-5 (§0).
+- [ ] **Aktualizacja:** `git archive` jak w kroku 1–2 do `/srv/fiply-dev` albo `/srv/fiply-prod`, potem w tym katalogu
+      `docker compose up -d --build`. Migracje wolno jeszcze edytować w miejscu — wtedy `docker compose down -v`
+      (kasuje konta testowe; na prod tylko przed startem, potem O-5).
+- [x] **Start produkcji na `api.fiply.app`** (2026-10-12): osobny stack `fiply-prod` z portami hosta 18080/15432/16379.
+      **Jeden Caddy** stoi w stacku prod i obsługuje `fiply.app`, `api.fiply.app` oraz `dev-api.fiply.app`; do deva
+      sięga przez zewnętrzną sieć `fiply-edge` (`deploy/compose.edge.yml`, `deploy/Caddyfile.edge`). Oba `.env` mają
+      `COMPOSE_FILE=docker-compose.yml:deploy/compose.edge.yml`; dev ma `COMPOSE_PROFILES=mock` (bez `proxy`), ligi
+      mocka `1001,1002,1003,1004` i `KNOCKOUT_LEAGUE_IDS=2,3,848,1004`. Stary `.env` deva: `.env.before-edge`.
 
 - [ ] **`APPLE_TEAM_ID` i `ANDROID_CERT_SHA256`** w `.env` serwera, gdy Patryk je poda (K32). Bez nich
       linki `https://<domena>/join/KOD` i `/friend/KOD` otworzą się w przeglądarce, a nie w aplikacji.
