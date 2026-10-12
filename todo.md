@@ -213,6 +213,18 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
   Pusha o otwarciu rynku nie będzie (decyzja usera 2026-09-28).
 - [ ] **Brak źródła danych:** ranking FIFA i UEFA (K19, K52), liczby zawodników turnieju z sezonu
   klubowego (K20), liczby z poprzedniego sezonu przy kandydatach (K13–K18).
+- [ ] **Prośby frontu z 2026-10-12, otwarte** (zrobione tego dnia: rozbite przerwy `LivePeriod`, minuta w
+  `BracketLeg`, pełna lista sprzecznych typów, liczby z poprzedniego sezonu w `myPick`, znacznik `national`):
+  - **Poprzednie sezony tabeli, drabinki i liderów (need 244).** Duże: sync poprzedniego sezonu pobiera mecze,
+    ale ich nie zapisuje (`PreviousSeasonSyncService` liczy z nich tylko wyniki drużyn), więc drabinki z bazy
+    nie zbudujesz. Zapis przez zwykły `FixtureSyncWriter` odpaliłby zdarzenia rozliczeń dla starych meczów —
+    najpierw projekt. Do tego lista sezonów z etykietą i parametr sezonu (klucz cache katalogu!).
+  - **Strefy w tabelach grup turniejów (need 90a)** i **flaga reprezentacji (90b).** Brzmienie `description`
+    w grupach mundialu i to, czy `logo` reprezentacji to flaga, czy herb federacji — sprawdzić na prawdziwej
+    odpowiedzi (mundial 2022 jest w darmowym planie), zanim cokolwiek zgadniemy.
+  - **Wartości `detail` dla VAR** — zapisać z prawdziwego meczu i wysłać frontowi.
+  - **Polskie nazwy rund (stage `OTHER`, rundy pucharów krajowych).** Tekst to sprawa klienta; serwer nie ma
+    lepszego źródła niż słownik aplikacji. Ewentualnie numer rundy — do decyzji.
 
 ## 3. Świadomie poza MVP — nie zaczynaj bez nowej decyzji
 
