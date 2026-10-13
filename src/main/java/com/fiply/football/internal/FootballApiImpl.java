@@ -1040,6 +1040,7 @@ public class FootballApiImpl implements FootballApi {
         return new FixtureLineups.LineupPlayer(
                 player.getPlayerApiId(),
                 player.getPlayerName(),
+                season == null ? null : season.photo(),
                 player.getShirtNumber(),
                 player.getPosition(),
                 player.getGrid(),

@@ -38,9 +38,9 @@ ShedLock bierze blokady, 0 błędów w logach). 991 testów zielonych.
 - [ ] **CI/CD krok 3 (bezpieczniki):** automatyczny `deploy/deploy.sh rollback`, gdy smoke test w `deploy.yml` padnie;
       kopia bazy (`deploy/backup-postgres.sh`) przed każdym wdrożeniem **prod**, zanim wejdą migracje.
 - [ ] **Po 2026-10-19 sprawdzić pierwszy przebieg `Deploy`** — `ubuntu-latest` przechodzi na Ubuntu 26 (adnotacja GitHuba).
-- [ ] **Zdjęcia piłkarzy z DiceBear na dev** — wchodzą przy nocnym syncu 04:30; sprawdzić, że `players.photo` się podmieniło
+- [x] **Zdjęcia piłkarzy z DiceBear na dev** — wchodzą przy nocnym syncu 04:30; sprawdzić, że `players.photo` się podmieniło
       (herby i logo rozgrywek są już nowe).
-- [ ] **Rozliczenie dzisiejszych typów na dev** (mecz `2488662` Meteor Star – Obsidian Club, konta Karol i Essa) — czy dostały
+- [x] **Rozliczenie dzisiejszych typów na dev** (mecz `2488662` Meteor Star – Obsidian Club, konta Karol i Essa) — czy dostały
       punkty i czy aplikacja je pokazuje.
 - [ ] **Wiadomość do Patryka** (jeszcze niewysłana): zgłoszenia `POST /api/users/{userId}/report`, `RankView.longestPointsStreak`,
       `bets`/`viewerBets` w historii, `?started=true`, `GET /api/me/compare/{userId}/fixtures`; odświeżyć `api/openapi.json` z dev.

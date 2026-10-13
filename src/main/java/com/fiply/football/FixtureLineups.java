@@ -34,6 +34,8 @@ public record FixtureLineups(
     public record LineupPlayer(
             @Schema(description = "Player apiId") long apiId,
             String name,
+            @Schema(description = "Player photo; null when we know nothing of the player or the provider "
+                    + "never sent one") String photo,
             Integer shirtNumber,
             @Schema(description = "Line-up position code: G/D/M/F", example = "F") String position,
             @Schema(description = "Pitch coordinates as row:column", example = "3:2") String grid,
