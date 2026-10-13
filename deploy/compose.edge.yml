@@ -10,6 +10,7 @@ services:
   proxy:
     environment:
       DEV_API_ADDRESS: ${DEV_API_ADDRESS:-dev-api.localhost}
+      API_BACKEND_NAME: ${COMPOSE_PROJECT_NAME}-backend
     networks:
       default: {}
       edge: {}

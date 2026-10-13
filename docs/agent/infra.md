@@ -82,6 +82,11 @@ drogą. Trzy rzeczy, bez których to nie działa:
 - **Caddy zna backend z DNS-u, nie z jednego adresu** (`dynamic a`, odświeżanie co 1 s) i przy odmowie połączenia
   ponawia na innej kopii (`lb_try_duration 15s`). Dlatego na serwerze backend **nie ma portu hosta**
   (`ports: !reset []` w `deploy/compose.edge.yml`) — dwie kopie biłyby się o ten sam port. Lokalnie port zostaje.
+- ⚠️ **Na serwerze Caddy szuka backendu po nazwie stacka, nie po `backend`** (`API_BACKEND_NAME`, z `compose.edge.yml`
+  = `${COMPOSE_PROJECT_NAME}-backend`; poprawione 2026-10-13). Docker daje alias z nazwą usługi w **każdej** sieci,
+  do której usługa należy, więc we współdzielonej `fiply-edge` nazwa `backend` wskazywała na backend prod **i** dev.
+  `round_robin` wysyłał co drugie zapytanie z `api.fiply.app` na dev: kod logowania zapisany w jednej bazie był
+  sprawdzany w drugiej, a token z prod odrzucany przez dev. W sieci współdzielonej przez stacki — tylko nazwy unikalne.
 - **Migracje muszą być zgodne wstecz.** Przez kilkadziesiąt sekund stara wersja działa na schemacie po migracji
   nowej. Najpierw tylko dodajemy (tabela, kolumna z wartością domyślną lub nullowalna), kasujemy i zmieniamy
   nazwy dopiero wdrożenie później, gdy żaden działający kod ich nie czyta.

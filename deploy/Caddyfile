@@ -38,7 +38,7 @@ www.{$SITE_ADDRESS:localhost} {
 	handle /api/* {
 		reverse_proxy {
 			dynamic a {
-				name backend
+				name {$API_BACKEND_NAME:backend}
 				port 8080
 				refresh 1s
 			}
