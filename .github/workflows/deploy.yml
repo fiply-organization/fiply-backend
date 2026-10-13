@@ -60,6 +60,7 @@ jobs:
             | ssh -i ~/.ssh/deploy_key -o BatchMode=yes "deploy@$DEPLOY_HOST" "receive $TARGET"
 
       - name: Roll out
+        id: rollout
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
         run: ssh -i ~/.ssh/deploy_key -o BatchMode=yes "deploy@$DEPLOY_HOST" "deploy $TARGET"
@@ -67,11 +68,28 @@ jobs:
       - name: Smoke test
         run: |
           if [ "$TARGET" = prod ]; then api=https://api.fiply.app; else api=https://dev-api.fiply.app; fi
+          echo "API=$api" >> "$GITHUB_ENV"
           curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null "$api/api/sports"
           curl -fsS -o /dev/null "$api/api/scoring-rules"
           {
             echo "## Deployed to $TARGET"
             echo "Commit \`${GITHUB_SHA::7}\`, $api answers."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Roll back after a failed smoke test
+        if: failure() && steps.rollout.outcome == 'success'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes "deploy@$DEPLOY_HOST" "rollback $TARGET"
+          if curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null "$API/api/sports"; then
+            verdict="the previous build is back and $API answers"
+          else
+            verdict="the previous build is back but $API still does not answer, look at the server"
+          fi
+          {
+            echo "## Rolled back $TARGET"
+            echo "Commit \`${GITHUB_SHA::7}\` failed the smoke test; $verdict."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Forget the key

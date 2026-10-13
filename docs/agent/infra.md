@@ -102,6 +102,18 @@ przepuszcza wyłącznie `receive|deploy dev|prod`. Zmieniając bramkę, wgraj j�
 `ssh.exe deploy@62.238.4.89 "install -m 755 /dev/stdin ~/ci-gate.sh" < deploy/ci-gate.sh`.
 Blok `dev-api` w Caddym żyje w `/srv/fiply-prod/deploy/Caddyfile.edge`, więc jego zmiana wchodzi dopiero z wdrożeniem **prod**.
 
+**Bezpieczniki wdrożenia** (2026-10-13). Trzy, każdy na inną awarię:
+- **Kopia bazy przed każdym `deploy prod`** — robi ją bramka (`deploy/backup-postgres.sh`, ten sam co nocny z crona,
+  do `/var/backups/fiply-prod`), zanim nowy backend puści migracje. Kopia nieudana = wdrożenie nie startuje.
+  Na dev kopii nie ma — tam baza jest do wyrzucenia.
+- **Automatyczny rollback po nieudanym smoke teście** — krok w `deploy.yml` odpala `rollback <env>` przez bramkę
+  tylko wtedy, gdy `deploy.sh` przeszedł, a API potem nie odpowiada. Gdy padnie sam `deploy.sh` (nowy kontener nie
+  wstał), cofać nie ma czego: stary obsługuje ruch dalej. Rollback wraca do obrazu, schematu **nie** cofa — dlatego
+  migracje muszą być zgodne wstecz (wyżej). Job i tak kończy się na czerwono, a podsumowanie mówi, czy API wróciło.
+- **`:latest` nie zostaje na zepsutym obrazie** — gdy nowy kontener nie wstanie, `deploy.sh` przestawia `:latest`
+  z powrotem na działający obraz (zepsuty dostaje `:failed`). Inaczej następne wdrożenie oznaczyłoby zepsuty build
+  jako `:previous` i rollback wracałby właśnie do niego, a gołe `docker compose up` postawiłoby go na produkcji.
+
 **Profil `prod` odmawia startu z konfiguracją deweloperską** (2026-09-24). Wzorem `.env` na serwer jest
 **`.env.production.example`**, nie `.env.example` — ten drugi ma `AUTH_COOKIE_SECURE=false`
 i `COMPOSE_PROFILES=dev`, a kopiuje się go odruchowo. `SPRING_PROFILES_ACTIVE=prod` włącza

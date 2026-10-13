@@ -35,14 +35,14 @@ historii), `user_predictions.fixture_league_api_id`, `users.language`,
 Stan: wszystko z 2026-10-12 jest na `master`, na **dev i prod** (`Deploy` #3 push i #3 ręczny, oba zielone; prod: `V10`, `V11`,
 ShedLock bierze blokady, 0 błędów w logach). 991 testów zielonych.
 
-- [ ] **CI/CD krok 3 (bezpieczniki):** automatyczny `deploy/deploy.sh rollback`, gdy smoke test w `deploy.yml` padnie;
+- [x] **CI/CD krok 3 (bezpieczniki):** automatyczny `deploy/deploy.sh rollback`, gdy smoke test w `deploy.yml` padnie;
       kopia bazy (`deploy/backup-postgres.sh`) przed każdym wdrożeniem **prod**, zanim wejdą migracje.
 - [ ] **Po 2026-10-19 sprawdzić pierwszy przebieg `Deploy`** — `ubuntu-latest` przechodzi na Ubuntu 26 (adnotacja GitHuba).
 - [x] **Zdjęcia piłkarzy z DiceBear na dev** — wchodzą przy nocnym syncu 04:30; sprawdzić, że `players.photo` się podmieniło
       (herby i logo rozgrywek są już nowe).
 - [x] **Rozliczenie dzisiejszych typów na dev** (mecz `2488662` Meteor Star – Obsidian Club, konta Karol i Essa) — czy dostały
       punkty i czy aplikacja je pokazuje.
-- [ ] **Wiadomość do Patryka** (jeszcze niewysłana): zgłoszenia `POST /api/users/{userId}/report`, `RankView.longestPointsStreak`,
+- [x] **Wiadomość do Patryka** (wysłana 2026-10-13): zgłoszenia `POST /api/users/{userId}/report`, `RankView.longestPointsStreak`,
       `bets`/`viewerBets` w historii, `?started=true`, `GET /api/me/compare/{userId}/fixtures`, `LineupPlayer.photo` (zdjęcia w składach — `lineupRows` w `typy/[matchId].tsx` musi je przekazać do `PlayerSummary`); odświeżyć `api/openapi.json` (na dev docs są wyłączone — eksport z testów: `build/openapi.json`).
 - [ ] **K33/K34** z Patrykiem: kto obsługuje zgłoszenia i jakie są kary; dziś zgłoszenia widać tylko w `GET /api/admin/reports`
       (rolę ADMIN nadać sobie ręcznie w bazie).

@@ -121,6 +121,11 @@ if ! wait_healthy "$new"; then
     docker logs --tail 80 "$new" || true
     log "removing the new container, the old one keeps serving"
     docker rm -f "$new" > /dev/null
+    if [[ "$MODE" == deploy ]] && docker image inspect "$image:previous" > /dev/null 2>&1; then
+        log "pointing $image:latest back at the image still serving"
+        docker image tag "$image:latest" "$image:failed"
+        docker image tag "$image:previous" "$image:latest"
+    fi
     exit 1
 fi
 

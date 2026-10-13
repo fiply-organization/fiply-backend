@@ -24,10 +24,17 @@ case "${action:-}" in
         ;;
     deploy)
         cd "$dir"
+        if [[ "$target" == prod ]]; then
+            BACKUP_COMPOSE_PROJECT=fiply-prod deploy/backup-postgres.sh
+        fi
         exec deploy/deploy.sh
         ;;
+    rollback)
+        cd "$dir"
+        exec deploy/deploy.sh rollback
+        ;;
     *)
-        echo "ci-gate: action must be receive or deploy" >&2
+        echo "ci-gate: action must be receive, deploy or rollback" >&2
         exit 2
         ;;
 esac
