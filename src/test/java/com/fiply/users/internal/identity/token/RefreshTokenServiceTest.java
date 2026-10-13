@@ -23,6 +23,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -36,7 +37,7 @@ class RefreshTokenServiceTest {
     RefreshTokenRepository repository;
 
     private final AuthProperties properties = new AuthProperties("iss", Duration.ofMinutes(15),
-            Duration.ofDays(30), Duration.ofMinutes(10), Duration.ofMinutes(30), "from", null,
+            Duration.ofDays(30), Duration.ofSeconds(30), Duration.ofMinutes(10), Duration.ofMinutes(30), "from", null,
             new AuthProperties.CodeSends(5, Duration.ofHours(1), Duration.ofSeconds(60)), new AuthProperties.Cookie(true, "Strict"));
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
@@ -88,6 +89,57 @@ class RefreshTokenServiceTest {
     }
 
     @Test
+    void rotate_retriedWithinGraceBeforeSuccessorIsUsed_replacesSuccessorInsteadOfRevokingFamily() {
+        String raw = "retried";
+        RefreshToken previous = active(raw);
+        RefreshToken unusedSuccessor = active("unused-successor");
+        previous.rotateTo(unusedSuccessor.getId(), now().minusSeconds(10));
+        when(repository.findByTokenHash(Tokens.sha256Hex(raw))).thenReturn(Optional.of(previous));
+        when(repository.findLockedById(unusedSuccessor.getId())).thenReturn(Optional.of(unusedSuccessor));
+        when(repository.save(any(RefreshToken.class))).thenAnswer(i -> i.getArgument(0));
+
+        RefreshTokenService.Rotation rotation = service().rotate(raw);
+
+        assertThat(rotation.userId()).isEqualTo(USER_ID);
+        assertThat(rotation.sessionId()).isNotEqualTo(unusedSuccessor.getId());
+        assertThat(unusedSuccessor.isRevoked()).isTrue();
+        assertThat(previous.getRotatedTo()).isEqualTo(rotation.sessionId());
+        verify(repository, never()).findByUserIdAndRevokedAtIsNull(any());
+    }
+
+    @Test
+    void rotate_retriedWithinGraceAfterSuccessorWasUsed_revokesWholeFamily() {
+        String raw = "replayed";
+        RefreshToken previous = active(raw);
+        RefreshToken usedSuccessor = active("used-successor");
+        previous.rotateTo(usedSuccessor.getId(), now().minusSeconds(10));
+        usedSuccessor.rotateTo(UUID.randomUUID(), now().minusSeconds(5));
+        when(repository.findByTokenHash(Tokens.sha256Hex(raw))).thenReturn(Optional.of(previous));
+        when(repository.findLockedById(usedSuccessor.getId())).thenReturn(Optional.of(usedSuccessor));
+        RefreshToken sibling = active("sibling");
+        when(repository.findByUserIdAndRevokedAtIsNull(USER_ID)).thenReturn(List.of(sibling));
+
+        assertThatThrownBy(() -> service().rotate(raw)).isInstanceOf(InvalidCredentialsException.class);
+
+        assertThat(sibling.isRevoked()).isTrue();
+    }
+
+    @Test
+    void rotate_retriedAfterGrace_revokesWholeFamilyEvenWithUnusedSuccessor() {
+        String raw = "late";
+        RefreshToken previous = active(raw);
+        RefreshToken unusedSuccessor = active("unused-successor");
+        previous.rotateTo(unusedSuccessor.getId(), now().minusSeconds(31));
+        when(repository.findByTokenHash(Tokens.sha256Hex(raw))).thenReturn(Optional.of(previous));
+        when(repository.findByUserIdAndRevokedAtIsNull(USER_ID)).thenReturn(List.of(unusedSuccessor));
+
+        assertThatThrownBy(() -> service().rotate(raw)).isInstanceOf(InvalidCredentialsException.class);
+
+        assertThat(unusedSuccessor.isRevoked()).isTrue();
+        verify(repository, never()).findLockedById(any());
+    }
+
+    @Test
     void rotate_onExpiredToken_throws() {
         String raw = "expired";
         RefreshToken expired = RefreshToken.issue(USER_ID, Tokens.sha256Hex(raw),
@@ -103,6 +155,10 @@ class RefreshTokenServiceTest {
         when(repository.findByTokenHash(any())).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service().rotate("nope")).isInstanceOf(InvalidCredentialsException.class);
+    }
+
+    private OffsetDateTime now() {
+        return OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC);
     }
 
     private RefreshToken active(String raw) {

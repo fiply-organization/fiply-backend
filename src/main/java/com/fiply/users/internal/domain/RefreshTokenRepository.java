@@ -16,6 +16,9 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<RefreshToken> findLockedById(UUID id);
+
     List<RefreshToken> findByUserIdAndRevokedAtIsNull(UUID userId);
 
     @Modifying

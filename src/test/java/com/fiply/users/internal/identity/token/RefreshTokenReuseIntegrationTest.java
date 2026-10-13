@@ -49,8 +49,9 @@ class RefreshTokenReuseIntegrationTest {
     @Test
     void reusingARotatedTokenRevokesTheWholeFamilyForReal() {
         String stolen = refreshTokenService.issue(PLAYER).raw();
-        refreshTokenService.rotate(stolen);
-        assertThat(activeTokens()).as("rotation leaves exactly the successor alive").isEqualTo(1);
+        RefreshTokenService.Rotation successor = refreshTokenService.rotate(stolen);
+        refreshTokenService.rotate(successor.refreshToken());
+        assertThat(activeTokens()).as("rotation leaves exactly the newest token alive").isEqualTo(1);
 
         assertThatThrownBy(() -> refreshTokenService.rotate(stolen))
                 .isInstanceOf(InvalidCredentialsException.class);
@@ -59,6 +60,21 @@ class RefreshTokenReuseIntegrationTest {
                 .as("the revocation has to survive the exception that reports the theft, "
                         + "otherwise the thief is refused once and the family keeps working")
                 .isZero();
+    }
+
+    @Test
+    void retryingARotationWhoseAnswerWasLostKeepsTheSessionAlive() {
+        String first = refreshTokenService.issue(PLAYER).raw();
+        RefreshTokenService.Rotation lost = refreshTokenService.rotate(first);
+
+        RefreshTokenService.Rotation retried = refreshTokenService.rotate(first);
+
+        assertThat(retried.sessionId()).isNotEqualTo(lost.sessionId());
+        assertThat(activeTokens()).as("the retry replaces the successor the client never stored").isEqualTo(1);
+        assertThatThrownBy(() -> refreshTokenService.rotate(lost.refreshToken()))
+                .as("the replaced successor is dead, and showing it up counts as reuse")
+                .isInstanceOf(InvalidCredentialsException.class);
+        assertThat(activeTokens()).isZero();
     }
 
     @Test

@@ -43,7 +43,7 @@ ShedLock bierze blokady, 0 błędów w logach). 991 testów zielonych.
 - [x] **Rozliczenie dzisiejszych typów na dev** (mecz `2488662` Meteor Star – Obsidian Club, konta Karol i Essa) — czy dostały
       punkty i czy aplikacja je pokazuje.
 - [ ] **Wiadomość do Patryka** (jeszcze niewysłana): zgłoszenia `POST /api/users/{userId}/report`, `RankView.longestPointsStreak`,
-      `bets`/`viewerBets` w historii, `?started=true`, `GET /api/me/compare/{userId}/fixtures`; odświeżyć `api/openapi.json` z dev.
+      `bets`/`viewerBets` w historii, `?started=true`, `GET /api/me/compare/{userId}/fixtures`, `LineupPlayer.photo` (zdjęcia w składach — `lineupRows` w `typy/[matchId].tsx` musi je przekazać do `PlayerSummary`); odświeżyć `api/openapi.json` (na dev docs są wyłączone — eksport z testów: `build/openapi.json`).
 - [ ] **K33/K34** z Patrykiem: kto obsługuje zgłoszenia i jakie są kary; dziś zgłoszenia widać tylko w `GET /api/admin/reports`
       (rolę ADMIN nadać sobie ręcznie w bazie).
 - [ ] **Expo Go na iPhonie** — nie wiadomo, czy aplikacja w nim wstała; logowanie Apple tam nie zadziała. Dev build na telefon

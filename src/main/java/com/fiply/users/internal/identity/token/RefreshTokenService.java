@@ -37,10 +37,11 @@ class RefreshTokenService {
                 .orElseThrow(() -> new InvalidCredentialsException("Invalid refresh token"));
 
         if (current.isRevoked()) {
-            revokeAllActive(current.getUserId(), now);
-            throw new InvalidCredentialsException("Refresh token reuse detected");
-        }
-        if (!current.isActive(now)) {
+            if (!withdrawUnusedSuccessor(current, now)) {
+                revokeAllActive(current.getUserId(), now);
+                throw new InvalidCredentialsException("Refresh token reuse detected");
+            }
+        } else if (!current.isActive(now)) {
             throw new InvalidCredentialsException("Refresh token expired");
         }
 
@@ -55,6 +56,20 @@ class RefreshTokenService {
     void revoke(String rawToken) {
         repository.findByTokenHash(Tokens.sha256Hex(rawToken))
                 .ifPresent(token -> token.revoke(OffsetDateTime.now(clock)));
+    }
+
+    private boolean withdrawUnusedSuccessor(RefreshToken current, OffsetDateTime now) {
+        if (current.getRotatedTo() == null
+                || !current.getRevokedAt().isAfter(now.minus(properties.refreshReuseGrace()))) {
+            return false;
+        }
+        return repository.findLockedById(current.getRotatedTo())
+                .filter(successor -> successor.isActive(now))
+                .map(successor -> {
+                    successor.revoke(now);
+                    return true;
+                })
+                .orElse(false);
     }
 
     private void revokeAllActive(UUID userId, OffsetDateTime now) {

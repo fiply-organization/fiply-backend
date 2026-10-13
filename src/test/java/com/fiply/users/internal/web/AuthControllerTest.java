@@ -38,7 +38,7 @@ class AuthControllerTest {
     MockMvc mockMvc;
 
     private static AuthProperties cookieProperties() {
-        return new AuthProperties("iss", Duration.ofMinutes(15), Duration.ofDays(30),
+        return new AuthProperties("iss", Duration.ofMinutes(15), Duration.ofDays(30), Duration.ofSeconds(30),
                 Duration.ofMinutes(10), Duration.ofMinutes(30), "noreply@fiply.test", null,
                 new AuthProperties.CodeSends(5, Duration.ofHours(1), Duration.ofSeconds(60)),
                 new AuthProperties.Cookie(true, "Strict"));

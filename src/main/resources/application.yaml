@@ -131,6 +131,7 @@ app:
     issuer: ${AUTH_ISSUER:https://api.fiply.local}
     access-ttl: ${AUTH_ACCESS_TTL:15m}
     refresh-ttl: ${AUTH_REFRESH_TTL:30d}
+    refresh-reuse-grace: ${AUTH_REFRESH_REUSE_GRACE:30s}
     email-code-ttl: ${AUTH_EMAIL_CODE_TTL:10m}
     email-change-ttl: ${AUTH_EMAIL_CHANGE_TTL:30m}
     mail-from: ${AUTH_MAIL_FROM:noreply@fiply.local}

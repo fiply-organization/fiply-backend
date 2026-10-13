@@ -91,6 +91,13 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
    `findByTokenHash` bierze `PESSIMISTIC_WRITE`, bo bez blokady dwa równoległe odświeżenia tym
    samym tokenem widzą go jako aktywny i **tworzą dwie żywe rodziny**, po czym detekcja nie
    odpali się już nigdy. Nie zdejmuj żadnego z tych dwóch.
+   **Okno łaski (K88, 2026-10-13):** zużyty token pokazany ponownie w ciągu `auth.refresh-reuse-grace`
+   (30 s) od swojej rotacji, gdy jego następca **nie był jeszcze użyty**, nie jest kradzieżą, tylko
+   powtórką klienta, który zginął przed zapisaniem odpowiedzi: następca jest unieważniany i wydajemy
+   nową parę (tej samej oddać się nie da — trzymamy tylko hash). Okno liczy się od pierwszej rotacji,
+   więc powtórki go nie przedłużają. Następca już użyty albo minięte okno → rewokacja całej rodziny
+   jak dotąd. Koszt: złodziej, który zdąży w 30 s przed klientem, dostaje sesję, ale następne
+   odświeżenie klienta tym wycofanym następcą odpala detekcję i zamyka obie (tak robią Auth0/Okta).
 2. **`AuthService` NIE jest `@Transactional` wokół całości** — w środku są wywołania zdalne
    (JWKS dostawcy, SMTP). DB tylko w wąskich transakcjach. Nie owijaj tego „dla porządku".
    To samo dotyczy `EmailCodeService` (poprawione 2026-09-24): metody `start*` były `@Transactional`

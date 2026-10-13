@@ -9,6 +9,7 @@ public record AuthProperties(
         String issuer,
         Duration accessTtl,
         Duration refreshTtl,
+        Duration refreshReuseGrace,
         Duration emailCodeTtl,
         Duration emailChangeTtl,
         String mailFrom,
