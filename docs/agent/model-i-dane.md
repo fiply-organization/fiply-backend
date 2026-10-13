@@ -47,6 +47,9 @@ migracje `V1`–`V12`, 33 tabele (31 aplikacyjnych + `event_publication` Modulit
   (2026-10-13). Kadra meczu (`fixtureSquads`) czyta wyłącznie `squad_members`; `players.team_id` zostaje tylko
   dla zgodności wstecz przy wdrożeniu. Sync kadry usuwa z niej graczy, których dostawca już nie podaje, ale pusta
   odpowiedź niczego nie kasuje (brak danych ≠ drużyna bez piłkarzy).
+- **`V13` (football)** — wyrównanie starych wierszy `fixture_statistics` do `countOf`: `null` w licznikach
+  staje się `0`, ale tylko w wierszach, w których dostawca podał cokolwiek (wiersz z samymi `null` to brak
+  bloku, nie zera). Sama zmiana danych, schemat bez zmian, więc zgodna wstecz.
 
 ⚠️ **Produkcja działa od 2026-10-12, więc każda zmiana schematu to nowy plik na końcu** (`V12` i dalej) —
 Flyway sprawdza sumy kontrolne i edycja wdrożonej migracji wywraca start backendu na prod. Zdanie niżej
@@ -141,6 +144,14 @@ Kluczowe decyzje modelowe:
   raportował „0 obron" tak samo jak bramkarz, który faktycznie nie obronił nic).
   **Wyjątek: `clean_sheets` zostaje `NOT NULL DEFAULT 0`** — tej liczby nie dostajemy od dostawcy,
   tylko liczymy ją sami ze składów (§3.10 `todo.md`), więc zero jest tu zmierzonym faktem.
+  **Wyjątek: liczniki w `fixture_statistics`** (strzały, obrony, rożne, faule, spalone, kartki, podania;
+  2026-10-13). Dostawca dla drużyny zawsze przysyła pełną listę typów, a dla zdarzenia, które jeszcze
+  nie zaszło, wpisuje `null` zamiast `0`, i to niekonsekwentnie: żółte kartki przychodziły zawsze jako
+  liczba, czerwone w 26 z 70 wierszy jako `null`. Aplikacja pokazywała obok siebie „0” i „-” dla tej samej
+  sytuacji. `StatisticValues.countOf` zamienia więc **wpis obecny z wartością `null`** na `0`; brak bloku
+  albo brak samego wpisu dalej daje `null`. Posiadanie i xG zostają przy `intOf`/`decimalOf` — to nie
+  liczniki. `player_statistics` tej zmiany **nie** dostały: tam `null` odróżnia zawodnika z pola od
+  bramkarza z zerem obron.
   Ta sama zasada rozdziela dwa źródła `PlayerCandidate`: kandydaci z kadry meczu liczeni
   z **naszych** `fixture_events` mają realne zera, kandydaci ligowi z danych dostawcy mają `null`.
   ⚠️ **Czyste konto liczy się z pełnego meczu (`goals`), NIE z 90 minut (`fulltime`) — i to jest

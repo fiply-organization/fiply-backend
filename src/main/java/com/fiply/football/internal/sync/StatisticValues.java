@@ -2,6 +2,7 @@ package com.fiply.football.internal.sync;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 import com.fiply.football.internal.client.dto.fixture.FixtureStatisticsDto;
 
@@ -20,6 +21,12 @@ final class StatisticValues {
         };
     }
 
+    static Integer countOf(List<FixtureStatisticsDto.Statistic> statistics, String type) {
+        return entryOf(statistics, type)
+                .map(entry -> entry.value() == null ? Integer.valueOf(0) : intOf(statistics, type))
+                .orElse(null);
+    }
+
     static BigDecimal decimalOf(List<FixtureStatisticsDto.Statistic> statistics, String type) {
         Object raw = rawOf(statistics, type);
         return switch (raw) {
@@ -31,15 +38,17 @@ final class StatisticValues {
     }
 
     private static Object rawOf(List<FixtureStatisticsDto.Statistic> statistics, String type) {
+        return entryOf(statistics, type).map(FixtureStatisticsDto.Statistic::value).orElse(null);
+    }
+
+    private static Optional<FixtureStatisticsDto.Statistic> entryOf(List<FixtureStatisticsDto.Statistic> statistics,
+                                                                   String type) {
         if (statistics == null) {
-            return null;
+            return Optional.empty();
         }
-        for (FixtureStatisticsDto.Statistic statistic : statistics) {
-            if (statistic != null && type.equalsIgnoreCase(statistic.type())) {
-                return statistic.value();
-            }
-        }
-        return null;
+        return statistics.stream()
+                .filter(statistic -> statistic != null && type.equalsIgnoreCase(statistic.type()))
+                .findFirst();
     }
 
     private static Integer parseInt(String text) {

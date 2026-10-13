@@ -110,6 +110,27 @@ class FixtureStatisticsSyncWriterTest {
     }
 
     @Test
+    void upsertStatistics_aCounterTheProviderListsAsNullIsZero() {
+        FixtureStatistic created = stubCreatedRow();
+
+        writer.upsertStatistics(FIXTURE_API_ID, List.of(dto(
+                stat("Yellow Cards", 1),
+                stat("Red Cards", null),
+                stat("Offsides", null),
+                stat("Corner Kicks", null),
+                stat("Ball Possession", null),
+                stat("expected_goals", null))));
+
+        assertThat(created.getYellowCards()).isEqualTo(1);
+        assertThat(created.getRedCards()).as("the provider sends null for a count that has not happened").isZero();
+        assertThat(created.getOffsides()).isZero();
+        assertThat(created.getCornerKicks()).isZero();
+        assertThat(created.getPossession()).as("a share is not a count, so null stays unknown").isNull();
+        assertThat(created.getExpectedGoals()).isNull();
+        assertThat(created.getFouls()).as("a counter the provider did not list at all stays unknown").isNull();
+    }
+
+    @Test
     void upsertStatistics_unparsableValueIsDroppedInsteadOfFailing() {
         FixtureStatistic created = stubCreatedRow();
 
