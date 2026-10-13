@@ -1,0 +1,3191 @@
+{
+  "info": {
+    "_postman_id": "af612e7b-d88e-55e2-8ea8-d645b63119a1",
+    "name": "Fiply API",
+    "description": "Generated from the backend's OpenAPI contract by postman/generate_collection.py.\n\nPick an environment (local, dev, prod), set `email`, run **Auth > 1** and paste the code from the email into `code`, then run **Auth > 2**. The tokens are stored in the environment and every other request sends them; an expired access token is refreshed before the request goes out.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const store = pm.environment.name ? pm.environment : pm.collectionVariables;",
+          "const isAuthCall = pm.request.url.toString().includes('/api/auth/');",
+          "const refreshToken = store.get('refreshToken');",
+          "const expiresAt = Number(store.get('accessTokenExpiresAt') || 0);",
+          "",
+          "if (!isAuthCall && refreshToken && Date.now() > expiresAt - 30000) {",
+          "    pm.sendRequest({",
+          "        url: pm.variables.replaceIn('{{baseUrl}}') + '/api/auth/refresh',",
+          "        method: 'POST',",
+          "        header: { 'Content-Type': 'application/json' },",
+          "        body: { mode: 'raw', raw: JSON.stringify({ refreshToken }) }",
+          "    }, (error, response) => {",
+          "        if (error || response.code !== 200) {",
+          "            store.unset('accessToken');",
+          "            store.unset('refreshToken');",
+          "            store.unset('accessTokenExpiresAt');",
+          "            console.warn('Fiply: the session could not be refreshed, sign in again with Auth > 1 and 2');",
+          "            return;",
+          "        }",
+          "        const tokens = response.json();",
+          "        store.set('accessToken', tokens.accessToken);",
+          "        store.set('refreshToken', tokens.refreshToken);",
+          "        store.set('accessTokenExpiresAt', String(Date.now() + tokens.expiresIn * 1000));",
+          "        console.log('Fiply: access token refreshed');",
+          "    });",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const store = pm.environment.name ? pm.environment : pm.collectionVariables;",
+          "const url = pm.request.url.toString();",
+          "",
+          "if (url.includes('/api/auth/') && pm.response.code === 200) {",
+          "    const tokens = pm.response.json();",
+          "    if (tokens.accessToken) {",
+          "        store.set('accessToken', tokens.accessToken);",
+          "        store.set('refreshToken', tokens.refreshToken);",
+          "        store.set('accessTokenExpiresAt', String(Date.now() + tokens.expiresIn * 1000));",
+          "        const claims = JSON.parse(atob(tokens.accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));",
+          "        store.set('userId', claims.sub);",
+          "        console.log('Fiply: signed in as ' + claims.sub + ' with roles ' + (claims.roles || []).join(', '));",
+          "    }",
+          "}",
+          "",
+          "if (url.includes('/api/auth/logout') && pm.response.code === 204) {",
+          "    store.unset('accessToken');",
+          "    store.unset('refreshToken');",
+          "    store.unset('accessTokenExpiresAt');",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://dev-api.fiply.app"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Passwordless authentication. The backend issues its own tokens; social identity is verified from the provider id_token, magic links are sent by email. Send \"X-Auth-Transport: cookie\" to get the refresh token as an HttpOnly cookie instead of in the body: browsers should, native apps should not, since they keep it in the platform keystore.",
+      "item": [
+        {
+          "name": "1. Request a 6-digit sign-in code by email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "pl",
+                "description": "Language of the email for an address with no account yet (pl or en, default en). An existing account always gets its own language."
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/email/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "email",
+                "start"
+              ]
+            },
+            "description": "Always responds 200 regardless of whether an account exists, to avoid leaking account existence. Every new code retires the previous one and starts its own five attempts; a code lives ten minutes, and an address gets at most one a minute.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **429** Too many requests: 20 a minute from one address across every path under this prefix, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait\n- **503** The mail provider refused or timed out; the code was not sent, so asking again is safe",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. Exchange an emailed 6-digit code for tokens",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/email/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "email",
+                "verify"
+              ]
+            },
+            "description": "Verifies the code against the email and returns access and refresh tokens.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **401** Code is invalid, expired or too many attempts\n- **429** Too many requests: 20 a minute from one address across every path under this prefix, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"code\": \"{{code}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3. Log in with Apple or Google",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/social",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "social"
+              ]
+            },
+            "description": "Verifies the provider id_token, provisions or links the local user, and returns access and refresh tokens. One account per verified address: an address that already signs in by code reaches that same account. An Apple private relay address is a different address, so it is a different account.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **401** Invalid or untrusted identity token\n- **409** The provider does not vouch for the address (email_verified is not true) and an account with that address already exists, so it is not linked: sign in with the method that created the account\n- **429** Too many requests: 20 a minute from one address across every path under this prefix, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait\n- **502** Apple or Google could not be reached to check the token, so nothing is known about it yet. Worth retrying; the request said nothing about whether the token is good",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider\": \"GOOGLE\",\n  \"idToken\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4. Refresh tokens",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Rotates the refresh token (reuse is detected) and returns a new pair. The token is taken from the HttpOnly cookie when one is present, otherwise from the body, so a browser sends no body at all and a native app keeps sending one.\n\nResponses:\n- **200** OK\n- **401** Refresh token is missing, invalid, expired or reused",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "5. Log out",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Revokes the refresh token and clears the cookie when one was used.\n\nResponses:\n- **204** No Content\n- **401** No refresh token in either the cookie or the body\n- **429** Too many requests: 20 a minute from one address across every path under this prefix, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Account",
+      "description": "The signed-in player's own account: nickname and sign-in address. Reading it from here rather than from the access token matters, because the token keeps the old values until it is refreshed.",
+      "item": [
+        {
+          "name": "Download my data from the emailed link",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/account-export/:token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account-export",
+                ":token"
+              ],
+              "variable": [
+                {
+                  "key": "token",
+                  "value": "{{exportToken}}",
+                  "description": "Token from the email"
+                }
+              ]
+            },
+            "description": "Opened from the link in the export email, usually in a browser, so it takes no token: the link itself is the permission. It works as often as needed until it expires, and answers with the file as an attachment.\n\nResponses:\n- **200** OK\n- **404** The link expired or was never issued",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete my account",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/account",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "account"
+              ]
+            },
+            "description": "Anonymises the account, revokes every refresh token and unregisters every push device, so no sign-out call is needed after it. The player leaves every ranking at once (global, friends, every group standing, finished ones included, and the rank ladder), so everybody below moves up; their bets stay only as counts behind other players' match statistics. A player running a group with other people in it hands each such group over first; until then the answer is 409 listing those groups. A group the player is alone in goes with the account. The typed confirmation from the screen is a client-side guard; the API asks for an explicit flag instead, because the app is localised and a Polish word would stop matching the moment somebody switches language.\n\nResponses:\n- **204** Account deleted\n- **400** Deletion was not confirmed\n- **409** The player runs groups with other people in them; \"reason\" is GROUPS_TO_HAND_OVER and \"groups\" lists them",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirm\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "My account",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/account",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "account"
+              ]
+            },
+            "description": "Responses:\n- **200** OK"
+          },
+          "response": []
+        },
+        {
+          "name": "Pick an avatar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/account/avatar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "account",
+                "avatar"
+              ]
+            },
+            "description": "Takes an id from GET /api/avatars. A fixed set, so there is nothing to upload and nothing to moderate.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **422** No such avatar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"avatar\": \"fox\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Step 1: request a code confirming the address already on the account",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/account/email/current/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "account",
+                "email",
+                "current",
+                "start"
+              ]
+            },
+            "description": "Changing the address starts by proving the current one still belongs to the player, so a stolen session cannot walk the address away. The code goes to the address on the account, which the client does not have to send. Only accounts that sign in by email can do this at all: an account that also signs in through Apple or Google is fine, one that signs in only through them gets PROVIDER_OWNS_EMAIL. Changing the address leaves those sign-ins working.\n\nResponses:\n- **200** Code sent to the current address\n- **409** This account signs in through a provider that owns the address; \"reason\" is PROVIDER_OWNS_EMAIL\n- **429** Too many requests: 20 a minute from one address across every path under this prefix, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait\n- **503** The mail provider refused or timed out; the code was not sent, so asking again is safe"
+          },
+          "response": []
+        },
+        {
+          "name": "Step 2: confirm the address already on the account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/account/email/current/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "account",
+                "email",
+                "current",
+                "verify"
+              ]
+            },
+            "description": "Unlocks the two steps below for 30 minutes by default (app.auth.email-change-ttl). Until this succeeds they answer 409 with \"reason\": CURRENT_EMAIL_NOT_CONFIRMED, so the client cannot skip a step by calling them directly.\n\nResponses:\n- **204** Current address confirmed\n- **401** Code is invalid, expired or too many attempts\n- **409** This account signs in through a provider that owns the address; \"reason\" is PROVIDER_OWNS_EMAIL\n- **429** Too many requests: 20 a minute from one address across every path under this prefix, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": 123456\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Step 3: request a code confirming the new email address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/account/email/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "account",
+                "email",
+                "start"
+              ]
+            },
+            "description": "The code goes to the new address, since that is the one being proven. Responds 200 whether or not the address is free, so the endpoint cannot be used to discover who has an account here. Requires step 2 to have succeeded.\n\nResponses:\n- **200** Request accepted\n- **400** Validation failed\n- **409** Address already on this account, or \"reason\" says which step is missing: CURRENT_EMAIL_NOT_CONFIRMED or PROVIDER_OWNS_EMAIL\n- **429** Too many requests: 20 a minute from one address across every path under this prefix, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait\n- **503** The mail provider refused or timed out; the code was not sent, so asking again is safe",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"patryk@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Step 4: confirm the new email address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/account/email/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "account",
+                "email",
+                "verify"
+              ]
+            },
+            "description": "On success the address becomes the one the account signs in with, the old one stops working immediately, and the confirmation from step 2 is spent. Every other device is signed out; the one that made the change stays signed in.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **401** Code is invalid, expired or too many attempts\n- **409** Address was taken in the meantime, or \"reason\" says which step is missing: CURRENT_EMAIL_NOT_CONFIRMED or PROVIDER_OWNS_EMAIL\n- **429** Too many requests: 20 a minute from one address across every path under this prefix, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"patryk@example.com\",\n  \"code\": 123456\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Email me a link to everything held about me",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/account/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "account",
+                "export"
+              ]
+            },
+            "description": "Sends a download link to the address on the account instead of answering with the data, so a stolen session cannot carry the whole account away. The link serves one JSON file for app.account.export.link-ttl (48 hours by default), and can be opened as often as needed within that time. One link per hour: asking again sooner answers 429 with Retry-After. Each part of the product contributes its own section, so nothing is copied or guessed at from outside the module that owns it: the account and profile, predictions with their points and statistics, groups, friends, rank with its history, achievements, and notification settings with devices.\n\nResponses:\n- **202** Link sent to the address on the account\n- **429** A link was sent less than an hour ago\n- **503** The mail provider refused or timed out; the code was not sent, so asking again is safe"
+          },
+          "response": []
+        },
+        {
+          "name": "Choose the language of emails from this server",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/account/language",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "account",
+                "language"
+              ]
+            },
+            "description": "Only affects mail the server sends, which today is the sign-in code and the email-change confirmation. Everything the app itself shows is the app's business.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **422** Unsupported language",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"PL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Change my nickname",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/account/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "account",
+                "login"
+              ]
+            },
+            "description": "Nicknames are public, so a taken one is reported as such, whatever its capitals. Saving the nickname the player already has changes nothing and still succeeds. A nickname can be changed once every 30 days; the first one chosen in place of the generated one does not count.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **409** Nickname is already taken, or it was changed less than 30 days ago: then \"reason\" is LOGIN_CHANGE_TOO_SOON and \"changeableFrom\" says when",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"Anna-Maria\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Abandon an unfinished sign-up",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/account/sign-up",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "account",
+                "sign-up"
+              ]
+            },
+            "description": "For cancelling on the nickname step. The account that the code or the provider sign-in has just created is deleted outright, address included, together with every session, so nothing is kept and the next sign-in starts from scratch. Only an account that never got past that step goes this way: once the player has chosen a nickname, placed a prediction or joined a group, the answer is 409 and DELETE /api/me/account is the way out. Calling it again after it succeeded changes nothing.\n\nResponses:\n- **204** Nothing of the account is left\n- **409** Not an unfinished sign-up; \"reason\" is NICKNAME_CHOSEN or ACCOUNT_IN_USE"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Avatars",
+      "description": "The pictures a player can choose from.",
+      "item": [
+        {
+          "name": "Avatars a player can pick",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/avatars",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "avatars"
+              ]
+            },
+            "description": "A fixed set rather than an upload, so nothing here needs storing, resizing or moderating. Public: the same list for everybody, and it says nothing about who asked. Send the id back to PUT /api/me/account/avatar\n\nResponses:\n- **200** OK",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Sports",
+      "description": "Sport catalog and the competitions available for a sport.",
+      "item": [
+        {
+          "name": "List sports",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sports"
+              ]
+            },
+            "description": "Available sports for the prediction game. Currently only football is active.\n\nResponses:\n- **200** OK",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List competitions of a sport",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sports/:id/competitions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sports",
+                ":id",
+                "competitions"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{sportId}}",
+                  "description": "Sport id, e.g. \"football\""
+                }
+              ]
+            },
+            "description": "Leagues and cups for the given sport, ordered by country and name.\n\nResponses:\n- **200** OK\n- **404** Unknown sport id",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Competitions",
+      "description": "Per-competition counters, tables and season data.",
+      "item": [
+        {
+          "name": "Knockout bracket",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/competitions/:id/bracket",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "competitions",
+                ":id",
+                "bracket"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{competitionId}}",
+                  "description": "Competition apiId"
+                }
+              ]
+            },
+            "description": "The whole knockout phase of the current season in one response: rounds earliest first, the ties in each, and for every tie the legs, the aggregate score and who went through. Ties also carry the ids of the previous round's ties that feed them, which is what a tree draws its lines from. Rounds appear only once their fixtures exist, so a cup that draws one round at a time simply ends here. Empty rounds when the competition plays no knockout at all.\n\nResponses:\n- **200** OK",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Season leaderboards",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/competitions/:id/leaders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "competitions",
+                ":id",
+                "leaders"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{competitionId}}",
+                  "description": "Competition apiId"
+                }
+              ]
+            },
+            "description": "Top scorers, top assists and clean sheets by goalkeepers and defenders, five rows each. Clean sheets are counted from our own line-ups, so they only cover matches played since we started collecting them.\n\nResponses:\n- **200** OK",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Player picker for the competition",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/competitions/:id/players",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "competitions",
+                ":id",
+                "players"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "Name fragment, matched ignoring case and accents, so \"lodz\" finds \"Łódź\"",
+                  "disabled": true
+                },
+                {
+                  "key": "market",
+                  "value": "COMPETITION_WINNER",
+                  "description": "Player market the picker is for One of: COMPETITION_WINNER, RUNNER_UP, WORST_RELEGATED, LEAGUE_PHASE_WINNER, LEAGUE_PHASE_LAST, TOP_SCORER, TOP_ASSISTS, MOST_CLEAN_SHEETS_GK, MOST_CLEAN_SHEETS_DEF",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{competitionId}}",
+                  "description": "Competition apiId"
+                }
+              ]
+            },
+            "description": "Players of the current season for season-long markets, capped at 50 rows. Without a search this doubles as the suggested list: the first seven are \"Proponowane\". Name the market to get the candidates it is about: TOP_SCORER ranks by goals, TOP_ASSISTS by assists, and the two clean-sheet markets list only goalkeepers or only defenders, ranked by clean sheets. Without a market the list ranks by goals and assists together, across every position. Once we hold the previous season or edition, the ranking uses its numbers (picks close before the new season has any), players without them last, and every row carries them in previousSeason for the picker's line.\n\nResponses:\n- **200** OK\n- **400** The market is a team market, which has no player candidates",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Competition table",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/competitions/:id/standings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "competitions",
+                ":id",
+                "standings"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{competitionId}}",
+                  "description": "Competition apiId"
+                }
+              ]
+            },
+            "description": "Standings of the current season, ordered by group and rank. Empty list when the competition has no table yet (cup stage, season not started).\n\nResponses:\n- **200** OK",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Team picker for the competition",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/competitions/:id/teams",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "competitions",
+                ":id",
+                "teams"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "Name fragment, matched ignoring case and accents, so \"lodz\" finds \"Łódź\"",
+                  "disabled": true
+                },
+                {
+                  "key": "market",
+                  "value": "COMPETITION_WINNER",
+                  "description": "Team market the picker is for; decides the order One of: COMPETITION_WINNER, RUNNER_UP, WORST_RELEGATED, LEAGUE_PHASE_WINNER, LEAGUE_PHASE_LAST, TOP_SCORER, TOP_ASSISTS, MOST_CLEAN_SHEETS_GK, MOST_CLEAN_SHEETS_DEF",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{competitionId}}",
+                  "description": "Competition apiId"
+                }
+              ]
+            },
+            "description": "Teams playing the current season of the competition. Each row carries its position in the current table, null for competitions without one (cups), and, once we hold the previous season or edition, how it did there. With the previous season the order follows it and the market: best first for COMPETITION_WINNER, RUNNER_UP and LEAGUE_PHASE_WINNER (a league by its table, a cup or tournament by the final, then the stage reached), newcomers last; worst first for WORST_RELEGATED and LEAGUE_PHASE_LAST, newcomers first. The league-phase markets go by the previous league-phase place. Without a previous season the list is ordered by name.\n\nResponses:\n- **200** OK\n- **400** The market is a player market, which has no team candidates",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Match counts per competition for a day",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/competitions/counts?date=2026-07-06",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "competitions",
+                "counts"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2026-07-06",
+                  "description": "Calendar day, ISO-8601 (yyyy-MM-dd)",
+                  "disabled": false
+                },
+                {
+                  "key": "status",
+                  "value": "ALL",
+                  "description": "Which matches to keep, by the caller's own bets (default ALL). TO_PREDICT: not started yet and not every market picked. LIVE: in play. PLACED: every market the match offers picked, in any phase, never a cancelled match. RESOLVED: finished or cancelled, with at least one of the caller's bets on it One of: ALL, TO_PREDICT, LIVE, PLACED, RESOLVED",
+                  "disabled": true
+                },
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Restrict to competitions tracked by this group of the user",
+                  "disabled": true
+                },
+                {
+                  "key": "zone",
+                  "value": "Europe/Warsaw",
+                  "description": "IANA time zone of the player's phone, which decides where a calendar day starts and ends. Leave it out to count days in the server's zone (Europe/Warsaw); an unknown zone is a 400",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Number of fixtures per competition kicking off on the given calendar day, interpreted in the zone the phone sends (the server's zone without one). The counters honour the same list filter as the fixture list, so the accordion header agrees with what it expands to. Competitions with no matching fixture are omitted.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Fixtures",
+      "description": "Match detail, squads and per-competition match lists for the prediction screens.",
+      "item": [
+        {
+          "name": "List a competition's fixtures for a day",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/competitions/:competitionId/fixtures?date=2026-07-06",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "competitions",
+                ":competitionId",
+                "fixtures"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2026-07-06",
+                  "description": "Calendar day, ISO-8601 (yyyy-MM-dd)",
+                  "disabled": false
+                },
+                {
+                  "key": "status",
+                  "value": "ALL",
+                  "description": "Which matches to keep, by the caller's own bets (default ALL). TO_PREDICT: not started yet and not every market picked. LIVE: in play. PLACED: every market the match offers picked, in any phase, never a cancelled match. RESOLVED: finished or cancelled, with at least one of the caller's bets on it One of: ALL, TO_PREDICT, LIVE, PLACED, RESOLVED",
+                  "disabled": true
+                },
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Restrict to fixtures tracked by this group of the user",
+                  "disabled": true
+                },
+                {
+                  "key": "zone",
+                  "value": "Europe/Warsaw",
+                  "description": "IANA time zone of the player's phone, which decides where a calendar day starts and ends. Leave it out to count days in the server's zone (Europe/Warsaw); an unknown zone is a 400",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "competitionId",
+                  "value": "{{competitionId}}",
+                  "description": "Competition apiId"
+                }
+              ]
+            },
+            "description": "Match cards for a competition on a calendar day, each with the user's prediction summary, ordered by kickoff and then by fixture id; show them in the order they arrive. Filter by the caller's bets and optionally restrict to fixtures tracked by one of the user's groups.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        },
+        {
+          "name": "Fixture detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/fixtures/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fixtures",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{fixtureId}}",
+                  "description": "Fixture apiId"
+                }
+              ]
+            },
+            "description": "Match card data plus lockTime (equal to kickoff) for the prediction screen.\n\nResponses:\n- **200** OK\n- **404** Fixture not found",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Match timeline",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/fixtures/:id/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fixtures",
+                ":id",
+                "events"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{fixtureId}}",
+                  "description": "Fixture apiId"
+                }
+              ]
+            },
+            "description": "Goals, cards and substitutions of the match, ordered by minute. Empty until the match kicks off.\n\nResponses:\n- **200** OK\n- **404** Fixture not found",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Match form",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/fixtures/:id/form",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fixtures",
+                ":id",
+                "form"
+              ],
+              "query": [
+                {
+                  "key": "competition",
+                  "value": "{{competitionId}}",
+                  "description": "Competition apiId to narrow the recent results",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{fixtureId}}",
+                  "description": "Fixture apiId"
+                }
+              ]
+            },
+            "description": "Recent results of both teams, their head to head and the provider's pre-match comparison. Recent results come from matches we have synced, so they can be shorter than five early on. The optional competition narrows the recent results to one competition, matching the tabs on the form screen.\n\nResponses:\n- **200** OK\n- **404** Fixture not found",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Match line-ups",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/fixtures/:id/lineups",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fixtures",
+                ":id",
+                "lineups"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{fixtureId}}",
+                  "description": "Fixture apiId"
+                }
+              ]
+            },
+            "description": "Starting elevens, substitutes, formation and coach of both teams, with each player's season goals and assists. Providers publish line-ups about an hour before kickoff: until then this returns 200 with available=false and empty squads, never 404.\n\nResponses:\n- **200** OK\n- **404** Fixture not found",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Squad candidates for scorer/assist bets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/fixtures/:id/players",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fixtures",
+                ":id",
+                "players"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "Name fragment, matched ignoring case and accents, so \"lodz\" finds \"Łódź\". Without it both squads arrive whole",
+                  "disabled": true
+                },
+                {
+                  "key": "market",
+                  "value": "EXACT_SCORE",
+                  "description": "SCORER (the default) ranks by season goals plus assists, ASSIST ranks by season assists first. EXACT_SCORE and CARDS rank like SCORER One of: EXACT_SCORE, SCORER, ASSIST, CARDS",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{fixtureId}}",
+                  "description": "Fixture apiId"
+                }
+              ]
+            },
+            "description": "Players of both teams ranked as quick-pick candidates: by season goals + assists (from our own events), then position (ATT→MID→DEF→GK), then shirt number. With market=ASSIST the list is ranked by season assists first, then by goals + assists. The order is the server's: the first three are the card's quick picks. The optional search narrows the list by name, ignoring case and accents.\n\nResponses:\n- **200** OK\n- **404** Fixture not found",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Match statistics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/fixtures/:id/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fixtures",
+                ":id",
+                "stats"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{fixtureId}}",
+                  "description": "Fixture apiId"
+                }
+              ]
+            },
+            "description": "Possession, shots, cards and the rest per team. Providers publish them once the match kicks off: until then this returns 200 with available=false and empty numbers, never 404. Individual fields are null when the provider does not report them, which is the normal case for expectedGoals outside the top competitions.\n\nResponses:\n- **200** OK\n- **404** Fixture not found",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Days of a month that have fixtures",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/fixtures/days?month=2026-08",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "fixtures",
+                "days"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "2026-08",
+                  "description": "Month, ISO-8601 (yyyy-MM)",
+                  "disabled": false
+                },
+                {
+                  "key": "status",
+                  "value": "ALL",
+                  "description": "Which matches to keep, by the caller's own bets (default ALL). TO_PREDICT: not started yet and not every market picked. LIVE: in play. PLACED: every market the match offers picked, in any phase, never a cancelled match. RESOLVED: finished or cancelled, with at least one of the caller's bets on it One of: ALL, TO_PREDICT, LIVE, PLACED, RESOLVED",
+                  "disabled": true
+                },
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Restrict to competitions tracked by this group of the user",
+                  "disabled": true
+                },
+                {
+                  "key": "zone",
+                  "value": "Europe/Warsaw",
+                  "description": "IANA time zone of the player's phone, which decides where a calendar day starts and ends. Leave it out to count days in the server's zone (Europe/Warsaw); an unknown zone is a 400",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Feeds the calendar sheet, which greys out days with nothing on them. Without this a client would have to ask for the fixture list once per day of the month. The same status and group filter as the fixture list applies, so a day whose only matches are filtered out counts as empty. Days are calendar days in the zone the phone sends, the server's zone without one.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Predictions",
+      "description": "Placing and reading match predictions: exact score plus scorer/assist/cards bonuses.",
+      "item": [
+        {
+          "name": "My prediction for a fixture",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/fixtures/:fixtureId/my-prediction",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fixtures",
+                ":fixtureId",
+                "my-prediction"
+              ],
+              "variable": [
+                {
+                  "key": "fixtureId",
+                  "value": "{{fixtureId}}",
+                  "description": "Fixture apiId"
+                }
+              ]
+            },
+            "description": "The user's current bets, lock state and the groups this prediction counts in. Always returns 200 (empty bets when none placed).\n\nResponses:\n- **200** OK\n- **404** Fixture not found"
+          },
+          "response": []
+        },
+        {
+          "name": "Save (upsert) a match prediction",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fixtures/:fixtureId/prediction",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fixtures",
+                ":fixtureId",
+                "prediction"
+              ],
+              "variable": [
+                {
+                  "key": "fixtureId",
+                  "value": "{{fixtureId}}",
+                  "description": "Fixture apiId"
+                }
+              ]
+            },
+            "description": "Places or changes the user's bets for the fixture. All four bets are independent, so a scorer without a score is a valid save. A bet left out of the body stays as it was: a bet can be changed until kickoff but never withdrawn. The two score fields travel together and at least one bet has to be present.\n\nResponses:\n- **200** OK\n- **400** Half a score, no bet at all, or a value out of range\n- **404** Fixture not found\n- **409** Fixture is locked, kickoff passed or it is not upcoming (reason PREDICTION_LOCKED), or two saves raced and this one should be retried (reason CONCURRENT_UPDATE)\n- **422** Scorer/assist player is not in either team's squad",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"homeGoals\": 2,\n  \"awayGoals\": 1,\n  \"scorerPlayerId\": 1,\n  \"assistPlayerId\": 1,\n  \"cardsBucket\": \"NONE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Prediction result after settlement",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/fixtures/:fixtureId/prediction/result",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fixtures",
+                ":fixtureId",
+                "prediction",
+                "result"
+              ],
+              "variable": [
+                {
+                  "key": "fixtureId",
+                  "value": "{{fixtureId}}",
+                  "description": "Fixture apiId"
+                }
+              ]
+            },
+            "description": "Per-bet outcome and total points. Scoring is the same in every group, so there is nothing per group to add. Available only after the match is settled.\n\nResponses:\n- **200** OK\n- **404** Fixture not found, or the match is not settled yet"
+          },
+          "response": []
+        },
+        {
+          "name": "Compare another player's bets with your own",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/fixtures/:fixtureId/predictions/compare/:userId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fixtures",
+                ":fixtureId",
+                "predictions",
+                "compare",
+                ":userId"
+              ],
+              "variable": [
+                {
+                  "key": "fixtureId",
+                  "value": "{{fixtureId}}",
+                  "description": "Fixture apiId"
+                },
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The other player, from a ranking row"
+                }
+              ]
+            },
+            "description": "Both sides of the head-to-head sheet, ready to render: the tapped player on the left, you on the right, one row per market either of you bet on. This is the only endpoint that reveals someone else's bets, so two rules gate it and both are enforced here rather than by the client: predictions must have locked, and the other player must share a group with you. While the match is still being played there are no points yet, so points and outcome are null on both sides.\n\nResponses:\n- **200** OK\n- **403** Predictions have not locked yet, so nobody may see another player's bets\n- **404** Fixture not found, or no such player in any of your groups"
+          },
+          "response": []
+        },
+        {
+          "name": "How everyone bet on this match",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/fixtures/:fixtureId/predictions/distribution",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fixtures",
+                ":fixtureId",
+                "predictions",
+                "distribution"
+              ],
+              "query": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Reserved for group-scoped popularity. Accepted and currently ignored: the figures are global, and the parameter is here so narrowing the scope later does not break clients",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "fixtureId",
+                  "value": "{{fixtureId}}",
+                  "description": "Fixture apiId"
+                }
+              ]
+            },
+            "description": "The three most popular options per bet type, with counts and percentages, plus a live flag on whatever the match currently says. Hidden until predictions lock at kickoff: before that this returns locked=false and no markets rather than an error, since nobody may see another player's bet while it can still be copied. A market nobody bet on is left out.\n\nResponses:\n- **200** OK\n- **404** Fixture not found"
+          },
+          "response": []
+        },
+        {
+          "name": "Match ranking among the people you play with",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/fixtures/:fixtureId/ranking",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fixtures",
+                ":fixtureId",
+                "ranking"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Rows per page, 20 by default and 100 at most",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "description": "Opaque cursor from the previous page's nextCursor",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "fixtureId",
+                  "value": "{{fixtureId}}",
+                  "description": "Fixture apiId"
+                }
+              ]
+            },
+            "description": "Everyone you share a group with who bet on this match, ordered by the points that match alone gave them. Two rules narrow it: nothing is shown before predictions lock at kickoff, and the ranking is for participants, so a player who placed no bet on this match gets an empty list rather than an error. Points here are from this match only, never the player's total.\n\nResponses:\n- **200** OK\n- **400** Cursor was not issued by this endpoint\n- **404** Fixture not found"
+          },
+          "response": []
+        },
+        {
+          "name": "Compare lifetime numbers with another player",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/compare/:userId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "compare",
+                ":userId"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The other player"
+                }
+              ]
+            },
+            "description": "Bets placed, accuracy and points, for you and for them. Only somebody you share a group with can be compared, and asking about anybody else answers 404 rather than admitting they exist.\n\nResponses:\n- **200** OK\n- **404** Not somebody you share a group with"
+          },
+          "response": []
+        },
+        {
+          "name": "Compare bets match by match in one competition season",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/compare/:userId/fixtures?leagueApiId={{competitionId}}&season={{season}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "compare",
+                ":userId",
+                "fixtures"
+              ],
+              "query": [
+                {
+                  "key": "leagueApiId",
+                  "value": "{{competitionId}}",
+                  "description": "Competition apiId",
+                  "disabled": false
+                },
+                {
+                  "key": "season",
+                  "value": "{{season}}",
+                  "description": "Season year, e.g. a finished one from GroupDetail.seasons",
+                  "disabled": false
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Page size, 20 by default, 100 at most",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "description": "Cursor from the previous page",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The other player"
+                }
+              ]
+            },
+            "description": "Every finished match of the competition season, newest kickoff first, whether or not either of you bet on it, so the sheet needs neither dates nor a call per match. Each row is the usual match card: prediction and bets are the other player's, viewerBets are yours, and a side that did not bet has an empty list. Works for past seasons as long as their matches were synced while current. Only somebody you share a group with can be compared; anybody else answers 404. total counts the finished matches, and the cursor is opaque: pass back what the previous page returned, with the same filters.\n\nResponses:\n- **200** OK\n- **400** Cursor is not one this endpoint issued\n- **404** Not somebody you share a group with"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Prediction history",
+      "description": "Matches the signed-in player has bet on, newest kickoff first. Season markets are not here; they live under /api/me/season-markets, which lists them per competition instead of per date.",
+      "item": [
+        {
+          "name": "My prediction history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/predictions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "predictions"
+              ],
+              "query": [
+                {
+                  "key": "leagueApiId",
+                  "value": "{{competitionId}}",
+                  "description": "Only this competition's matches",
+                  "disabled": true
+                },
+                {
+                  "key": "season",
+                  "value": "{{season}}",
+                  "description": "Only matches of this season year; with leagueApiId it is one competition season",
+                  "disabled": true
+                },
+                {
+                  "key": "started",
+                  "value": "",
+                  "description": "true: only matches whose kickoff has passed, so live and finished ones (and any called off after kickoff), never the ones still to come. total counts the same filtered matches. Left out or false: everything",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Page size, 20 by default, 100 at most",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "description": "Cursor from the previous page",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Ordered by kickoff, most recent first, so a match typed a week ahead still shows up on the day it is played. Each row carries the bets one per market with their outcome and points (bets), so the list needs no call per match. The cursor is opaque; pass back what the previous page returned, with the same filters.\n\nResponses:\n- **200** OK\n- **400** Cursor is not one this endpoint issued"
+          },
+          "response": []
+        },
+        {
+          "name": "Another player's settled predictions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/:userId/predictions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":userId",
+                "predictions"
+              ],
+              "query": [
+                {
+                  "key": "leagueApiId",
+                  "value": "{{competitionId}}",
+                  "description": "Only this competition's matches",
+                  "disabled": true
+                },
+                {
+                  "key": "season",
+                  "value": "{{season}}",
+                  "description": "Only matches of this season year; with leagueApiId it is one competition season, e.g. a finished one from GroupDetail.seasons",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Page size, 20 by default, 100 at most",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "description": "Cursor from the previous page",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The player whose predictions to list"
+                }
+              ]
+            },
+            "description": "The same cards as my own history, carrying that player's picks and points. Only matches already settled are listed, and only a player who shares a group with the caller can be looked at; anybody else answers 404, the same as a player who does not exist. Newest kickoff first, with the same opaque cursor as my own history. Each row carries that player's bets one per market with outcome and points (bets) and, for comparing, the caller's own bets on the same match (viewerBets); looking at yourself leaves viewerBets null.\n\nResponses:\n- **200** OK\n- **400** Cursor is not one this endpoint issued\n- **404** No such player among the people you share a group with"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Season markets",
+      "description": "Season-long markets of a competition: winner, relegation, top scorer, top assists and clean sheets.",
+      "item": [
+        {
+          "name": "Season markets of a competition",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/competitions/:competitionId/season-markets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "competitions",
+                ":competitionId",
+                "season-markets"
+              ],
+              "variable": [
+                {
+                  "key": "competitionId",
+                  "value": "{{competitionId}}",
+                  "description": "Competition apiId"
+                }
+              ]
+            },
+            "description": "Every market offered for the current season, with the caller's pick and, once the season is settled, the actual winner and the points it earned. Markets that cannot be settled here are not listed, so this response is the only source of truth about what is on offer: a league offers six (no runner-up, a league plays no final), a cup six because it relegates nobody (a World Cup included, its groups lead to a final), a competition of groups alone with no knockout four because rank restarts in every group, and a European competition with a league phase eight. Once picks close each market also carries how everyone else picked it. Each market has its own deadline: most close when the season starts, a European competition's close with the first league-phase kickoff, and its two final markets stay UPCOMING until the knockout play-offs end, then close with the first last-16 kickoff.\n\nResponses:\n- **200** OK\n- **404** Competition unknown or without a current season"
+          },
+          "response": []
+        },
+        {
+          "name": "Save season picks",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/competitions/:competitionId/season-predictions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "competitions",
+                ":competitionId",
+                "season-predictions"
+              ],
+              "variable": [
+                {
+                  "key": "competitionId",
+                  "value": "{{competitionId}}",
+                  "description": "Competition apiId"
+                }
+              ]
+            },
+            "description": "One request per competition, matching the single save button on the screen. Sending a market replaces the previous pick for it; a market left out keeps its pick, because a pick can be changed while its market is open but never withdrawn, and a closed market could not be sent at all. The whole request is rejected if any single pick is invalid, so nobody ends up with half their picks stored.\n\nResponses:\n- **200** OK\n- **400** Empty or malformed pick list\n- **404** Competition unknown or without a current season\n- **409** A market in the request is closed (reason MARKET_CLOSED), or is UPCOMING and does not take picks yet (reason MARKET_NOT_OPEN)\n- **422** A market is not offered here, repeats, or the candidate does not play this season; or, with reason CONTRADICTORY_PICKS, the picks after this save name one club in two markets that exclude each other. That is the whole list: COMPETITION_WINNER with RUNNER_UP, COMPETITION_WINNER with WORST_RELEGATED, and LEAGUE_PHASE_WINNER with LEAGUE_PHASE_LAST (RUNNER_UP and WORST_RELEGATED are never offered together). A champion may also win the league phase, and player markets exclude nothing: one player can be picked for all four. The check covers the picks already saved, not only the request. Send only the markets the GET above listed",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"picks\": [\n    {\n      \"type\": \"COMPETITION_WINNER\",\n      \"teamApiId\": 1,\n      \"playerApiId\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "My season-long tab",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/season-markets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "season-markets"
+              ]
+            },
+            "description": "One row per competition with a current season: how many of its markets the caller has picked and when picks close. This is the season-long counterpart of the per-day match counters, kept separate because season markets have nothing to do with a day.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Scoring rules",
+      "description": "What a hit is worth.",
+      "item": [
+        {
+          "name": "How points are awarded",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/scoring-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "scoring-rules"
+              ]
+            },
+            "description": "Read from the server rather than written into the app, so the screen explaining the rules cannot drift from the code that applies them. The same in every group, and nothing in the API changes it. Public: the answer is the same for everybody and says nothing about who is asking.\n\nResponses:\n- **200** OK",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Groups",
+      "description": "Creating groups, joining them and managing the one you own.",
+      "item": [
+        {
+          "name": "Create a group",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/groups",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groups"
+              ]
+            },
+            "description": "The caller becomes its owner. Competitions are optional and can be changed later; the group tracks the current season of each. Answers with the whole group, invite code included, so the app can show the code straight away without asking again.\n\nResponses:\n- **201** Created\n- **400** Missing name\n- **409** The caller has not chosen a nickname yet; \"reason\" is NICKNAME_REQUIRED\n- **422** A competition has no current season to track",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"string\",\n  \"leagueApiIds\": [\n    1\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Group details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/groups/:groupId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groups",
+                ":groupId"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                }
+              ]
+            },
+            "description": "Members and tracked competitions, readable only by the members themselves, so a group id on its own reveals nothing until you are in.\n\nResponses:\n- **200** OK\n- **404** No such group you belong to"
+          },
+          "response": []
+        },
+        {
+          "name": "Rename a group and set the competitions it tracks",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/groups/:groupId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groups",
+                ":groupId"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                }
+              ]
+            },
+            "description": "Owner only. A competition list that is present replaces the active competitions wholesale, so send the full set; omitting the field leaves them untouched. A competition added joins with its current season, a season being played cannot be dropped until it ends, and a finished season stays with the group for good. The next season of a competition is never added by itself: once a season has ended, send the competition again to play its next one.\n\nResponses:\n- **204** No Content\n- **400** Missing name\n- **403** Only the owner may change a group\n- **404** No such group you belong to\n- **409** The list drops a competition being played; \"reason\" is COMPETITION_IN_PLAY\n- **422** A competition added has no current season to track",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"string\",\n  \"leagueApiIds\": [\n    1\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Issue a new invite code",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/groups/:groupId/invite-code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groups",
+                ":groupId",
+                "invite-code"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                }
+              ]
+            },
+            "description": "Owner only. The previous code stops working immediately, which is how an invitation is taken back. Removing a member rotates it too.\n\nResponses:\n- **200** OK\n- **403** Only the owner may rotate the code\n- **404** No such group you belong to"
+          },
+          "response": []
+        },
+        {
+          "name": "Remove somebody from the group",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/groups/:groupId/members/:memberId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groups",
+                ":groupId",
+                "members",
+                ":memberId"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                },
+                {
+                  "key": "memberId",
+                  "value": "{{memberId}}",
+                  "description": "Player to remove"
+                }
+              ]
+            },
+            "description": "Owner only, and only while none of the group's competitions is being played; GroupDetail.membersRemovable says so in advance. The owner cannot remove themselves this way: they leave the group, handing it over first if anybody else is in it.\n\nResponses:\n- **204** No Content\n- **403** Only the owner may remove members\n- **404** No such group you belong to\n- **409** The owner tried to remove themselves, or a tracked competition is being played: then \"reason\" is MEMBER_REMOVAL_LOCKED\n- **422** That player is not in this group"
+          },
+          "response": []
+        },
+        {
+          "name": "Leave a group",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/groups/:groupId/members/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groups",
+                ":groupId",
+                "members",
+                "me"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                }
+              ]
+            },
+            "description": "An owner with other players in the group hands it over first, so a group is never left with nobody able to manage it. A group cannot be dissolved: when the last player leaves, the group goes with them.\n\nResponses:\n- **204** No Content\n- **404** No such group you belong to\n- **409** The owner has to hand the group over to another member first"
+          },
+          "response": []
+        },
+        {
+          "name": "Hand the group over to another member",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/groups/:groupId/owner",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groups",
+                ":groupId",
+                "owner"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                }
+              ]
+            },
+            "description": "Owner only, and only to somebody already in the group. The previous owner stays on as an ordinary member.\n\nResponses:\n- **204** No Content\n- **403** Only the owner may hand a group over\n- **404** No such group you belong to\n- **422** The chosen player is not in this group",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"00000000-0000-0000-0000-000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Join a group with an invite code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/groups/join",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groups",
+                "join"
+              ]
+            },
+            "description": "The code is the invitation, not the group id: a code can be rotated and a group id cannot, which is what makes removing somebody stick. Joining twice is harmless: the answer says so in alreadyMember and changes nothing.\n\nResponses:\n- **200** OK\n- **404** No group answers to that code\n- **409** The caller has not chosen a nickname yet; \"reason\" is NICKNAME_REQUIRED. A member joining again gets alreadyMember instead",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"7X3K9QMF\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "My groups",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/groups",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "groups"
+              ]
+            },
+            "description": "Groups the authenticated user belongs to, each flagged with whether they own it and carrying everything a group card shows: how many players are in it, the first few of them for the avatars, and where the caller stands inside it.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Leaderboard",
+      "description": "Standings by points, globally, among friends or inside a group, and the rank ladder.",
+      "item": [
+        {
+          "name": "Standing by points",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/leaderboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "leaderboard"
+              ],
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "GLOBAL",
+                  "description": "GLOBAL (default) or FRIENDS, your accepted friends and you One of: GLOBAL, FRIENDS",
+                  "disabled": true
+                },
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Limit the standing to one of your groups; omit for the global one",
+                  "disabled": true
+                },
+                {
+                  "key": "leagueApiId",
+                  "value": "{{competitionId}}",
+                  "description": "With groupId and season: one competition season of the group",
+                  "disabled": true
+                },
+                {
+                  "key": "season",
+                  "value": "{{season}}",
+                  "description": "With groupId and leagueApiId: that competition's season year",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Rows per page, 20 by default and 100 at most",
+                  "disabled": true
+                },
+                {
+                  "key": "around",
+                  "value": "ME",
+                  "description": "ME to open on the page with your own row in the middle; ignored with a cursor, and on the first page when you are not in the standing One of: ME",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "description": "Opaque cursor from the previous page's nextCursor or previousCursor",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Three standings behind one endpoint. Default is global, lifetime points, listing only players who have scored at least once. \"scope=friends\" is your accepted friends and you, the Ranking tab's \"Znajomi\", also on lifetime points; with no friends yet it is you alone. \"groupId\" is one group, where every member appears, players yet to score included, sitting on zero, and the points are only those from the group's active seasons (\"Wszystkie aktywne rozgrywki\"), counted from each season's start, bets placed before the group tracked it included. Add \"leagueApiId\" and \"season\" to narrow a group standing to one of its seasons; a finished season answers with its frozen final standing. Level players share a place and are listed by accuracy, then by the player's id. \"around=ME\" opens on the page with your own row in the middle; from any page, previousCursor goes up and nextCursor goes down. Rows carry each player's current nick, also in a finished season's frozen standing: only who was in it is frozen. A deleted account leaves every standing, so everybody below moves up.\n\nResponses:\n- **200** OK\n- **400** Cursor was not issued by this endpoint, a group and the friends scope were asked for at once, or leagueApiId and season came apart or without a group\n- **404** No such group you belong to, or the group never tracked that season"
+          },
+          "response": []
+        },
+        {
+          "name": "Players by rank",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/leaderboard/ladder",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "leaderboard",
+                "ladder"
+              ],
+              "query": [
+                {
+                  "key": "sport",
+                  "value": "football",
+                  "description": "Sport id; only \"football\" exists today",
+                  "disabled": true
+                },
+                {
+                  "key": "scope",
+                  "value": "GLOBAL",
+                  "description": "GLOBAL (default) or FRIENDS, your accepted friends and you One of: GLOBAL, FRIENDS",
+                  "disabled": true
+                },
+                {
+                  "key": "family",
+                  "value": "UNRANKED",
+                  "description": "Narrow the ladder to one metal with all its divisions (GOLD is GOLD_1 to GOLD_5), or to MASTER or UNRANKED. Positions and previous positions are counted inside the narrowed ladder; placeInTier is unchanged One of: UNRANKED, BRONZE, SILVER, GOLD, PLATINUM, DIAMOND, MASTER",
+                  "disabled": true
+                },
+                {
+                  "key": "around",
+                  "value": "ME",
+                  "description": "ME to open on the page around your own row; ignored with a cursor, and from the top when your row is not in the narrowed ladder One of: ME",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Rows per page, 20 by default and 100 at most",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "description": "Opaque cursor from the previous response's previousCursor or nextCursor",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "The rank ladder of the current rank season, the Ranking tab's list cut into tiers: best tier first, inside a tier by the bar the rank card shows, then by accuracy, then by the player's id, which never changes, so a tie never reorders on a rename. Players with fewer than 15 settled match bets in the season come last as UNRANKED, ordered by how many they have. \"scope=friends\" narrows it to your accepted friends and you, positions counted inside that set. \"around=ME\" opens on the page with your own row in the middle; from any page, previousCursor goes up and nextCursor goes down. Your own row is always on the ladder, at the bottom while you have no settled bet in the season (and on the UNRANKED family). An empty family answers an empty page, never a 404.\n\nResponses:\n- **200** OK\n- **400** Unknown sport, or a cursor this endpoint did not issue"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Rank",
+      "description": "Where the player stands on the ladder and how they got there. The rank is per sport and per rank season, reset in full every season, and moves with the player's own accuracy over their last 50 settled match bets, so it can fall as well as rise.",
+      "item": [
+        {
+          "name": "My rank",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/rank",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "rank"
+              ],
+              "query": [
+                {
+                  "key": "sport",
+                  "value": "football",
+                  "description": "Sport id; only \"football\" exists today",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "The current rank season, or the one that just ended during the July break. A player is unranked until 15 match bets of the season are settled; until then progress counts them.\n\nResponses:\n- **200** OK\n- **400** Unknown sport"
+          },
+          "response": []
+        },
+        {
+          "name": "My rank over the last seven days",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/rank/form",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "rank",
+                "form"
+              ],
+              "query": [
+                {
+                  "key": "sport",
+                  "value": "football",
+                  "description": "Sport id; only \"football\" exists today",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Seven entries, oldest first, each the tier and bar at the end of that day; a day without settled bets repeats the day before, and a day outside the season has neither.\n\nResponses:\n- **200** OK\n- **400** Unknown sport"
+          },
+          "response": []
+        },
+        {
+          "name": "How my rank changed over time",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/rank/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "rank",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "sport",
+                  "value": "football",
+                  "description": "Sport id; only \"football\" exists today",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Newest first, one row per tier change in either direction, across seasons; every season opens with its own FIRST. Matches that left the tier alone are not recorded.\n\nResponses:\n- **200** OK\n- **400** Unknown sport"
+          },
+          "response": []
+        },
+        {
+          "name": "My finished rank seasons",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/rank/seasons",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "rank",
+                "seasons"
+              ],
+              "query": [
+                {
+                  "key": "sport",
+                  "value": "football",
+                  "description": "Sport id; only \"football\" exists today",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Newest first, each with the tier the player ended it on and the highest one reached. A season is final four days after it ends; seasons without a single bet are left out.\n\nResponses:\n- **200** OK\n- **400** Unknown sport"
+          },
+          "response": []
+        },
+        {
+          "name": "Another player's rank",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/:userId/rank",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":userId",
+                "rank"
+              ],
+              "query": [
+                {
+                  "key": "sport",
+                  "value": "football",
+                  "description": "Sport id; only \"football\" exists today",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The player"
+                }
+              ]
+            },
+            "description": "The same card as my own, for any player, so the rank opens from the global ranking as well as from a group. A deleted account answers 404, the same as a player who does not exist.\n\nResponses:\n- **200** OK\n- **400** Unknown sport\n- **404** No such player, or the account was deleted"
+          },
+          "response": []
+        },
+        {
+          "name": "Another player's rank over the last seven days",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/:userId/rank/form",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":userId",
+                "rank",
+                "form"
+              ],
+              "query": [
+                {
+                  "key": "sport",
+                  "value": "football",
+                  "description": "Sport id; only \"football\" exists today",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The player"
+                }
+              ]
+            },
+            "description": "Responses:\n- **200** OK\n- **400** Unknown sport\n- **404** No such player, or the account was deleted"
+          },
+          "response": []
+        },
+        {
+          "name": "How another player's rank changed over time",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/:userId/rank/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":userId",
+                "rank",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "sport",
+                  "value": "football",
+                  "description": "Sport id; only \"football\" exists today",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The player"
+                }
+              ]
+            },
+            "description": "Responses:\n- **200** OK\n- **400** Unknown sport\n- **404** No such player, or the account was deleted"
+          },
+          "response": []
+        },
+        {
+          "name": "Another player's finished rank seasons",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/:userId/rank/seasons",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":userId",
+                "rank",
+                "seasons"
+              ],
+              "query": [
+                {
+                  "key": "sport",
+                  "value": "football",
+                  "description": "Sport id; only \"football\" exists today",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The player"
+                }
+              ]
+            },
+            "description": "Responses:\n- **200** OK\n- **400** Unknown sport\n- **404** No such player, or the account was deleted"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Profile stats",
+      "description": "How the signed-in player is doing: lifetime totals and accuracy per competition. Accuracy is the points earned divided by the most the settled bets could have earned, and leaves cancelled matches out, so a match that never happened cannot drag it down.",
+      "item": [
+        {
+          "name": "My lifetime numbers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "stats"
+              ],
+              "query": [
+                {
+                  "key": "sport",
+                  "value": "football",
+                  "description": "Sport id; only \"football\" exists today",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Responses:\n- **200** OK\n- **400** Unknown sport"
+          },
+          "response": []
+        },
+        {
+          "name": "My accuracy per competition",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/stats/competitions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "stats",
+                "competitions"
+              ],
+              "query": [
+                {
+                  "key": "sport",
+                  "value": "football",
+                  "description": "Sport id; only \"football\" exists today",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "One row per competition the player has a settled bet in, best first. Competitions with nothing settled yet are left out rather than shown at zero.\n\nResponses:\n- **200** OK\n- **400** Unknown sport"
+          },
+          "response": []
+        },
+        {
+          "name": "Another player's lifetime numbers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/:userId/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":userId",
+                "stats"
+              ],
+              "query": [
+                {
+                  "key": "sport",
+                  "value": "football",
+                  "description": "Sport id; only \"football\" exists today",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The player to look at"
+                }
+              ]
+            },
+            "description": "The same figures as my own profile, for any player, so a profile opens from the global ranking as well as from a group. A deleted account answers 404, the same as a player who does not exist. Settled bets stay for group mates only.\n\nResponses:\n- **200** OK\n- **400** Unknown sport\n- **404** No such player, or the account was deleted"
+          },
+          "response": []
+        },
+        {
+          "name": "Another player's accuracy and points per competition",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/:userId/stats/competitions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":userId",
+                "stats",
+                "competitions"
+              ],
+              "query": [
+                {
+                  "key": "sport",
+                  "value": "football",
+                  "description": "Sport id; only \"football\" exists today",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The player to look at"
+                }
+              ]
+            },
+            "description": "The same rows as my own, for any player, as above.\n\nResponses:\n- **200** OK\n- **400** Unknown sport\n- **404** No such player, or the account was deleted"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Achievements",
+      "description": "Badges the player has earned and how far they are from the rest. Badges carry no points: they recognise what a player has done, they do not change the game.",
+      "item": [
+        {
+          "name": "My badges",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/achievements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "achievements"
+              ]
+            },
+            "description": "Every badge in the game in a fixed order, each with whether it is earned, when, and how far along the player is. Badges are worked out after a match is settled, so a badge earned by the latest result appears once that settlement has been processed.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Friends",
+      "description": "Friends are players who accepted each other; the Ranking tab's \"Znajomi\" standing is them and the signed-in player.",
+      "item": [
+        {
+          "name": "My friends",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/friends",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "friends"
+              ]
+            },
+            "description": "Accepted friendships only, the most recent first. Invitations still waiting are under /invitations.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        },
+        {
+          "name": "End the relation with a player",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/friends/:userId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "friends",
+                ":userId"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The other player"
+                }
+              ]
+            },
+            "description": "Removes a friend, withdraws the invitation the caller sent or declines the one they got, whichever there is. With no relation it does nothing, so it is safe to repeat.\n\nResponses:\n- **204** No Content"
+          },
+          "response": []
+        },
+        {
+          "name": "Where I stand with a player",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/friends/:userId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "friends",
+                ":userId"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The other player"
+                }
+              ]
+            },
+            "description": "NONE, INVITED_BY_ME, INVITED_ME or FRIENDS, for the row on another player's profile.\n\nResponses:\n- **200** OK\n- **404** No such player\n- **422** The player asked about is the caller"
+          },
+          "response": []
+        },
+        {
+          "name": "Invite a player, or accept their invitation",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/friends/:userId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "friends",
+                ":userId"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The other player"
+                }
+              ]
+            },
+            "description": "Any player can be invited, from a group, from the ranking or anywhere else. With no relation yet this sends an invitation and a push; when the other player has already invited the caller, it accepts and they become friends. Calling it again changes nothing.\n\nResponses:\n- **200** OK\n- **404** No such player\n- **422** The player invited is the caller"
+          },
+          "response": []
+        },
+        {
+          "name": "Open somebody's invitation link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/friends/by-link",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "friends",
+                "by-link"
+              ]
+            },
+            "description": "Makes the signed-in player and the link's owner friends straight away, and tells the owner by push. Opening it again changes nothing.\n\nResponses:\n- **200** OK\n- **404** No player answers to that code\n- **422** The link is the caller's own",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"7X3K9QMF\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Invitations waiting for an answer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/friends/invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "friends",
+                "invitations"
+              ]
+            },
+            "description": "Both directions: the ones sent to me, to accept with PUT or decline with DELETE on /api/me/friends/{userId}, and the ones I sent, to withdraw with that same DELETE.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        },
+        {
+          "name": "My personal invitation link",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/friends/link",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "friends",
+                "link"
+              ]
+            },
+            "description": "The code to put in the link the player shares. It is issued on first request and stays the same until rotated. Whoever opens the link becomes the player's friend at once, because sharing it is the invitation.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        },
+        {
+          "name": "Issue a new code for my invitation link",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/friends/link",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "friends",
+                "link"
+              ]
+            },
+            "description": "The previous link stops working immediately; friends made through it stay friends.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Notification settings",
+      "description": "Which push notifications the signed-in player wants.",
+      "item": [
+        {
+          "name": "Which push notifications I want",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/notification-settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "notification-settings"
+              ]
+            },
+            "description": "Everything is on until the player turns something off, so a fresh account needs no call here at all.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        },
+        {
+          "name": "Choose which push notifications to get",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/notification-settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "notification-settings"
+              ]
+            },
+            "description": "Kick-off fires once when a match the player bet on starts; goals fire on every goal of a match the player bet on, which is the chatty one; results fire once per match, when it is settled; friends fire when somebody invites the player or accepts their invitation; badges fire when one is earned, which is rare. Turning them all off silences push without unregistering the device.\n\nResponses:\n- **200** OK\n- **400** A flag is missing",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matchStart\": false,\n  \"matchGoals\": false,\n  \"matchResults\": false,\n  \"friends\": false,\n  \"groups\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Turn push back on",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/notification-settings/mute",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "notification-settings",
+                "mute"
+              ]
+            },
+            "description": "Lifts the silence and leaves the category switches exactly as they were.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        },
+        {
+          "name": "Silence push for a while",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/notification-settings/mute",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "notification-settings",
+                "mute"
+              ]
+            },
+            "description": "Mutes every category at once and expires by itself, so nobody stays silent by accident. An absent \"minutes\" means indefinitely, until the player turns push back on.\n\nResponses:\n- **200** OK",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"minutes\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Devices",
+      "description": "Push registration for the signed-in player.",
+      "item": [
+        {
+          "name": "Stop sending push to this device",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "devices"
+              ],
+              "query": [
+                {
+                  "key": "token",
+                  "value": "",
+                  "description": "Deprecated: send the token in the body instead",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Call it on logout. A token belonging to somebody else is ignored rather than deleted, so one player cannot silence another player's phone. Send the token in the body: the query parameter still works for older clients but puts the token in every access log on the way, so it will be withdrawn.\n\nResponses:\n- **204** No Content\n- **400** No token given in either the body or the query",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register this device for push",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "devices"
+              ]
+            },
+            "description": "Idempotent: sending the same token again only refreshes when it was last seen, and moves it to the caller if somebody else was signed in on that device before.\n\nResponses:\n- **204** No Content",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"string\",\n  \"platform\": \"IOS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Moderation",
+      "description": "Reporting players to moderation.",
+      "item": [
+        {
+          "name": "Report a player",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/:userId/report",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":userId",
+                "report"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Sends the player to moderation with one reason from the closed list. Any active player can be reported, a group in common is not needed. Reporting the same player again replaces the earlier reason, so it never counts twice; the answer is the same either way.\n\nResponses:\n- **204** Report received\n- **404** No active player with that id\n- **422** The player is the caller",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"SPAM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "description": "Back-office endpoints; ADMIN role only, granted by hand in the database.",
+      "item": [
+        {
+          "name": "Latest player reports",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "reports"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100",
+                  "description": "How many to return, 1..500",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Newest first. Reports by or about a deleted account are gone with it.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh every squad now",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/sync/squads",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "sync",
+                "squads"
+              ]
+            },
+            "description": "Starts the nightly reference sync straight away: competitions, teams and the squad of every team, one provider request per team. It runs in the background and takes minutes, so the answer only says it started. When a reference sync is already running, nightly or asked for earlier, this one is skipped rather than run twice.\n\nResponses:\n- **202** Refresh started in the background\n- **403** The caller is not an admin"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

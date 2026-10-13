@@ -8,6 +8,7 @@ on:
       - '**/*.pdf'
       - 'docs/**'
       - 'http/**'
+      - 'postman/**'
   workflow_dispatch:
     inputs:
       environment:

@@ -34,6 +34,7 @@ Pozostałe źródła prawdy:
 | Czego front oczekuje w zakładce „Profil" | `api-widoki-profil.md` + `api-widoki-profil.pdf` |
 | Przegląd architektury: hub, duplikaty, linie cięcia | `architektura-przeglad.md` (archiwalny) |
 | Co jest zaimplementowane | **kod**; requesty ręczne w `http/auth.http`, `http/typing.http` |
+| Kolekcja Postmana | `postman/` — **generowana** z kontraktu: `./gradlew test`, potem `python postman/generate_collection.py`; nie edytuj JSON-a ręcznie |
 
 Przy rozbieżności `typowanie_opis_techniczny.md` vs `widoki.pdf` wygrywa makieta — ale dopytaj.
 
