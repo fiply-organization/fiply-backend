@@ -156,6 +156,15 @@ a wtedy **wszystkie** joby przenoszą się na wątek pollingu. Dlatego `config/S
 `taskScheduler` jawnie tym samym builderem (z `spring.task.scheduling.*`), a
 `LivePollSchedulerIntegrationTest` sprawdza, że oba istnieją osobno.
 
+**Zdarzenia meczu (gole, kartki, zmiany) przychodzą na żywo z tego samego zapytania** (2026-10-13).
+`/fixtures?ids=` (i `?id=`) zwraca przy każdym meczu blok `events`; listy po lidze i dacie go nie mają.
+`FixtureDto.events` jest więc `null` dla list i wtedy `upsertFixture` nie rusza `fixture_events`, a pusta
+lista z `ids` znaczy „jeszcze nic się nie wydarzyło”. Zapis podmienia zdarzenia meczu tylko wtedy, gdy różnią
+się od zapisanych, i tylko do ogłoszenia wyniku. Przy `FINISHED` `applyFinished` dalej pobiera
+`/fixtures/events` i nadpisuje całość: to ta lista liczy się do rozliczenia. Zero dodatkowych zapytań
+w trakcie meczu. Wcześniej zdarzenia pojawiały się dopiero po gwizdku i karta „Przebieg meczu” była
+w trakcie gry pusta (Lens – Sporting, 2026-10-13). Mock oddaje `events` przy `id`/`ids` tak samo.
+
 ⚠️ **Dławik jest na kliencie, nie na jobie** — nie dokładaj `Thread.sleep` do pętli syncu, bo
 opóźnienia się zsumują. Test sprawdza odstęp i arytmetykę granicy minuty
 (`ApiFootballRateLimitInterceptorTest`), bez Dockera.

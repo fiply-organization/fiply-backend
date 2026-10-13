@@ -163,10 +163,11 @@ Lista to trójka plus mój typ plus **każdy** zwycięzca spoza trójki (od 2026
 **Punkty w trakcie meczu liczy serwer (`MatchRankingRow.livePoints`) — ale tylko z zakładu na wynik.**
 Klient nie ma ich składać z `ScoringRulesView`, bo regulamin miałby wtedy dwie implementacje i
 rozjechałby się przy pierwszej zmianie stawek. Ograniczenie jest z danych, nie z lenistwa:
-w trakcie meczu sync pobiera **sam wynik**, a `fixture_events` ze strzelcami dociągamy przy
-`FINISHED` (§7c). Strzelec, asysta i kartki dają więc zero — i to zero jest **uczciwe**, bo „pudło"
+`fixture_events` w trakcie meczu są **niepełne** (od 2026-10-13 spływają na żywo z live-polla dla karty
+„Przebieg meczu”, a pełną listę nadpisujemy przy `FINISHED`, `docs/agent/api-football.md`). Strzelec,
+asysta i kartki dają więc zero — i to zero jest **uczciwe**, bo „pudło"
 i „jeszcze nie wiadomo" i tak punktują tak samo. Czego **nie wolno** zrobić: policzyć kartek
-z pustych `fixture_events`, bo `CardsBucket.fromTotalCards(0)` to `NONE` i każdy, kto obstawił brak
+z niepełnych `fixture_events`, bo `CardsBucket.fromTotalCards(0)` to `NONE` i każdy, kto obstawił brak
 kartek, dostałby punkt w 5. minucie, a stracił go po gwizdku.
 `points` zostaje liczbą po rozliczeniu i **nie zmienia znaczenia**; `livePoints` jest `null`, gdy
 mecz jest rozliczony, więc zawsze dokładnie jedna z nich jest prawdziwa.

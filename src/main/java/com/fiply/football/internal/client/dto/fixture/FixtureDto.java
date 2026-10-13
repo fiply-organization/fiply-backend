@@ -8,6 +8,7 @@ import com.fiply.football.internal.client.dto.common.ScoreDto;
 import com.fiply.football.internal.client.dto.common.VenueDto;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record FixtureDto(
@@ -15,8 +16,13 @@ public record FixtureDto(
         LeagueRef league,
         Teams teams,
         GoalsDto goals,
-        ScoreDto score
+        ScoreDto score,
+        List<FixtureEventDto> events
 ) {
+
+    public FixtureDto(Fixture fixture, LeagueRef league, Teams teams, GoalsDto goals, ScoreDto score) {
+        this(fixture, league, teams, goals, score, null);
+    }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Fixture(

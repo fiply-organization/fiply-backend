@@ -58,6 +58,7 @@ class FixtureSyncWriter {
             OffsetDateTime kickoffBefore = fixture.getKickoffAt();
             FixtureStatus statusBefore = fixture.getStatus();
             fixtureMapper.update(fixture, dto);
+            refreshLiveEvents(fixture, dto.events());
             if (kickedOff(statusBefore, fixture.getStatus())) {
                 eventPublisher.publishEvent(new FixtureKickedOffEvent(fixture.getApiId(), Instant.now()));
             }
@@ -89,6 +90,36 @@ class FixtureSyncWriter {
             }
             announcePostponement(fixture, statusBefore);
         });
+    }
+
+    private void refreshLiveEvents(Fixture fixture, List<FixtureEventDto> eventDtos) {
+        if (eventDtos == null || fixture.finishAnnounced()) {
+            return;
+        }
+        List<FixtureEvent> incoming = new ArrayList<>();
+        for (FixtureEventDto eventDto : eventDtos) {
+            fixtureEventMapper.toEntity(eventDto, fixture).ifPresent(incoming::add);
+        }
+        List<FixtureEvent> stored = fixtureEventRepository.findByFixture(fixture);
+        if (sameEvents(stored, incoming)) {
+            return;
+        }
+        fixtureEventRepository.deleteByFixture(fixture);
+        fixtureEventRepository.saveAll(incoming);
+    }
+
+    private static boolean sameEvents(List<FixtureEvent> stored, List<FixtureEvent> incoming) {
+        return stored.stream().map(EventKey::of).toList().equals(incoming.stream().map(EventKey::of).toList());
+    }
+
+    private record EventKey(Integer minute, Integer extraMinute, Long teamApiId, Long playerApiId, String playerName,
+                            Long assistPlayerApiId, String assistName, String type, String detail, String comments) {
+
+        static EventKey of(FixtureEvent event) {
+            return new EventKey(event.getMinute(), event.getExtraMinute(), event.getTeamApiId(),
+                    event.getPlayerApiId(), event.getPlayerName(), event.getAssistPlayerApiId(),
+                    event.getAssistName(), event.getType(), event.getDetail(), event.getComments());
+        }
     }
 
     private void announcePostponement(Fixture fixture, FixtureStatus before) {

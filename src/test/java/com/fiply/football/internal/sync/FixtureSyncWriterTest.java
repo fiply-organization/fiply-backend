@@ -9,6 +9,7 @@ import com.fiply.football.internal.client.dto.common.TeamRef;
 import com.fiply.football.internal.client.dto.fixture.FixtureDto;
 import com.fiply.football.internal.client.dto.fixture.FixtureEventDto;
 import com.fiply.football.internal.domain.Fixture;
+import com.fiply.football.internal.domain.FixtureEvent;
 import com.fiply.football.internal.domain.FixtureEventRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.domain.League;
@@ -29,6 +30,7 @@ import com.fiply.shared.events.FixtureResultCorrectedEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
@@ -278,6 +280,45 @@ class FixtureSyncWriterTest {
                 new GoalsDto(goalsHome, goalsAway),
                 null
         );
+    }
+
+    private FixtureDto liveDtoWithEvents(List<FixtureEventDto> events) {
+        FixtureDto live = liveDto(1, 0);
+        return new FixtureDto(live.fixture(), live.league(), live.teams(), live.goals(), live.score(), events);
+    }
+
+    @Test
+    void aLiveMatchKeepsItsTimelineAsTheEventsComeIn() {
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(fixture));
+        when(fixtureEventRepository.findByFixture(fixture)).thenReturn(List.of());
+
+        writer.upsertFixture(liveDtoWithEvents(List.of(goalEvent(7001L, 7002L))));
+
+        verify(fixtureEventRepository).deleteByFixture(fixture);
+        verify(fixtureEventRepository).saveAll(ArgumentMatchers.<List<FixtureEvent>>argThat(events ->
+                events.size() == 1 && events.getFirst().getPlayerApiId() == 7001L));
+    }
+
+    @Test
+    void anUnchangedLiveTimelineIsNotRewritten() {
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(fixture));
+        FixtureEvent stored = new FixtureEventMapper().toEntity(goalEvent(7001L, 7002L), fixture).orElseThrow();
+        when(fixtureEventRepository.findByFixture(fixture)).thenReturn(List.of(stored));
+
+        writer.upsertFixture(liveDtoWithEvents(List.of(goalEvent(7001L, 7002L))));
+
+        verify(fixtureEventRepository, never()).deleteByFixture(any());
+        verify(fixtureEventRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void aListingWithoutEventsLeavesTheTimelineAlone() {
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(fixture));
+
+        writer.upsertFixture(liveDto(1, 0));
+
+        verify(fixtureEventRepository, never()).findByFixture(any());
+        verify(fixtureEventRepository, never()).deleteByFixture(any());
     }
 
     @Test

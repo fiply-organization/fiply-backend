@@ -608,7 +608,12 @@ export const routes = {
       return failure('fixtures', params, { required: 'At least one parameter is required.' });
     }
     const matches = applyFixtureFilters(selectFixtureMatches(params, nowMs), params, nowMs);
-    return envelope('fixtures', params, matches.map(m => fixtureJson(m, nowMs)));
+    const withEvents = Boolean(params.id || params.ids);
+    return envelope(
+      'fixtures',
+      params,
+      matches.map(m => (withEvents ? { ...fixtureJson(m, nowMs), events: eventsJson(m, nowMs) } : fixtureJson(m, nowMs)))
+    );
   },
 
   '/fixtures/rounds': (params, nowMs) => {
