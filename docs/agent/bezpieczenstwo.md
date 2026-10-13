@@ -98,6 +98,11 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
    więc powtórki go nie przedłużają. Następca już użyty albo minięte okno → rewokacja całej rodziny
    jak dotąd. Koszt: złodziej, który zdąży w 30 s przed klientem, dostaje sesję, ale następne
    odświeżenie klienta tym wycofanym następcą odpala detekcję i zamyka obie (tak robią Auth0/Okta).
+   **Każde odrzucenie refresha i każde wylogowanie zostawia linię w logu** (2026-10-13): `WARN` przy
+   reuse (z liczbą odwołanych sesji, kiedy zużyty token zrotował i w co), `INFO` przy nieznanym albo
+   wygasłym tokenie, przy powtórce wybaczonej w oknie łaski i przy `/logout`. Logujemy `userId` i `id`
+   wiersza `refresh_tokens`, **nigdy** samego tokenu ani hasha. Bez tego „wylogowało mnie” było nie do
+   odróżnienia od kliknięcia „Wyloguj” (sprawa Jokione z 2026-10-13).
 2. **`AuthService` NIE jest `@Transactional` wokół całości** — w środku są wywołania zdalne
    (JWKS dostawcy, SMTP). DB tylko w wąskich transakcjach. Nie owijaj tego „dla porządku".
    To samo dotyczy `EmailCodeService` (poprawione 2026-09-24): metody `start*` były `@Transactional`

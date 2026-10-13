@@ -10,7 +10,8 @@ public record RankSeasonResult(
                 + "settled bets in it") RankTier tier,
         @Schema(description = "Highest tier reached in the season, null when never ranked") RankTier peakTier,
         int settledPredictions,
-        @Schema(description = "Accuracy over the last 50 settled match bets when the season closed")
+        @Schema(description = "Accuracy over the rank window (the latest windowSize settled match bets) "
+                + "when the season closed")
         Double accuracy
 ) {
 }

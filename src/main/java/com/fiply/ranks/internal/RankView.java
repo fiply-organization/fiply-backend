@@ -8,7 +8,7 @@ import java.time.OffsetDateTime;
 
 @Schema(description = "The player's standing on the rank ladder in the current rank season (or the one that just "
         + "ended, during the break). The bar is progress inside the division and moves with the player's own "
-        + "accuracy over the last 50 settled match bets: it climbs while their form beats what the division "
+        + "accuracy over the rank window, the latest windowSize settled match bets: it climbs while their form beats what the division "
         + "expects and falls while it does not. Past 100 the player moves up a division and starts at 0; below 0 "
         + "they move down one and start at 75.")
 public record RankView(
@@ -25,8 +25,11 @@ public record RankView(
         int windowPredictions,
         @Schema(description = "How many of the latest settled match bets the rank counts, from the server's "
                 + "configuration", example = "50") int windowSize,
-        @Schema(description = "Points divided by the most they could earn over the last 50 settled match bets, "
-                + "0..1; null before the first one", example = "0.31")
+        @Schema(description = "Points earned by the settled match bets inside the rank window: the "
+                + "\"Zdobyte punkty\" figure. Not the bar and not the season total; 0 before the first bet",
+                example = "37") int windowPoints,
+        @Schema(description = "Points divided by the most they could earn over the rank window (the latest "
+                + "windowSize settled match bets), 0..1; null before the first one", example = "0.31")
         Double accuracy,
         @Schema(description = "When the tier last changed in this season, null before the first rank")
         OffsetDateTime changedAt,

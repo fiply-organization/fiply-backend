@@ -29,8 +29,8 @@ public record RankLadder(
             RankTier tier,
             @Schema(description = "The bar the player's rank card shows: out of 100 when ranked, settled bets "
                     + "out of 15 while unranked") Progress progress,
-            @Schema(description = "Accuracy over the last 50 settled match bets of the season, 0..1, the one "
-                    + "the rank card shows; null before the first one", example = "0.31") Double accuracy,
+            @Schema(description = "Accuracy over the rank window (the latest settled match bets of the season, as many "
+                    + "as the rank card's windowSize), 0..1, the one the rank card shows; null before the first one", example = "0.31") Double accuracy,
             @Schema(description = "Place on the whole ladder in this scope, 1-based", example = "42") int position,
             @Schema(description = "Place inside the tier, 1-based, restarting in every tier and "
                     + "counted over the same scope as position, so with scope=FRIENDS only among friends",

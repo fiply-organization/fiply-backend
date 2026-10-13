@@ -134,6 +134,7 @@ class RankIntegrationTest {
                 .isEqualTo(20);
         assertThat(rank.tier().isRanked()).isTrue();
         assertThat(rank.accuracy()).isEqualTo(24.0 / 80);
+        assertThat(rank.windowPoints()).as("the points behind the accuracy").isEqualTo(24);
         assertThat(rank.rating()).isEqualTo(rank.progress().current());
         assertThat(rank.progress().target()).isEqualTo(100);
         assertThat(rank.season().key()).isEqualTo(AUTUMN);

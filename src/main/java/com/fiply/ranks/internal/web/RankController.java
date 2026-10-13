@@ -20,7 +20,7 @@ import java.util.List;
 
 @Tag(name = "Rank", description = "Where the player stands on the ladder and how they got there. The rank is per "
         + "sport and per rank season, reset in full every season, and moves with the player's own accuracy over "
-        + "their last 50 settled match bets, so it can fall as well as rise.")
+        + "their latest settled match bets (the rank window, windowSize of them), so it can fall as well as rise.")
 @RestController
 @RequestMapping("/api/me/rank")
 @RequiredArgsConstructor

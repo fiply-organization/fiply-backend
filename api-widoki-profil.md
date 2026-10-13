@@ -93,12 +93,15 @@ Tytuł to **klucz enuma** (`GOLD_3`), nie polski napis (PR-3); nazwy dywizji ren
 ### `P2` — Kafel rangi 🔒 ✅
 
 Makieta: odznaka, nazwa rangi, „64/100 Subtitle", pasek postępu, a pod tym trzy liczby:
-**50 Ostatnie Typy · 51% Skuteczność · 340 Punkty**.
+**50 Ostatnie Typy · 51% Skuteczność · 340 Punkty**. Trzy liczby to kolejno `windowPredictions`,
+`accuracy` i `windowPoints`: wszystkie liczone z tego samego okna rangi (ostatnie `windowSize` rozliczonych
+typów meczowych sezonu, `app.rank.window-size`, dziś 50). „Punkty” to suma punktów z typów w oknie
+(potrzeba 245, 2026-10-13), nie pasek i nie suma sezonu.
 
 ```
 GET /api/me/rank?sport=football
-→ { sport, tier, rating, progress: { current, target }, settledPredictions, accuracy, changedAt,
-    peakTier, season: { key, kind, year, startsOn, endsOn, running }, nextSeasonStartsOn }
+→ { sport, tier, rating, progress: { current, target }, settledPredictions, windowPredictions,
+    windowSize, windowPoints, accuracy, changedAt, peakTier, season: { key, kind, year, startsOn, endsOn, running }, nextSeasonStartsOn }
 
 GET /api/me/rank/history   → [ { seasonKey, previousTier, tier, direction: FIRST|UP|DOWN, rating, changedAt } ]
 GET /api/me/rank/form      → 7 × { date, tier, progress }   (ostatni dzień = dziś; poza sezonem tier i progress null)

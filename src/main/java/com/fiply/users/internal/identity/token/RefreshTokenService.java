@@ -6,13 +6,16 @@ import com.fiply.users.internal.identity.AuthProperties;
 import com.fiply.users.internal.identity.Tokens;
 import com.fiply.users.internal.identity.exception.InvalidCredentialsException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 class RefreshTokenService {
@@ -34,14 +37,24 @@ class RefreshTokenService {
     Rotation rotate(String rawToken) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         RefreshToken current = repository.findByTokenHash(Tokens.sha256Hex(rawToken))
-                .orElseThrow(() -> new InvalidCredentialsException("Invalid refresh token"));
+                .orElseThrow(() -> {
+                    log.info("Refresh refused: unknown token");
+                    return new InvalidCredentialsException("Invalid refresh token");
+                });
 
         if (current.isRevoked()) {
-            if (!withdrawUnusedSuccessor(current, now)) {
-                revokeAllActive(current.getUserId(), now);
+            if (withdrawUnusedSuccessor(current, now)) {
+                log.info("Refresh replay forgiven within the grace window: user={} token={} rotatedAt={}",
+                        current.getUserId(), current.getId(), current.getRevokedAt());
+            } else {
+                int revoked = revokeAllActive(current.getUserId(), now);
+                log.warn("Refresh refused: reuse of a spent token, every session revoked: user={} token={} "
+                                + "spentAt={} rotatedTo={} sessionsRevoked={}",
+                        current.getUserId(), current.getId(), current.getRevokedAt(), current.getRotatedTo(), revoked);
                 throw new InvalidCredentialsException("Refresh token reuse detected");
             }
         } else if (!current.isActive(now)) {
+            log.info("Refresh refused: expired token: user={} token={}", current.getUserId(), current.getId());
             throw new InvalidCredentialsException("Refresh token expired");
         }
 
@@ -55,7 +68,11 @@ class RefreshTokenService {
     @Transactional
     void revoke(String rawToken) {
         repository.findByTokenHash(Tokens.sha256Hex(rawToken))
-                .ifPresent(token -> token.revoke(OffsetDateTime.now(clock)));
+                .ifPresent(token -> {
+                    log.info("Signed out: user={} token={} alreadyRevoked={}", token.getUserId(), token.getId(),
+                            token.isRevoked());
+                    token.revoke(OffsetDateTime.now(clock));
+                });
     }
 
     private boolean withdrawUnusedSuccessor(RefreshToken current, OffsetDateTime now) {
@@ -72,8 +89,10 @@ class RefreshTokenService {
                 .orElse(false);
     }
 
-    private void revokeAllActive(UUID userId, OffsetDateTime now) {
-        repository.findByUserIdAndRevokedAtIsNull(userId).forEach(token -> token.revoke(now));
+    private int revokeAllActive(UUID userId, OffsetDateTime now) {
+        List<RefreshToken> active = repository.findByUserIdAndRevokedAtIsNull(userId);
+        active.forEach(token -> token.revoke(now));
+        return active.size();
     }
 
     record Issued(UUID id, String raw) {
