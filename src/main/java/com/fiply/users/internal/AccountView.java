@@ -1,5 +1,6 @@
 package com.fiply.users.internal;
 
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.OffsetDateTime;
@@ -22,8 +23,8 @@ public record AccountView(
         @Schema(description = "Email the account signs in with", example = "patryk@example.com") String email,
         @Schema(description = "Every way this account can sign in, each one of EMAIL, APPLE and GOOGLE. A player "
                 + "who signed up by email and later used a provider with the same verified address has both, "
-                + "which is why this is a list and not a single method", example = "[\"EMAIL\"]",
-                allowableValues = {"EMAIL", "APPLE", "GOOGLE"})
+                + "which is why this is a list and not a single method", example = "[\"EMAIL\"]")
+        @ArraySchema(schema = @Schema(types = "string", allowableValues = {"EMAIL", "APPLE", "GOOGLE"}))
         List<String> loginMethods,
         @Schema(description = "Whether the address can be changed here. False for an account that signs in "
                 + "only through Apple or Google: there the provider owns the address, and rewriting ours "
