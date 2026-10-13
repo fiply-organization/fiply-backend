@@ -10,6 +10,8 @@ import com.fiply.football.internal.domain.Player;
 import com.fiply.football.internal.domain.PlayerRepository;
 import com.fiply.football.internal.domain.Season;
 import com.fiply.football.internal.domain.SeasonRepository;
+import com.fiply.football.internal.domain.SquadMember;
+import com.fiply.football.internal.domain.SquadMemberRepository;
 import com.fiply.football.internal.domain.Team;
 import com.fiply.football.internal.domain.TeamRepository;
 import com.fiply.football.internal.mapper.LeagueMapper;
@@ -22,7 +24,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -33,6 +39,7 @@ class ReferenceSyncWriter {
     private final SeasonRepository seasonRepository;
     private final TeamRepository teamRepository;
     private final PlayerRepository playerRepository;
+    private final SquadMemberRepository squadMemberRepository;
     private final LeagueMapper leagueMapper;
     private final SeasonMapper seasonMapper;
     private final TeamMapper teamMapper;
@@ -112,16 +119,29 @@ class ReferenceSyncWriter {
             log.warn("Skipping squad sync for unknown team apiId={}", dto.team().id());
             return;
         }
-        List<SquadDto.SquadPlayer> players = dto.players() != null ? dto.players() : List.of();
+        List<SquadDto.SquadPlayer> players = dto.players() == null ? List.of() : dto.players().stream()
+                .filter(playerDto -> playerDto.id() != null)
+                .toList();
+        if (players.isEmpty()) {
+            return;
+        }
+        squadMemberRepository.deleteByTeamExcept(team, players.stream().map(SquadDto.SquadPlayer::id).toList());
+        Map<Long, SquadMember> members = squadMemberRepository.findWithPlayersByTeam(team).stream()
+                .collect(Collectors.toMap(member -> member.getPlayer().getApiId(), Function.identity(),
+                        (first, second) -> first, HashMap::new));
         for (SquadDto.SquadPlayer playerDto : players) {
-            if (playerDto.id() == null) {
-                continue;
+            Player player = playerRepository.findByApiId(playerDto.id())
+                    .map(existing -> {
+                        playerMapper.update(existing, playerDto, team);
+                        return existing;
+                    })
+                    .orElseGet(() -> playerRepository.save(playerMapper.toEntity(playerDto, team)));
+            SquadMember member = members.get(playerDto.id());
+            if (member == null) {
+                members.put(playerDto.id(), squadMemberRepository.save(SquadMember.of(team, player, playerDto.number())));
+            } else {
+                member.renumber(playerDto.number());
             }
-            playerRepository.findByApiId(playerDto.id())
-                    .ifPresentOrElse(
-                            existing -> playerMapper.update(existing, playerDto, team),
-                            () -> playerRepository.save(playerMapper.toEntity(playerDto, team))
-                    );
         }
     }
 }

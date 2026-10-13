@@ -5,7 +5,7 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 ## 4. Model domeny
 
 Pełny docelowy model w `db-uml.txt`. **Poniżej to, co realnie istnieje w bazie** —
-migracje `V1`–`V11`, 32 tabele (30 aplikacyjnych + `event_publication` Modulitha + `shedlock`):
+migracje `V1`–`V12`, 33 tabele (31 aplikacyjnych + `event_publication` Modulitha + `shedlock`):
 
 **Jeden plik migracji na moduł, w kolejności zależności** (uporządkowane 2026-08-02):
 
@@ -41,8 +41,16 @@ migracje `V1`–`V11`, 32 tabele (30 aplikacyjnych + `event_publication` Modulit
   nowy moduł i tak dostaje nowy plik na końcu, więc nie łamie trybu edycji w miejscu (O-5 dalej otwarte).
 - **`V11` (config)** — `shedlock`: blokady zadań cyklicznych, żeby przy wdrożeniu bez przestoju dwie kopie
   backendu nie odpaliły tego samego zadania (`docs/agent/infra.md`).
+- **`V12` (football)** — `squad_members`: przynależność piłkarza do kadry, z numerem w tej kadrze. Piłkarz bywa
+  naraz w klubie i w reprezentacji (z innym numerem), a `players.team_id` mieści jedną drużynę — nocny sync kadr
+  nadpisywał ją tą, którą przerobił ostatnią, i w przerwie na kadry Yamal „wyprowadził się” z Barcelony do Hiszpanii
+  (2026-10-13). Kadra meczu (`fixtureSquads`) czyta wyłącznie `squad_members`; `players.team_id` zostaje tylko
+  dla zgodności wstecz przy wdrożeniu. Sync kadry usuwa z niej graczy, których dostawca już nie podaje, ale pusta
+  odpowiedź niczego nie kasuje (brak danych ≠ drużyna bez piłkarzy).
 
-Dopisując tabelę, **dopisz ją do pliku swojego modułu** — nie twórz nowej wersji. Nowy moduł
+⚠️ **Produkcja działa od 2026-10-12, więc każda zmiana schematu to nowy plik na końcu** (`V12` i dalej) —
+Flyway sprawdza sumy kontrolne i edycja wdrożonej migracji wywraca start backendu na prod. Zdanie niżej
+opisuje tryb sprzed wdrożenia. Dopisując tabelę, **dopisz ją do pliku swojego modułu** — nie twórz nowej wersji. Nowy moduł
 dostaje nowy plik na końcu (tak powstało `V7` razem z modułem `ranks`).
 
 **Planowane, tabel NIE MA** (nie zakładaj, że istnieją): `Country`, `Venue`, `Odds`,

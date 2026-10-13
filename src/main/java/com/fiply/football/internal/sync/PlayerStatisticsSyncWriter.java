@@ -10,6 +10,8 @@ import com.fiply.football.internal.domain.PlayerRepository;
 import com.fiply.football.internal.domain.PlayerStatistic;
 import com.fiply.football.internal.domain.PlayerStatisticRepository;
 import com.fiply.football.internal.domain.Season;
+import com.fiply.football.internal.domain.SquadMember;
+import com.fiply.football.internal.domain.SquadMemberRepository;
 import com.fiply.football.internal.domain.Team;
 import com.fiply.football.internal.domain.TeamRepository;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +32,7 @@ class PlayerStatisticsSyncWriter {
 
     private final PlayerStatisticRepository statisticRepository;
     private final PlayerRepository playerRepository;
+    private final SquadMemberRepository squadMemberRepository;
     private final TeamRepository teamRepository;
     private final FixtureLineupRepository lineupRepository;
 
@@ -108,8 +111,12 @@ class PlayerStatisticsSyncWriter {
         String position = statistics.games() == null ? null : statistics.games().position();
         Integer number = statistics.games() == null ? null : statistics.games().number();
         return playerRepository.findByApiId(playerDto.id())
-                .orElseGet(() -> playerRepository.save(
-                        Player.fromApi(playerDto.id(), playerDto.name(), position, number, playerDto.photo(), team)));
+                .orElseGet(() -> {
+                    Player created = playerRepository.save(
+                            Player.fromApi(playerDto.id(), playerDto.name(), position, number, playerDto.photo(), team));
+                    squadMemberRepository.save(SquadMember.of(team, created, number));
+                    return created;
+                });
     }
 
     private static Integer games(PlayerStatisticsDto.Statistics statistics,

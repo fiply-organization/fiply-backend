@@ -9,6 +9,8 @@ import com.fiply.football.internal.domain.League;
 import com.fiply.football.internal.domain.PlayerCleanSheetRow;
 import com.fiply.football.internal.domain.Player;
 import com.fiply.football.internal.domain.PlayerRepository;
+import com.fiply.football.internal.domain.SquadMember;
+import com.fiply.football.internal.domain.SquadMemberRepository;
 import com.fiply.football.internal.domain.PlayerStatistic;
 import com.fiply.football.internal.domain.PlayerStatisticRepository;
 import com.fiply.football.internal.domain.Season;
@@ -42,6 +44,9 @@ class PlayerStatisticsSyncWriterTest {
     PlayerRepository playerRepository;
 
     @Mock
+    SquadMemberRepository squadMemberRepository;
+
+    @Mock
     TeamRepository teamRepository;
 
     @Mock
@@ -54,7 +59,8 @@ class PlayerStatisticsSyncWriterTest {
 
     @BeforeEach
     void setUp() {
-        writer = new PlayerStatisticsSyncWriter(statisticRepository, playerRepository, teamRepository, lineupRepository);
+        writer = new PlayerStatisticsSyncWriter(statisticRepository, playerRepository, squadMemberRepository,
+                teamRepository, lineupRepository);
         League league = League.fromApi(LEAGUE_API_ID, "Mock League", "League", null, "Mockland", "MK", null);
         season = Season.fromApi(league, 2026, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"), true);
         team = Team.fromApi(2001L, "Mock United", "MUN", null, null);
@@ -110,6 +116,7 @@ class PlayerStatisticsSyncWriterTest {
         writer.upsertPlayerStatistics(LEAGUE_API_ID, season, List.of(dto(statistics(3, 1))));
 
         verify(playerRepository).save(any(Player.class));
+        verify(squadMemberRepository).save(any(SquadMember.class));
     }
 
     @Test

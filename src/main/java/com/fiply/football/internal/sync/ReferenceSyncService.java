@@ -3,7 +3,7 @@ package com.fiply.football.internal.sync;
 import com.fiply.football.internal.client.dto.league.LeagueDto;
 import com.fiply.football.internal.client.dto.league.SeasonDto;
 import com.fiply.football.internal.client.dto.team.TeamDto;
-import com.fiply.football.internal.domain.PlayerRepository;
+import com.fiply.football.internal.domain.SquadMemberRepository;
 import com.fiply.football.internal.client.exception.ApiFootballException;
 import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
 import com.fiply.football.internal.gateway.LeagueApiClient;
@@ -33,7 +33,7 @@ public class ReferenceSyncService {
     private final LeagueApiClient leagueApiClient;
     private final TeamApiClient teamApiClient;
     private final SquadApiClient squadApiClient;
-    private final PlayerRepository playerRepository;
+    private final SquadMemberRepository squadMemberRepository;
     private final ReferenceSyncWriter writer;
 
     @Async
@@ -87,7 +87,7 @@ public class ReferenceSyncService {
             if (team.team() == null || team.team().id() == null) {
                 continue;
             }
-            if (!refreshKnownSquads && playerRepository.existsByTeam_ApiId(team.team().id())) {
+            if (!refreshKnownSquads && squadMemberRepository.existsByTeam_ApiId(team.team().id())) {
                 continue;
             }
             squadApiClient.squadByTeam(team.team().id()).ifPresent(writer::upsertSquad);

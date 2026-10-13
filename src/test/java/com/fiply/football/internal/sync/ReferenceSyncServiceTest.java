@@ -6,7 +6,7 @@ import com.fiply.football.internal.client.dto.player.SquadDto;
 import com.fiply.football.internal.client.dto.team.TeamDto;
 import com.fiply.football.internal.client.exception.ApiFootballException;
 import com.fiply.football.internal.client.exception.ApiFootballRateLimitException;
-import com.fiply.football.internal.domain.PlayerRepository;
+import com.fiply.football.internal.domain.SquadMemberRepository;
 import com.fiply.football.internal.gateway.LeagueApiClient;
 import com.fiply.football.internal.gateway.SquadApiClient;
 import com.fiply.football.internal.gateway.TeamApiClient;
@@ -45,14 +45,14 @@ class ReferenceSyncServiceTest {
     SquadApiClient squadApiClient;
 
     @Mock
-    PlayerRepository playerRepository;
+    SquadMemberRepository squadMemberRepository;
 
     @Mock
     ReferenceSyncWriter writer;
 
     private ReferenceSyncService service() {
         return new ReferenceSyncService(properties, leagueApiClient, teamApiClient, squadApiClient,
-                playerRepository, writer);
+                squadMemberRepository, writer);
     }
 
     private static LeagueDto league(List<SeasonDto> seasons) {
@@ -101,7 +101,7 @@ class ReferenceSyncServiceTest {
     @Test
     void aRestartDoesNotRefetchSquadsWeAlreadyHave() {
         leagueWithTwoTeams();
-        when(playerRepository.existsByTeam_ApiId(anyLong())).thenReturn(true);
+        when(squadMemberRepository.existsByTeam_ApiId(anyLong())).thenReturn(true);
 
         service().onApplicationReady();
 
@@ -111,7 +111,7 @@ class ReferenceSyncServiceTest {
     @Test
     void aFirstBootStillFetchesEverySquad() {
         leagueWithTwoTeams();
-        when(playerRepository.existsByTeam_ApiId(anyLong())).thenReturn(false);
+        when(squadMemberRepository.existsByTeam_ApiId(anyLong())).thenReturn(false);
         when(squadApiClient.squadByTeam(anyLong())).thenReturn(Optional.empty());
 
         service().onApplicationReady();
@@ -129,7 +129,7 @@ class ReferenceSyncServiceTest {
 
         verify(squadApiClient).squadByTeam(2001L);
         verify(squadApiClient).squadByTeam(2002L);
-        verify(playerRepository, never()).existsByTeam_ApiId(anyLong());
+        verify(squadMemberRepository, never()).existsByTeam_ApiId(anyLong());
     }
 
     @Test

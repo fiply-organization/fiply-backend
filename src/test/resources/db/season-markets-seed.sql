@@ -16,6 +16,10 @@ INSERT INTO players (id, api_id, team_id, name, position, photo)
 OVERRIDING SYSTEM VALUE VALUES (910001, 910001, 910001, 'Top Scorer', 'Attacker', 'https://media.example/players/910001.png')
 ON CONFLICT (id) DO NOTHING;
 
+INSERT INTO squad_members (team_id, player_id)
+SELECT 910001, 910001
+WHERE NOT EXISTS (SELECT 1 FROM squad_members WHERE team_id = 910001 AND player_id = 910001);
+
 INSERT INTO fixtures (id, api_id, season_id, home_team_id, away_team_id, kickoff_at, api_status, status, created_at, updated_at)
 OVERRIDING SYSTEM VALUE VALUES (910001, 900001, 910001, 910001, 910002, now() + interval '7 days', 'NS', 'UPCOMING', now(), now())
 ON CONFLICT (id) DO NOTHING;

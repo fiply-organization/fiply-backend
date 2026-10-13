@@ -43,6 +43,8 @@ import com.fiply.football.internal.domain.PlayerEventCount;
 import com.fiply.football.internal.domain.RoundTally;
 import com.fiply.football.internal.domain.SeasonRoundKickoff;
 import com.fiply.football.internal.domain.PlayerRepository;
+import com.fiply.football.internal.domain.SquadMember;
+import com.fiply.football.internal.domain.SquadMemberRepository;
 import com.fiply.football.internal.domain.PlayerSeasonTotal;
 import com.fiply.football.internal.domain.PlayerStatistic;
 import com.fiply.football.internal.domain.PlayerStatisticRepository;
@@ -106,6 +108,7 @@ public class FootballApiImpl implements FootballApi {
     private final FixtureRepository fixtureRepository;
     private final FixtureEventRepository fixtureEventRepository;
     private final PlayerRepository playerRepository;
+    private final SquadMemberRepository squadMemberRepository;
     private final StandingRepository standingRepository;
     private final PlayerStatisticRepository playerStatisticRepository;
     private final TeamRepository teamRepository;
@@ -122,6 +125,7 @@ public class FootballApiImpl implements FootballApi {
                            FixtureRepository fixtureRepository,
                            FixtureEventRepository fixtureEventRepository,
                            PlayerRepository playerRepository,
+                           SquadMemberRepository squadMemberRepository,
                            StandingRepository standingRepository,
                            PlayerStatisticRepository playerStatisticRepository,
                            TeamRepository teamRepository,
@@ -138,6 +142,7 @@ public class FootballApiImpl implements FootballApi {
         this.fixtureRepository = fixtureRepository;
         this.fixtureEventRepository = fixtureEventRepository;
         this.playerRepository = playerRepository;
+        this.squadMemberRepository = squadMemberRepository;
         this.standingRepository = standingRepository;
         this.playerStatisticRepository = playerStatisticRepository;
         this.teamRepository = teamRepository;
@@ -236,31 +241,38 @@ public class FootballApiImpl implements FootballApi {
             return List.of();
         }
         Fixture fixture = found.get();
-        List<Player> players = playerRepository.findByTeamIn(List.of(fixture.getHomeTeam(), fixture.getAwayTeam()));
-        Set<Long> squad = players.stream().map(Player::getApiId).collect(Collectors.toSet());
+        List<SquadMember> members = squadMemberRepository.findWithPlayersByTeamIn(
+                List.of(fixture.getHomeTeam(), fixture.getAwayTeam()));
+        Set<Long> squad = members.stream().map(member -> member.getPlayer().getApiId()).collect(Collectors.toSet());
         Map<Long, Long> goals = toCountMap(fixtureEventRepository.countSeasonGoalsByPlayer(fixture.getSeason(), squad));
         Map<Long, Long> assists = toCountMap(fixtureEventRepository.countSeasonAssistsByPlayer(fixture.getSeason(), squad));
         Map<Long, Integer> cleanSheets = toCleanSheetMap(
                 playerStatisticRepository.countSeasonCleanSheetsByPlayer(fixture.getSeason(), squad));
         String seasonLabel = seasonLabel(fixture.getSeason());
-        return players.stream()
-                .map(player -> new PlayerCandidate(
-                        player.getApiId(),
-                        player.getName(),
-                        player.getPosition(),
-                        player.getShirtNumber(),
-                        player.getPhoto(),
-                        player.getTeam().getApiId(),
-                        goals.getOrDefault(player.getApiId(), 0L).intValue(),
-                        assists.getOrDefault(player.getApiId(), 0L).intValue(),
-                        cleanSheets.getOrDefault(player.getApiId(), 0),
-                        seasonLabel,
-                        null,
-                        null
-                ))
+        return members.stream()
+                .map(member -> toSquadCandidate(member, goals, assists, cleanSheets, seasonLabel))
                 .sorted(Comparator.comparing(PlayerCandidate::teamApiId)
                         .thenComparing(PlayerCandidate::shirtNumber, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
+    }
+
+    private static PlayerCandidate toSquadCandidate(SquadMember member, Map<Long, Long> goals,
+                                                    Map<Long, Long> assists, Map<Long, Integer> cleanSheets,
+                                                    String seasonLabel) {
+        Player player = member.getPlayer();
+        return new PlayerCandidate(
+                player.getApiId(),
+                player.getName(),
+                player.getPosition(),
+                member.getShirtNumber(),
+                player.getPhoto(),
+                member.getTeam().getApiId(),
+                goals.getOrDefault(player.getApiId(), 0L).intValue(),
+                assists.getOrDefault(player.getApiId(), 0L).intValue(),
+                cleanSheets.getOrDefault(player.getApiId(), 0),
+                seasonLabel,
+                null,
+                null);
     }
 
     @Override
