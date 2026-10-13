@@ -8,7 +8,7 @@ class UserTest {
 
     @Test
     void provision_setsDefaults() {
-        User user = User.provision("jan", "jan@example.com");
+        User user = User.provision("jan", "jan@example.com", Language.EN);
 
         assertThat(user.getId()).isNotNull();
         assertThat(user.getLogin()).isEqualTo("jan");
@@ -20,8 +20,8 @@ class UserTest {
 
     @Test
     void provision_generatesDistinctIds() {
-        User a = User.provision("a", "a@example.com");
-        User b = User.provision("b", "b@example.com");
+        User a = User.provision("a", "a@example.com", Language.EN);
+        User b = User.provision("b", "b@example.com", Language.EN);
 
         assertThat(a.getId()).isNotEqualTo(b.getId());
     }

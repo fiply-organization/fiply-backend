@@ -67,7 +67,7 @@ public class User {
     @Column(name = "points_calculated_at")
     private OffsetDateTime pointsCalculatedAt;
 
-    private User(UUID id, String login, String email) {
+    private User(UUID id, String login, String email, Language language) {
         this.id = id;
         this.login = login;
         this.loginGenerated = true;
@@ -75,11 +75,11 @@ public class User {
         this.role = UserGlobalRole.USER;
         this.status = UserStatus.ACTIVE;
         this.points = 0;
-        this.language = Language.EN;
+        this.language = language;
     }
 
-    public static User provision(String login, String email) {
-        return new User(UUID.randomUUID(), login, email);
+    public static User provision(String login, String email, Language language) {
+        return new User(UUID.randomUUID(), login, email, language);
     }
 
     public void changeLogin(String login, OffsetDateTime changedAt) {

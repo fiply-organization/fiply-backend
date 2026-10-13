@@ -20,16 +20,16 @@ public class AuthService {
     private final AccountService accountService;
     private final TokenService tokenService;
 
-    public LoginResult loginWithSocial(Provider provider, String idToken) {
-        return issue(socialVerifiers.verify(provider, idToken));
+    public LoginResult loginWithSocial(Provider provider, String idToken, Language languageOfNewcomer) {
+        return issue(socialVerifiers.verify(provider, idToken), languageOfNewcomer);
     }
 
     public void startEmailCode(String email, Language languageOfNewcomer) {
         emailCodeService.start(email, languageOfNewcomer);
     }
 
-    public LoginResult verifyEmailCode(String email, String code) {
-        return issue(emailCodeService.verify(email, code));
+    public LoginResult verifyEmailCode(String email, String code, Language languageOfNewcomer) {
+        return issue(emailCodeService.verify(email, code), languageOfNewcomer);
     }
 
     public AuthTokens refresh(String refreshToken) {
@@ -40,16 +40,17 @@ public class AuthService {
         tokenService.revoke(refreshToken);
     }
 
-    private LoginResult issue(VerifiedIdentity identity) {
-        ResolvedAccount account = resolveOnceMoreIfSomebodyBeatUsToIt(identity);
+    private LoginResult issue(VerifiedIdentity identity, Language languageOfNewcomer) {
+        ResolvedAccount account = resolveOnceMoreIfSomebodyBeatUsToIt(identity, languageOfNewcomer);
         return new LoginResult(tokenService.issueFor(account.user()), account.created());
     }
 
-    private ResolvedAccount resolveOnceMoreIfSomebodyBeatUsToIt(VerifiedIdentity identity) {
+    private ResolvedAccount resolveOnceMoreIfSomebodyBeatUsToIt(VerifiedIdentity identity,
+                                                                Language languageOfNewcomer) {
         try {
-            return accountService.resolveOrCreate(identity);
+            return accountService.resolveOrCreate(identity, languageOfNewcomer);
         } catch (DataIntegrityViolationException e) {
-            return accountService.resolveOrCreate(identity);
+            return accountService.resolveOrCreate(identity, languageOfNewcomer);
         }
     }
 }

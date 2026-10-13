@@ -1,6 +1,7 @@
 package com.fiply.users.internal;
 
 import com.fiply.IntegrationTest;
+import com.fiply.users.internal.domain.Language;
 import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -30,7 +31,7 @@ class PointsWatermarkIntegrationTest {
 
     private UUID freshUser() {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
-        User user = User.provision("points" + suffix, "points" + suffix + "@example.com");
+        User user = User.provision("points" + suffix, "points" + suffix + "@example.com", Language.EN);
         return transactionTemplate.execute(status -> userRepository.save(user)).getId();
     }
 

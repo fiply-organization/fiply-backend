@@ -3,6 +3,7 @@ package com.fiply.users.internal.identity.token;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
+import com.fiply.users.internal.domain.Language;
 import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.identity.AuthProperties;
 import org.junit.jupiter.api.Test;
@@ -42,7 +43,7 @@ class TokenIssuerTest {
 
     @Test
     void issueAccessToken_carriesIdentityClaims() {
-        User user = User.provision("jan", "jan@example.com");
+        User user = User.provision("jan", "jan@example.com", Language.EN);
 
         UUID session = UUID.randomUUID();
         Jwt jwt = decoder.decode(issuer.issueAccessToken(user, session));

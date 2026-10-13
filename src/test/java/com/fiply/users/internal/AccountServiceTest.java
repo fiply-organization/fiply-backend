@@ -1,5 +1,6 @@
 package com.fiply.users.internal;
 
+import com.fiply.users.internal.domain.Language;
 import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserIdentity;
 import com.fiply.users.internal.domain.UserIdentityRepository;
@@ -38,12 +39,12 @@ class AccountServiceTest {
 
     @Test
     void resolveOrCreate_returnsExistingUser_whenIdentityKnown() {
-        User user = User.provision("jan", "jan@example.com");
+        User user = User.provision("jan", "jan@example.com", Language.EN);
         UserIdentity identity = UserIdentity.link(user.getId(), Provider.GOOGLE, "g-1", "jan@example.com");
         when(identityRepository.findByProviderAndSubject(Provider.GOOGLE, "g-1")).thenReturn(Optional.of(identity));
         when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
 
-        ResolvedAccount result = service().resolveOrCreate(new VerifiedIdentity(Provider.GOOGLE, "g-1", "jan@example.com", true));
+        ResolvedAccount result = service().resolveOrCreate(new VerifiedIdentity(Provider.GOOGLE, "g-1", "jan@example.com", true), Language.EN);
 
         assertThat(result.user()).isSameAs(user);
         assertThat(result.created()).as("a known identity is never a fresh account").isFalse();
@@ -52,12 +53,12 @@ class AccountServiceTest {
 
     @Test
     void resolveOrCreate_linksToExistingUser_whenEmailVerifiedAndKnown() {
-        User existing = User.provision("jan", "jan@example.com");
+        User existing = User.provision("jan", "jan@example.com", Language.EN);
         when(identityRepository.findByProviderAndSubject(Provider.APPLE, "a-1")).thenReturn(Optional.empty());
         when(userRepository.findByEmail("jan@example.com")).thenReturn(Optional.of(existing));
         when(identityRepository.save(any(UserIdentity.class))).thenAnswer(i -> i.getArgument(0));
 
-        ResolvedAccount result = service().resolveOrCreate(new VerifiedIdentity(Provider.APPLE, "a-1", "jan@example.com", true));
+        ResolvedAccount result = service().resolveOrCreate(new VerifiedIdentity(Provider.APPLE, "a-1", "jan@example.com", true), Language.EN);
 
         assertThat(result.user()).isSameAs(existing);
         assertThat(result.created())
@@ -75,13 +76,41 @@ class AccountServiceTest {
         when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
         when(identityRepository.save(any(UserIdentity.class))).thenAnswer(i -> i.getArgument(0));
 
-        ResolvedAccount result = service().resolveOrCreate(new VerifiedIdentity(Provider.GOOGLE, "g-2", "new@example.com", true));
+        ResolvedAccount result = service().resolveOrCreate(new VerifiedIdentity(Provider.GOOGLE, "g-2", "new@example.com", true), Language.EN);
 
         assertThat(result.user().getEmail()).isEqualTo("new@example.com");
         assertThat(result.user().getLogin()).isEqualTo("new");
+        assertThat(result.user().getLanguage()).isEqualTo(Language.EN);
         assertThat(result.created()).as("this is the sign-in that should open onboarding").isTrue();
         verify(userRepository).save(any(User.class));
         verify(identityRepository).save(any(UserIdentity.class));
+    }
+
+    @Test
+    void resolveOrCreate_startsANewAccountInTheLanguageOfTheSignIn() {
+        when(identityRepository.findByProviderAndSubject(Provider.EMAIL, "nowy@example.com")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("nowy@example.com")).thenReturn(Optional.empty());
+        when(userRepository.existsByLogin(any())).thenReturn(false);
+        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
+        when(identityRepository.save(any(UserIdentity.class))).thenAnswer(i -> i.getArgument(0));
+
+        ResolvedAccount result = service().resolveOrCreate(
+                new VerifiedIdentity(Provider.EMAIL, "nowy@example.com", "nowy@example.com", true), Language.PL);
+
+        assertThat(result.user().getLanguage()).isEqualTo(Language.PL);
+    }
+
+    @Test
+    void resolveOrCreate_keepsTheLanguageOfAnExistingAccount() {
+        User existing = User.provision("jan", "jan@example.com", Language.EN);
+        when(identityRepository.findByProviderAndSubject(Provider.APPLE, "a-9")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("jan@example.com")).thenReturn(Optional.of(existing));
+        when(identityRepository.save(any(UserIdentity.class))).thenAnswer(i -> i.getArgument(0));
+
+        ResolvedAccount result = service().resolveOrCreate(
+                new VerifiedIdentity(Provider.APPLE, "a-9", "jan@example.com", true), Language.PL);
+
+        assertThat(result.user().getLanguage()).isEqualTo(Language.EN);
     }
 
     @Test
@@ -93,7 +122,7 @@ class AccountServiceTest {
         when(identityRepository.save(any(UserIdentity.class))).thenAnswer(i -> i.getArgument(0));
 
         ResolvedAccount result = service().resolveOrCreate(new VerifiedIdentity(
-                Provider.GOOGLE, "g-5", "bardzodlugieimieinazwisko1990@example.com", true));
+                Provider.GOOGLE, "g-5", "bardzodlugieimieinazwisko1990@example.com", true), Language.EN);
 
         assertThat(result.user().getLogin())
                 .as("a name we generate must be a name the player can save back unchanged")
@@ -113,7 +142,7 @@ class AccountServiceTest {
         when(identityRepository.save(any(UserIdentity.class))).thenAnswer(i -> i.getArgument(0));
 
         ResolvedAccount result = service().resolveOrCreate(new VerifiedIdentity(
-                Provider.GOOGLE, "g-6", "bardzodlugieimieinazwisko1990@example.com", true));
+                Provider.GOOGLE, "g-6", "bardzodlugieimieinazwisko1990@example.com", true), Language.EN);
 
         assertThat(result.user().getLogin())
                 .as("the collision suffix has to fit inside the limit, not push past it")
@@ -138,7 +167,7 @@ class AccountServiceTest {
         when(userRepository.existsByEmail("taken@example.com")).thenReturn(true);
 
         assertThatThrownBy(() -> service().resolveOrCreate(
-                new VerifiedIdentity(Provider.APPLE, "a-3", "taken@example.com", false)))
+                new VerifiedIdentity(Provider.APPLE, "a-3", "taken@example.com", false), Language.EN))
                 .isInstanceOf(IdentityConflictException.class);
     }
 
@@ -147,7 +176,7 @@ class AccountServiceTest {
         when(identityRepository.findByProviderAndSubject(Provider.APPLE, "a-4")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service().resolveOrCreate(
-                new VerifiedIdentity(Provider.APPLE, "a-4", null, true)))
+                new VerifiedIdentity(Provider.APPLE, "a-4", null, true), Language.EN))
                 .isInstanceOf(InvalidCredentialsException.class);
     }
 }

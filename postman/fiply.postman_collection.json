@@ -139,6 +139,11 @@
             "method": "POST",
             "header": [
               {
+                "key": "Accept-Language",
+                "value": "pl",
+                "description": "Language a newly created account starts with (pl or en, default en), so the emails that follow come in it too. An existing account keeps its own language; change it with PUT /api/me/account/language"
+              },
+              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -176,6 +181,11 @@
           "request": {
             "method": "POST",
             "header": [
+              {
+                "key": "Accept-Language",
+                "value": "pl",
+                "description": "Language a newly created account starts with (pl or en, default en), so the emails that follow come in it too. An existing account keeps its own language; change it with PUT /api/me/account/language"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
@@ -2931,7 +2941,7 @@
                 "notification-settings"
               ]
             },
-            "description": "Kick-off fires once when a match the player bet on starts; goals fire on every goal of a match the player bet on, which is the chatty one; results fire once per match, when it is settled; friends fire when somebody invites the player or accepts their invitation; badges fire when one is earned, which is rare. Turning them all off silences push without unregistering the device.\n\nResponses:\n- **200** OK\n- **400** A flag is missing",
+            "description": "Kick-off fires once when a match the player bet on starts; goals fire on every goal of a match the player bet on, which is the chatty one; results fire once per match, when it is settled; friends fire when somebody invites the player or accepts their invitation; groups fire when somebody joins a group the player runs with its code. Turning them all off silences push without unregistering the device.\n\nResponses:\n- **200** OK\n- **400** A flag is missing",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"matchStart\": false,\n  \"matchGoals\": false,\n  \"matchResults\": false,\n  \"friends\": false,\n  \"groups\": false\n}",

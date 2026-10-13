@@ -1,5 +1,6 @@
 package com.fiply.users.internal.web;
 
+import com.fiply.users.internal.domain.Language;
 import com.fiply.users.internal.AuthService;
 import com.fiply.users.internal.LoginResult;
 import com.fiply.users.internal.identity.AuthProperties;
@@ -62,7 +63,7 @@ class RefreshTransportTest {
 
     @Test
     void aNativeClientKeepsGettingTheRefreshTokenInTheBody() throws Exception {
-        when(authService.verifyEmailCode("dev@example.com", "123456")).thenReturn(login());
+        when(authService.verifyEmailCode("dev@example.com", "123456", Language.EN)).thenReturn(login());
 
         mockMvc.perform(post("/api/auth/email/verify")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -74,7 +75,7 @@ class RefreshTransportTest {
 
     @Test
     void aBrowserAsksForCookieTransportAndTheTokenLeavesTheBodyEntirely() throws Exception {
-        when(authService.verifyEmailCode("dev@example.com", "123456")).thenReturn(login());
+        when(authService.verifyEmailCode("dev@example.com", "123456", Language.EN)).thenReturn(login());
 
         mockMvc.perform(post("/api/auth/email/verify")
                         .header(RefreshCookie.TRANSPORT_HEADER, "cookie")
@@ -91,7 +92,7 @@ class RefreshTransportTest {
 
     @Test
     void theCookieIsScopedSoItNeverRidesAlongWithOrdinaryApiCalls() throws Exception {
-        when(authService.verifyEmailCode("dev@example.com", "123456")).thenReturn(login());
+        when(authService.verifyEmailCode("dev@example.com", "123456", Language.EN)).thenReturn(login());
 
         mockMvc.perform(post("/api/auth/email/verify")
                         .header(RefreshCookie.TRANSPORT_HEADER, "cookie")

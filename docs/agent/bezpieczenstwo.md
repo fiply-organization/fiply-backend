@@ -161,7 +161,10 @@ ujednolicenie komunikatu konfliktu (anty-enumeracja, `todo.md` §6 K1).
 nie załącznikiem — mail zostaje lekki, a bez obrazków nagłówek i tak niesie napis „Fiply”; SVG odpada, bo Gmail
 go nie wyświetla. Testy mockują `MailOutbox` i czytają `BrandedMail.text()`. Język maila z kodem: konto ma
 własny `language`, a adres bez konta dostaje język z `Accept-Language` żądania (`Language.preferredIn`,
-domyślnie EN) — aplikacja powinna wysyłać ten nagłówek z językiem telefonu.
+domyślnie EN) — aplikacja powinna wysyłać ten nagłówek z językiem telefonu. **Ten sam nagłówek przy
+`/email/verify` i `/social` ustala język zakładanego konta** (2026-10-13). Wcześniej konto zawsze startowało
+z EN, więc pierwszy mail z kodem szedł po polsku, a każdy następny już po angielsku. Istniejące konto
+nagłówka nie słucha; język zmienia się wyłącznie przez `PUT /api/me/account/language`.
 
 **Zmiana adresu e-mail to CZTERY kroki (rozszerzone 2026-09-13), nie dwa:** kod na **obecny** adres
 (`/email/current/start`, `/email/current/verify`), dopiero potem nowy adres i kod na niego

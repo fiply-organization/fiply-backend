@@ -16,6 +16,7 @@ Accept-Language: pl
 # @name verify
 POST {{host}}/api/auth/email/verify
 Content-Type: application/json
+Accept-Language: pl
 
 {
   "email": "dev@example.com",
@@ -25,6 +26,7 @@ Content-Type: application/json
 ### 3. Social login (Apple/Google) — id_token obtained natively by the client
 POST {{host}}/api/auth/social
 Content-Type: application/json
+Accept-Language: pl
 
 {
   "provider": "GOOGLE",

@@ -37,7 +37,8 @@ class NotificationSettingsController {
             description = "Kick-off fires once when a match the player bet on starts; "
                     + "goals fire on every goal of a match the player bet on, which is the chatty one; "
                     + "results fire once per match, when it is settled; friends fire when somebody invites the "
-                    + "player or accepts their invitation; badges fire when one is earned, which is rare. "
+                    + "player or accepts their invitation; groups fire when somebody joins a group the player runs "
+                    + "with its code. "
                     + "Turning them all off silences push without unregistering the device.")
     @ApiResponse(responseCode = "400", description = "A flag is missing")
     @PutMapping

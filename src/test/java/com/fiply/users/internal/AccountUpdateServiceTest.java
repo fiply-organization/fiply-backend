@@ -4,6 +4,7 @@ import com.fiply.shared.LedGroups;
 import com.fiply.shared.events.UserDeletedEvent;
 import com.fiply.users.internal.domain.RefreshToken;
 import com.fiply.users.internal.domain.RefreshTokenRepository;
+import com.fiply.users.internal.domain.Language;
 import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserIdentity;
 import com.fiply.users.internal.domain.UserIdentityRepository;
@@ -78,7 +79,7 @@ class AccountUpdateServiceTest {
         service = new AccountUpdateService(userRepository, identityRepository, refreshTokenRepository,
                 emailCodeService, emailChangeTicket, currentUserPort, eventPublisher, clock,
                 new AccountProperties(Duration.ofDays(30), Duration.ofDays(30)), List.<LedGroups>of(userId -> List.copyOf(ledWithOthers)));
-        player = User.provision("patryk", CURRENT_EMAIL);
+        player = User.provision("patryk", CURRENT_EMAIL, Language.EN);
         lenient().when(currentUserPort.currentUserId()).thenReturn(PLAYER);
     }
 

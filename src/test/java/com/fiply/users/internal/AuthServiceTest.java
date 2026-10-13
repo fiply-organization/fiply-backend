@@ -1,5 +1,6 @@
 package com.fiply.users.internal;
 
+import com.fiply.users.internal.domain.Language;
 import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.identity.AuthTokens;
 import com.fiply.users.internal.identity.EmailCodeService;
@@ -44,44 +45,44 @@ class AuthServiceTest {
 
     @Test
     void twoFirstTimeSignInsAtOnce_theSecondOneFindsTheAccountTheFirstCreated() {
-        User winner = User.provision("jan", "jan@example.com");
+        User winner = User.provision("jan", "jan@example.com", Language.EN);
         when(socialVerifiers.verify(Provider.GOOGLE, "id-token")).thenReturn(IDENTITY);
-        when(accountService.resolveOrCreate(IDENTITY))
+        when(accountService.resolveOrCreate(IDENTITY, Language.EN))
                 .thenThrow(new DataIntegrityViolationException("uq_user_identities_provider_subject"))
                 .thenReturn(new ResolvedAccount(winner, false));
         when(tokenService.issueFor(winner)).thenReturn(tokens());
 
-        LoginResult result = service().loginWithSocial(Provider.GOOGLE, "id-token");
+        LoginResult result = service().loginWithSocial(Provider.GOOGLE, "id-token", Language.EN);
 
         assertThat(result.tokens().accessToken()).isEqualTo("access");
         assertThat(result.newUser())
                 .as("the account existed by the time we looked again, so this is not onboarding")
                 .isFalse();
-        verify(accountService, times(2)).resolveOrCreate(IDENTITY);
+        verify(accountService, times(2)).resolveOrCreate(IDENTITY, Language.EN);
     }
 
     @Test
     void aConflictThatSurvivesTheSecondAttemptIsNotSwallowed() {
         when(socialVerifiers.verify(Provider.GOOGLE, "id-token")).thenReturn(IDENTITY);
-        when(accountService.resolveOrCreate(IDENTITY))
+        when(accountService.resolveOrCreate(IDENTITY, Language.EN))
                 .thenThrow(new DataIntegrityViolationException("something else entirely"));
 
-        assertThatThrownBy(() -> service().loginWithSocial(Provider.GOOGLE, "id-token"))
+        assertThatThrownBy(() -> service().loginWithSocial(Provider.GOOGLE, "id-token", Language.EN))
                 .as("retrying forever would hide a real constraint problem")
                 .isInstanceOf(DataIntegrityViolationException.class);
 
-        verify(accountService, times(2)).resolveOrCreate(IDENTITY);
+        verify(accountService, times(2)).resolveOrCreate(IDENTITY, Language.EN);
     }
 
     @Test
     void theEmailCodePathGetsTheSameSecondChance() {
-        User winner = User.provision("jan", "jan@example.com");
+        User winner = User.provision("jan", "jan@example.com", Language.EN);
         when(emailCodeService.verify("jan@example.com", "123456")).thenReturn(IDENTITY);
-        when(accountService.resolveOrCreate(IDENTITY))
+        when(accountService.resolveOrCreate(IDENTITY, Language.EN))
                 .thenThrow(new DataIntegrityViolationException("uq_user_identities_provider_subject"))
                 .thenReturn(new ResolvedAccount(winner, true));
         when(tokenService.issueFor(winner)).thenReturn(tokens());
 
-        assertThat(service().verifyEmailCode("jan@example.com", "123456").newUser()).isTrue();
+        assertThat(service().verifyEmailCode("jan@example.com", "123456", Language.EN).newUser()).isTrue();
     }
 }

@@ -104,7 +104,7 @@ class EmailCodeServiceTest {
 
     @Test
     void start_writesTheCodeInThePlayersOwnLanguage() {
-        User player = User.provision("patryk", EMAIL);
+        User player = User.provision("patryk", EMAIL, Language.EN);
         player.changeLanguage(Language.PL);
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(player));
 

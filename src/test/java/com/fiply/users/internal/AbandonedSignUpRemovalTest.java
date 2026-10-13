@@ -4,6 +4,7 @@ import com.fiply.shared.PlayerActivity;
 import com.fiply.shared.events.UserDeletedEvent;
 import com.fiply.users.internal.domain.EmailLoginCodeRepository;
 import com.fiply.users.internal.domain.RefreshTokenRepository;
+import com.fiply.users.internal.domain.Language;
 import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserIdentityRepository;
 import com.fiply.users.internal.domain.UserRepository;
@@ -49,7 +50,7 @@ class AbandonedSignUpRemovalTest {
             new AccountProperties(Duration.ofDays(30), Duration.ofDays(30)), TransactionOperations.withoutTransaction());
 
     private User signUp(String login, OffsetDateTime createdAt) {
-        User user = User.provision(login, login + "@example.com");
+        User user = User.provision(login, login + "@example.com", Language.EN);
         ReflectionTestUtils.setField(user, "createdAt", createdAt);
         when(users.findById(user.getId())).thenReturn(Optional.of(user));
         return user;

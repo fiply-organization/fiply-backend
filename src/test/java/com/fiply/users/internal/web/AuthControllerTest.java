@@ -57,7 +57,7 @@ class AuthControllerTest {
 
     @Test
     void social_returnsTokens() throws Exception {
-        when(authService.loginWithSocial(eq(Provider.GOOGLE), eq("id-token")))
+        when(authService.loginWithSocial(eq(Provider.GOOGLE), eq("id-token"), eq(Language.EN)))
                 .thenReturn(login());
 
         mockMvc.perform(post("/api/auth/social")
@@ -71,7 +71,7 @@ class AuthControllerTest {
 
     @Test
     void social_firstEverSignIn_saysSoSoTheAppCanOpenOnboarding() throws Exception {
-        when(authService.loginWithSocial(eq(Provider.GOOGLE), eq("id-token")))
+        when(authService.loginWithSocial(eq(Provider.GOOGLE), eq("id-token"), eq(Language.EN)))
                 .thenReturn(new LoginResult(tokens(), true));
 
         mockMvc.perform(post("/api/auth/social")
@@ -94,7 +94,7 @@ class AuthControllerTest {
 
     @Test
     void social_invalidToken_returns401() throws Exception {
-        when(authService.loginWithSocial(eq(Provider.APPLE), eq("bad")))
+        when(authService.loginWithSocial(eq(Provider.APPLE), eq("bad"), eq(Language.EN)))
                 .thenThrow(new InvalidCredentialsException("Invalid APPLE identity token"));
 
         mockMvc.perform(post("/api/auth/social")
@@ -146,7 +146,7 @@ class AuthControllerTest {
 
     @Test
     void verifyEmailCode_returnsTokens() throws Exception {
-        when(authService.verifyEmailCode("jan@example.com", "123456")).thenReturn(login());
+        when(authService.verifyEmailCode("jan@example.com", "123456", Language.EN)).thenReturn(login());
 
         mockMvc.perform(post("/api/auth/email/verify")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -156,8 +156,21 @@ class AuthControllerTest {
     }
 
     @Test
+    void verifyEmailCode_createsTheAccountInTheLanguageOfTheApp() throws Exception {
+        when(authService.verifyEmailCode("jan@example.com", "123456", Language.PL)).thenReturn(login());
+
+        mockMvc.perform(post("/api/auth/email/verify")
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "pl-PL,pl;q=0.9")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"jan@example.com\",\"code\":\"123456\"}"))
+                .andExpect(status().isOk());
+
+        verify(authService).verifyEmailCode("jan@example.com", "123456", Language.PL);
+    }
+
+    @Test
     void verifyEmailCode_invalidCode_returns401() throws Exception {
-        when(authService.verifyEmailCode("jan@example.com", "000000"))
+        when(authService.verifyEmailCode("jan@example.com", "000000", Language.EN))
                 .thenThrow(new InvalidCredentialsException("Invalid or expired code"));
 
         mockMvc.perform(post("/api/auth/email/verify")

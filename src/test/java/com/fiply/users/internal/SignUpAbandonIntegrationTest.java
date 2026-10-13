@@ -1,5 +1,6 @@
 package com.fiply.users.internal;
 
+import com.fiply.users.internal.domain.Language;
 import com.fiply.IntegrationTest;
 import com.fiply.users.internal.identity.Provider;
 import com.fiply.users.internal.identity.VerifiedIdentity;
@@ -88,7 +89,7 @@ class SignUpAbandonIntegrationTest {
         signUpAbandonService.abandon();
 
         ResolvedAccount again = accountService.resolveOrCreate(
-                new VerifiedIdentity(Provider.EMAIL, FRESH_EMAIL, FRESH_EMAIL, true));
+                new VerifiedIdentity(Provider.EMAIL, FRESH_EMAIL, FRESH_EMAIL, true), Language.EN);
 
         assertThat(again.created()).as("the app shows the nickname step and the slides again").isTrue();
         assertThat(again.user().getId()).isNotEqualTo(FRESH);

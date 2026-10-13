@@ -1,5 +1,6 @@
 package com.fiply.users.internal;
 
+import com.fiply.users.internal.domain.Language;
 import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserIdentity;
 import com.fiply.users.internal.domain.UserIdentityRepository;
@@ -21,10 +22,10 @@ class AccountService {
     private final UserIdentityRepository identityRepository;
 
     @Transactional
-    ResolvedAccount resolveOrCreate(VerifiedIdentity identity) {
+    ResolvedAccount resolveOrCreate(VerifiedIdentity identity, Language languageOfNewcomer) {
         return identityRepository.findByProviderAndSubject(identity.provider(), identity.subject())
                 .map(identity1 -> new ResolvedAccount(loadUser(identity1), false))
-                .orElseGet(() -> provision(identity));
+                .orElseGet(() -> provision(identity, languageOfNewcomer));
     }
 
     private User loadUser(UserIdentity identity) {
@@ -32,31 +33,31 @@ class AccountService {
                 .orElseThrow(() -> new IllegalStateException("Identity references a missing user"));
     }
 
-    private ResolvedAccount provision(VerifiedIdentity identity) {
+    private ResolvedAccount provision(VerifiedIdentity identity, Language languageOfNewcomer) {
         String email = identity.email();
         if (email == null || email.isBlank()) {
             throw new InvalidCredentialsException("Email is required to create an account");
         }
-        ResolvedAccount resolved = resolveUser(identity, email);
+        ResolvedAccount resolved = resolveUser(identity, email, languageOfNewcomer);
         identityRepository.save(
                 UserIdentity.link(resolved.user().getId(), identity.provider(), identity.subject(), email));
         return resolved;
     }
 
-    private ResolvedAccount resolveUser(VerifiedIdentity identity, String email) {
+    private ResolvedAccount resolveUser(VerifiedIdentity identity, String email, Language languageOfNewcomer) {
         if (identity.emailVerified()) {
             return userRepository.findByEmail(email)
                     .map(user -> new ResolvedAccount(user, false))
-                    .orElseGet(() -> new ResolvedAccount(createUser(email), true));
+                    .orElseGet(() -> new ResolvedAccount(createUser(email, languageOfNewcomer), true));
         }
         if (userRepository.existsByEmail(email)) {
             throw new IdentityConflictException("Sign in with the method you used to create this account");
         }
-        return new ResolvedAccount(createUser(email), true);
+        return new ResolvedAccount(createUser(email, languageOfNewcomer), true);
     }
 
-    private User createUser(String email) {
-        return userRepository.save(User.provision(generateLogin(email), email));
+    private User createUser(String email, Language language) {
+        return userRepository.save(User.provision(generateLogin(email), email, language));
     }
 
     private String generateLogin(String email) {

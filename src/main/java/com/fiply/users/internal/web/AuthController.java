@@ -42,6 +42,9 @@ class AuthController {
 
     static final String MAIL_UNAVAILABLE = "The mail provider refused or timed out; the code was not sent, "
             + "so asking again is safe";
+    static final String NEWCOMER_LANGUAGE = "Language a newly created account starts with (pl or en, default en), "
+            + "so the emails that follow come in it too. An existing account keeps its own language; change it "
+            + "with PUT /api/me/account/language";
 
     private final AuthService authService;
     private final RefreshCookie refreshCookie;
@@ -63,11 +66,15 @@ class AuthController {
                     + "the token, so nothing is known about it yet. Worth retrying; the request said nothing "
                     + "about whether the token is good")
     })
+    @Parameter(in = ParameterIn.HEADER, name = HttpHeaders.ACCEPT_LANGUAGE,
+            description = NEWCOMER_LANGUAGE)
     @PostMapping("/social")
     TokenResponse social(@Valid @RequestBody SocialLoginRequest body,
+                         @RequestHeader(value = HttpHeaders.ACCEPT_LANGUAGE, required = false) String acceptLanguage,
                          HttpServletRequest request,
                          HttpServletResponse response) {
-        return issue(authService.loginWithSocial(body.provider(), body.idToken()), request, response);
+        return issue(authService.loginWithSocial(body.provider(), body.idToken(), Language.preferredIn(acceptLanguage)),
+                request, response);
     }
 
     @Operation(summary = "Request a 6-digit sign-in code by email",
@@ -96,11 +103,16 @@ class AuthController {
             @ApiResponse(responseCode = "401", description = "Code is invalid, expired or too many attempts"),
             @ApiResponse(responseCode = "400", description = "Validation failed")
     })
+    @Parameter(in = ParameterIn.HEADER, name = HttpHeaders.ACCEPT_LANGUAGE,
+            description = NEWCOMER_LANGUAGE)
     @PostMapping("/email/verify")
     TokenResponse verifyEmailCode(@Valid @RequestBody EmailCodeVerifyRequest body,
+                                  @RequestHeader(value = HttpHeaders.ACCEPT_LANGUAGE, required = false)
+                                  String acceptLanguage,
                                   HttpServletRequest request,
                                   HttpServletResponse response) {
-        return issue(authService.verifyEmailCode(body.email(), body.code()), request, response);
+        return issue(authService.verifyEmailCode(body.email(), body.code(), Language.preferredIn(acceptLanguage)),
+                request, response);
     }
 
     @Operation(summary = "Refresh tokens",
