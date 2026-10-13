@@ -1,0 +1,15 @@
+### Admin — manual request collection
+### Needs a token of an account whose role was set to ADMIN by hand in the database
+### (update users set role = 'ADMIN' where id = ...), signed in again afterwards so the token carries the role.
+
+@host = http://localhost:8080
+@adminToken = PASTE_AN_ADMIN_ACCESS_TOKEN
+@token = PASTE_ACCESS_TOKEN
+
+### 1. Refresh every squad now, as the nightly sync does; 202, the work runs in the background
+POST {{host}}/api/admin/sync/squads
+Authorization: Bearer {{adminToken}}
+
+### 2. As a player: 403
+POST {{host}}/api/admin/sync/squads
+Authorization: Bearer {{token}}

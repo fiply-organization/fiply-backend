@@ -52,7 +52,7 @@ class ReferenceSyncServiceTest {
 
     private ReferenceSyncService service() {
         return new ReferenceSyncService(properties, leagueApiClient, teamApiClient, squadApiClient,
-                squadMemberRepository, writer);
+                squadMemberRepository, writer, null, null);
     }
 
     private static LeagueDto league(List<SeasonDto> seasons) {

@@ -160,6 +160,7 @@ class SecurityRulesTest {
                         .content("{\"reason\":\"SPAM\"}"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/admin/reports")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/admin/sync/squads")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/friends/invitations")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/friends/link")).andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/me/friends/00000000-0000-0000-0000-000000000002"))
@@ -193,6 +194,12 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/admin/reports")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isOk());
+        mockMvc.perform(post("/api/admin/sync/squads")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/admin/sync/squads")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isAccepted());
     }
 
     @Test

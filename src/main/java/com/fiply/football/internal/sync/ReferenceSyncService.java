@@ -11,6 +11,9 @@ import com.fiply.football.internal.gateway.SquadApiClient;
 import com.fiply.football.internal.gateway.TeamApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.core.LockConfiguration;
+import net.javacrumbs.shedlock.core.LockProvider;
+import net.javacrumbs.shedlock.core.SimpleLock;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -19,6 +22,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -29,12 +34,16 @@ import java.util.Optional;
 @Slf4j
 public class ReferenceSyncService {
 
+    private static final String REFERENCE_LOCK = "football.reference";
+
     private final FootballSyncProperties properties;
     private final LeagueApiClient leagueApiClient;
     private final TeamApiClient teamApiClient;
     private final SquadApiClient squadApiClient;
     private final SquadMemberRepository squadMemberRepository;
     private final ReferenceSyncWriter writer;
+    private final LockProvider lockProvider;
+    private final Clock clock;
 
     @Async
     @EventListener(ApplicationReadyEvent.class)
@@ -43,13 +52,29 @@ public class ReferenceSyncService {
     }
 
     @Scheduled(cron = "${football.sync.reference-cron:0 0 4 * * *}")
-    @SchedulerLock(name = "football.reference", lockAtMostFor = "PT1H")
+    @SchedulerLock(name = REFERENCE_LOCK, lockAtMostFor = "PT1H")
     public void scheduledSync() {
         syncAll();
     }
 
     public void syncAll() {
         syncLeagues(true);
+    }
+
+    @Async
+    public void refreshSquadsNow() {
+        Optional<SimpleLock> lock = lockProvider.lock(new LockConfiguration(clock.instant(), REFERENCE_LOCK,
+                Duration.ofHours(1), Duration.ZERO));
+        if (lock.isEmpty()) {
+            log.info("Squad refresh skipped, a reference sync is already running");
+            return;
+        }
+        try {
+            log.info("Squad refresh requested by an admin");
+            syncAll();
+        } finally {
+            lock.get().unlock();
+        }
     }
 
     private void syncLeagues(boolean refreshKnownSquads) {
