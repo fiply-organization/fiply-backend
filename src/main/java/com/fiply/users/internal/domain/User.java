@@ -121,9 +121,4 @@ public class User {
     public boolean isDeleted() {
         return status == UserStatus.DELETED;
     }
-
-    public void applyPoints(int totalPoints, OffsetDateTime calculatedAt) {
-        this.points = totalPoints;
-        this.pointsCalculatedAt = calculatedAt;
-    }
 }
