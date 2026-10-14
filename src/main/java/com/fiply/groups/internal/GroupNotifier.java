@@ -5,6 +5,7 @@ import com.fiply.notifications.NotificationsApi;
 import com.fiply.notifications.PushCategory;
 import com.fiply.notifications.PushMessage;
 import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -22,6 +23,7 @@ class GroupNotifier {
     private final UserDirectoryPort userDirectory;
     private final NotificationsApi notifications;
 
+    @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     void onMemberJoined(MemberJoined event) {
         UserDirectoryPort.PlayerProfile member = userDirectory.profiles(List.of(event.memberId()))
