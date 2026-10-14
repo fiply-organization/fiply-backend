@@ -43,6 +43,10 @@ case "${action:-}" in
         if [[ -f "$manifest" ]]; then
             LC_ALL=C comm -23 "$manifest" "$listing" | while IFS= read -r removed; do
                 rm -f -- "$dir/$removed"
+                parent="$(dirname -- "$removed")"
+                if [[ "$parent" != . ]]; then
+                    (cd "$dir" && rmdir -p --ignore-fail-on-non-empty -- "$parent" 2> /dev/null || true)
+                fi
             done
         fi
         tar -C "$dir" --no-same-owner -xf "$archive"
