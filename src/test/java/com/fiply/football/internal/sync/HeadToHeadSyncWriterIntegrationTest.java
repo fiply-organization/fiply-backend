@@ -47,7 +47,8 @@ class HeadToHeadSyncWriterIntegrationTest {
         return new FixtureDto(
                 new FixtureDto.Fixture(apiId, null, null, OffsetDateTime.parse(day + "T18:00:00Z"), null, null, null,
                         new FixtureDto.Status("Match Finished", "FT", 90, null)),
-                new LeagueRef(140L, leagueName, null, null, null, 2025, null),
+                new LeagueRef(140L, leagueName, null, "https://media.api-sports.io/football/leagues/140.png",
+                        null, 2025, null),
                 new FixtureDto.Teams(new FixtureDto.Team(homeApiId, "home", null, null),
                         new FixtureDto.Team(awayApiId, "away", null, null)),
                 new GoalsDto(goalsHome, goalsAway),
@@ -71,6 +72,9 @@ class HeadToHeadSyncWriterIntegrationTest {
         assertThat(matchRepository.findMeetings(PAIR.lowApiId(), PAIR.highApiId(), NOW, Limit.of(5)))
                 .extracting(match -> match.getFixtureApiId())
                 .containsExactly(990314L, 990311L, 990313L);
+        assertThat(matchRepository.findMeetings(PAIR.lowApiId(), PAIR.highApiId(), NOW, Limit.of(5)))
+                .extracting(match -> match.getLeagueLogo())
+                .containsOnly("https://media.api-sports.io/football/leagues/140.png");
         assertThat(pairRepository.findByTeams(PAIR)).get()
                 .satisfies(pair -> assertThat(pair.getSyncedAt()).isAtSameInstantAs(NOW.plusDays(8)));
     }

@@ -71,6 +71,7 @@ class HeadToHeadSyncWriter {
                 dto.fixture().date(),
                 dto.league().id(),
                 dto.league().name(),
+                dto.league().logo(),
                 dto.teams().home().id(),
                 dto.teams().away().id(),
                 dto.goals() != null ? dto.goals().home() : null,

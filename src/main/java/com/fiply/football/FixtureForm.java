@@ -55,6 +55,8 @@ public record FixtureForm(
             OffsetDateTime kickoffAt,
             @Schema(description = "Competition apiId") long competitionApiId,
             String competitionName,
+            @Schema(description = "Competition logo URL, null when the provider has none")
+            String competitionLogo,
             TeamInfo opponent,
             @Schema(description = "True when the team of this list played at home") boolean playedAtHome,
             Integer goalsFor,

@@ -41,6 +41,9 @@ public class HeadToHeadMatch {
     @Column(name = "league_name", nullable = false, updatable = false)
     private String leagueName;
 
+    @Column(name = "league_logo", updatable = false)
+    private String leagueLogo;
+
     @Column(name = "home_team_api_id", nullable = false, updatable = false)
     private Long homeTeamApiId;
 
@@ -54,14 +57,15 @@ public class HeadToHeadMatch {
     private Integer goalsAway;
 
     public static HeadToHeadMatch of(HeadToHeadPair pair, long fixtureApiId, OffsetDateTime kickoffAt,
-                                     long leagueApiId, String leagueName, long homeTeamApiId, long awayTeamApiId,
-                                     Integer goalsHome, Integer goalsAway) {
+                                     long leagueApiId, String leagueName, String leagueLogo,
+                                     long homeTeamApiId, long awayTeamApiId, Integer goalsHome, Integer goalsAway) {
         HeadToHeadMatch match = new HeadToHeadMatch();
         match.pair = pair;
         match.fixtureApiId = fixtureApiId;
         match.kickoffAt = kickoffAt;
         match.leagueApiId = leagueApiId;
         match.leagueName = leagueName;
+        match.leagueLogo = leagueLogo;
         match.homeTeamApiId = homeTeamApiId;
         match.awayTeamApiId = awayTeamApiId;
         match.goalsHome = goalsHome;
