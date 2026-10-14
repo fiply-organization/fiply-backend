@@ -65,4 +65,9 @@ public class RankChange {
         change.changedAt = changedAt;
         return change;
     }
+
+    public boolean sameAs(RankChange other) {
+        return previousTier == other.previousTier && tier == other.tier && Double.compare(bar, other.bar) == 0
+                && betId.equals(other.betId) && changedAt.isEqual(other.changedAt);
+    }
 }

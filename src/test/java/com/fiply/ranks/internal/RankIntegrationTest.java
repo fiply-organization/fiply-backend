@@ -172,6 +172,57 @@ class RankIntegrationTest {
         assertThat(count("rank_days")).isEqualTo(days);
     }
 
+    private List<Long> ids(String table) {
+        return jdbcTemplate.queryForList("select id from " + table + " where user_id = ? order by id", Long.class,
+                PLAYER);
+    }
+
+    private List<String> dayRows() {
+        return jdbcTemplate.queryForList("""
+                select concat_ws('|', day, tier, tier_index, bar, settled_count, accuracy)
+                from rank_days where user_id = ? order by day
+                """, String.class, PLAYER);
+    }
+
+    private List<String> changeRows() {
+        return jdbcTemplate.queryForList("""
+                select concat_ws('|', previous_tier, tier, bar, bet_id, changed_at)
+                from rank_changes where user_id = ? order by changed_at, bet_id
+                """, String.class, PLAYER);
+    }
+
+    @Test
+    void recalculatingAgainRewritesNoRow() {
+        rankService.recalculate(PLAYER);
+        List<Long> days = ids("rank_days");
+        List<Long> changes = ids("rank_changes");
+
+        rankService.recalculate(PLAYER);
+
+        assertThat(ids("rank_days")).as("an unchanged day is left in place, not deleted and inserted again")
+                .isEqualTo(days);
+        assertThat(ids("rank_changes")).isEqualTo(changes);
+    }
+
+    @Test
+    void aCorrectedResultLeavesExactlyWhatARebuildFromScratchWould() {
+        rankService.recalculate(PLAYER);
+        jdbcTemplate.update("""
+                update user_predictions set result = 'WON', outcome = 'EXACT_HIT', global_points = 4
+                where user_id = ? and fixture_api_id = ?
+                """, PLAYER, 977002L);
+        rankService.recalculate(PLAYER);
+        List<String> days = dayRows();
+        List<String> changes = changeRows();
+
+        jdbcTemplate.update("delete from rank_days where user_id = ?", PLAYER);
+        jdbcTemplate.update("delete from rank_changes where user_id = ?", PLAYER);
+        rankService.recalculate(PLAYER);
+
+        assertThat(days).isNotEmpty().isEqualTo(dayRows());
+        assertThat(changes).isNotEmpty().isEqualTo(changeRows());
+    }
+
     @Test
     void anyPlayerSeesTheRankSoItOpensFromTheGlobalRankingButAMissingAccountDoesNot() {
         rankService.recalculate(PLAYER);

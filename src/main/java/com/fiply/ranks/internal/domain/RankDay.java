@@ -14,6 +14,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
@@ -67,5 +68,11 @@ public class RankDay {
         rankDay.settledCount = settledCount;
         rankDay.accuracy = accuracy;
         return rankDay;
+    }
+
+    public boolean sameStateAs(RankDay other) {
+        return day.equals(other.day) && tier == other.tier && tierIndex == other.tierIndex
+                && Double.compare(bar, other.bar) == 0 && settledCount == other.settledCount
+                && Objects.equals(accuracy, other.accuracy);
     }
 }

@@ -39,10 +39,10 @@ class RankLadderService implements RankLadderApi {
         List<UUID> players = everyone ? List.of(viewer) : List.copyOf(circle);
         Bounds bounds = Bounds.of(family);
 
-        Object[] counts = playerSeasons.ladderSize(stored, seasonKey, everyone, players, bounds.min(), bounds.max())
-                .getFirst();
-        int ranked = number(counts[0]);
-        int unranked = number(counts[1]);
+        PlayerRankSeasonRepository.LadderSize counts =
+                playerSeasons.ladderSize(stored, seasonKey, everyone, players, bounds.min(), bounds.max());
+        int ranked = counts.getRanked().intValue();
+        int unranked = counts.getUnranked().intValue();
         Optional<Long> viewerPosition = playerSeasons.positionOf(stored, seasonKey, everyone, players,
                 bounds.min(), bounds.max(), viewer);
         boolean viewerMissing = viewerPosition.isEmpty() && (family == null || family == RankFamily.UNRANKED)
@@ -52,7 +52,7 @@ class RankLadderService implements RankLadderApi {
         int from = start != null ? Math.max(0, start) : aroundViewer(viewerAt, total, size);
 
         List<LadderEntry> entries = new ArrayList<>();
-        for (Object[] row : playerSeasons.ladder(stored, seasonKey, everyone, players, bounds.min(), bounds.max(),
+        for (PlayerRankSeasonRepository.LadderRow row : playerSeasons.ladder(stored, seasonKey, everyone, players, bounds.min(), bounds.max(),
                 from + 1L, (long) from + size)) {
             entries.add(entry(row));
         }
@@ -72,9 +72,9 @@ class RankLadderService implements RankLadderApi {
         }
         List<UUID> pageUsers = entries.stream().map(LadderEntry::userId).toList();
         Map<UUID, Integer> previous = new HashMap<>();
-        for (Object[] row : playerSeasons.previousPositions(sport, seasonKey, today, everyone, players,
-                bounds.min(), bounds.max(), pageUsers)) {
-            previous.put(UUID.fromString((String) row[0]), number(row[1]));
+        for (PlayerRankSeasonRepository.PreviousPosition row : playerSeasons.previousPositions(sport, seasonKey,
+                today, everyone, players, bounds.min(), bounds.max(), pageUsers)) {
+            previous.put(UUID.fromString(row.getUserId()), row.getPosition().intValue());
         }
         return entries.stream()
                 .map(entry -> new LadderEntry(entry.userId(), entry.tier(), entry.progress(), entry.progressTarget(),
@@ -82,16 +82,16 @@ class RankLadderService implements RankLadderApi {
                 .toList();
     }
 
-    private LadderEntry entry(Object[] row) {
-        RankTier tier = RankTier.valueOf((String) row[1]);
-        double bar = ((Number) row[2]).doubleValue();
-        int settled = number(row[3]);
-        Double accuracy = row[4] == null ? null : ((Number) row[4]).doubleValue();
+    private LadderEntry entry(PlayerRankSeasonRepository.LadderRow row) {
+        RankTier tier = RankTier.valueOf(row.getTier());
+        UUID userId = UUID.fromString(row.getUserId());
+        int position = row.getPosition().intValue();
+        int placeInTier = row.getPlaceInTier().intValue();
         return tier.isRanked()
-                ? new LadderEntry(UUID.fromString((String) row[0]), tier, (int) Math.floor(bar), BAR_TARGET,
-                accuracy, number(row[5]), number(row[6]), null)
-                : new LadderEntry(UUID.fromString((String) row[0]), tier, settled, engine.minPredictions(),
-                accuracy, number(row[5]), number(row[6]), null);
+                ? new LadderEntry(userId, tier, (int) Math.floor(row.getBar()), BAR_TARGET, row.getAccuracy(),
+                position, placeInTier, null)
+                : new LadderEntry(userId, tier, row.getSettledCount(), engine.minPredictions(), row.getAccuracy(),
+                position, placeInTier, null);
     }
 
     static int aroundViewer(int viewerPosition, int total, int size) {
@@ -114,9 +114,5 @@ class RankLadderService implements RankLadderApi {
                     .toList();
             return new Bounds(java.util.Collections.min(indexes), java.util.Collections.max(indexes));
         }
-    }
-
-    private static int number(Object value) {
-        return ((Number) value).intValue();
     }
 }
