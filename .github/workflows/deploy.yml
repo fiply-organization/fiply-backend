@@ -22,15 +22,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  tests:
-    name: Tests
-    uses: ./.github/workflows/ci.yml
-
   deploy:
     name: Deploy to ${{ inputs.environment || 'dev' }}
-    needs: tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      statuses: read
+      pull-requests: read
     env:
       TARGET: ${{ inputs.environment || 'dev' }}
     steps:
@@ -39,6 +38,45 @@ jobs:
         run: |
           echo "Production deploys only from master, this run is on $GITHUB_REF" >&2
           exit 1
+
+      - name: Require passing tests on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tests_of() {
+            gh api "repos/$GITHUB_REPOSITORY/commits/$1/status" \
+              --jq '[.statuses[] | select(.context == "tests")][0] | "\(.state // "missing") \(.description // "")"'
+          }
+          tree_of() {
+            gh api "repos/$GITHUB_REPOSITORY/git/commits/$1" --jq .tree.sha
+          }
+          status=$(tests_of "$GITHUB_SHA")
+          state=${status%% *}
+          tested="this commit"
+          if [ "$state" != success ]; then
+            tree=$(tree_of "$GITHUB_SHA")
+            for head in $(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[].head.sha'); do
+              head_status=$(tests_of "$head")
+              if [ "${head_status%% *}" = success ] && [ "$(tree_of "$head")" = "$tree" ]; then
+                status=$head_status
+                state=success
+                tested="pull request head \`${head::7}\`, the same code"
+                break
+              fi
+            done
+          fi
+          if [ "$state" != success ]; then
+            {
+              echo "## Not deployed"
+              echo "Commit \`${GITHUB_SHA::7}\` has no passing \`tests\` status ($state), and no pull request"
+              echo "it came from has a tested head with the same code."
+              echo "Pushed without the hook, or merged a branch behind master? Test it (push through the hook,"
+              echo "or run the CI workflow on master), then run this workflow again."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "Commit ${GITHUB_SHA::7} has no passing tests status ($state), refusing to deploy" >&2
+            exit 1
+          fi
+          echo "Tests (${tested}): ${status#* }" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check out repository
         uses: actions/checkout@v7

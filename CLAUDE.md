@@ -158,18 +158,19 @@ Streszczenie — uzasadnienia i wyjątki w plikach z mapy.
 - Po zmianach `./gradlew test` — pilnuje też granic modułów. Liczbę przejść czytaj
   z `build/test-results/test/*.xml`: Gradle drukuje podsumowanie **tylko przy porażce**, więc
   „BUILD SUCCESSFUL" nie mówi, ile testów faktycznie się wykonało.
-- **CI/CD to `.github/workflows/`** (decyzja usera 2026-10-13, zastąpiła „CI tylko na żądanie” z 2026-09-13):
-  `deploy.yml` przy każdym pushu na `master` odpala testy z `ci.yml` (backend na JDK 25 + `npm test` mocka),
-  a gdy przejdą, **wdraża dev** przez `deploy/deploy.sh` (bez przestoju). **Prod tylko ręcznie**:
-  „Run workflow” → `prod` (wyłącznie z `master`). Push samej dokumentacji (`*.md`, `docs/`, `http/`) nic nie
-  odpala. GitHub łączy się kluczem, który na serwerze przechodzi przez `~/ci-gate.sh` (`deploy/ci-gate.sh`):
-  wolno mu tylko `receive|deploy dev|prod`. Sekrety: `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`.
-  Liczba testów ląduje w podsumowaniu joba — Gradle sam jej nie drukuje.
+- **CI/CD: testy lokalnie, GitHub tylko wdraża** (decyzja usera 2026-10-14, oszczędność minut Actions;
+  szczegóły w `docs/agent/infra.md`). Hook `pre-push` testuje wypychany commit w czystym `git worktree`
+  (backend + `npm test` mocka) i ustawia na nim status GitHuba `tests` = `success`. `deploy.yml` przy pushu
+  na `master` **wdraża dev** wyłącznie commit z tym statusem, przez `deploy/deploy.sh` (bez przestoju).
+  **Prod tylko ręcznie**: „Run workflow” → `prod` (wyłącznie z `master`, też wymaga statusu). Push bez hooka
+  (`--no-verify`, UI GitHuba, agent w chmurze) nie wdroży się — wtedy ręcznie `ci.yml`, który na zielono
+  ustawia status. Merge PR w UI przechodzi, gdy przetestowany head PR-a ma to samo drzewo co commit na `master`. Push samej dokumentacji (`*.md`, `docs/`, `http/`, `postman/`) nic nie odpala. GitHub łączy
+  się kluczem, który na serwerze przechodzi przez `~/ci-gate.sh` (`deploy/ci-gate.sh`): wolno mu tylko
+  `receive|deploy dev|prod`. Sekrety: `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`.
 - **Hook `pre-push` leży w `.githooks/` i każdy klon musi go włączyć raz:**
-  `git config core.hooksPath .githooks` (Git nie wersjonuje `.git/hooks`).
-  ⚠️ **Gdy Docker nie działa, hook przepuszcza push** i tylko o tym mówi. Bez Dockera wywala się
-  ~76 testów integracyjnych, co nie jest błędem w kodzie (§13), więc blokowanie pushu karałoby
-  za wyłączony Docker Desktop. Zielony push nie znaczy zielonych testów — ostatnie słowo ma CI.
+  `git config core.hooksPath .githooks` (Git nie wersjonuje `.git/hooks`). Potrzebuje zalogowanego `gh`.
+  ⚠️ **Gdy Docker nie działa, hook blokuje push** — bez Dockera wywala się ~76 testów integracyjnych (§13),
+  a CI już tego za hook nie łapie.
 - ⚠️ **Pliki mają CRLF. Skryptowana podmiana bez asercji cicho nie trafia.** Wieloliniowy
   wzorzec z `\n` nie dopasuje się do `\r\n`, a `str.replace` nie protestuje — zmiana
   „przechodzi", build jest zielony i nic nie jest zrobione. Zdarzyło się to kilka razy, raz zostawiając

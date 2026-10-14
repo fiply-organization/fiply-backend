@@ -1,27 +1,96 @@
 #!/bin/sh
 
-pushing_commits=0
+remote="$1"
+status_context=tests
+tested_ref=refs/ci/tested
+docs_only='\.md$|\.pdf$|^docs/|^http/|^postman/'
 
-while read -r _local_ref local_sha _remote_ref _remote_sha; do
-	case "$local_sha" in
-		*[!0]*) pushing_commits=1 ;;
+fail() {
+	printf 'pre-push: %s\n' "$1" >&2
+	printf 'pre-push: push aborted - "git push --no-verify" skips this, but then no deploy accepts the commit\n' >&2
+	exit 1
+}
+
+say() {
+	printf 'pre-push: %s\n' "$1" >&2
+}
+
+is_sha() {
+	case "$1" in
+		*[!0]*) return 0 ;;
 	esac
+	return 1
+}
+
+pairs=""
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+	if is_sha "$local_sha"; then
+		pairs="$pairs $local_sha:$remote_sha"
+	fi
 done
 
-if [ "$pushing_commits" -eq 0 ]; then
+if [ -z "$pairs" ]; then
 	exit 0
 fi
 
-if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
-	printf 'pre-push: Docker is not running, skipping tests - CI will run the full suite\n' >&2
-	exit 0
-fi
+command -v gh >/dev/null 2>&1 || fail "the GitHub CLI (gh) is missing, it marks the tested commit for the deploy"
+repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null) || fail "gh cannot see the repository, run \"gh auth login\""
 
-printf 'pre-push: running ./gradlew test\n' >&2
+tests_state() {
+	gh api "repos/$repo/commits/$1/status" \
+		--jq "[.statuses[] | select(.context == \"$status_context\")][0].state // \"missing\"" 2>/dev/null
+}
 
-if ./gradlew test --console=plain -q; then
-	exit 0
-fi
+code_changed() {
+	git diff --name-only "$1" "$2" | grep -Evq "$docs_only"
+}
 
-printf 'pre-push: tests failed, push aborted - "git push --no-verify" overrides this\n' >&2
-exit 1
+mark_tested() {
+	git push --no-verify --force --quiet "$remote" "$1:$tested_ref" || fail "could not send the commit to $tested_ref"
+	gh api -X POST "repos/$repo/statuses/$1" \
+		-f state=success -f context="$status_context" -f description="$2" >/dev/null \
+		|| fail "tests passed, but the status could not be set on $1"
+	say "marked $(git rev-parse --short "$1") as tested: $2"
+}
+
+run_tests() {
+	if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
+		fail "Docker is not running - the integration tests need it, start Docker Desktop and push again"
+	fi
+	tree=$(mktemp -d) || fail "could not create a temporary directory"
+	git worktree add --detach --quiet "$tree" "$1" || fail "could not check out $1 into $tree"
+	say "testing $(git rev-parse --short "$1") in a clean checkout ($tree)"
+	if ! (cd "$tree" && ./gradlew test --no-daemon --console=plain -q); then
+		fail "backend tests failed, reports kept in $tree/build/reports/tests/test (\"git worktree remove --force $tree\" cleans up)"
+	fi
+	if ! (cd "$tree/mock-api-football" && npm test --silent >"$tree/mock-tests.log" 2>&1); then
+		cat "$tree/mock-tests.log" >&2
+		fail "mock API tests failed in $tree/mock-api-football"
+	fi
+	count=$(cat "$tree"/build/test-results/test/*.xml \
+		| grep -o '<testsuite [^>]*' \
+		| sed -n 's/.* tests="\([0-9]*\)".*/\1/p' \
+		| awk '{ total += $1 } END { print total + 0 }')
+	git worktree remove --force "$tree" || say "could not remove $tree, \"git worktree prune\" cleans it up later"
+	if [ "$count" -eq 0 ]; then
+		fail "no backend test results found, the test task did not run"
+	fi
+	mark_tested "$1" "$count backend tests and the mock API passed locally"
+}
+
+for pair in $pairs; do
+	local_sha=${pair%%:*}
+	remote_sha=${pair#*:}
+	if [ "$(tests_state "$local_sha")" = success ]; then
+		say "$(git rev-parse --short "$local_sha") is already tested"
+		continue
+	fi
+	if is_sha "$remote_sha" && git cat-file -e "$remote_sha^{commit}" 2>/dev/null \
+		&& [ "$(tests_state "$remote_sha")" = success ] && ! code_changed "$remote_sha" "$local_sha"; then
+		mark_tested "$local_sha" "Docs only since tested $(git rev-parse --short "$remote_sha")"
+		continue
+	fi
+	run_tests "$local_sha"
+done
+
+exit 0

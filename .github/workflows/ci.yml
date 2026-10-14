@@ -1,16 +1,16 @@
-
-
 name: CI
 
 on:
   workflow_dispatch:
-  workflow_call:
 
 jobs:
-  backend:
-    name: Backend tests
+  tests:
+    name: Tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      statuses: write
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -24,8 +24,17 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Run tests
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Run backend tests
         run: ./gradlew test --console=plain
+
+      - name: Run mock API tests
+        working-directory: mock-api-football
+        run: npm test
 
       - name: Report test count
         if: always()
@@ -52,6 +61,13 @@ jobs:
               print(f'| {tests} | {failures} | {errors} | {skipped} |')
           PY
 
+      - name: Mark the commit as tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -f state=success -f context=tests -f description="Tests passed in GitHub Actions" > /dev/null
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -61,20 +77,3 @@ jobs:
             build/reports/tests/test
             build/test-results/test
           retention-days: 7
-
-  mock:
-    name: Mock API tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Set up Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-
-      - name: Run tests
-        working-directory: mock-api-football
-        run: npm test

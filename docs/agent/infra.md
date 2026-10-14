@@ -97,7 +97,26 @@ Zmiana `Caddyfile` wchodzi przez `caddy reload` (skrypt robi to sam, gdy w stack
 pojedynczego pliku trzyma stary i-węzeł — gdy `tar` podmieni plik, przeładowanie przeczyta starą treść. Wtedy
 jednorazowo `docker compose up -d --force-recreate proxy` (kilka sekund przerwy na wszystkich domenach).
 
-**Wdrożenie z GitHuba** (2026-10-13). `.github/workflows/deploy.yml`: testy (`ci.yml` jako `workflow_call`),
+**Testy lokalnie, GitHub tylko wdraża** (decyzja usera 2026-10-14, żeby nie przepalać 2000 minut Actions
+organizacji, które dzieli też aplikacja mobilna). Testy chodziły w Actions ~4 min na push, a GitHub liczy każdy
+job w górę do pełnej minuty, więc push kosztował ~7 min. Teraz hook `.githooks/pre-push` testuje **dokładnie
+wypychany commit** w czystym `git worktree` (`./gradlew test --no-daemon` + `npm test` mocka). Testowanie
+katalogu roboczego przepuściłoby niezacommitowany plik. Po zielonych testach hook wysyła commit na
+`refs/ci/tested`, bo GitHub nie przyjmie statusu dla commita, którego nie zna. Ten ref nie odpala żadnego
+workflowu. Potem hook ustawia na commicie status `tests` = `success` z liczbą testów i dopiero wtedy git
+puszcza właściwy push. Wyłączony Docker **blokuje** push, bo CI już nie łapie tego za hook. Push samej
+dokumentacji na commit z zielonym statusem dziedziczy go bez testów (te same wzorce co `paths-ignore`).
+`deploy.yml` niczego nie testuje, tylko odmawia wdrożenia commita bez statusu `tests` = `success`. To łapie
+`--no-verify`, merge w UI GitHuba i agentów w chmurze, którzy hooka nie mają. Wtedy trzeba ręcznie odpalić
+`ci.yml` („Run workflow” na `master`): jeden job, testy backendu i mocka, który na zielono sam ustawia ten sam
+status. Potem wdrożenie odpala się jeszcze raz. **Merge PR w UI** zawsze tworzy nowy SHA bez statusu (merge
+commit, squash i rebase). Bramka szuka wtedy PR-a, z którego commit powstał, i przepuszcza go, gdy ostatni commit
+PR-a ma zielony status **i to samo drzewo** (`tree`), czyli przetestowany był dokładnie ten kod. Gałąź za
+`master` daje inne drzewo i odmowę, i słusznie, bo połączenia nikt nie testował. Branch protection z wymaganym
+statusem byłoby czystsze, ale darmowy plan organizacji nie ma go dla prywatnych repo. Status ustawia lokalny `gh`, więc osoba z prawem zapisu
+mogłaby go podrobić. Przy jednym backendowcu to akceptowalne.
+
+**Wdrożenie z GitHuba** (2026-10-13). `.github/workflows/deploy.yml`: sprawdzenie statusu `tests` (wyżej),
 potem `git archive HEAD | ssh deploy@… "receive <env>"` i `ssh … "deploy <env>"`, na końcu smoke test
 `/api/sports` i `/api/scoring-rules`. Push na `master` wdraża **dev**, **prod** wyłącznie ręcznie (`workflow_dispatch`).
 Rejestru obrazów nie ma celowo: prywatne paczki GHCR na darmowym planie mają 500 MB, a serwer i tak buduje w ~75 s,

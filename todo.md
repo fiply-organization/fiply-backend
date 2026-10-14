@@ -62,9 +62,9 @@ jeśli `master` wyprzedza `origin/master`, robota z ostatniej sesji nie jest jes
 integracyjnych i **to nie jest błąd w kodzie** (§13 `CLAUDE.md`). Liczbę przejść czytaj
 z `build/test-results/test/*.xml`, bo Gradle drukuje podsumowanie tylko przy porażce.
 Mock ma **własne** testy, bez zależności: `npm test` w `mock-api-football/`.
-Oba zestawy chodzą w CI (`.github/workflows/ci.yml`), ale **tylko na żądanie** — do odpalenia
-przed wdrożeniem (`gh workflow run ci.yml`). Na co dzień pilnuje ich lokalny hook `pre-push`,
-który **przepuszcza push przy wyłączonym Dockerze** (`CLAUDE.md` §12).
+Oba zestawy odpala lokalny hook `pre-push` na czystym checkoucie wypychanego commita i **blokuje push
+przy wyłączonym Dockerze**. W Actions (`ci.yml`) chodzą tylko na żądanie, jako zapasowa droga do statusu
+`tests`, bez którego `deploy.yml` nie wdraża (`docs/agent/infra.md`).
 
 **Trzy pułapki, które kosztowały czas w tej sesji — nie powtarzaj ich:**
 
