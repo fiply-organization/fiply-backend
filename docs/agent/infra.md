@@ -123,7 +123,11 @@ potem `git archive HEAD | ssh deploy@… "receive <env>"` i `ssh … "deploy <en
 Rejestru obrazów nie ma celowo: prywatne paczki GHCR na darmowym planie mają 500 MB, a serwer i tak buduje w ~75 s,
 więc na serwerze nie leży żaden token GitHuba. Klucz Actions ma w `authorized_keys` `command="/home/deploy/ci-gate.sh",restrict`
 — bramka (kopia w `deploy/ci-gate.sh`, na serwer kopiowana ręcznie, bo `receive` nie może jej sam podmienić)
-przepuszcza wyłącznie `receive|deploy dev|prod`. Zmieniając bramkę, wgraj ją ręcznie:
+przepuszcza wyłącznie `receive|deploy dev|prod`. **`receive` rozpakowuje archiwum na istniejący katalog**
+`/srv/fiply-<env>` (tam leżą `.env` i kopie), więc sam `tar -x` nie kasuje plików usuniętych z repo. 2026-10-14
+build padł na takich resztkach (klasy wołające usunięty kod). Dlatego bramka trzyma listę wdrożonych plików
+w `.deployed-files` i przed rozpakowaniem kasuje te, których nowe archiwum już nie ma. Pierwsze `receive`
+po wgraniu bramki tylko zapisuje listę. Zmieniając bramkę, wgraj ją ręcznie:
 `ssh.exe deploy@62.238.4.89 "install -m 755 /dev/stdin ~/ci-gate.sh" < deploy/ci-gate.sh`.
 Blok `dev-api` w Caddym żyje w `/srv/fiply-prod/deploy/Caddyfile.edge`, więc jego zmiana wchodzi dopiero z wdrożeniem **prod**.
 

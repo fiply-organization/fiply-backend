@@ -227,11 +227,14 @@ ranking grupy z sezonów. Trzy pozycje rozstrzygnęły się inaczej, niż tu sta
   - pytania o endpointy bez odbiorcy (B3): ranking punktowy globalny i znajomych, ranking meczu, historia rangi,
     wyciszanie powiadomień. **Odpowiedź przyszła 2026-10-14** — usunięte wszystkie poza historią rangi
     (`docs/zgodnosc-aplikacji-2026-10.md`, B3). Nowe pole `RankView.firstRankThreshold` zamiast literału 15.
-- [ ] **Po wdrożeniu usunięcia rankingu punktowego** skasuj osierocone klucze w Redisie prod i dev
-  (nic ich już nie czyta ani nie pisze):
-  `docker exec fiply-prod-redis-1 redis-cli DEL leaderboard:global leaderboard:global:previous leaderboard:calculated-at`
-  (i to samo dla `fiply-dev-redis-1`). **Nie** kasuj `leaderboard:global:previous:at` — to chwila migawki dla
-  strzałek w rankingu grupy.
+- [x] **Po wdrożeniu usunięcia rankingu punktowego** skasuj osierocone klucze w Redisie prod i dev
+  (zrobione 2026-10-14: `leaderboard:global`, `leaderboard:global:previous`, `leaderboard:calculated-at`).
+  Został `leaderboard:global:previous:at` — to chwila migawki dla strzałek w rankingu grupy, **nie kasuj**.
+- [ ] **Wgraj nową bramkę `~/ci-gate.sh`** po scaleniu poprawki, która kasuje na serwerze pliki usunięte
+  z repo (`docs/agent/infra.md`, „Wdrożenie z GitHuba”):
+  `ssh.exe deploy@62.238.4.89 "install -m 755 /dev/stdin ~/ci-gate.sh" < deploy/ci-gate.sh`.
+  Dopóki stara bramka jest na serwerze, kolejny PR usuwający klasę znów wywali build jak 2026-10-14.
+
 ## 4. Do sprawdzenia na prawdziwym API
 
 Uzupełnienie listy „Dry-run” z `prod-readiness.md`:
