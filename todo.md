@@ -30,10 +30,29 @@ historii), `user_predictions.fixture_league_api_id`, `users.language`,
 
 ---
 
-## Na następną sesję (zapisane 2026-10-13)
+## Na następną sesję (zapisane 2026-10-14 wieczorem)
 
-Stan: wszystko z 2026-10-12 jest na `master`, na **dev i prod** (`Deploy` #3 push i #3 ręczny, oba zielone; prod: `V10`, `V11`,
-ShedLock bierze blokady, 0 błędów w logach). 991 testów zielonych.
+Stan: `master` = `c4e19b4`, wszystko na **dev i prod**, 976 testów zielonych. Dev chodzi na `fiply-dev-backend-green`,
+prod na `fiply-prod-backend-blue` (obraz `ghcr.io/fiply-organization/fiply-backend:<sha>`, blue/green).
+Zrobione 2026-10-14 (szczegóły w PR #20–#27 i commitach):
+- wydajność: C1, C3, C4 (cache listy meczów 15 s), plan zapytań drabinki z wartościami, C2 („wczorajsze pozycje”
+  raz na dobę w Redisie) — pomiar w `docs/obciazenie-2026-10.md`;
+- odpowiedź Patryka na B3: usunięte `GET /api/leaderboard` bez `groupId` (z globalnym rankingiem w Redisie), ranking
+  meczu, `/api/users/{userId}/predictions`, `…/predictions/compare/{userId}`, `/mute`, `DELETE /api/me/account/sign-up`;
+  nowe `RankView.firstRankThreshold`; `/rank/history` zostaje;
+- wdrożenia: obraz budowany raz w Actions → GHCR, na serwer idą tylko `docker-compose.yml` + `deploy/`, stałe nazwy
+  `backend-blue|green`, bramka sprząta pliki i katalogi usunięte z repo; sekrety: źródłem prawdy menedżer haseł.
+
+- [ ] **Odpowiedź do Patryka** po jego odpowiedziach z 2026-10-14 — wysłać nowe `openapi.json` i kolekcję Postmana
+      (stare z 18:00 mają jeszcze usunięte endpointy).
+- [ ] **B1 (wymagalność pól w OpenAPI)** — Patryk się zgodził, osobnym krokiem i z zapowiedzią, bo zmienia wiele typów.
+- [ ] **Pushe** — osobny krok z Patrykiem (rejestracja urządzenia, 18 kluczy tekstów).
+- [ ] **Następne z obciążenia:** dwa pozostałe zapytania drabinki (strona i pozycja oglądającego, ~74 s ze 175 s);
+      C5–C7 w `docs/obciazenie-2026-10.md`.
+- [ ] **Serwer:** kopia bazy poza Hetznerem (`DO-USTAWIENIA.md` §2, punkty 1–5) — najważniejsze przed użytkownikami;
+      potem monitoring/alerty i podstawy systemu (łatki, firewall, fail2ban — najpierw sprawdzić stan).
+- [ ] **Sekrety w menedżerze haseł** — user przenosi `.env` dev i prod (polecany Bitwarden), `DO-USTAWIENIA.md` §2.
+- [ ] Zmierzyć czas wdrożenia dev z cache przy pierwszym pushu zmieniającym `src` (pierwszy build bez cache: 461 s).
 
 - [x] **CI/CD krok 3 (bezpieczniki):** automatyczny `deploy/deploy.sh rollback`, gdy smoke test w `deploy.yml` padnie;
       kopia bazy (`deploy/backup-postgres.sh`) przed każdym wdrożeniem **prod**, zanim wejdą migracje.
@@ -48,7 +67,7 @@ ShedLock bierze blokady, 0 błędów w logach). 991 testów zielonych.
       (rolę ADMIN nadać sobie ręcznie w bazie).
 - [ ] **Expo Go na iPhonie** — nie wiadomo, czy aplikacja w nim wstała; logowanie Apple tam nie zadziała. Dev build na telefon
       dopiero po zatwierdzeniu konta Apple Developer.
-- [ ] Opcjonalnie: stałe nazwy `backend-blue`/`backend-green` zamiast numerów kontenerów — tylko kosmetyka, mechanizm ten sam.
+- [x] Stałe nazwy `backend-blue`/`backend-green` zamiast numerów kontenerów — zrobione 2026-10-14.
 
 ---
 
