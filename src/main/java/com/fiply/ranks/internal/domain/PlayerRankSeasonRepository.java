@@ -105,6 +105,9 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
             nativeQuery = true)
     int lockPlayer(@Param("userId") UUID userId);
 
+    @Query(value = "select set_config('plan_cache_mode', 'force_custom_plan', true)", nativeQuery = true)
+    String planWithActualValues();
+
     Optional<PlayerRankSeason> findByUserIdAndSportAndSeasonKey(UUID userId, String sport, String seasonKey);
 
     List<PlayerRankSeason> findByUserIdAndSport(UUID userId, String sport);
