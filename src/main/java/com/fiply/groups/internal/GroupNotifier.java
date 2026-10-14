@@ -23,7 +23,7 @@ class GroupNotifier {
     private final UserDirectoryPort userDirectory;
     private final NotificationsApi notifications;
 
-    @Async
+    @Async("pushExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     void onMemberJoined(MemberJoined event) {
         UserDirectoryPort.PlayerProfile member = userDirectory.profiles(List.of(event.memberId()))
