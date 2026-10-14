@@ -1,0 +1,433 @@
+{
+    "metrics": {
+        "http_req_waiting": {
+            "max": 2788.322737,
+            "avg": 22.27651901710892,
+            "p(50)": 8.071027,
+            "p(95)": 74.32119825000001,
+            "p(99)": 285.4480925
+        },
+        "iteration_duration": {
+            "avg": 31258.73600757699,
+            "p(50)": 20603.0491195,
+            "p(95)": 68762.97491219999,
+            "p(99)": 69898.7046859,
+            "max": 73137.828607
+        },
+        "vus_max": {
+            "value": 800,
+            "min": 800,
+            "max": 800
+        },
+        "http_req_connecting": {
+            "avg": 0.0038218144903769376,
+            "p(50)": 0,
+            "p(95)": 0,
+            "p(99)": 0.11486375,
+            "max": 16.696591
+        },
+        "iterations": {
+            "rate": 24.88212053548421,
+            "count": 63848
+        },
+        "http_req_blocked": {
+            "avg": 0.012465838759630136,
+            "p(50)": 0.004591,
+            "p(95)": 0.0295975,
+            "p(99)": 0.20486825,
+            "max": 16.813264
+        },
+        "vus": {
+            "max": 800,
+            "value": 5,
+            "min": 5
+        },
+        "http_req_tls_handshaking": {
+            "avg": 0,
+            "p(50)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0
+        },
+        "http_req_sending": {
+            "p(95)": 0.06526525,
+            "p(99)": 0.27848799999999996,
+            "max": 85.677367,
+            "avg": 0.029995754763439242,
+            "p(50)": 0.015675
+        },
+        "http_reqs": {
+            "count": 415876,
+            "rate": 162.0704917901114
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 22.4660251440699,
+            "p(50)": 8.2779865,
+            "p(95)": 74.49440075,
+            "p(99)": 285.79481675,
+            "max": 2788.474891
+        },
+        "http_req_duration": {
+            "avg": 22.4660251440699,
+            "p(50)": 8.2779865,
+            "p(95)": 74.49440075,
+            "p(99)": 285.79481675,
+            "max": 2788.474891
+        },
+        "checks": {
+            "passes": 415876,
+            "fails": 0,
+            "value": 1
+        },
+        "http_req_receiving": {
+            "max": 39.292615,
+            "avg": 0.15951037219748582,
+            "p(50)": 0.073001,
+            "p(95)": 0.49679850000000003,
+            "p(99)": 1.21957475
+        },
+        "data_sent": {
+            "count": 374240376,
+            "rate": 145844.7272408992
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 415876,
+            "value": 0
+        },
+        "data_received": {
+            "count": 4672684986,
+            "rate": 1820985.9517290965
+        }
+    },
+    "setup_data": {
+        "competitions": [
+            1001,
+            1002,
+            990007
+        ],
+        "live": [
+            14933202
+        ],
+        "all": [
+            14932741,
+            14932751,
+            14932761,
+            14932771,
+            14932781,
+            14932791,
+            14932801,
+            14932811,
+            14932821,
+            14932831,
+            14932841,
+            14932851,
+            14932861,
+            14932871,
+            14932881,
+            14932891,
+            14932901,
+            14932911,
+            14932921,
+            14932931,
+            14932941,
+            14932951,
+            14932961,
+            14932971,
+            14932981,
+            14932991,
+            14933001,
+            14933011,
+            14933021,
+            14933031,
+            14933041,
+            14933051,
+            14933061,
+            14933071,
+            14933081,
+            14933091,
+            14933101,
+            14933111,
+            14933121,
+            14933131,
+            14933141,
+            14933151,
+            14933161,
+            14933171,
+            14933181,
+            14933191,
+            14933201,
+            14933211,
+            14933221,
+            14933231,
+            14933241,
+            14933251,
+            14933261,
+            14933271,
+            14933281,
+            14933291,
+            14933301,
+            14933311,
+            14933321,
+            14933331,
+            14933341,
+            14933351,
+            14933361,
+            14933371,
+            14933381,
+            14933391,
+            14933401,
+            14933411,
+            14933421,
+            14933431,
+            14933441,
+            14933451,
+            14932742,
+            14932752,
+            14932762,
+            14932772,
+            14932782,
+            14932792,
+            14932802,
+            14932812,
+            14932822,
+            14932832,
+            14932842,
+            14932852,
+            14932862,
+            14932872,
+            14932882,
+            14932892,
+            14932902,
+            14932912,
+            14932922,
+            14932932,
+            14932942,
+            14932952,
+            14932962,
+            14932972,
+            14932982,
+            14932992,
+            14933002,
+            14933012,
+            14933022,
+            14933032,
+            14933042,
+            14933052,
+            14933062,
+            14933072,
+            14933082,
+            14933092,
+            14933102,
+            14933112,
+            14933122,
+            14933132,
+            14933142,
+            14933152,
+            14933162,
+            14933172,
+            14933182,
+            14933192,
+            14933202,
+            14933212,
+            14933222,
+            14933232,
+            14933242,
+            14933252,
+            14933262,
+            14933272,
+            14933282,
+            14933292,
+            14933302,
+            14933312,
+            14933322,
+            14933332,
+            14933342,
+            14933352,
+            14933362,
+            14933372,
+            14933382,
+            14933392,
+            14933402,
+            14933412,
+            14933422,
+            14933432,
+            14933442,
+            14933452,
+            9907190,
+            9907191,
+            9907192,
+            9907193,
+            9907194,
+            9907195,
+            9907196,
+            9907197,
+            9907198,
+            9907199
+        ]
+    },
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {
+            "setup": {
+                "path": "::setup",
+                "id": "5c0f8025f7e0b6654089e5b00e950f1a",
+                "groups": {},
+                "checks": {
+                        "setup 2xx": {
+                            "name": "setup 2xx",
+                            "path": "::setup::setup 2xx",
+                            "id": "f155d86593104d94505b9a15bc45fc00",
+                            "passes": 4,
+                            "fails": 0
+                        }
+                    },
+                "name": "setup"
+            }
+        },
+        "checks": {
+            "GET /api/me/account 2xx": {
+                "id": "1c7833270afaeb4407a8864af0dbf098",
+                "passes": 800,
+                "fails": 0,
+                "name": "GET /api/me/account 2xx",
+                "path": "::GET /api/me/account 2xx"
+            },
+            "GET /api/sports 2xx": {
+                "path": "::GET /api/sports 2xx",
+                "id": "9b36237fa9806ca53387ef1e5e7b4ea4",
+                "passes": 800,
+                "fails": 0,
+                "name": "GET /api/sports 2xx"
+            },
+            "GET /api/sports/{id}/competitions 2xx": {
+                "name": "GET /api/sports/{id}/competitions 2xx",
+                "path": "::GET /api/sports/{id}/competitions 2xx",
+                "id": "977e608ff9669b6b22a7ce4382af7100",
+                "passes": 800,
+                "fails": 0
+            },
+            "GET /api/me/groups 2xx": {
+                "name": "GET /api/me/groups 2xx",
+                "path": "::GET /api/me/groups 2xx",
+                "id": "7a5ea9a0c340f7f06c408c5b5c7d0868",
+                "passes": 800,
+                "fails": 0
+            },
+            "GET /api/leaderboard/ladder 2xx": {
+                "name": "GET /api/leaderboard/ladder 2xx",
+                "path": "::GET /api/leaderboard/ladder 2xx",
+                "id": "bd2f33aa006ace06ece2959c30713d6a",
+                "passes": 13109,
+                "fails": 0
+            },
+            "GET /api/me/rank 2xx": {
+                "id": "024db0d8ec12328779bec731ffa3d2b4",
+                "passes": 13109,
+                "fails": 0,
+                "name": "GET /api/me/rank 2xx",
+                "path": "::GET /api/me/rank 2xx"
+            },
+            "GET /api/competitions/counts 2xx": {
+                "name": "GET /api/competitions/counts 2xx",
+                "path": "::GET /api/competitions/counts 2xx",
+                "id": "4dce81b0e3efcf004d5da7181538170e",
+                "passes": 79671,
+                "fails": 0
+            },
+            "GET /api/me/fixtures/days 2xx": {
+                "id": "6466bcb953e0b3adf22754220e8dd385",
+                "passes": 32053,
+                "fails": 0,
+                "name": "GET /api/me/fixtures/days 2xx",
+                "path": "::GET /api/me/fixtures/days 2xx"
+            },
+            "GET /api/competitions/{id}/fixtures 2xx": {
+                "path": "::GET /api/competitions/{id}/fixtures 2xx",
+                "id": "a335f67e08281c2fccf8d7c86bb4b488",
+                "passes": 111723,
+                "fails": 0,
+                "name": "GET /api/competitions/{id}/fixtures 2xx"
+            },
+            "GET /api/fixtures/{id} 2xx": {
+                "path": "::GET /api/fixtures/{id} 2xx",
+                "id": "febadcadcfffd3179f74c5cdddce2741",
+                "passes": 19100,
+                "fails": 0,
+                "name": "GET /api/fixtures/{id} 2xx"
+            },
+            "GET /api/fixtures/{id}/my-prediction 2xx": {
+                "name": "GET /api/fixtures/{id}/my-prediction 2xx",
+                "path": "::GET /api/fixtures/{id}/my-prediction 2xx",
+                "id": "175e31bc94f895a0c8b978787cec0d63",
+                "passes": 24836,
+                "fails": 0
+            },
+            "GET /api/fixtures/{id}/predictions/distribution 2xx": {
+                "passes": 19100,
+                "fails": 0,
+                "name": "GET /api/fixtures/{id}/predictions/distribution 2xx",
+                "path": "::GET /api/fixtures/{id}/predictions/distribution 2xx",
+                "id": "f53f7c281f3c9a49830db4e03248d4c6"
+            },
+            "GET /api/fixtures/{id}/events 2xx": {
+                "name": "GET /api/fixtures/{id}/events 2xx",
+                "path": "::GET /api/fixtures/{id}/events 2xx",
+                "id": "0a018335423e06cc4df84dc8b7db41ab",
+                "passes": 19100,
+                "fails": 0
+            },
+            "GET /api/fixtures/{id}/stats 2xx": {
+                "id": "cdf365a6d13d69b59fb72c1b801698f5",
+                "passes": 19100,
+                "fails": 0,
+                "name": "GET /api/fixtures/{id}/stats 2xx",
+                "path": "::GET /api/fixtures/{id}/stats 2xx"
+            },
+            "GET /api/groups/{id} 2xx": {
+                "passes": 6493,
+                "fails": 0,
+                "name": "GET /api/groups/{id} 2xx",
+                "path": "::GET /api/groups/{id} 2xx",
+                "id": "e8a167113aabd31ce31bf8db41e8ca80"
+            },
+            "GET /api/leaderboard?groupId 2xx": {
+                "id": "c32097a81e223939444b6ab65a5c04be",
+                "passes": 6493,
+                "fails": 0,
+                "name": "GET /api/leaderboard?groupId 2xx",
+                "path": "::GET /api/leaderboard?groupId 2xx"
+            },
+            "GET /api/fixtures/{id}/lineups 2xx": {
+                "passes": 19100,
+                "fails": 0,
+                "name": "GET /api/fixtures/{id}/lineups 2xx",
+                "path": "::GET /api/fixtures/{id}/lineups 2xx",
+                "id": "efe93f6c865258105c631c8dfa2927a3"
+            },
+            "GET /api/fixtures/{id}/form 2xx": {
+                "id": "09d87b102c4d6970ff4227b0c70187e4",
+                "passes": 19100,
+                "fails": 0,
+                "name": "GET /api/fixtures/{id}/form 2xx",
+                "path": "::GET /api/fixtures/{id}/form 2xx"
+            },
+            "GET /api/fixtures/{id}/prediction/result 2xx": {
+                "name": "GET /api/fixtures/{id}/prediction/result 2xx",
+                "path": "::GET /api/fixtures/{id}/prediction/result 2xx",
+                "id": "9ca39308d47b59a7a2772f720f8c51a0",
+                "passes": 4849,
+                "fails": 0
+            },
+            "PUT /api/fixtures/{id}/prediction 2xx": {
+                "name": "PUT /api/fixtures/{id}/prediction 2xx",
+                "path": "::PUT /api/fixtures/{id}/prediction 2xx",
+                "id": "bcb73c6f302454fdd9b41a739d16cb96",
+                "passes": 5736,
+                "fails": 0
+            }
+        }
+    }
+}

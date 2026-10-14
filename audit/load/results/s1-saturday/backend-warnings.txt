@@ -1,0 +1,9 @@
+      1 WARN 1 --- [fiply-backend] [-handler-203364] org.hibernate.orm.jdbc.error             : fiply-pool - Connection is not available, request timed out after 30000ms (total=20, active=20, idle=0, waiting=950)
+      1 WARN 1 --- [fiply-backend] [-handler-203364] org.hibernate.orm.jdbc.error             : HHH000247: ErrorCode: 0, SQLState: null
+      1 WARN 1 --- [fiply-backend] [-handler-202402] org.hibernate.orm.jdbc.error             : fiply-pool - Connection is not available, request timed out after 30078ms (total=20, active=20, idle=0, waiting=1029)
+      1 WARN 1 --- [fiply-backend] [-handler-202402] org.hibernate.orm.jdbc.error             : HHH000247: ErrorCode: 0, SQLState: null
+      1 WARN 1 --- [fiply-backend] [-handler-196773] org.hibernate.orm.jdbc.error             : fiply-pool - Connection is not available, request timed out after 30023ms (total=20, active=20, idle=0, waiting=880)
+      1 WARN 1 --- [fiply-backend] [-handler-196773] org.hibernate.orm.jdbc.error             : HHH000247: ErrorCode: 0, SQLState: null
+      1 ERROR 1 --- [fiply-backend] [-handler-203364] c.fiply.config.GlobalExceptionHandler    : Unhandled exception on GET /api/competitions/counts
+      1 ERROR 1 --- [fiply-backend] [-handler-202402] c.fiply.config.GlobalExceptionHandler    : Unhandled exception on GET /api/fixtures/14933192/events
+      1 ERROR 1 --- [fiply-backend] [-handler-196773] c.fiply.config.GlobalExceptionHandler    : Unhandled exception on GET /api/competitions/1002/fixtures

@@ -1,0 +1,7 @@
+FROM eclipse-temurin:25-jre-alpine
+WORKDIR /app
+RUN addgroup -S spring && adduser -S spring -G spring
+USER spring:spring
+COPY --chown=spring:spring application.jar application.jar
+EXPOSE 8080
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=65.0", "-jar", "application.jar"]

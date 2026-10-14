@@ -1,0 +1,48 @@
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 257381  205.848157/s
+    checks_succeeded...: 100.00% 257381 out of 257381
+    checks_failed......: 0.00%   0 out of 257381
+
+    ✓ setup 2xx
+    ✓ GET /api/me/account 2xx
+    ✓ GET /api/sports 2xx
+    ✓ GET /api/sports/{id}/competitions 2xx
+    ✓ GET /api/me/groups 2xx
+    ✓ GET /api/competitions/counts 2xx
+    ✓ GET /api/leaderboard/ladder 2xx
+    ✓ GET /api/me/fixtures/days 2xx
+    ✓ GET /api/me/rank 2xx
+    ✓ GET /api/competitions/{id}/fixtures 2xx
+    ✓ GET /api/fixtures/{id} 2xx
+    ✓ GET /api/fixtures/{id}/my-prediction 2xx
+    ✓ GET /api/fixtures/{id}/predictions/distribution 2xx
+    ✓ GET /api/fixtures/{id}/events 2xx
+    ✓ GET /api/fixtures/{id}/stats 2xx
+    ✓ GET /api/groups/{id} 2xx
+    ✓ GET /api/leaderboard?groupId 2xx
+    ✓ GET /api/fixtures/{id}/lineups 2xx
+    ✓ GET /api/fixtures/{id}/form 2xx
+    ✓ GET /api/fixtures/{id}/prediction/result 2xx
+    ✓ PUT /api/fixtures/{id}/prediction 2xx
+
+    HTTP
+    http_req_duration..............: avg=884.14ms p(50)=180.45ms p(95)=3.28s p(99)=5.92s max=23.84s
+      { expected_response:true }...: avg=884.14ms p(50)=180.45ms p(95)=3.28s p(99)=5.92s max=23.84s
+    http_req_failed................: 0.00%  0 out of 257381
+    http_reqs......................: 257381 205.848157/s
+
+    EXECUTION
+    iteration_duration.............: avg=36.8s    p(50)=34.23s   p(95)=1m22s p(99)=1m31s max=1m51s 
+    iterations.....................: 37822  30.249276/s
+    vus............................: 22     min=0           max=2000
+    vus_max........................: 2000   min=1673        max=2000
+
+    NETWORK
+    data_received..................: 2.9 GB 2.3 MB/s
+    data_sent......................: 232 MB 185 kB/s
+
+
+
