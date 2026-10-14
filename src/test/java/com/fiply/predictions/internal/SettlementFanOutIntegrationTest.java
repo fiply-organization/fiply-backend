@@ -10,12 +10,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 import java.time.Duration;
-import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
@@ -34,9 +32,6 @@ class SettlementFanOutIntegrationTest {
 
     @Autowired
     JdbcTemplate jdbcTemplate;
-
-    @Autowired
-    StringRedisTemplate redis;
 
     @Autowired
     @Qualifier("applicationTaskExecutor")
@@ -70,9 +65,6 @@ class SettlementFanOutIntegrationTest {
         jdbcTemplate.update("delete from player_rank_seasons where user_id::text like ?", players);
         jdbcTemplate.update("delete from user_achievements where user_id::text like ?", players);
         jdbcTemplate.update("delete from users where id::text like ?", players);
-        List<String> ids = IntStream.range(0, PLAYERS).mapToObj(SettlementFanOutIntegrationTest::player).toList();
-        redis.opsForZSet().remove("leaderboard:global", ids.toArray());
-        redis.opsForHash().delete("leaderboard:calculated-at", ids.toArray());
     }
 
     @Test
@@ -97,11 +89,10 @@ class SettlementFanOutIntegrationTest {
                     "select count(*) from users where id::text like ? and points = 3",
                     Integer.class, PLAYER_PREFIX + "%"))
                     .isEqualTo(PLAYERS);
-            assertThat(redis.opsForZSet().score("leaderboard:global", player(PLAYERS - 1))).isEqualTo(3.0);
             assertThat(jdbcTemplate.queryForObject(
                     "select count(*) from event_publication where serialized_event like ?",
                     Integer.class, "%" + PLAYER_PREFIX + "%"))
-                    .as("every one of the ~2000 listener runs completed, none is left failed or pending")
+                    .as("every listener run completed, none is left failed or pending")
                     .isZero();
             assertThat(listenerExecutor.getThreadPoolExecutor().getCompletedTaskCount() - completedBefore)
                     .as("the listeners ran on this pool, not on an unbounded fallback executor")

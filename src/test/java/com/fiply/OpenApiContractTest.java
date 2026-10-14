@@ -139,8 +139,6 @@ class OpenApiContractTest {
                 .as("springdoc keys schemas by simple class name, so an unnamed nested Summary is "
                         + "overwritten by whichever module registers one last")
                 .isTrue();
-        assertThat(schemas.get("MatchRankingRow").get("properties").has("betsPlaced")).isTrue();
-        assertThat(schemas.get("ComparisonRow").get("properties").has("betType")).isTrue();
         assertThat(schemas.get("SeasonMarketPick").get("properties").has("imageUrl")).isTrue();
     }
 
@@ -210,7 +208,6 @@ class OpenApiContractTest {
     @Test
     void everythingTouchingAPlayerStillAsksForOne() {
         assertThat(demandsAToken("/api/me/account", "get")).isTrue();
-        assertThat(demandsAToken("/api/me/account/sign-up", "delete")).isTrue();
         assertThat(demandsAToken("/api/me/account/export", "post")).isTrue();
         assertThat(demandsAToken("/api/me/rank", "get")).isTrue();
         assertThat(demandsAToken("/api/leaderboard", "get")).isTrue();

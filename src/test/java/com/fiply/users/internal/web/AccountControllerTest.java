@@ -4,8 +4,6 @@ import com.fiply.users.internal.AccountExportService;
 import com.fiply.users.internal.AccountUpdateService;
 import com.fiply.users.internal.AccountView;
 import com.fiply.users.internal.ExportRequestedTooSoonException;
-import com.fiply.users.internal.SignUpAbandonService;
-import com.fiply.users.internal.SignUpNotAbandonableException;
 import com.fiply.users.internal.identity.exception.IdentityConflictException;
 import com.fiply.users.internal.identity.exception.InvalidCredentialsException;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,9 +48,6 @@ class AccountControllerTest {
     @Mock
     AccountExportService accountExportService;
 
-    @Mock
-    SignUpAbandonService signUpAbandonService;
-
     MockMvc mockMvc;
 
     @BeforeEach
@@ -60,7 +55,7 @@ class AccountControllerTest {
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
         mockMvc = MockMvcBuilders.standaloneSetup(
-                        new AccountController(accountUpdateService, accountExportService, signUpAbandonService))
+                        new AccountController(accountUpdateService, accountExportService))
                 .setControllerAdvice(new AuthExceptionHandler())
                 .setValidator(validator)
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())
@@ -207,27 +202,6 @@ class AccountControllerTest {
         mockMvc.perform(post("/api/me/account/export"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().string("Retry-After", "2520"));
-    }
-
-    @Test
-    void abandonSignUp_returns204AndDelegates() throws Exception {
-        mockMvc.perform(delete("/api/me/account/sign-up"))
-                .andExpect(status().isNoContent());
-
-        verify(signUpAbandonService).abandon();
-        verifyNoInteractions(accountUpdateService);
-    }
-
-    @Test
-    void abandonSignUp_onAFinishedSignUp_returns409WithTheReason() throws Exception {
-        doThrow(new SignUpNotAbandonableException(SignUpNotAbandonableException.Reason.NICKNAME_CHOSEN,
-                "The player already chose a nickname, so the sign-up is finished"))
-                .when(signUpAbandonService).abandon();
-
-        mockMvc.perform(delete("/api/me/account/sign-up"))
-                .andExpect(status().isConflict())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.reason").value("NICKNAME_CHOSEN"));
     }
 
     @Test

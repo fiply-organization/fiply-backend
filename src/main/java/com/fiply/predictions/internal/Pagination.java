@@ -14,15 +14,4 @@ final class Pagination {
         }
         return Math.min(limit, MAX_LIMIT);
     }
-
-    static int offset(String cursor) {
-        if (cursor == null || cursor.isBlank()) {
-            return 0;
-        }
-        try {
-            return Math.max(0, Integer.parseInt(cursor.trim()));
-        } catch (NumberFormatException ignored) {
-            throw new InvalidCursorException(cursor);
-        }
-    }
 }

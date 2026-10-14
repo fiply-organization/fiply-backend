@@ -50,7 +50,7 @@ class RankControllerTest {
     @Test
     void rank_showsTheTierTheBarAndTheSeason() throws Exception {
         when(rankService.myRank("football")).thenReturn(new RankView("football", RankTier.GOLD_3, 64,
-                new RankView.Progress(64, 100), 72, 50, 50, 37, 0.31, WHEN, RankTier.GOLD_4, 4, AUTUMN,
+                new RankView.Progress(64, 100), 15, 72, 50, 50, 37, 0.31, WHEN, RankTier.GOLD_4, 4, AUTUMN,
                 LocalDate.of(2027, 1, 1), NEXT_START));
 
         mockMvc.perform(get("/api/me/rank"))
@@ -59,6 +59,7 @@ class RankControllerTest {
                 .andExpect(jsonPath("$.rating").value(64))
                 .andExpect(jsonPath("$.progress.current").value(64))
                 .andExpect(jsonPath("$.progress.target").value(100))
+                .andExpect(jsonPath("$.firstRankThreshold").value(15))
                 .andExpect(jsonPath("$.windowPredictions").value(50))
                 .andExpect(jsonPath("$.windowSize").value(50))
                 .andExpect(jsonPath("$.windowPoints").value(37))
@@ -72,7 +73,8 @@ class RankControllerTest {
     @Test
     void rank_beforeTheFifteenthSettledBetTheBarCountsBets() throws Exception {
         when(rankService.myRank("football")).thenReturn(new RankView("football", RankTier.UNRANKED, 0,
-                new RankView.Progress(9, 15), 9, 9, 50, 6, 0.25, null, null, 0, AUTUMN, LocalDate.of(2027, 1, 1), NEXT_START));
+                new RankView.Progress(9, 15), 15, 9, 9, 50, 6, 0.25, null, null, 0, AUTUMN, LocalDate.of(2027, 1, 1),
+                NEXT_START));
 
         mockMvc.perform(get("/api/me/rank").param("sport", "football"))
                 .andExpect(status().isOk())

@@ -13,13 +13,13 @@ import java.time.Clock;
 @Slf4j
 class LeaderboardSnapshotJob {
 
-    private final LeaderboardStore store;
+    private final MovementSnapshot snapshot;
     private final Clock clock;
 
     @Scheduled(cron = "${app.leaderboard.snapshot-cron:0 0 4 * * *}", zone = "${app.display-zone:Europe/Warsaw}")
     @SchedulerLock(name = "leaderboard.snapshot")
     void takeSnapshot() {
-        store.snapshotPositions(clock.instant());
-        log.info("Leaderboard positions snapshotted for movement badges");
+        snapshot.take(clock.instant());
+        log.info("Group standing snapshot taken for movement badges");
     }
 }

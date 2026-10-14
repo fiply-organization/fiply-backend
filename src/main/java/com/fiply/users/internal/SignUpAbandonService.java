@@ -8,11 +8,9 @@ import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserIdentityRepository;
 import com.fiply.users.internal.domain.UserRepository;
 import com.fiply.users.internal.domain.UserStatus;
-import com.fiply.users.internal.port.CurrentUserPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Clock;
@@ -30,30 +28,10 @@ public class SignUpAbandonService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final EmailLoginCodeRepository codeRepository;
     private final List<PlayerActivity> activities;
-    private final CurrentUserPort currentUserPort;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private final AccountProperties accountProperties;
     private final TransactionOperations transactions;
-
-    @Transactional
-    public void abandon() {
-        UUID userId = currentUserPort.currentUserId();
-        Optional<User> found = userRepository.findById(userId);
-        if (found.isEmpty() || found.get().isDeleted()) {
-            return;
-        }
-        User user = found.get();
-        if (!user.isLoginGenerated()) {
-            throw new SignUpNotAbandonableException(SignUpNotAbandonableException.Reason.NICKNAME_CHOSEN,
-                    "The player already chose a nickname, so the sign-up is finished");
-        }
-        if (activities.stream().anyMatch(activity -> activity.hasActivity(userId))) {
-            throw new SignUpNotAbandonableException(SignUpNotAbandonableException.Reason.ACCOUNT_IN_USE,
-                    "The account already has predictions or group memberships");
-        }
-        remove(user);
-    }
 
     public int removeAbandoned() {
         OffsetDateTime before = OffsetDateTime.now(clock).minus(accountProperties.abandonedSignUpTtl());

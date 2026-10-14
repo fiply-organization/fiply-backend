@@ -78,10 +78,8 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/competitions/555/fixtures").param("date", "2026-07-06")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/competitions/counts").param("date", "2026-07-06")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/fixtures/555/predictions/distribution")).andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/api/fixtures/555/ranking")).andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/api/fixtures/555/predictions/compare/00000000-0000-0000-0000-000000000001"))
+        mockMvc.perform(get("/api/leaderboard").param("groupId", "00000000-0000-0000-0000-000000000001"))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/api/leaderboard")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/leaderboard/ladder")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/compare/00000000-0000-0000-0000-000000000001"))
                 .andExpect(status().isUnauthorized());
@@ -98,17 +96,10 @@ class SecurityRulesTest {
                         .content("{\"token\":\"abc\",\"platform\":\"ANDROID\"}"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/notification-settings")).andExpect(status().isUnauthorized());
-        mockMvc.perform(put("/api/me/notification-settings/mute")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"minutes\":15}"))
-                .andExpect(status().isUnauthorized());
-        mockMvc.perform(delete("/api/me/notification-settings/mute")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/account")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/stats")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/stats/competitions")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/predictions")).andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/api/users/00000000-0000-0000-0000-000000000001/predictions"))
-                .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/00000000-0000-0000-0000-000000000001/stats"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/00000000-0000-0000-0000-000000000001/stats/competitions"))
@@ -129,7 +120,6 @@ class SecurityRulesTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"confirm\":true}"))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(delete("/api/me/account/sign-up")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/me/account/export")).andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/me/account/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -171,7 +161,6 @@ class SecurityRulesTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"7X3K9QMF\"}"))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/api/leaderboard").param("scope", "FRIENDS")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/groups")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Ekipa\"}"))

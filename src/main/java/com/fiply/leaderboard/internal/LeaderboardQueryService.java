@@ -2,7 +2,6 @@ package com.fiply.leaderboard.internal;
 
 import com.fiply.leaderboard.internal.GroupRanking.Standing;
 import com.fiply.leaderboard.internal.port.CurrentUserPort;
-import com.fiply.leaderboard.internal.port.FriendsPort;
 import com.fiply.leaderboard.internal.port.GroupMembershipPort;
 import com.fiply.leaderboard.internal.port.GroupMembershipPort.GroupScope;
 import com.fiply.leaderboard.internal.port.PlayerTallyPort;
@@ -12,10 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -31,63 +28,22 @@ public class LeaderboardQueryService {
     private static final int DEFAULT_LIMIT = 20;
     private static final int MAX_LIMIT = 100;
 
-    private final LeaderboardStore store;
+    private final MovementSnapshot snapshot;
     private final UserDirectoryPort userDirectoryPort;
     private final GroupMembershipPort groupMembershipPort;
-    private final FriendsPort friendsPort;
     private final PlayerTallyPort tallyPort;
     private final CurrentUserPort currentUserPort;
 
-    public Leaderboard standing(LeaderboardScope scope, UUID groupId, Long leagueApiId, Integer seasonYear,
-                                LadderAround around, Integer limit, String cursor) {
+    public Leaderboard standing(UUID groupId, Long leagueApiId, Integer seasonYear, LadderAround around,
+                                Integer limit, String cursor) {
         UUID userId = currentUserPort.currentUserId();
         Window window = Window.of(cursor, cursor == null && around == LadderAround.ME);
         int pageSize = pageSize(limit);
-        if ((leagueApiId == null) != (seasonYear == null) || (leagueApiId != null && groupId == null)) {
+        if ((leagueApiId == null) != (seasonYear == null)) {
             throw new InvalidSeasonFilterException();
         }
-        if (groupId != null) {
-            if (scope == LeaderboardScope.FRIENDS) {
-                throw new ConflictingScopeException();
-            }
-            CompetitionSeason season = leagueApiId == null ? null : new CompetitionSeason(leagueApiId, seasonYear);
-            return group(userId, groupId, season, window, pageSize);
-        }
-        return scope == LeaderboardScope.FRIENDS
-                ? friends(userId, window, pageSize)
-                : global(userId, window.start(store.totalRanked(), pageSize, () -> store.positionOf(userId)),
-                        pageSize);
-    }
-
-    private Leaderboard friends(UUID userId, Window window, int pageSize) {
-        Set<UUID> circle = new HashSet<>(friendsPort.friendsOf(userId));
-        circle.add(userId);
-        Map<UUID, Long> points = new HashMap<>();
-        store.scoresOf(circle).forEach((member, score) -> points.put(member, (long) score));
-        Map<UUID, Double> accuracy = accuracyOf(tallyPort.lifetime(circle));
-        Page page = standingOf(circle, points, accuracy, previousRanksAmong(circle), userId, window, pageSize);
-        return new Leaderboard(null, null, null, false, page.rows(), page.nextCursor(), page.previousCursor());
-    }
-
-    private Leaderboard global(UUID userId, Slice slice, int pageSize) {
-        int offset = slice.offset();
-        List<LeaderboardStore.Entry> page = store.topScores(offset, slice.size());
-        long total = store.totalRanked();
-        List<UUID> users = page.stream().map(LeaderboardStore.Entry::userId).toList();
-        Map<UUID, Integer> previousRanks = store.previousPlacesOf(users);
-        Map<UUID, Integer> places = page.isEmpty() ? Map.of()
-                : sharedPlaces(page.stream().map(entry -> new Standing(entry.userId(), entry.points(), null)).toList(),
-                offset, store.placeFor(page.getFirst().points()));
-        Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(users);
-        Map<UUID, Double> accuracy = accuracyOf(tallyPort.lifetime(users));
-        List<Leaderboard.Row> rows = new ArrayList<>(page.size());
-        for (LeaderboardStore.Entry entry : page) {
-            rows.add(row(entry.userId(), entry.points(), accuracy.get(entry.userId()), places, previousRanks,
-                    profiles, userId));
-        }
-        long next = offset + (long) rows.size();
-        return new Leaderboard(null, null, null, false, List.copyOf(rows), next < total ? String.valueOf(next) : null,
-                Window.previousOf(offset));
+        CompetitionSeason season = leagueApiId == null ? null : new CompetitionSeason(leagueApiId, seasonYear);
+        return group(userId, groupId, season, window, pageSize);
     }
 
     private Leaderboard group(UUID userId, UUID groupId, CompetitionSeason season, Window window, int pageSize) {
@@ -108,7 +64,7 @@ public class LeaderboardQueryService {
     }
 
     private Map<UUID, Integer> previousGroupRanks(GroupScope scope) {
-        Optional<Instant> snapshotAt = store.snapshotTakenAt();
+        Optional<Instant> snapshotAt = snapshot.takenAt();
         if (snapshotAt.isEmpty() || scope.seasons().isEmpty()) {
             return Map.of();
         }
@@ -150,11 +106,6 @@ public class LeaderboardQueryService {
             }
         }
         return null;
-    }
-
-    private Map<UUID, Integer> previousRanksAmong(Set<UUID> members) {
-        return placesByPoints(store.previousScoresOf(members).entrySet().stream()
-                .map(entry -> new Standing(entry.getKey(), entry.getValue(), null)));
     }
 
     private static Map<UUID, Integer> placesByPoints(Stream<Standing> standings) {

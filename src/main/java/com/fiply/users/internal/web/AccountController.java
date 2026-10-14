@@ -3,7 +3,6 @@ package com.fiply.users.internal.web;
 import com.fiply.users.internal.AccountExportService;
 import com.fiply.users.internal.AccountUpdateService;
 import com.fiply.users.internal.AccountView;
-import com.fiply.users.internal.SignUpAbandonService;
 import com.fiply.users.internal.web.dto.ChangeEmailStartRequest;
 import com.fiply.users.internal.web.dto.ChangeEmailVerifyRequest;
 import com.fiply.users.internal.web.dto.ChangeLoginRequest;
@@ -35,7 +34,6 @@ class AccountController {
 
     private final AccountUpdateService accountUpdateService;
     private final AccountExportService accountExportService;
-    private final SignUpAbandonService signUpAbandonService;
 
     @Operation(summary = "My account")
     @GetMapping
@@ -196,23 +194,5 @@ class AccountController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteAccount(@Valid @RequestBody DeleteAccountRequest body) {
         accountUpdateService.deleteAccount();
-    }
-
-    @Operation(summary = "Abandon an unfinished sign-up",
-            description = "For cancelling on the nickname step. The account that the code or the provider sign-in "
-                    + "has just created is deleted outright, address included, together with every session, so "
-                    + "nothing is kept and the next sign-in starts from scratch. Only an account that never got "
-                    + "past that step goes this way: once the player has chosen a nickname, placed a prediction "
-                    + "or joined a group, the answer is 409 and DELETE /api/me/account is the way out. Calling it "
-                    + "again after it succeeded changes nothing.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Nothing of the account is left"),
-            @ApiResponse(responseCode = "409", description = "Not an unfinished sign-up; \"reason\" is "
-                    + "NICKNAME_CHOSEN or ACCOUNT_IN_USE")
-    })
-    @DeleteMapping("/sign-up")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void abandonSignUp() {
-        signUpAbandonService.abandon();
     }
 }

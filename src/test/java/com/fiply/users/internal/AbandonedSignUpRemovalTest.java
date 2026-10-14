@@ -8,7 +8,6 @@ import com.fiply.users.internal.domain.Language;
 import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserIdentityRepository;
 import com.fiply.users.internal.domain.UserRepository;
-import com.fiply.users.internal.port.CurrentUserPort;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -46,7 +45,7 @@ class AbandonedSignUpRemovalTest {
     private final PlayerActivity activity = active::contains;
 
     private final SignUpAbandonService service = new SignUpAbandonService(users, identities, refreshTokens, codes,
-            List.of(activity), mock(CurrentUserPort.class), events, Clock.fixed(NOW, ZoneOffset.UTC),
+            List.of(activity), events, Clock.fixed(NOW, ZoneOffset.UTC),
             new AccountProperties(Duration.ofDays(30), Duration.ofDays(30)), TransactionOperations.withoutTransaction());
 
     private User signUp(String login, OffsetDateTime createdAt) {

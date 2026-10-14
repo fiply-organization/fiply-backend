@@ -6,7 +6,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.Duration;
@@ -24,9 +23,6 @@ class PointsReconciliationIntegrationTest {
 
     @Autowired
     JdbcTemplate jdbcTemplate;
-
-    @Autowired
-    StringRedisTemplate redis;
 
     @BeforeEach
     void aPlayerWhoseTotalDriftedAndWhoseRankingWasLost() {
@@ -47,8 +43,6 @@ class PointsReconciliationIntegrationTest {
         jdbcTemplate.update("delete from player_rank_seasons where user_id = ?", PLAYER);
         jdbcTemplate.update("delete from user_achievements where user_id = ?", PLAYER);
         jdbcTemplate.update("delete from users where id = ?", PLAYER);
-        redis.opsForZSet().remove("leaderboard:global", PLAYER.toString());
-        redis.opsForHash().delete("leaderboard:calculated-at", PLAYER.toString());
     }
 
     @Test
@@ -59,9 +53,6 @@ class PointsReconciliationIntegrationTest {
             assertThat(jdbcTemplate.queryForObject("select points from users where id = ?", Integer.class, PLAYER))
                     .as("the stored total had drifted to 1, the bets say 4")
                     .isEqualTo(4);
-            Double ranked = redis.opsForZSet().score("leaderboard:global", PLAYER.toString());
-            assertThat(ranked).as("an emptied Redis gets its ranking back without waiting for a match").isNotNull();
-            assertThat(ranked.intValue()).isEqualTo(4);
             assertThat(jdbcTemplate.queryForObject("select count(*) from event_publication", Integer.class))
                     .isZero();
         });
