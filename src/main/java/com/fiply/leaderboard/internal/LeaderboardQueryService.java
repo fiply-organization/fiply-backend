@@ -21,6 +21,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -118,12 +120,8 @@ public class LeaderboardQueryService {
         }
         Map<UUID, PlayerTallyPort.Tally> before =
                 tallyPort.inSeasonsSettledBefore(scope.members(), scope.seasons(), snapshotAt.get());
-        List<Standing> ordered = scope.members().stream()
-                .map(member -> new Standing(member,
-                        before.getOrDefault(member, PlayerTallyPort.Tally.EMPTY).points(), null))
-                .sorted(Comparator.comparingLong(Standing::points).reversed())
-                .toList();
-        return sharedPlaces(ordered, 0, 1);
+        return placesByPoints(scope.members().stream().map(member -> new Standing(member,
+                before.getOrDefault(member, PlayerTallyPort.Tally.EMPTY).points(), null)));
     }
 
     private Page standingOf(Set<UUID> members, Map<UUID, Long> points, Map<UUID, Double> accuracy,
@@ -161,11 +159,12 @@ public class LeaderboardQueryService {
     }
 
     private Map<UUID, Integer> previousRanksAmong(Set<UUID> members) {
-        List<Standing> ordered = store.previousScoresOf(members).entrySet().stream()
-                .map(entry -> new Standing(entry.getKey(), entry.getValue(), null))
-                .sorted(Comparator.comparingLong(Standing::points).reversed())
-                .toList();
-        return sharedPlaces(ordered, 0, 1);
+        return placesByPoints(store.previousScoresOf(members).entrySet().stream()
+                .map(entry -> new Standing(entry.getKey(), entry.getValue(), null)));
+    }
+
+    private static Map<UUID, Integer> placesByPoints(Stream<Standing> standings) {
+        return sharedPlaces(standings.sorted(Comparator.comparingLong(Standing::points).reversed()).toList(), 0, 1);
     }
 
     static Map<UUID, Integer> sharedPlaces(List<Standing> orderedFromTheTop, int offset, int firstPlace) {
@@ -241,7 +240,7 @@ public class LeaderboardQueryService {
             return offset > 0 ? "-" + offset : null;
         }
 
-        Slice start(long total, int pageSize, java.util.function.Supplier<Long> myIndex) {
+        Slice start(long total, int pageSize, Supplier<Long> myIndex) {
             if (endingAt != null) {
                 int end = (int) Math.min(endingAt, total);
                 int begin = Math.max(0, end - pageSize);

@@ -96,18 +96,11 @@ class LeaderboardStore {
 
     Map<UUID, Integer> previousScoresOf(Collection<UUID> userIds) {
         Map<UUID, Integer> scores = new HashMap<>();
-        if (userIds.isEmpty()) {
-            return scores;
-        }
-        List<UUID> ordered = List.copyOf(userIds);
-        Object[] members = ordered.stream().map(UUID::toString).toArray();
-        List<Double> found = redis.opsForZSet().score(PREVIOUS_KEY, members);
-        for (int index = 0; index < ordered.size(); index++) {
-            Double score = found == null || index >= found.size() ? null : found.get(index);
+        scoresIn(PREVIOUS_KEY, userIds).forEach((userId, score) -> {
             if (score != null) {
-                scores.put(ordered.get(index), (int) Math.round(score));
+                scores.put(userId, points(score));
             }
-        }
+        });
         return scores;
     }
 
@@ -122,15 +115,19 @@ class LeaderboardStore {
 
     Map<UUID, Integer> scoresOf(Collection<UUID> userIds) {
         Map<UUID, Integer> scores = new HashMap<>();
+        scoresIn(SCORES_KEY, userIds).forEach((userId, score) -> scores.put(userId, points(score)));
+        return scores;
+    }
+
+    private Map<UUID, Double> scoresIn(String key, Collection<UUID> userIds) {
+        Map<UUID, Double> scores = new HashMap<>();
         if (userIds.isEmpty()) {
             return scores;
         }
         List<UUID> ordered = List.copyOf(userIds);
-        Object[] members = ordered.stream().map(UUID::toString).toArray();
-        List<Double> found = redis.opsForZSet().score(SCORES_KEY, members);
+        List<Double> found = redis.opsForZSet().score(key, ordered.stream().map(UUID::toString).toArray());
         for (int index = 0; index < ordered.size(); index++) {
-            Double score = found == null || index >= found.size() ? null : found.get(index);
-            scores.put(ordered.get(index), points(score));
+            scores.put(ordered.get(index), found == null || index >= found.size() ? null : found.get(index));
         }
         return scores;
     }
