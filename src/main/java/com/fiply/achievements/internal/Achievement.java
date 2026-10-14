@@ -30,10 +30,6 @@ public enum Achievement {
         this.target = target;
     }
 
-    public AchievementMetric metric() {
-        return metric;
-    }
-
     public long target() {
         return target;
     }
