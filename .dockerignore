@@ -10,3 +10,10 @@ build
 *.env
 !.env.example
 HELP.md
+docs
+audit
+postman
+http
+mock-api-football
+*.pdf
+*.md

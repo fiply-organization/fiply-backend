@@ -3,47 +3,84 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-SERVICE="${DEPLOY_SERVICE:-backend}"
+REGISTRY="${DEPLOY_REGISTRY:-ghcr.io/fiply-organization}"
 HEALTH_TIMEOUT="${DEPLOY_HEALTH_TIMEOUT:-240}"
 DRAIN_SECONDS="${DEPLOY_DRAIN_SECONDS:-5}"
 STOP_TIMEOUT="${DEPLOY_STOP_TIMEOUT:-45}"
-MODE="${1:-deploy}"
+MODE="${1:-}"
+TAG="${2:-}"
 
 log() {
     printf '%s deploy: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"
 }
 
-running_ids() {
-    docker compose ps -q "$SERVICE"
+project="$(docker compose config | sed -n 's/^name: //p' | head -n 1)"
+if [[ -z "$project" ]]; then
+    log "could not tell the compose project name"
+    exit 1
+fi
+
+container_of() {
+    echo "$project-backend-$1"
+}
+
+local_image_of() {
+    echo "$project-backend:$1"
+}
+
+other_color() {
+    if [[ "$1" == blue ]]; then echo green; else echo blue; fi
+}
+
+is_running() {
+    [[ "$(docker inspect -f '{{.State.Running}}' "$1" 2> /dev/null || true)" == true ]]
+}
+
+started_at() {
+    docker inspect -f '{{.State.StartedAt}}' "$1"
+}
+
+live_color() {
+    local blue green
+    blue="$(container_of blue)"
+    green="$(container_of green)"
+    if is_running "$blue" && is_running "$green"; then
+        if [[ "$(started_at "$blue")" < "$(started_at "$green")" ]]; then echo blue; else echo green; fi
+    elif is_running "$blue"; then
+        echo blue
+    elif is_running "$green"; then
+        echo green
+    fi
+}
+
+legacy_backends() {
+    docker ps -q --filter "label=com.docker.compose.project=$project" \
+        --filter "label=com.docker.compose.service=backend"
 }
 
 wait_healthy() {
-    local id="$1"
+    local name="$1"
     local waited=0
     while (( waited < HEALTH_TIMEOUT )); do
         local state health
-        state="$(docker inspect -f '{{.State.Status}}' "$id")"
-        health="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$id")"
+        state="$(docker inspect -f '{{.State.Status}}' "$name")"
+        health="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$name")"
         if [[ "$state" != "running" ]]; then
-            log "new container stopped with state $state"
+            log "$name stopped with state $state"
             return 1
         fi
         if [[ "$health" == "healthy" ]]; then
             return 0
         fi
         if [[ "$health" == "unhealthy" ]]; then
-            log "new container reported unhealthy"
+            log "$name reported unhealthy"
             return 1
         fi
         sleep 2
         waited=$(( waited + 2 ))
     done
-    log "new container was not healthy after ${HEALTH_TIMEOUT}s"
+    log "$name was not healthy after ${HEALTH_TIMEOUT}s"
     return 1
-}
-
-image_of() {
-    docker compose config --images | grep -E -- "-${SERVICE}(:latest)?$" | head -n 1 | sed 's/:latest$//'
 }
 
 proxy_sees_current_files() {
@@ -54,7 +91,7 @@ proxy_sees_current_files() {
 }
 
 reload_proxy() {
-    if [[ -z "$(docker compose ps -q proxy 2>/dev/null)" ]]; then
+    if [[ -z "$(docker compose ps -q proxy 2> /dev/null)" ]]; then
         return 0
     fi
     if proxy_sees_current_files; then
@@ -66,77 +103,130 @@ reload_proxy() {
     fi
 }
 
-image="$(image_of)"
+uses_mock() {
+    docker compose config --services | grep -qx football-mock
+}
+
+credentials="$(mktemp -d)"
+trap 'rm -rf "$credentials"' EXIT
+
+pull_release() {
+    if [[ ! -t 0 ]]; then
+        local user token
+        IFS= read -r user || true
+        IFS= read -r token || true
+        if [[ -n "$user" && -n "$token" ]]; then
+            printf '%s' "$token" | DOCKER_CONFIG="$credentials" docker login "${REGISTRY%%/*}" -u "$user" --password-stdin > /dev/null
+        fi
+    fi
+    log "pulling release $TAG"
+    DOCKER_CONFIG="$credentials" docker pull --quiet "$REGISTRY/fiply-backend:$TAG" > /dev/null
+    if uses_mock; then
+        DOCKER_CONFIG="$credentials" docker pull --quiet "$REGISTRY/fiply-football-mock:$TAG" > /dev/null
+        docker image tag "$REGISTRY/fiply-football-mock:$TAG" "$project-football-mock:current"
+    fi
+    rm -rf "$credentials"
+}
+
+release_of() {
+    docker image inspect -f '{{range .RepoTags}}{{println .}}{{end}}' "$(local_image_of "$1")" 2> /dev/null \
+        | grep "^$REGISTRY/fiply-backend:" | head -n 1 | sed 's/.*://' | cut -c1-7
+}
+
+start_supporting() {
+    local supporting
+    supporting="$(docker compose config --services | grep -vxE 'proxy|backend' || true)"
+    if [[ -n "$supporting" ]]; then
+        log "bringing up supporting services: $(echo "$supporting" | tr '\n' ' ')"
+        docker compose up -d --no-deps $supporting
+    fi
+}
+
+drop_images_except() {
+    local repository="$1"
+    local keep="$2"
+    docker image ls --no-trunc --format '{{.Repository}}:{{.Tag}} {{.ID}}' "$repository" \
+        | while read -r ref id; do
+            if ! grep -qxF "$id" <<< "$keep"; then
+                docker image rm "$ref" > /dev/null 2>&1 || true
+            fi
+        done
+}
+
+prune_releases() {
+    drop_images_except "$REGISTRY/fiply-backend" \
+        "$(docker image inspect -f '{{.Id}}' "$(local_image_of blue)" "$(local_image_of green)" 2> /dev/null || true)"
+    drop_images_except "$REGISTRY/fiply-football-mock" \
+        "$(docker image inspect -f '{{.Id}}' "$project-football-mock:current" 2> /dev/null || true)"
+    for leftover in latest previous failed; do
+        docker image rm "$project-backend:$leftover" > /dev/null 2>&1 || true
+    done
+    docker image prune -f > /dev/null
+}
+
+switch_to() {
+    local target="$1"
+    local name live old
+    name="$(container_of "$target")"
+    live="$(live_color)"
+    old="$(legacy_backends)"
+    if [[ -n "$live" && "$live" != "$target" ]]; then
+        old="$old $(container_of "$live")"
+    fi
+
+    docker rm -f "$name" > /dev/null 2>&1 || true
+    log "starting $name on release $(release_of "$target")"
+    docker compose up -d --no-deps "backend-$target"
+
+    if ! wait_healthy "$name"; then
+        docker logs --tail 80 "$name" || true
+        log "removing $name, the running backend keeps serving"
+        docker rm -f "$name" > /dev/null
+        exit 1
+    fi
+
+    log "$name is healthy, letting the proxy pick it up"
+    reload_proxy
+    sleep "$DRAIN_SECONDS"
+
+    for container in $old; do
+        log "stopping $(docker inspect -f '{{.Name}}' "$container" | tr -d /) gracefully"
+        docker stop --time "$STOP_TIMEOUT" "$container" > /dev/null
+        docker rm "$container" > /dev/null
+    done
+    log "done, $name serves"
+}
 
 case "$MODE" in
     deploy)
-        if docker image inspect "$image:latest" > /dev/null 2>&1; then
-            docker image tag "$image:latest" "$image:previous"
+        if [[ ! "$TAG" =~ ^[0-9a-f]{40}$ ]]; then
+            log "usage: deploy/deploy.sh deploy <commit sha>"
+            exit 2
         fi
-        log "building images"
-        docker compose build
+        live="$(live_color)"
+        target="$(other_color "${live:-green}")"
+        pull_release
+        docker image tag "$REGISTRY/fiply-backend:$TAG" "$(local_image_of "$target")"
+        start_supporting
+        switch_to "$target"
+        prune_releases
         ;;
     rollback)
-        if ! docker image inspect "$image:previous" > /dev/null 2>&1; then
-            log "no previous image of $image to roll back to"
+        live="$(live_color)"
+        if [[ -z "$live" ]]; then
+            log "no backend color is running, nothing to roll back from"
             exit 1
         fi
-        log "rolling $image back to the previous build"
-        docker image tag "$image:latest" "$image:failed"
-        docker image tag "$image:previous" "$image:latest"
+        target="$(other_color "$live")"
+        if ! docker image inspect "$(local_image_of "$target")" > /dev/null 2>&1; then
+            log "$(local_image_of "$target") does not exist, there is no previous release to go back to"
+            exit 1
+        fi
+        log "rolling back from $live to $target"
+        switch_to "$target"
         ;;
     *)
-        log "usage: deploy/deploy.sh [deploy|rollback]"
+        log "usage: deploy/deploy.sh deploy <commit sha> | rollback"
         exit 2
         ;;
 esac
-
-supporting="$(docker compose config --services | grep -vx "$SERVICE" | grep -vx proxy || true)"
-if [[ -n "$supporting" ]]; then
-    log "bringing up supporting services: $(echo "$supporting" | tr '\n' ' ')"
-    docker compose up -d --no-deps $supporting
-fi
-
-old="$(running_ids)"
-if [[ -z "$old" ]]; then
-    log "no $SERVICE running yet, starting the first one"
-    docker compose up -d --no-deps "$SERVICE"
-    first="$(running_ids | head -n 1)"
-    wait_healthy "$first"
-    reload_proxy
-    log "done"
-    exit 0
-fi
-
-count="$(echo "$old" | wc -l)"
-log "starting a new $SERVICE next to the $count running"
-docker compose up -d --no-deps --no-recreate --scale "$SERVICE=$(( count + 1 ))" "$SERVICE"
-new="$(running_ids | grep -vxF "$old" || true)"
-if [[ -z "$new" ]]; then
-    log "compose did not start a new container"
-    exit 1
-fi
-
-if ! wait_healthy "$new"; then
-    docker logs --tail 80 "$new" || true
-    log "removing the new container, the old one keeps serving"
-    docker rm -f "$new" > /dev/null
-    if [[ "$MODE" == deploy ]] && docker image inspect "$image:previous" > /dev/null 2>&1; then
-        log "pointing $image:latest back at the image still serving"
-        docker image tag "$image:latest" "$image:failed"
-        docker image tag "$image:previous" "$image:latest"
-    fi
-    exit 1
-fi
-
-log "new $SERVICE is healthy, letting the proxy pick it up"
-reload_proxy
-sleep "$DRAIN_SECONDS"
-
-for id in $old; do
-    log "stopping the old $SERVICE ${id:0:12} gracefully"
-    docker stop --time "$STOP_TIMEOUT" "$id" > /dev/null
-    docker rm "$id" > /dev/null
-done
-
-log "done, $SERVICE now runs $(docker inspect -f '{{.Config.Image}}' "$new") in ${new:0:12}"
