@@ -379,6 +379,32 @@ FAKT — wnioski:
   wyżej. Potwierdzić rampą do nasycenia na maszynie z 3–4 rdzeniami.
 - Po zmianie na czele są trzy zapytania drabinki (razem ~130 s z 201 s). Następny krok to C2,
   czyli „wczorajsze pozycje” liczone raz na dobę.
+
+## C2 — pomiar 2026-10-14 wieczorem
+
+Ta sama maszyna i ten sam scenariusz, ale komputer był tego wieczoru wyraźnie bardziej zajęty
+(`master` dał 362 s czasu bazy zamiast porannych 201 s). Dlatego oba warianty zmierzyłem jeden po
+drugim, każdy na świeżo zaseedowanej bazie; porównywać należy tylko kolumny tej tabeli.
+
+| | `master` `a37eeb2` (C1, C3, C4) | gałąź `perf/previous-positions-cache` (+ C2) |
+|---|---:|---:|
+| żądań (RPS) | 120 161 (203/s) | 120 041 (203/s) |
+| błędy | 46 × 409 na `PUT …/prediction` | 66 × 409 na `PUT …/prediction` |
+| średnio / p95 / p99 | 26,7 / 112 / 266 ms | 19,4 / 65 / 260 ms |
+| **łączny czas zapytań** | **362 s** | **175 s (−52%)** |
+| „wczorajsze pozycje” (wszyscy) | 2 468 wywołań, 144 s (58 ms) | **1 przeliczenie na dobę** |
+
+FAKT — wnioski:
+
+- „Wczorajsze pozycje” znikają z bazy: w Redisie po przebiegu jest jeden hash
+  (`ranks:previous:FOOTBALL:2026-AUTUMN:2026-10-14:-1:2147483647:0`), a zapytanie nie ma go w czołówce.
+- Teraz na czele są dwa pozostałe zapytania drabinki: strona (`ladderOfEveryone`, 18 ms) i pozycja
+  oglądającego (`positionAmongEveryone`, 12 ms), razem ~74 s ze 175 s. Obie numerują cały sezon
+  `row_number()`; kolejny krok to pozycja z indeksu albo z sorted setu, osobna decyzja.
+- Błędy 409 są w obu wariantach i nie mają związku z C2. „Nadchodzące” mecze z `load-seed.sql`
+  (`…190`–`…199`) mają dziś start co kwadrans od 18:00 UTC, a te przebiegi szły około 18:30–18:55 UTC,
+  więc część typów trafiała już po gwizdku. Rano wszystkie te mecze były jeszcze przed startem.
+
 ## Jak powtórzyć
 
 Wymagania: Docker, k6, Python 3 z `cryptography` i `psycopg2-binary`.

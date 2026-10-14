@@ -65,6 +65,9 @@ class RankIntegrationTest {
     @Autowired
     JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    PreviousPositions previousPositions;
+
     @BeforeEach
     void seedBets() {
         OffsetDateTime firstKickoff = OffsetDateTime.of(2026, 9, 1, 18, 0, 0, 0, ZoneOffset.UTC);
@@ -92,6 +95,7 @@ class RankIntegrationTest {
         jdbcTemplate.update("delete from player_rank_seasons where user_id::text like ?", SEEDED);
         jdbcTemplate.update("delete from friendships where inviter_id::text like ?", SEEDED);
         jdbcTemplate.update("delete from rank_seasons where season_key = ?", SPRING);
+        previousPositions.forgetAfterCommit("FOOTBALL");
     }
 
     private void matchBet(long fixtureApiId, String result, String outcome, int points, int max,
@@ -428,5 +432,57 @@ class RankIntegrationTest {
         assertThat(order).containsExactly(MATE, PLAYER, STRANGER);
         assertThat(ladder.rows()).filteredOn(RankLadder.Row::me).singleElement()
                 .satisfies(row -> assertThat(row.userId()).isEqualTo(PLAYER));
+    }
+
+    @Test
+    void yesterdaysGlobalPlacesAreWorkedOutOnceAndKeptUntilAPastDayChanges() {
+        aSmallLadder();
+        signedInAs(PLAYER);
+
+        assertThat(globalPreviousPositions())
+                .as("yesterday the player was Gold 3, ahead of the mate in Gold 2 and the stranger in Silver 1")
+                .containsExactly(1, 2, 3);
+
+        jdbcTemplate.update("update rank_days set tier = 'PLATINUM_1', tier_index = 15 where user_id = ? and day = ?",
+                STRANGER, LocalDate.of(2026, 9, 28));
+        assertThat(globalPreviousPositions()).as("yesterday is settled, so the stored places stand")
+                .containsExactly(1, 2, 3);
+
+        previousPositions.forgetAfterCommit("FOOTBALL");
+        assertThat(globalPreviousPositions()).as("a rewritten past day forgets them")
+                .containsExactly(2, 3, 1);
+    }
+
+    @Test
+    void aRecalculationThatRewritesAPastDayRefreshesYesterdaysGlobalPlaces() {
+        aSmallLadder();
+        signedInAs(PLAYER);
+        globalPreviousPositions();
+
+        rankService.recalculate(PLAYER);
+
+        List<Integer> fresh = new java.util.ArrayList<>();
+        for (UUID user : List.of(PLAYER, MATE, STRANGER)) {
+            fresh.add(jdbcTemplate.query("""
+                    select p.position from (
+                        select user_id, row_number() over (order by tier_index desc,
+                               case when tier_index >= 0 then floor(bar) else settled_count end desc,
+                               accuracy desc nulls last, user_id) as position
+                        from (select distinct on (user_id) * from rank_days
+                              where sport = 'FOOTBALL' and season_key = ? and day < ?
+                              order by user_id, day desc) latest
+                    ) p where p.user_id = ?
+                    """, (rs, row) -> rs.getInt(1), AUTUMN, LocalDate.of(2026, 9, 29), user).getFirst());
+        }
+        assertThat(globalPreviousPositions()).as("the places follow the days the recalculation wrote")
+                .containsExactlyElementsOf(fresh);
+    }
+
+    private List<Integer> globalPreviousPositions() {
+        RankLadder ladder = ladderService.ladder("football", LeaderboardScope.GLOBAL, null, LadderAround.ME, 100, null);
+        return List.of(PLAYER, MATE, STRANGER).stream()
+                .map(user -> ladder.rows().stream().filter(row -> row.userId().equals(user)).findFirst()
+                        .map(RankLadder.Row::previousPosition).orElse(null))
+                .toList();
     }
 }
