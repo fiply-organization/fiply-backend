@@ -204,6 +204,21 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
   6. ✅ **Backup serwera w Hetznerze włączony** (sprawdzone 2026-10-12): codziennie ok. 14:50 UTC, 7 dni wstecz, +20% ceny.
      To kopia całego dysku z działającą bazą (crash-consistent), u tego samego dostawcy — punkty 1–5 nadal potrzebne
      przed pierwszymi prawdziwymi użytkownikami.
+- [ ] **Sekrety w menedżerze haseł** (decyzja 2026-10-14, `docs/agent/bezpieczenstwo.md` §8). Źródłem prawdy
+  jest menedżer haseł, `.env` na serwerze to kopia robocza. Jednorazowo:
+  1. pobierz oba pliki na swój komputer (polecenie nic nie wypisuje):
+     `scp deploy@62.238.4.89:/srv/fiply-prod/.env fiply-prod.env` i to samo dla `fiply-dev`;
+  2. wklej treść do menedżera haseł jako dwa osobne wpisy (dev, prod), np. jako bezpieczną notatkę;
+  3. **skasuj lokalne pliki** — nie zostawiaj sekretów prod na dysku ani w folderze projektu.
+
+  Od teraz każda zmiana sekretu: najpierw menedżer, potem `.env` na serwerze, potem wdrożenie.
+- [x] **Stare kopie `.env.before-edge` i `.env.before-social`** z sekretami skasowane 2026-10-14 (dev i prod).
+- [x] **Po wdrożeniu usunięcia rankingu punktowego** skasuj osierocone klucze w Redisie prod i dev
+  (zrobione 2026-10-14: `leaderboard:global`, `leaderboard:global:previous`, `leaderboard:calculated-at`).
+  Został `leaderboard:global:previous:at` — to chwila migawki dla strzałek w rankingu grupy, **nie kasuj**.
+- [x] **Bramka `~/ci-gate.sh`** kasuje pliki usunięte z repo i puste po nich katalogi — wgrana 2026-10-14.
+- [x] **Przejście na obrazy z GHCR i blue/green** — zrobione 2026-10-14 (dev i prod na `…-backend-blue`,
+  stary kod z `/srv/fiply-prod` skasowany ręcznie). Opis w `docs/agent/infra.md`.
 
 ## 3. Aplikacja mobilna — do przekazania autorowi aplikacji
 
@@ -227,14 +242,6 @@ ranking grupy z sezonów. Trzy pozycje rozstrzygnęły się inaczej, niż tu sta
   - pytania o endpointy bez odbiorcy (B3): ranking punktowy globalny i znajomych, ranking meczu, historia rangi,
     wyciszanie powiadomień. **Odpowiedź przyszła 2026-10-14** — usunięte wszystkie poza historią rangi
     (`docs/zgodnosc-aplikacji-2026-10.md`, B3). Nowe pole `RankView.firstRankThreshold` zamiast literału 15.
-- [x] **Po wdrożeniu usunięcia rankingu punktowego** skasuj osierocone klucze w Redisie prod i dev
-  (zrobione 2026-10-14: `leaderboard:global`, `leaderboard:global:previous`, `leaderboard:calculated-at`).
-  Został `leaderboard:global:previous:at` — to chwila migawki dla strzałek w rankingu grupy, **nie kasuj**.
-- [x] **Wgraj nową bramkę `~/ci-gate.sh`** (kasowanie plików usuniętych z repo) — wgrana 2026-10-14.
-- [ ] **Wgraj bramkę, która kasuje też puste katalogi** po skasowanych plikach — przed scaleniem PR lub tuż po:
-  `ssh.exe deploy@62.238.4.89 "install -m 755 /dev/stdin ~/ci-gate.sh" < deploy/ci-gate.sh`.
-- [x] **Przejście na obrazy z GHCR i blue/green** — zrobione 2026-10-14 (dev i prod na `…-backend-blue`,
-  stary kod z `/srv/fiply-prod` skasowany ręcznie). Opis w `docs/agent/infra.md`.
 
 ## 4. Do sprawdzenia na prawdziwym API
 

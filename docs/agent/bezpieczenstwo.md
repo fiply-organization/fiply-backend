@@ -495,8 +495,17 @@ Trzy różne kategorie — nie mieszać:
 - NIGDY w kodzie, w commitowanym `application.yaml`, w `docker-compose.yml` z wartościami,
   ani w obrazie Dockera. Konfiguracja czyta wszystko przez `${ZMIENNA}` — trzymaj tak.
 - Dev: `.env` (szablon `.env.example`), w `.gitignore`. Compose czyta go sam.
-- Prod: menedżer sekretów hosta lub Vault / Docker/K8s Secrets. **Ten sam obraz na dev
-  i prod** — różni się tylko źródło zmiennych środowiskowych.
+- Serwer (decyzja usera 2026-10-14): `/srv/fiply-<env>/.env`, właściciel `deploy`, uprawnienia `600`.
+  **Źródłem prawdy jest menedżer haseł** (osobny wpis dla dev i prod), a `.env` na serwerze to jego kopia
+  robocza. Zmiana sekretu = najpierw menedżer, potem `.env`, potem wdrożenie. Bez kopii poza serwerem
+  utrata serwera kasuje m.in. `AUTH_RSA_PRIVATE_KEY`, a z nim wszystkie sesje graczy.
+  **Nie zostawiaj kopii `.env.before-*`** obok — to dodatkowe egzemplarze sekretów, także tych już
+  wymienionych. Kopię przed zmianą trzymaj w menedżerze haseł.
+- GitHub sekretów aplikacji **nie dostaje** — bramka SSH wpuszcza Actions tylko do `receive|deploy|rollback`,
+  a obraz jest ten sam na dev i prod; różni się wyłącznie `.env`.
+- Na później: Docker secrets (`/run/secrets` + `spring.config.import=configtree:`) dla klucza RSA i hasła do
+  bazy, żeby nie były zmiennymi środowiskowymi widocznymi w `docker inspect`; SOPS + age, gdy dojdzie druga
+  osoba do backendu. Vault i inne menedżery sekretów to przy jednym serwerze przerost.
 
 **Hasła**: nie ma żadnych i nie będzie — auth jest passwordless (§7a).
 
