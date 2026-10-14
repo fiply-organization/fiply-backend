@@ -1,0 +1,1 @@
+      1 WARN 1 --- [fiply-backend] [-handler-262600] c.fiply.config.GlobalExceptionHandler    : Response already committed. Ignoring: org.springframework.http.converter.HttpMessageNotWritableException: Could not write JSON: ServletOutputStream failed to write: java.io.IOException: Broken pipe

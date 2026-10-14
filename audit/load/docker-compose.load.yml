@@ -1,0 +1,36 @@
+services:
+  postgres:
+    cpuset: "${LOAD_SERVER_CPUS:-1-3}"
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=top
+      - -c
+      - pg_stat_statements.max=5000
+      - -c
+      - track_io_timing=on
+
+  redis:
+    cpuset: "${LOAD_SERVER_CPUS:-1-3}"
+
+  football-mock:
+    cpuset: "${LOAD_CLIENT_CPUS:-0}"
+
+  mailpit:
+    cpuset: "${LOAD_CLIENT_CPUS:-0}"
+    environment:
+      MP_MAX_MESSAGES: 20000
+
+  backend:
+    image: fiply-load-backend
+    build:
+      context: audit/load/.work
+      dockerfile: ../Dockerfile.backend
+    cpuset: "${LOAD_SERVER_CPUS:-1-3}"
+    environment:
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,metrics
+      AUTH_RSA_PRIVATE_KEY: ${AUTH_RSA_PRIVATE_KEY:?generate with audit/load/up.sh}
+      AUTH_COOKIE_SECURE: "false"
+      FOOTBALL_ALLOW_MOCK: "true"
