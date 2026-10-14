@@ -93,11 +93,9 @@ public class FriendService {
         UUID me = currentUserPort.currentUserId();
         requireNickname(me);
         OffsetDateTime now = OffsetDateTime.now(clock);
-        Optional<FriendLink> existing = linkRepository.findById(me);
-        if (existing.isEmpty()) {
-            return new FriendLinkView(linkRepository.save(FriendLink.issue(me, now)).getCode());
-        }
-        return new FriendLinkView(existing.get().rotate(now));
+        return new FriendLinkView(linkRepository.findById(me)
+                .map(link -> link.rotate(now))
+                .orElseGet(() -> linkRepository.save(FriendLink.issue(me, now)).getCode()));
     }
 
     @Transactional
@@ -137,7 +135,7 @@ public class FriendService {
     @Transactional
     public void forget(UUID userId) {
         friendshipRepository.deleteAllOf(userId);
-        linkRepository.findById(userId).ifPresent(linkRepository::delete);
+        linkRepository.deleteById(userId);
     }
 
     private void requireSomebodyElse(UUID me, UUID otherId) {
@@ -162,29 +160,24 @@ public class FriendService {
 
     private FriendshipView view(UUID me, UUID otherId, Optional<Friendship> friendship) {
         UserDirectoryPort.PlayerProfile profile = userDirectory.profiles(List.of(otherId)).get(otherId);
-        if (friendship.isEmpty()) {
-            return new FriendshipView(otherId, loginOf(profile), avatarOf(profile), FriendshipState.NONE, null);
-        }
-        return toView(me, friendship.get(), profile);
+        return friendship.map(found -> toView(me, found, profile))
+                .orElseGet(() -> toView(otherId, profile, FriendshipState.NONE, null));
     }
 
     private static FriendshipView toView(UUID me, Friendship friendship, UserDirectoryPort.PlayerProfile profile) {
         UUID otherId = friendship.otherThan(me);
         if (friendship.isAccepted()) {
-            return new FriendshipView(otherId, loginOf(profile), avatarOf(profile), FriendshipState.FRIENDS,
-                    friendship.getAcceptedAt());
+            return toView(otherId, profile, FriendshipState.FRIENDS, friendship.getAcceptedAt());
         }
         FriendshipState state = friendship.getInviterId().equals(me)
                 ? FriendshipState.INVITED_BY_ME
                 : FriendshipState.INVITED_ME;
-        return new FriendshipView(otherId, loginOf(profile), avatarOf(profile), state, friendship.getCreatedAt());
+        return toView(otherId, profile, state, friendship.getCreatedAt());
     }
 
-    private static String loginOf(UserDirectoryPort.PlayerProfile profile) {
-        return profile == null ? null : profile.login();
-    }
-
-    private static String avatarOf(UserDirectoryPort.PlayerProfile profile) {
-        return profile == null ? null : profile.avatarUrl();
+    private static FriendshipView toView(UUID otherId, UserDirectoryPort.PlayerProfile profile, FriendshipState state,
+                                         OffsetDateTime since) {
+        return new FriendshipView(otherId, profile == null ? null : profile.login(),
+                profile == null ? null : profile.avatarUrl(), state, since);
     }
 }
