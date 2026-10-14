@@ -5,7 +5,7 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 ## 4. Model domeny
 
 Pełny docelowy model w `db-uml.txt`. **Poniżej to, co realnie istnieje w bazie** —
-migracje `V1`–`V12`, 33 tabele (31 aplikacyjnych + `event_publication` Modulitha + `shedlock`):
+migracje `V1`–`V14`, 35 tabel (33 aplikacyjne + `event_publication` Modulitha + `shedlock`):
 
 **Jeden plik migracji na moduł, w kolejności zależności** (uporządkowane 2026-08-02):
 
@@ -50,6 +50,9 @@ migracje `V1`–`V12`, 33 tabele (31 aplikacyjnych + `event_publication` Modulit
 - **`V13` (football)** — wyrównanie starych wierszy `fixture_statistics` do `countOf`: `null` w licznikach
   staje się `0`, ale tylko w wierszach, w których dostawca podał cokolwiek (wiersz z samymi `null` to brak
   bloku, nie zera). Sama zmiana danych, schemat bez zmian, więc zgodna wstecz.
+- **`V14` (football)** — `head_to_head_pairs` (para drużyn w kolejności `low < high`, wspólna dla A–B i B–A,
+  z `synced_at`) i `head_to_head_matches` (wcześniejsze mecze pary od dostawcy, §10: snapshot rozgrywek
+  i wyniku, bez FK do `fixtures`, bo to zwykle mecze spoza naszej bazy). Nowe tabele, więc zgodna wstecz.
 
 ⚠️ **Produkcja działa od 2026-10-12, więc każda zmiana schematu to nowy plik na końcu** (`V12` i dalej) —
 Flyway sprawdza sumy kontrolne i edycja wdrożonej migracji wywraca start backendu na prod. Zdanie niżej

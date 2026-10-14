@@ -5,9 +5,13 @@ import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.domain.Fixture;
 import com.fiply.football.internal.domain.FixturePredictionRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
+import com.fiply.football.internal.domain.HeadToHeadMatch;
+import com.fiply.football.internal.domain.HeadToHeadPair;
+import com.fiply.football.internal.domain.HeadToHeadRepository;
 import com.fiply.football.internal.domain.League;
 import com.fiply.football.internal.domain.Season;
 import com.fiply.football.internal.domain.Team;
+import com.fiply.football.internal.domain.TeamPair;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,6 +42,9 @@ class FixtureFormAssemblerTest {
     @Mock
     FixturePredictionRepository predictionRepository;
 
+    @Mock
+    HeadToHeadRepository headToHeadRepository;
+
     private FixtureFormAssembler assembler;
     private Season season;
     private Team home;
@@ -46,7 +53,7 @@ class FixtureFormAssemblerTest {
 
     @BeforeEach
     void setUp() {
-        assembler = new FixtureFormAssembler(fixtureRepository, predictionRepository);
+        assembler = new FixtureFormAssembler(fixtureRepository, predictionRepository, headToHeadRepository);
         League league = League.fromApi(1001L, "La liga", "League", null, "Hiszpania", "ES", null);
         season = Season.fromApi(league, 2026, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"), true);
         home = Team.fromApi(2001L, "FC Barcelona", "FCB", null, null);
@@ -165,6 +172,46 @@ class FixtureFormAssemblerTest {
         assertThat(h2h.draws()).isEqualTo(1);
         assertThat(h2h.awayWins()).isEqualTo(1);
         assertThat(h2h.matches()).hasSize(3);
+    }
+
+    private HeadToHeadMatch fromProvider(long apiId, Team homeTeam, Team awayTeam, Integer goalsHome,
+                                         Integer goalsAway, String day) {
+        HeadToHeadPair pair = HeadToHeadPair.of(TeamPair.of(home.getApiId(), away.getApiId()), KICKOFF);
+        return HeadToHeadMatch.of(pair, apiId, OffsetDateTime.parse(day + "T18:00:00Z"), 2L, "Copa del Rey",
+                homeTeam.getApiId(), awayTeam.getApiId(), goalsHome, goalsAway);
+    }
+
+    @Test
+    void assemble_headToHeadAddsEarlierSeasonsFromTheProviderWithoutDuplicates() {
+        when(fixtureRepository.findRecentByTeam(any(Team.class), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
+                .thenReturn(List.of());
+        when(fixtureRepository.findHeadToHead(eq(home), eq(away), eq(FixtureStatus.FINISHED), any(OffsetDateTime.class), any(Limit.class)))
+                .thenReturn(List.of(played(1L, home, away, 2, 1, "2026-03-12")));
+        when(headToHeadRepository.findMeetings(eq(2001L), eq(2002L), eq(KICKOFF), any(Limit.class)))
+                .thenReturn(List.of(
+                        fromProvider(1L, home, away, 2, 1, "2026-03-12"),
+                        fromProvider(10L, away, home, 3, 0, "2025-10-26"),
+                        fromProvider(11L, home, away, 1, 1, "2025-04-26"),
+                        fromProvider(12L, away, home, 0, 2, "2024-12-21"),
+                        fromProvider(13L, home, away, 4, 0, "2024-10-26"),
+                        fromProvider(14L, away, home, 1, 0, "2024-04-21")));
+        when(predictionRepository.findByFixtureApiId(9001L)).thenReturn(Optional.empty());
+
+        FixtureForm.HeadToHead h2h = assembler.assemble(upcoming, null).headToHead();
+
+        assertThat(h2h.matches()).extracting(FixtureForm.RecentMatch::fixtureApiId)
+                .as("our own copy wins, newest first, five at most")
+                .containsExactly(1L, 10L, 11L, 12L, 13L);
+        assertThat(h2h.matches().getFirst().competitionName()).isEqualTo("La liga");
+        FixtureForm.RecentMatch awayAtHome = h2h.matches().get(1);
+        assertThat(awayAtHome.playedAtHome()).isFalse();
+        assertThat(awayAtHome.goalsFor()).isZero();
+        assertThat(awayAtHome.outcome()).isEqualTo("L");
+        assertThat(awayAtHome.opponent().code()).isEqualTo("REA");
+        assertThat(awayAtHome.competitionName()).isEqualTo("Copa del Rey");
+        assertThat(h2h.homeWins()).isEqualTo(3);
+        assertThat(h2h.draws()).isEqualTo(1);
+        assertThat(h2h.awayWins()).isEqualTo(1);
     }
 
     @Test

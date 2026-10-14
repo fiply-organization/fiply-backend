@@ -37,6 +37,14 @@ Reguły DTO (pod pułapki API i scoring §5/§6):
   biorą mecze rozegrane przed jego gwizdkiem, więc karta meczu sprzed miesięcy pokazuje formę, z jaką
   drużyny do niego przystępowały, a nie dzisiejszą — łącznie z tym, że sam mecz nie wlicza się do swojej
   formy. „Potencjał" (`fixture_predictions`) i tak jest przedmeczowy, bo dostawca liczy go per mecz.
+  **Wyjątek: mecze bezpośrednie sięgają poza naszą bazę** (decyzja usera 2026-10-14). Z samych `fixtures`
+  para miała w październiku 0–1 mecz, bo trzymamy tylko bieżący sezon. `HeadToHeadSyncService` co 30 min
+  bierze mecze `UPCOMING` w ciągu 48 h i dla każdej **pary** (A–B = B–A) woła
+  `/fixtures/headtohead?h2h=A-B&last=10`: jedno zapytanie na parę, ponownie najwcześniej po 7 dniach.
+  Zapisuje tylko mecze zakończone i **bez sparingów** (nazwa rozgrywek z „Friendl…”; `h2h` z `/predictions`
+  odpada, bo ma najwyżej 5 meczów razem ze sparingami i duplikatami). Odczyt łączy nasze mecze z zapisanymi,
+  nasza kopia wygrywa przy tym samym `apiId`, a z całości bierze **5 najnowszych sprzed gwizdka**. Mecze
+  nie trafiają do `fixtures`, więc nie wchodzą w formę, rozliczenia ani pushe.
   **Oddsowa piątka zostaje** (`OddsDto`, `OddsLiveDto`, `OddsMappingDto`, `BetTypeDto`,
   `BookmakerDto`) — tam „nieużywane" znaczy „przygotowane pod post-MVP" (§5), a nie „zapomniane".
 

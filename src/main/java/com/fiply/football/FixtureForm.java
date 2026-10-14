@@ -64,7 +64,10 @@ public record FixtureForm(
     ) {
     }
 
-    @Schema(description = "Head to head record, from the home team's point of view.")
+    @Schema(description = "Head to head record, from the home team's point of view: the five latest "
+            + "meetings before this match, newest first, in any competition and any season the provider "
+            + "knows, friendlies left out. Earlier seasons are fetched for matches due within two days, "
+            + "so a match further ahead may list only the meetings we have synced ourselves.")
     public record HeadToHead(int homeWins, int draws, int awayWins, List<RecentMatch> matches) {
     }
 

@@ -267,6 +267,18 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
                                         @Param("statuses") Collection<FixtureStatus> statuses);
 
     @Query("""
+            select f from Fixture f
+            join fetch f.homeTeam
+            join fetch f.awayTeam
+            where f.kickoffAt >= :from and f.kickoffAt < :to
+              and f.status in (:statuses)
+            order by f.kickoffAt
+            """)
+    List<Fixture> findHeadToHeadCandidates(@Param("from") OffsetDateTime from,
+                                           @Param("to") OffsetDateTime to,
+                                           @Param("statuses") Collection<FixtureStatus> statuses);
+
+    @Query("""
             select f.apiId from Fixture f
             where f.status = :finished
               and f.kickoffAt >= :notBefore

@@ -7,8 +7,11 @@ import com.fiply.football.internal.domain.Fixture;
 import com.fiply.football.internal.domain.FixturePrediction;
 import com.fiply.football.internal.domain.FixturePredictionRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
+import com.fiply.football.internal.domain.HeadToHeadMatch;
+import com.fiply.football.internal.domain.HeadToHeadRepository;
 import com.fiply.football.internal.domain.League;
 import com.fiply.football.internal.domain.Team;
+import com.fiply.football.internal.domain.TeamPair;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
@@ -16,8 +19,10 @@ import org.springframework.stereotype.Component;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -37,6 +42,7 @@ class FixtureFormAssembler {
 
     private final FixtureRepository fixtureRepository;
     private final FixturePredictionRepository predictionRepository;
+    private final HeadToHeadRepository headToHeadRepository;
 
     FixtureForm assemble(Fixture fixture, Long competitionApiId) {
         return new FixtureForm(
@@ -86,15 +92,30 @@ class FixtureFormAssembler {
     }
 
     private FixtureForm.HeadToHead headToHead(Team home, Team away, OffsetDateTime before) {
-        List<Fixture> matches = fixtureRepository.findHeadToHead(
-                home, away, FixtureStatus.FINISHED, before, HEAD_TO_HEAD_MATCHES);
-        List<FixtureForm.RecentMatch> fromHomeSide = matches.stream()
-                .map(match -> toRecentMatch(match, home))
+        Map<Long, FixtureForm.RecentMatch> byFixture = new LinkedHashMap<>();
+        fixtureRepository.findHeadToHead(home, away, FixtureStatus.FINISHED, before, HEAD_TO_HEAD_MATCHES)
+                .forEach(match -> byFixture.put(match.getApiId(), toRecentMatch(match, home)));
+        providerMeetings(home, away, before)
+                .forEach(match -> byFixture.putIfAbsent(match.fixtureApiId(), match));
+        List<FixtureForm.RecentMatch> fromHomeSide = byFixture.values().stream()
+                .sorted(Comparator.comparing(FixtureForm.RecentMatch::kickoffAt).reversed())
+                .limit(HEAD_TO_HEAD_MATCHES.max())
                 .toList();
         int homeWins = (int) fromHomeSide.stream().filter(match -> WIN.equals(match.outcome())).count();
         int draws = (int) fromHomeSide.stream().filter(match -> DRAW.equals(match.outcome())).count();
         int awayWins = (int) fromHomeSide.stream().filter(match -> LOSS.equals(match.outcome())).count();
         return new FixtureForm.HeadToHead(homeWins, draws, awayWins, fromHomeSide);
+    }
+
+    private List<FixtureForm.RecentMatch> providerMeetings(Team home, Team away, OffsetDateTime before) {
+        if (Objects.equals(home.getApiId(), away.getApiId())) {
+            return List.of();
+        }
+        TeamPair teams = TeamPair.of(home.getApiId(), away.getApiId());
+        return headToHeadRepository.findMeetings(teams.lowApiId(), teams.highApiId(), before, HEAD_TO_HEAD_MATCHES)
+                .stream()
+                .map(match -> toRecentMatch(match, home, away))
+                .toList();
     }
 
     private FixtureForm.MatchPotential potential(long fixtureApiId) {
@@ -131,6 +152,22 @@ class FixtureFormAssembler {
                 match.getKickoffAt(),
                 match.getSeason().getLeague().getApiId(),
                 match.getSeason().getLeague().getName(),
+                toTeamInfo(opponent),
+                playedAtHome,
+                goalsFor,
+                goalsAgainst,
+                outcome(goalsFor, goalsAgainst));
+    }
+
+    private static FixtureForm.RecentMatch toRecentMatch(HeadToHeadMatch match, Team team, Team opponent) {
+        boolean playedAtHome = match.getHomeTeamApiId().equals(team.getApiId());
+        Integer goalsFor = playedAtHome ? match.getGoalsHome() : match.getGoalsAway();
+        Integer goalsAgainst = playedAtHome ? match.getGoalsAway() : match.getGoalsHome();
+        return new FixtureForm.RecentMatch(
+                match.getFixtureApiId(),
+                match.getKickoffAt(),
+                match.getLeagueApiId(),
+                match.getLeagueName(),
                 toTeamInfo(opponent),
                 playedAtHome,
                 goalsFor,

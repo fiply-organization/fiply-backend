@@ -97,6 +97,7 @@ football:
     lineup-backfill-batch: ${FOOTBALL_SYNC_LINEUP_BACKFILL_BATCH:20}
     statistics-interval: ${FOOTBALL_SYNC_STATISTICS_INTERVAL:PT5M}
     predictions-interval: ${FOOTBALL_SYNC_PREDICTIONS_INTERVAL:PT30M}
+    head-to-head-interval: ${FOOTBALL_SYNC_HEAD_TO_HEAD_INTERVAL:PT30M}
     reference-cron: ${FOOTBALL_SYNC_REFERENCE_CRON:0 0 4 * * *}
     player-statistics-cron: ${FOOTBALL_SYNC_PLAYER_STATS_CRON:0 30 4 * * *}
     season-schedule-cron: ${FOOTBALL_SYNC_SEASON_SCHEDULE_CRON:0 15 4 * * *}
