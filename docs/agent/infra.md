@@ -33,8 +33,9 @@ narzędzia deweloperskie nie mają czego szukać obok produkcyjnej bazy. Sprawdz
   z hosta — bez limitu `MaxRAMPercentage` liczył się od 8 GB CX33, czyli ~6 GB sterty obok Postgresa.
   65, nie 75, bo przy 2 GB reszta (metaspace, code cache, bufory) potrzebuje ~0,5 GB i przy 75%
   kontener dostawałby OOM-kill od jądra zamiast `OutOfMemoryError` od JVM. `redis` ma `REDIS_MEM_LIMIT`
-  (768 MB) i `--maxmemory` 512 MB z **`noeviction`**: ranking to sorted set bez kopii w bazie (§2),
-  więc przy pełnej pamięci Redis ma **odmówić zapisu**, a nie po cichu wyrzucić czyjś wynik.
+  (768 MB) i `--maxmemory` 512 MB z **`noeviction`**: przy pełnej pamięci Redis ma **odmówić zapisu**,
+  a nie po cichu wyrzucić klucz. Pierwotny powód (ranking punktowy jako sorted set bez kopii w bazie)
+  zniknął 2026-10-14 razem z tym rankingiem; dziś Redis trzyma rate-limit, cache i dzienne migawki.
 - **Rotacja logów** — kotwica `x-logging` (`json-file`, 5 × 20 MB) na każdej usłudze. Bez niej logi
   Dockera rosną do zapełnienia dysku.
 - **Czas zamykania.** `stop_grace_period: 45s` dla `backend`, bo Docker domyślnie daje 10 s, a asynchroniczne

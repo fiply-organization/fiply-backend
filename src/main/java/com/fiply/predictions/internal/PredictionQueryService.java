@@ -98,29 +98,9 @@ public class PredictionQueryService {
                 ? repository.findHistoryPage(userId, anyLeague, league, anySeason, season, anyStart, now, page)
                 : repository.findHistoryPageBefore(userId, anyLeague, league, anySeason, season, anyStart, now,
                         position.kickoffAt(), position.fixtureApiId(), page);
-        return historyPage(userId, null, entries,
+        return historyPage(userId, entries,
                 repository.countHistoryMatches(userId, anyLeague, league, anySeason, season, anyStart, now),
                 pageSize);
-    }
-
-    @Transactional(readOnly = true)
-    public PredictionHistory settledHistoryOf(UUID playerId, Long leagueApiId, Integer seasonYear, Integer limit,
-                                              String cursor) {
-        UUID viewerId = currentUserPort.currentUserId();
-        requireVisible(viewerId, playerId);
-        int pageSize = Pagination.pageSize(limit);
-        HistoryCursor position = HistoryCursor.parse(cursor);
-        Limit page = Limit.of(pageSize + 1);
-        boolean anyLeague = leagueApiId == null;
-        long league = anyLeague ? 0L : leagueApiId;
-        boolean anySeason = seasonYear == null;
-        int season = anySeason ? 0 : seasonYear;
-        List<HistoryEntry> entries = position.kickoffAt() == null
-                ? repository.findSettledHistoryPage(playerId, anyLeague, league, anySeason, season, page)
-                : repository.findSettledHistoryPageBefore(playerId, anyLeague, league, anySeason, season,
-                        position.kickoffAt(), position.fixtureApiId(), page);
-        return historyPage(playerId, viewerId.equals(playerId) ? null : viewerId, entries,
-                repository.countSettledHistoryMatches(playerId, anyLeague, league, anySeason, season), pageSize);
     }
 
     @Transactional(readOnly = true)
@@ -162,8 +142,7 @@ public class PredictionQueryService {
         }
     }
 
-    private PredictionHistory historyPage(UUID userId, UUID viewerId, List<HistoryEntry> entries, long total,
-                                          int pageSize) {
+    private PredictionHistory historyPage(UUID userId, List<HistoryEntry> entries, long total, int pageSize) {
         if (entries.isEmpty()) {
             return new PredictionHistory(List.of(), total, null);
         }
@@ -174,20 +153,14 @@ public class PredictionQueryService {
         Map<Long, FixturePort.FixtureListItem> itemsByFixture = fixturePort.listFixtures(fixtureIds).stream()
                 .collect(Collectors.toMap(FixturePort.FixtureListItem::apiId, item -> item));
         Map<Long, List<UserPrediction>> predictionsByFixture = predictionsByFixture(userId, fixtureIds);
-        Map<Long, List<UserPrediction>> viewerPredictionsByFixture = viewerId == null
-                ? Map.of()
-                : predictionsByFixture(viewerId, fixtureIds);
-        Set<Long> pickedPlayers = new HashSet<>(pickedPlayerIds(flatten(predictionsByFixture)));
-        pickedPlayers.addAll(pickedPlayerIds(flatten(viewerPredictionsByFixture)));
-        Map<Long, String> playerNames = fixturePort.playerNames(fixtureIds, pickedPlayers);
+        Map<Long, String> playerNames = fixturePort.playerNames(fixtureIds,
+                pickedPlayerIds(flatten(predictionsByFixture)));
 
         List<CompetitionFixture> cards = fixtureIds.stream()
                 .map(itemsByFixture::get)
                 .filter(Objects::nonNull)
                 .map(item -> toCard(item.leagueApiId(), item, summarize(predictionsByFixture.get(item.apiId())),
-                        betResults(predictionsByFixture.get(item.apiId()), playerNames),
-                        viewerId == null ? null
-                                : betResults(viewerPredictionsByFixture.get(item.apiId()), playerNames)))
+                        betResults(predictionsByFixture.get(item.apiId()), playerNames), null))
                 .toList();
         return new PredictionHistory(cards, total, more ? HistoryCursor.of(rows.getLast()) : null);
     }

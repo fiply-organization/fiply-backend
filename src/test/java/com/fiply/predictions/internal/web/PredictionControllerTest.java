@@ -2,10 +2,8 @@ package com.fiply.predictions.internal.web;
 
 import com.fiply.predictions.internal.CompetitionFixture;
 import com.fiply.predictions.internal.InvalidPredictionException;
-import com.fiply.predictions.internal.MatchRankingService;
 import com.fiply.predictions.internal.MyPrediction;
 import com.fiply.predictions.internal.PredictionCommandService;
-import com.fiply.predictions.internal.PredictionComparisonService;
 import com.fiply.predictions.internal.PredictionDistributionService;
 import com.fiply.predictions.internal.PredictionLockedException;
 import com.fiply.predictions.internal.PredictionQueryService;
@@ -46,19 +44,13 @@ class PredictionControllerTest {
     @Mock
     PredictionDistributionService distributionService;
 
-    @Mock
-    MatchRankingService rankingService;
-
-    @Mock
-    PredictionComparisonService comparisonService;
-
     MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        mockMvc = MockMvcBuilders.standaloneSetup(new PredictionController(commandService, queryService, distributionService, rankingService, comparisonService))
+        mockMvc = MockMvcBuilders.standaloneSetup(new PredictionController(commandService, queryService, distributionService))
                 .setControllerAdvice(new PredictionExceptionHandler())
                 .setValidator(validator)
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())

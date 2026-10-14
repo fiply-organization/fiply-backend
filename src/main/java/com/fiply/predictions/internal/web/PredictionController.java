@@ -1,10 +1,6 @@
 package com.fiply.predictions.internal.web;
 
-import com.fiply.predictions.internal.MatchRanking;
-import com.fiply.predictions.internal.MatchRankingService;
 import com.fiply.predictions.internal.MyPrediction;
-import com.fiply.predictions.internal.PredictionComparison;
-import com.fiply.predictions.internal.PredictionComparisonService;
 import com.fiply.predictions.internal.PredictionCommandService;
 import com.fiply.predictions.internal.PredictionDistribution;
 import com.fiply.predictions.internal.PredictionDistributionService;
@@ -37,46 +33,6 @@ class PredictionController {
     private final PredictionCommandService commandService;
     private final PredictionQueryService queryService;
     private final PredictionDistributionService distributionService;
-    private final MatchRankingService rankingService;
-    private final PredictionComparisonService comparisonService;
-
-    @Operation(summary = "Compare another player's bets with your own",
-            description = "Both sides of the head-to-head sheet, ready to render: the tapped player on the "
-                    + "left, you on the right, one row per market either of you bet on. This is the only "
-                    + "endpoint that reveals someone else's bets, so two rules gate it and both are "
-                    + "enforced here rather than by the client: predictions must have locked, and the other "
-                    + "player must share a group with you. While the match is still being played there are "
-                    + "no points yet, so points and outcome are null on both sides.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "403", description = "Predictions have not locked yet, so nobody may see another player's bets"),
-            @ApiResponse(responseCode = "404", description = "Fixture not found, or no such player in any of your groups")
-    })
-    @GetMapping("/predictions/compare/{userId}")
-    PredictionComparison compare(
-            @Parameter(description = "Fixture apiId") @PathVariable long fixtureId,
-            @Parameter(description = "The other player, from a ranking row") @PathVariable UUID userId) {
-        return comparisonService.compare(fixtureId, userId);
-    }
-
-    @Operation(summary = "Match ranking among the people you play with",
-            description = "Everyone you share a group with who bet on this match, ordered by the points that "
-                    + "match alone gave them. Two rules narrow it: nothing is shown before predictions lock at "
-                    + "kickoff, and the ranking is for participants, so a player who placed no bet on this match "
-                    + "gets an empty list rather than an error. Points here are from this match only, never the "
-                    + "player's total.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "404", description = "Fixture not found"),
-            @ApiResponse(responseCode = "400", description = "Cursor was not issued by this endpoint")
-    })
-    @GetMapping("/ranking")
-    MatchRanking ranking(
-            @Parameter(description = "Fixture apiId") @PathVariable long fixtureId,
-            @Parameter(description = "Rows per page, 20 by default and 100 at most")
-            @RequestParam(required = false) Integer limit,
-            @Parameter(description = "Opaque cursor from the previous page's nextCursor")
-            @RequestParam(required = false) String cursor) {
-        return rankingService.ranking(fixtureId, limit, cursor);
-    }
 
     @Operation(summary = "How everyone bet on this match",
             description = "The three most popular options per bet type, with counts and percentages, plus a live "

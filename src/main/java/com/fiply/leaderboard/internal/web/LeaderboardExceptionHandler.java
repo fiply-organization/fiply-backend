@@ -1,6 +1,5 @@
 package com.fiply.leaderboard.internal.web;
 
-import com.fiply.leaderboard.internal.ConflictingScopeException;
 import com.fiply.leaderboard.internal.GroupNotVisibleException;
 import com.fiply.leaderboard.internal.InvalidCursorException;
 import com.fiply.leaderboard.internal.InvalidSeasonFilterException;
@@ -22,8 +21,8 @@ class LeaderboardExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
-    @ExceptionHandler({InvalidCursorException.class, ConflictingScopeException.class,
-            InvalidSeasonFilterException.class, UnknownLadderSportException.class})
+    @ExceptionHandler({InvalidCursorException.class, InvalidSeasonFilterException.class,
+            UnknownLadderSportException.class})
     ProblemDetail handleBadRequest(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }

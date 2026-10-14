@@ -9,7 +9,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -40,9 +39,6 @@ class ConcurrentSettlementIntegrationTest {
     @Autowired
     JdbcTemplate jdbcTemplate;
 
-    @Autowired
-    StringRedisTemplate redis;
-
     @BeforeEach
     void seed() {
         cleanUp();
@@ -62,8 +58,6 @@ class ConcurrentSettlementIntegrationTest {
         jdbcTemplate.update("delete from player_rank_seasons where user_id = ?", PLAYER);
         jdbcTemplate.update("delete from user_achievements where user_id = ?", PLAYER);
         jdbcTemplate.update("delete from users where id = ?", PLAYER);
-        redis.opsForZSet().remove("leaderboard:global", PLAYER.toString());
-        redis.opsForHash().delete("leaderboard:calculated-at", PLAYER.toString());
     }
 
     @Test
@@ -78,9 +72,6 @@ class ConcurrentSettlementIntegrationTest {
             assertThat(jdbcTemplate.queryForObject("select points from users where id = ?", Integer.class, PLAYER))
                     .as("the second settlement sums after the first one committed, so neither match drops out")
                     .isEqualTo(6);
-            Double ranked = redis.opsForZSet().score("leaderboard:global", PLAYER.toString());
-            assertThat(ranked).isNotNull();
-            assertThat(ranked.intValue()).isEqualTo(6);
             assertThat(jdbcTemplate.queryForObject("""
                     select count(*) from event_publication
                     where listener_id like '%RankListener%' and serialized_event like ?

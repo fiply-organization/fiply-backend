@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -56,9 +55,8 @@ public class DeviceRegistrationService {
 
     @Transactional(readOnly = true)
     public NotificationSettingsView settingsOf(UUID userId) {
-        OffsetDateTime now = OffsetDateTime.now(clock);
         return settingsRepository.findById(userId)
-                .map(settings -> view(settings, now))
+                .map(DeviceRegistrationService::view)
                 .orElseGet(NotificationSettingsView::allowingEverything);
     }
 
@@ -67,23 +65,7 @@ public class DeviceRegistrationService {
         OffsetDateTime now = OffsetDateTime.now(clock);
         NotificationSettings settings = existingOrDefaults(now);
         settings.change(switches, now);
-        return view(settings, now);
-    }
-
-    @Transactional
-    public NotificationSettingsView mute(Duration duration) {
-        OffsetDateTime now = OffsetDateTime.now(clock);
-        NotificationSettings settings = existingOrDefaults(now);
-        settings.mute(duration == null ? null : now.plus(duration), now);
-        return view(settings, now);
-    }
-
-    @Transactional
-    public NotificationSettingsView unmute() {
-        OffsetDateTime now = OffsetDateTime.now(clock);
-        NotificationSettings settings = existingOrDefaults(now);
-        settings.unmute(now);
-        return view(settings, now);
+        return view(settings);
     }
 
     private NotificationSettings existingOrDefaults(OffsetDateTime now) {
@@ -92,8 +74,8 @@ public class DeviceRegistrationService {
                 .orElseGet(() -> settingsRepository.save(NotificationSettings.defaultsFor(userId, now)));
     }
 
-    private static NotificationSettingsView view(NotificationSettings settings, OffsetDateTime now) {
+    private static NotificationSettingsView view(NotificationSettings settings) {
         return new NotificationSettingsView(settings.isMatchStart(), settings.isMatchGoals(), settings.isMatchResults(),
-                settings.isFriends(), settings.isGroups(), settings.isMutedAt(now), settings.mutedUntilAt(now));
+                settings.isFriends(), settings.isGroups());
     }
 }

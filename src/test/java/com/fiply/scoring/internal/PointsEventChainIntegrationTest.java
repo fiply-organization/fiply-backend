@@ -5,7 +5,6 @@ import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
 
@@ -27,9 +26,6 @@ class PointsEventChainIntegrationTest {
     @Autowired
     JdbcTemplate jdbcTemplate;
 
-    @Autowired
-    StringRedisTemplate redis;
-
     @BeforeEach
     void startFromAnUnsettledMatch() {
         jdbcTemplate.update("""
@@ -39,8 +35,7 @@ class PointsEventChainIntegrationTest {
     }
 
     @Test
-    void settlingAMatchReachesBothThePlayerTotalAndTheLeaderboard() {
-        redis.delete(java.util.List.of("leaderboard:global", "leaderboard:calculated-at"));
+    void settlingAMatchReachesThePlayerTotal() {
         jdbcTemplate.update("update users set points = 0, points_calculated_at = null where id = ?", SCORER);
 
         scoringService.rescore(FIXTURE);
@@ -51,12 +46,6 @@ class PointsEventChainIntegrationTest {
             assertThat(stored)
                     .as("users listens to the points event and stores the absolute total")
                     .isEqualTo(6);
-
-            Double ranked = redis.opsForZSet().score("leaderboard:global", SCORER.toString());
-            assertThat(ranked)
-                    .as("leaderboard listens to the same event, so one publication feeds both")
-                    .isNotNull();
-            assertThat(ranked.intValue()).isEqualTo(6);
         });
     }
 
@@ -84,8 +73,6 @@ class PointsEventChainIntegrationTest {
         Awaitility.await().during(Duration.ofSeconds(2)).atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
             assertThat(jdbcTemplate.queryForObject("select points from users where id = ?", Integer.class, SCORER))
                     .as("the event carries a total, so a replay converges instead of accumulating")
-                    .isEqualTo(6);
-            assertThat(redis.opsForZSet().score("leaderboard:global", SCORER.toString()).intValue())
                     .isEqualTo(6);
         });
     }

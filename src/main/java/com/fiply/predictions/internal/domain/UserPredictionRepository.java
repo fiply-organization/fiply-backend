@@ -37,8 +37,6 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
     @Query("select p from UserPrediction p where p.userId = :userId and p.marketType is not null")
     List<UserPrediction> findSeasonPicksByUser(@Param("userId") UUID userId);
 
-    List<UserPrediction> findByFixtureApiIdAndUserIdIn(long fixtureApiId, Collection<UUID> userIds);
-
     List<UserPrediction> findByUserId(UUID userId);
 
     boolean existsByUserId(UUID userId);
@@ -64,15 +62,6 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
             group by p.userId
             """)
     List<UserPointsTotal> sumGlobalPointsByUserIds(@Param("userIds") Collection<UUID> userIds);
-
-    @Query("""
-            select distinct p.userId from UserPrediction p
-            where p.userId in :userIds
-              and p.settledAt is not null
-              and (p.fixtureApiId is null or p.fixtureApiId <> :fixtureApiId)
-            """)
-    Set<UUID> findUsersSettledOutsideFixture(@Param("userIds") Collection<UUID> userIds,
-                                             @Param("fixtureApiId") long fixtureApiId);
 
     @Query("""
             select new com.fiply.predictions.internal.domain.SettledBetRow(
@@ -148,58 +137,6 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
                                              @Param("before") OffsetDateTime before,
                                              @Param("beforeApiId") Long beforeApiId,
                                              Limit limit);
-
-    @Query("""
-            select count(distinct p.fixtureApiId)
-            from UserPrediction p
-            where p.userId = :userId and p.fixtureApiId is not null
-              and p.result <> com.fiply.predictions.internal.domain.PredictionResult.PENDING
-              and (:anyLeague = true or p.fixtureLeagueApiId = :leagueApiId)
-              and (:anySeason = true or p.fixtureSeasonYear = :seasonYear)
-            """)
-    long countSettledHistoryMatches(@Param("userId") UUID userId,
-                                    @Param("anyLeague") boolean anyLeague,
-                                    @Param("leagueApiId") long leagueApiId,
-                                    @Param("anySeason") boolean anySeason,
-                                    @Param("seasonYear") int seasonYear);
-
-    @Query("""
-            select new com.fiply.predictions.internal.domain.HistoryEntry(p.fixtureApiId, p.kickoffAt)
-            from UserPrediction p
-            where p.userId = :userId and p.fixtureApiId is not null
-              and p.result <> com.fiply.predictions.internal.domain.PredictionResult.PENDING
-              and (:anyLeague = true or p.fixtureLeagueApiId = :leagueApiId)
-              and (:anySeason = true or p.fixtureSeasonYear = :seasonYear)
-            group by p.fixtureApiId, p.kickoffAt
-            order by p.kickoffAt desc, p.fixtureApiId desc
-            """)
-    List<HistoryEntry> findSettledHistoryPage(@Param("userId") UUID userId,
-                                              @Param("anyLeague") boolean anyLeague,
-                                              @Param("leagueApiId") long leagueApiId,
-                                              @Param("anySeason") boolean anySeason,
-                                              @Param("seasonYear") int seasonYear,
-                                              Limit limit);
-
-    @Query("""
-            select new com.fiply.predictions.internal.domain.HistoryEntry(p.fixtureApiId, p.kickoffAt)
-            from UserPrediction p
-            where p.userId = :userId and p.fixtureApiId is not null
-              and p.result <> com.fiply.predictions.internal.domain.PredictionResult.PENDING
-              and (:anyLeague = true or p.fixtureLeagueApiId = :leagueApiId)
-              and (:anySeason = true or p.fixtureSeasonYear = :seasonYear)
-              and (p.kickoffAt < :before
-                   or (p.kickoffAt = :before and p.fixtureApiId < :beforeApiId))
-            group by p.fixtureApiId, p.kickoffAt
-            order by p.kickoffAt desc, p.fixtureApiId desc
-            """)
-    List<HistoryEntry> findSettledHistoryPageBefore(@Param("userId") UUID userId,
-                                                    @Param("anyLeague") boolean anyLeague,
-                                                    @Param("leagueApiId") long leagueApiId,
-                                                    @Param("anySeason") boolean anySeason,
-                                                    @Param("seasonYear") int seasonYear,
-                                                    @Param("before") OffsetDateTime before,
-                                                    @Param("beforeApiId") Long beforeApiId,
-                                                    Limit limit);
 
     @Modifying
     @Query("update UserPrediction p set p.kickoffAt = :kickoffAt where p.fixtureApiId = :fixtureApiId")

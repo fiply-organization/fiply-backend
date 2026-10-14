@@ -114,9 +114,8 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
    może bezpiecznie poprosić o nowy — następny i tak zastępuje wiszący.
 3. **Provisioning dzieje się przy logowaniu**, nie „przy pierwszym requeście". User istnieje,
    zanim powstanie jakikolwiek token. Dawny JIT provisioning i `UsersApi.getOrProvision`
-   zostały usunięte — nie przywracaj ich. Konto porzucone na kroku nazwy aplikacja kasuje przez
-   `DELETE /api/me/account/sign-up` (§7e); przesunięcie zakładania konta za krok nazwy odrzucono,
-   bo wymagałoby tokenu bez usera.
+   zostały usunięte — nie przywracaj ich. Konto porzucone na kroku nazwy kasuje nocny job (§7e);
+   przesunięcie zakładania konta za krok nazwy odrzucono, bo wymagałoby tokenu bez usera.
 
 `AccountService` robi resolve-or-create: po `(provider, subject)`, inaczej **link po
 zweryfikowanym mailu** do istniejącego usera, inaczej nowy `User` + `UserIdentity`.
@@ -292,11 +291,10 @@ o reszcie. Pola w `PUT` są wymagane wszystkie, więc nowy przełącznik zmienia
 Wyłączenie obu wycisza push **bez wyrejestrowywania urządzenia** — po ponownym włączeniu
 po prostu działa.
 
-**Wyciszenie (2026-08-22) jest osobną osią od kategorii** — makieta „Powiadomienia" to lista
-`Włącz / Wyłącz na 15 min … na czas nieokreślony`. Model: `muted` + `muted_until`
-(`muted && (muted_until IS NULL || now < muted_until)`), więc **wyciszenie wygasa samo, bez joba**,
-a kategorie zachowują swój stan i wracają nietknięte. Klient podaje `minutes`, **deadline liczy
-serwer** — zegar telefonu nie jest źródłem prawdy.
+**Wyciszenia nie ma** (usunięte 2026-10-14, aplikacja z niego zrezygnowała). Kolumny `muted`
+i `muted_until` z V6 zostały w `notification_settings` (domyślnie `false`/`null`), ale encja ich nie
+mapuje i nikt ich nie czyta — przed usunięciem nikt na prod ani dev nie był wyciszony. Skasować je
+można osobną migracją, gdy żadna wdrożona wersja już ich nie zna.
 
 **Wybór sendera zależy od konfiguracji, nie od kolejności beanów.** `FcmPushSender` wstaje, gdy
 ustawiono `FCM_CREDENTIALS_PATH` albo `FCM_CREDENTIALS_B64`; bez nich wstaje `LoggingPushSender`,
@@ -450,11 +448,10 @@ posypałyby się cudze rankingi.
 tylko ogłasza fakt, a nasłuchujący sprzątają u siebie: `groups` kasuje członkostwa, a grupę, w której
 usunięty był sam, **kasuje razem z nim**, `friends` kasuje znajomości, zaproszenia i osobisty link,
 `notifications` kasuje device-tokeny i ustawienia,
-`ranks` kasuje rangę z historią, `achievements` kasuje odznaki, `leaderboard` usuwa wpis
-z sorted setu i znacznik.
+`ranks` kasuje rangę z historią, `achievements` kasuje odznaki.
 **Dokładając moduł z danymi per user, dopisz go do tej listy** — `leaderboard` wypadł z niej przy
-pierwszym podejściu i usunięte konto zostawało w globalnym rankingu jako wiersz z samym UUID
-(przegląd 2026-08-23).
+pierwszym podejściu i usunięte konto zostawało w (usuniętym 2026-10-14) globalnym rankingu jako wiersz
+z samym UUID (przegląd 2026-08-23).
 
 **Gracz prowadzący grupę z innymi osobami nie usunie konta, dopóki jej nie przekaże** (decyzja usera
 2026-09-28, K72). Odmowa to 409 z `reason: GROUPS_TO_HAND_OVER` i listą `groups` (`id`, `name`). Grup
@@ -471,26 +468,22 @@ Zamknięcie tej szpary wymaga listy unieważnionych tokenów — do zrobienia, g
 
 **Porzucone rejestracje sprząta serwer** (decyzja usera 2026-10-11). Od tej daty „Anuluj” na kroku nazwy w
 aplikacji tylko wylogowuje (`POST /api/auth/logout`), a konto z wygenerowaną nazwą zostaje. Nocny
-`AbandonedSignUpCleanupJob` (05:10, `ACCOUNT_ABANDONED_SIGN_UP_CRON`) kasuje je tą samą ścieżką co
-`DELETE /api/me/account/sign-up`, gdy konto ma `login_generated`, status `ACTIVE`, jest starsze niż
+`AbandonedSignUpCleanupJob` (05:10, `ACCOUNT_ABANDONED_SIGN_UP_CRON`) kasuje je twardo, gdy konto ma `login_generated`, status `ACTIVE`, jest starsze niż
 `ACCOUNT_ABANDONED_SIGN_UP_TTL` (30 dni) i `PlayerActivity` nic nie zgłasza. Warunki są sprawdzane
 ponownie w transakcji każdego konta, bo gracz mógł w międzyczasie wybrać nazwę. Do tego czasu takie konto
 jest niewidoczne: typy, grupy i znajomi odbijają `NICKNAME_REQUIRED`, a ranking bierze się z punktów.
 
-**Wyjątek: przerwana rejestracja kasuje konto twardo** (decyzja usera 2026-09-28,
-`DELETE /api/me/account/sign-up`, `SignUpAbandonService`). Konto powstaje już przy weryfikacji kodu albo
-logowaniu Apple/Google (§7a), a „Przerwij" na kroku nazwy obiecuje graczowi, że nic nie zostanie
-zapisane — anonimizacja zostawiałaby martwy wiersz i łamała tę obietnicę. Twarde skasowanie jest
-bezpieczne **wyłącznie** dla konta, które nic po sobie nie zostawiło, więc serwer odmawia 409:
-`NICKNAME_CHOSEN`, gdy `login_generated` jest już fałszywe, i `ACCOUNT_IN_USE`, gdy gracz ma typ albo
-członkostwo w grupie. Tamte dwa fakty leżą w `predictions` i `groups`, a `users` nie może ich zapytać
+**Porzucone konto job kasuje twardo** (`SignUpAbandonService.removeAbandoned`). Endpoint
+`DELETE /api/me/account/sign-up` (decyzja 2026-09-28) usunięto 2026-10-14, bo aplikacja go nie woła.
+Twarde skasowanie jest bezpieczne **wyłącznie** dla konta, które nic po sobie nie zostawiło: bez typu
+i bez członkostwa w grupie. Te dwa fakty leżą w `predictions` i `groups`, a `users` nie może ich zapytać
 (cykl), więc pytanie odwraca interfejs **`shared.PlayerActivity`** — ta sama sztuczka co
 `PersonalDataContributor` (§7f). Kasowane są `users`, `user_identities`, `refresh_tokens` i kody
 (własne plus `LOGIN` na ten adres), a potem leci **ten sam `UserDeletedEvent`**, więc urządzenia,
 ustawienia pushy i reszta sprzątają się tą samą drogą co przy usunięciu konta.
 **Dokładając moduł, w którym gracz może zostawić ślad, którego nie wolno skasować twardo (typ, wynik,
-członkostwo), dopisz mu `PlayerActivity`** — inaczej przerwana rejestracja skasuje konto, na które
-ten ślad wskazuje. Ustawień i tokenów urządzeń to nie dotyczy: te sprząta zdarzenie.
+członkostwo), dopisz mu `PlayerActivity`** — inaczej job skasuje konto, na które ten ślad wskazuje.
+Ustawień i tokenów urządzeń to nie dotyczy: te sprząta zdarzenie.
 
 ---
 

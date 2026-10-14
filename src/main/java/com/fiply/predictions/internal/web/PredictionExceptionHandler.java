@@ -8,7 +8,6 @@ import com.fiply.predictions.internal.InvalidPredictionException;
 import com.fiply.predictions.internal.NicknameRequiredException;
 import com.fiply.predictions.internal.PredictionLockedException;
 import com.fiply.predictions.internal.PredictionResultNotReadyException;
-import com.fiply.predictions.internal.PredictionsNotVisibleException;
 import com.fiply.predictions.internal.SeasonMarketClosedException;
 import com.fiply.predictions.internal.SeasonMarketNotOpenException;
 import com.fiply.predictions.internal.UnknownSportException;
@@ -31,11 +30,6 @@ class PredictionExceptionHandler {
             UnknownGroupException.class})
     ProblemDetail handleNotFound(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
-    }
-
-    @ExceptionHandler(PredictionsNotVisibleException.class)
-    ProblemDetail handleNotVisibleYet(PredictionsNotVisibleException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
     @ExceptionHandler({InvalidCursorException.class, UnknownSportException.class})

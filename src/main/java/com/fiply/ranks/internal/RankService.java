@@ -225,12 +225,13 @@ public class RankService {
         OffsetDateTime nextAt = next.atStartOfDay(calendar.zone()).toOffsetDateTime();
         if (row.isEmpty()) {
             return new RankView(RankSport.FOOTBALL, RankTier.UNRANKED, 0,
-                    new RankView.Progress(0, engine.minPredictions()), 0, 0, engine.windowSize(), 0, null, null, null,
-                    0, seasonView, next, nextAt);
+                    new RankView.Progress(0, engine.minPredictions()), engine.minPredictions(), 0, 0,
+                    engine.windowSize(), 0, null, null, null, 0, seasonView, next, nextAt);
         }
         PlayerRankSeason rank = row.get();
         return new RankView(RankSport.FOOTBALL, rank.getTier(), rank.getTier().isRanked() ? displayed(rank.getBar()) : 0,
-                progress(rank.getTier(), rank.getBar(), rank.getSettledCount()), rank.getSettledCount(),
+                progress(rank.getTier(), rank.getBar(), rank.getSettledCount()), engine.minPredictions(),
+                rank.getSettledCount(),
                 Math.min(rank.getSettledCount(), engine.windowSize()), engine.windowSize(),
                 windowPoints(userId, season), rank.getAccuracy(), rank.getChangedAt(), rank.getPeakTier(),
                 playerFormPort.longestPointsStreak(userId, calendar.startOf(season), calendar.endOf(season)),

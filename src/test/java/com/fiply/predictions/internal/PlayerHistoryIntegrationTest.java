@@ -1,7 +1,6 @@
 package com.fiply.predictions.internal;
 
 import com.fiply.IntegrationTest;
-import com.fiply.shared.game.PredictionOutcome;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,44 +40,6 @@ class PlayerHistoryIntegrationTest {
                 .expiresAt(Instant.now().plusSeconds(300))
                 .build();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
-    }
-
-    @Test
-    void aGroupMateSeesTheSettledMatchesAndNothingStillToBePlayed() {
-        signedInAs(VIEWER);
-
-        PredictionHistory history = predictionQueryService.settledHistoryOf(PEER, null, null, null, null);
-
-        assertThat(history.rows()).extracting(CompetitionFixture::fixtureId)
-                .as("the bet on Sunday's match is not settled, so it could still be copied")
-                .containsExactly(973201L, 973102L, 973101L);
-        assertThat(history.total()).isEqualTo(3);
-        assertThat(history.rows().getLast().prediction().points())
-                .as("the card carries that player's points, not the viewer's")
-                .isEqualTo(4);
-    }
-
-    @Test
-    void eachRowCarriesThePlayersBetsAndTheViewersOwnForComparing() {
-        signedInAs(VIEWER);
-
-        CompetitionFixture opener = predictionQueryService.settledHistoryOf(PEER, null, null, null, null)
-                .rows().getLast();
-
-        assertThat(opener.fixtureId()).isEqualTo(973101L);
-        assertThat(opener.bets()).singleElement().satisfies(bet -> {
-            assertThat(bet.predicted()).isEqualTo("2:1");
-            assertThat(bet.outcome()).isEqualTo(PredictionOutcome.EXACT_HIT);
-            assertThat(bet.points()).isEqualTo(4);
-        });
-        assertThat(opener.viewerBets()).singleElement().satisfies(bet -> {
-            assertThat(bet.predicted()).as("the viewer's own pick on the same match").isEqualTo("1:1");
-            assertThat(bet.outcome()).isEqualTo(PredictionOutcome.MISS);
-        });
-        assertThat(predictionQueryService.settledHistoryOf(PEER, null, null, null, null).rows().getFirst()
-                .viewerBets())
-                .as("a match the viewer did not bet on compares with nothing")
-                .isEmpty();
     }
 
     @Test
@@ -141,9 +102,9 @@ class PlayerHistoryIntegrationTest {
 
     @Test
     void theCompetitionFilterNarrowsTheListAndItsTotal() {
-        signedInAs(VIEWER);
+        signedInAs(PEER);
 
-        PredictionHistory history = predictionQueryService.settledHistoryOf(PEER, HISTORY_LEAGUE, null, null, null);
+        PredictionHistory history = predictionQueryService.history(HISTORY_LEAGUE, null, true, null, null);
 
         assertThat(history.rows()).extracting(CompetitionFixture::fixtureId)
                 .containsExactly(973102L, 973101L);
@@ -152,33 +113,25 @@ class PlayerHistoryIntegrationTest {
 
     @Test
     void aSeasonNarrowsTheListToOneCompetitionSeason() {
-        signedInAs(VIEWER);
+        signedInAs(PEER);
 
-        assertThat(predictionQueryService.settledHistoryOf(PEER, HISTORY_LEAGUE, 2026, null, null).rows())
+        assertThat(predictionQueryService.history(HISTORY_LEAGUE, 2026, true, null, null).rows())
                 .extracting(CompetitionFixture::fixtureId)
                 .containsExactly(973102L, 973101L);
-        assertThat(predictionQueryService.settledHistoryOf(PEER, HISTORY_LEAGUE, 2025, null, null).rows())
+        assertThat(predictionQueryService.history(HISTORY_LEAGUE, 2025, true, null, null).rows())
                 .as("the player bet on nothing in the season before")
                 .isEmpty();
     }
 
     @Test
-    void theHistoryPagesWithTheSameCursorAsMyOwn() {
-        signedInAs(VIEWER);
+    void theHistoryPagesWithAnOpaqueCursor() {
+        signedInAs(PEER);
 
-        PredictionHistory first = predictionQueryService.settledHistoryOf(PEER, null, null, 2, null);
-        PredictionHistory second = predictionQueryService.settledHistoryOf(PEER, null, null, 2, first.nextCursor());
+        PredictionHistory first = predictionQueryService.history(null, null, true, 2, null);
+        PredictionHistory second = predictionQueryService.history(null, null, true, 2, first.nextCursor());
 
         assertThat(first.rows()).extracting(CompetitionFixture::fixtureId).containsExactly(973201L, 973102L);
         assertThat(second.rows()).extracting(CompetitionFixture::fixtureId).containsExactly(973101L);
         assertThat(second.nextCursor()).isNull();
-    }
-
-    @Test
-    void somebodyWhoSharesNoGroupCannotLookAtAll() {
-        signedInAs(STRANGER);
-
-        assertThatThrownBy(() -> predictionQueryService.settledHistoryOf(PEER, null, null, null, null))
-                .isInstanceOf(UserNotVisibleException.class);
     }
 }

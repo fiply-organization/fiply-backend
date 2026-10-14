@@ -183,6 +183,13 @@ jej nie ma.
 **B3. Endpointy bez odbiorcy w aplikacji — do decyzji przed sprzątaniem** — FAKT (nie są wołane) /
 PRZYPUSZCZENIE (że nie będą)
 
+**Rozstrzygnięte 2026-10-14 (odpowiedź Patryka):** usunięte `GET /api/leaderboard` bez `groupId` (razem
+z sorted setem, skryptem Lua, `PointsListener` i `LeaderboardStore`; z Redisa została tylko chwila migawki
+dla ruchu w rankingu grupy), ranking meczu, `GET /api/users/{userId}/predictions`,
+`…/predictions/compare/{userId}`, `DELETE /api/me/account/sign-up` i wyciszanie (`/mute`, pola `muted`,
+`mutedUntil`). **Zostaje** `/rank/history` pod przyszły wykres. B1 (wymagalność pól) — zgoda, osobnym krokiem.
+Tabela niżej to stan sprzed decyzji.
+
 | endpoint | stan po stronie aplikacji | propozycja |
 |---|---|---|
 | `GET /api/leaderboard` bez `groupId` (globalny i `scope=FRIENDS`) | Ranking i „Znajomi” jadą na `/api/leaderboard/ladder`; `/api/leaderboard` tylko z `groupId` (`lib/groupRanking.ts:26`) | Zapytać Patryka, czy ranking punktowy wraca. Jeśli nie, odchodzi cały mechanizm: sorted set w Redisie, skrypt Lua, `LeaderboardSnapshotJob`, `PointsListener`, `LeaderboardStore`, a audyt 4.1 traci znaczenie. Duże uproszczenie, ale decyzja produktowa. |

@@ -38,12 +38,6 @@ public class NotificationSettings {
     @Column(nullable = false)
     private boolean groups;
 
-    @Column(nullable = false)
-    private boolean muted;
-
-    @Column(name = "muted_until")
-    private OffsetDateTime mutedUntil;
-
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
@@ -63,30 +57,7 @@ public class NotificationSettings {
         this.updatedAt = now;
     }
 
-    public void mute(OffsetDateTime until, OffsetDateTime now) {
-        this.muted = true;
-        this.mutedUntil = until;
-        this.updatedAt = now;
-    }
-
-    public void unmute(OffsetDateTime now) {
-        this.muted = false;
-        this.mutedUntil = null;
-        this.updatedAt = now;
-    }
-
-    public boolean isMutedAt(OffsetDateTime now) {
-        return muted && (mutedUntil == null || mutedUntil.isAfter(now));
-    }
-
-    public OffsetDateTime mutedUntilAt(OffsetDateTime now) {
-        return isMutedAt(now) ? mutedUntil : null;
-    }
-
-    public boolean allows(PushCategory category, OffsetDateTime now) {
-        if (isMutedAt(now)) {
-            return false;
-        }
+    public boolean allows(PushCategory category) {
         return switch (category) {
             case MATCH_START -> matchStart;
             case MATCH_GOAL -> matchGoals;

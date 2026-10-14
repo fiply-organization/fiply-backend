@@ -7,7 +7,6 @@ import com.fiply.users.internal.ExportLinkNotFoundException;
 import com.fiply.users.internal.ExportRequestedTooSoonException;
 import com.fiply.users.internal.InvalidAccountUpdateException;
 import com.fiply.users.internal.LoginChangeTooSoonException;
-import com.fiply.users.internal.SignUpNotAbandonableException;
 import com.fiply.users.internal.identity.exception.IdentityConflictException;
 import com.fiply.users.internal.identity.TooManyCodeRequestsException;
 import com.fiply.users.internal.identity.exception.IdentityProviderException;
@@ -77,11 +76,6 @@ class AuthExceptionHandler {
     @ExceptionHandler(ExportLinkNotFoundException.class)
     ProblemDetail handleExportLinkNotFound(ExportLinkNotFoundException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
-    }
-
-    @ExceptionHandler(SignUpNotAbandonableException.class)
-    ProblemDetail handleSignUpNotAbandonable(SignUpNotAbandonableException e) {
-        return conflict(e.getMessage(), e.reason().name());
     }
 
     @ExceptionHandler(AccountDeletionRefusedException.class)
