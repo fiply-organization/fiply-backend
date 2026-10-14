@@ -27,6 +27,7 @@ spring:
     hikari:
       pool-name: fiply-pool
       maximum-pool-size: ${DB_POOL_SIZE:20}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:10000}
       minimum-idle: 2
   jpa:
     hibernate:

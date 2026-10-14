@@ -1,5 +1,6 @@
 package com.fiply.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.task.ThreadPoolTaskExecutorBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,5 +14,11 @@ public class AsyncConfig {
     @Bean(name = {"applicationTaskExecutor", "taskExecutor"})
     ThreadPoolTaskExecutor applicationTaskExecutor(ThreadPoolTaskExecutorBuilder builder) {
         return builder.build();
+    }
+
+    @Bean(name = "pushExecutor")
+    ThreadPoolTaskExecutor pushExecutor(ThreadPoolTaskExecutorBuilder builder,
+                                        @Value("${app.push.pool-size:2}") int poolSize) {
+        return builder.corePoolSize(poolSize).threadNamePrefix("push-").build();
     }
 }

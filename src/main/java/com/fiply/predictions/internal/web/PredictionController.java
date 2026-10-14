@@ -101,7 +101,7 @@ class PredictionController {
                     + "travel together and at least one bet has to be present.")
     @ApiResponses({
             @ApiResponse(responseCode = "404", description = "Fixture not found"),
-            @ApiResponse(responseCode = "409", description = "Fixture is locked, kickoff passed or it is not upcoming (reason PREDICTION_LOCKED), or two saves raced and this one should be retried (reason CONCURRENT_UPDATE)"),
+            @ApiResponse(responseCode = "409", description = "Fixture is locked, kickoff passed or it is not upcoming (reason PREDICTION_LOCKED), or two saves raced and this one should be retried (reason CONCURRENT_UPDATE), or the caller has not chosen a nickname yet (reason NICKNAME_REQUIRED)"),
             @ApiResponse(responseCode = "422", description = "Scorer/assist player is not in either team's squad"),
             @ApiResponse(responseCode = "400", description = "Half a score, no bet at all, or a value out of range")
     })

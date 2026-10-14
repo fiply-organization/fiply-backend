@@ -25,7 +25,7 @@ class FriendNotifier {
     private final UserDirectoryPort userDirectory;
     private final NotificationsApi notifications;
 
-    @Async
+    @Async("pushExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     void onFriendshipNotice(FriendshipNotice notice) {
         UserDirectoryPort.PlayerProfile actor = userDirectory.profiles(List.of(notice.actorId())).get(notice.actorId());

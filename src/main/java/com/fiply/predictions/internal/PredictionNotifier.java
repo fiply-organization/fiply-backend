@@ -72,7 +72,7 @@ class PredictionNotifier {
                         teamName(fixture.home()), teamName(fixture.away()), bettors)));
     }
 
-    @Async
+    @Async("pushExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     void onKickoffDetected(FixtureKickoffDetected event) {
         sendToEach(event.bettors(), PushCategory.MATCH_START, KICKOFF_TITLE_KEY, KICKOFF_BODY_KEY,
@@ -84,7 +84,7 @@ class PredictionNotifier {
         return team == null || team.name() == null ? "" : team.name();
     }
 
-    @Async
+    @Async("pushExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     void onGoalDetected(FixtureGoalDetected event) {
         sendToEach(event.bettors(), PushCategory.MATCH_GOAL, GOAL_TITLE_KEY, GOAL_BODY_KEY,
@@ -95,7 +95,7 @@ class PredictionNotifier {
                         "goalsAway", event.goalsAway()));
     }
 
-    @Async
+    @Async("pushExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     void onPostponementDetected(FixturePostponementDetected event) {
         sendToEach(event.bettors(), PushCategory.MATCH_RESULT, POSTPONED_TITLE_KEY, POSTPONED_BODY_KEY,
@@ -110,7 +110,7 @@ class PredictionNotifier {
                 .toList());
     }
 
-    @Async
+    @Async("pushExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     void onFixtureSettled(FixtureSettled event) {
         if (event.byUser().isEmpty()) {

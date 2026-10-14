@@ -35,15 +35,14 @@ class RankLadderService implements RankLadderApi {
         String stored = RankSport.require(sport);
         LocalDate today = calendar.today();
         String seasonKey = calendar.latestStarted(today).key();
-        boolean everyone = circle == null;
-        List<UUID> players = everyone ? List.of(viewer) : List.copyOf(circle);
+        List<UUID> players = circle == null ? null : List.copyOf(circle);
         Bounds bounds = Bounds.of(family);
 
         PlayerRankSeasonRepository.LadderSize counts =
-                playerSeasons.ladderSize(stored, seasonKey, everyone, players, bounds.min(), bounds.max());
+                playerSeasons.ladderSize(stored, seasonKey, players, bounds.min(), bounds.max());
         int ranked = counts.getRanked().intValue();
         int unranked = counts.getUnranked().intValue();
-        Optional<Long> viewerPosition = playerSeasons.positionOf(stored, seasonKey, everyone, players,
+        Optional<Long> viewerPosition = playerSeasons.positionOf(stored, seasonKey, players,
                 bounds.min(), bounds.max(), viewer);
         boolean viewerMissing = viewerPosition.isEmpty() && (family == null || family == RankFamily.UNRANKED)
                 && playerSeasons.findByUserIdAndSportAndSeasonKey(viewer, stored, seasonKey).isEmpty();
@@ -52,7 +51,7 @@ class RankLadderService implements RankLadderApi {
         int from = start != null ? Math.max(0, start) : aroundViewer(viewerAt, total, size);
 
         List<LadderEntry> entries = new ArrayList<>();
-        for (PlayerRankSeasonRepository.LadderRow row : playerSeasons.ladder(stored, seasonKey, everyone, players, bounds.min(), bounds.max(),
+        for (PlayerRankSeasonRepository.LadderRow row : playerSeasons.ladder(stored, seasonKey, players, bounds.min(), bounds.max(),
                 from + 1L, (long) from + size)) {
             entries.add(entry(row));
         }
@@ -61,11 +60,11 @@ class RankLadderService implements RankLadderApi {
                     unranked + 1, null));
         }
         return new LadderPage(seasonKey, total, from, withPreviousPositions(entries, stored, seasonKey, today,
-                everyone, players, bounds));
+                players, bounds));
     }
 
     private List<LadderEntry> withPreviousPositions(List<LadderEntry> entries, String sport, String seasonKey,
-                                                    LocalDate today, boolean everyone, List<UUID> players,
+                                                    LocalDate today, List<UUID> players,
                                                     Bounds bounds) {
         if (entries.isEmpty()) {
             return List.of();
@@ -73,7 +72,7 @@ class RankLadderService implements RankLadderApi {
         List<UUID> pageUsers = entries.stream().map(LadderEntry::userId).toList();
         Map<UUID, Integer> previous = new HashMap<>();
         for (PlayerRankSeasonRepository.PreviousPosition row : playerSeasons.previousPositions(sport, seasonKey,
-                today, everyone, players, bounds.min(), bounds.max(), pageUsers)) {
+                today, players, bounds.min(), bounds.max(), pageUsers)) {
             previous.put(UUID.fromString(row.getUserId()), row.getPosition().intValue());
         }
         return entries.stream()

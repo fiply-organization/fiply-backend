@@ -11,8 +11,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 import java.util.List;
@@ -65,10 +67,17 @@ class GroupNotifierTest {
     @EnableAsync
     @EnableTransactionManagement
     static class AsyncListeners {
+
+        @Bean
+        ThreadPoolTaskExecutor pushExecutor() {
+            ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+            executor.setThreadNamePrefix("push-");
+            return executor;
+        }
     }
 
     @Test
-    void thePushLeavesTheThreadThatCommittedSoItsConnectionIsBackInThePoolFirst() {
+    void thePushLeavesTheCommittingThreadForThePushExecutor() {
         AtomicReference<Thread> sender = new AtomicReference<>();
         doAnswer(invocation -> {
             sender.set(Thread.currentThread());
@@ -84,6 +93,7 @@ class GroupNotifierTest {
 
             verify(notifications, timeout(5_000)).send(any());
             assertThat(sender.get()).isNotNull().isNotSameAs(Thread.currentThread());
+            assertThat(sender.get().getName()).startsWith("push-");
         }
     }
 }
