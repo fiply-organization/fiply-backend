@@ -122,6 +122,7 @@ app:
     resubmit-min-age: ${EVENTS_RESUBMIT_MIN_AGE:5m}
   cache:
     catalog-ttl: ${APP_CACHE_CATALOG_TTL:60s}
+    fixture-list-ttl: ${APP_CACHE_FIXTURE_LIST_TTL:15s}
   football:
     knockout-league-ids: ${KNOCKOUT_LEAGUE_IDS:2,3,848}
     allow-mock: ${FOOTBALL_ALLOW_MOCK:false}

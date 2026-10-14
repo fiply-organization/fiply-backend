@@ -33,6 +33,7 @@ class RankLadderService implements RankLadderApi {
     public LadderPage ladder(String sport, Set<UUID> circle, RankFamily family, UUID viewer, Integer start,
                              int size) {
         String stored = RankSport.require(sport);
+        playerSeasons.planWithActualValues();
         LocalDate today = calendar.today();
         String seasonKey = calendar.latestStarted(today).key();
         List<UUID> players = circle == null ? null : List.copyOf(circle);

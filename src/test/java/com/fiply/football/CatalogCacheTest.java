@@ -10,7 +10,11 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.cache.RedisCache;
 import org.springframework.data.redis.serializer.RedisSerializationContext.SerializationPair;
 
+import java.time.Duration;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -22,6 +26,9 @@ class CatalogCacheTest {
     @Autowired
     CacheManager cacheManager;
 
+    @Autowired
+    FootballApi footballApi;
+
     @Test
     void everyCatalogReadHasItsOwnCache() {
         assertThat(cacheManager.getCacheNames())
@@ -29,7 +36,7 @@ class CatalogCacheTest {
                         + "serializer, which cannot write our records")
                 .contains("catalog-fixture-squads", "catalog-fixture-lineups", "catalog-fixture-statistics",
                         "catalog-fixture-form", "catalog-competition-leaders", "catalog-competition-standings",
-                        "catalog-competition-bracket");
+                        "catalog-competition-bracket", "catalog-fixture-day", "catalog-fixture-month");
     }
 
     @Test
@@ -93,6 +100,48 @@ class CatalogCacheTest {
         assertThat(roundTrip("catalog-fixture-lineups", lineups))
                 .as("kickoff timestamps have to come back as the same moment, offset included")
                 .isEqualTo(lineups);
+    }
+
+    @Test
+    void aDayOfFixturesSurvivesTheRoundTripAndLivesOnlyFifteenSeconds() {
+        List<FixtureInfo> day = List.of(
+                new FixtureInfo(555L, 39L, 2026, OffsetDateTime.parse("2026-10-17T22:30:00Z"),
+                        LocalDate.parse("2026-10-18"), FixtureStatus.LIVE, 45,
+                        new TeamInfo(2001L, "FC Barcelona", "FCB", "logo", null),
+                        new TeamInfo(2002L, "Real Madrid", "RMA", "logo", false),
+                        1, 0, "Regular Season - 9", null, null, false, 2, LivePeriod.FIRST_HALF),
+                new FixtureInfo(556L, 39L, 2026, OffsetDateTime.parse("2026-10-18T14:00:00Z"),
+                        LocalDate.parse("2026-10-18"), FixtureStatus.UPCOMING, null,
+                        new TeamInfo(2003L, "Levante", null, null, null),
+                        new TeamInfo(2004L, "Girona", "GIR", "logo", null),
+                        null, null, null, null, null, false, null, null));
+
+        assertThat(roundTrip("catalog-fixture-day", day))
+                .as("a match not started keeps null goals, it does not come back as 0:0")
+                .isEqualTo(day);
+        assertThat(roundTrip("catalog-fixture-month", day)).isEqualTo(day);
+        assertThat(((RedisCache) cacheManager.getCache("catalog-fixture-day")).getCacheConfiguration()
+                .getTtlFunction().getTimeToLive(day, day))
+                .as("the list carries live scores, so it may lag the database by one app refresh at most")
+                .isEqualTo(Duration.ofSeconds(15));
+    }
+
+    @Test
+    void theDayAndMonthListsAreCachedPerZone() {
+        Cache days = cacheManager.getCache("catalog-fixture-day");
+        Cache months = cacheManager.getCache("catalog-fixture-month");
+        try {
+            footballApi.fixtures(LocalDate.parse("2031-02-03"), null);
+            footballApi.fixtures(LocalDate.parse("2031-02-03"), ZoneId.of("Europe/London"));
+            footballApi.fixtures(YearMonth.parse("2031-02"), ZoneId.of("Asia/Tokyo"));
+
+            assertThat(days.get("2031-02-03:")).as("no zone means the display zone").isNotNull();
+            assertThat(days.get("2031-02-03:Europe/London")).isNotNull();
+            assertThat(months.get("2031-02:Asia/Tokyo")).isNotNull();
+        } finally {
+            days.clear();
+            months.clear();
+        }
     }
 
     @SuppressWarnings("unchecked")

@@ -58,7 +58,11 @@ migracje `V1`–`V18`, 35 tabel (33 aplikacyjne + `event_publication` Modulitha 
   odświeżeniu pary (najdalej po 7 dniach). Nowa nullowalna kolumna, więc zgodna wstecz.
 - **`V16` (ranks)** — `idx_rank_days_latest` pod „wczorajsze pozycje” w tabeli rangi
   (`PlayerRankSeasonRepository.previousPositions`): bez niego `DISTINCT ON (user_id)` sortował cały `rank_days`
-  na dysku przy każdym wejściu na tabelę (audyt 2026-10, 1.1).
+  na dysku przy każdym wejściu na tabelę (audyt 2026-10, 1.1). ⚠️ **Plan ogólny przygotowanego zapytania
+  indeksu nie użyje**, bo nie zna daty i zaniża liczbę wierszy, więc wybiera Seq Scan i sort na dysku
+  (pomiar 2026-10-14: 160 ms zamiast 32 ms). Dlatego `RankLadderService.ladder` zaczyna transakcję od
+  `planWithActualValues()` (`set_config('plan_cache_mode', 'force_custom_plan', true)`, tylko do końca tej
+  transakcji). **Nie usuwaj tego** — wynik wygląda tak samo, różnicę widać dopiero pod obciążeniem.
 - **`V17` (football), `V18` (groups)** — usunięte indeksy będące prefiksem unikatu na tej samej tabeli
   (`idx_seasons_league`, `idx_fixture_lineups_fixture`, `idx_fixture_lineup_players_lineup`,
   `idx_fixture_statistics_fixture`, `idx_group_members_group`, `idx_group_leagues_group`). Zapytania obsługuje
@@ -198,6 +202,13 @@ Cztery rzeczy trzymają to przy zdrowiu:
   też odpowiedź błędu i kazał krawędzi trzymać 404 przez minutę. Spring Security dopisuje `no-store`
   domyślnie, ale **wycofuje się w całości**, gdy `Cache-Control` już jest; dlatego pilnuje tego test
   przez pełny łańcuch filtrów (`CatalogCacheHeadersTest`), a nie sam kontroler.
+- **Lista meczów dnia i kalendarz miesiąca mają osobny, krótszy TTL** (2026-10-14,
+  `app.cache.fixture-list-ttl`, **15 s**, cache `catalog-fixture-day` i `catalog-fixture-month`, klucz
+  `dzień:strefa`). Odpowiedź jest wspólna dla wszystkich graczy w strefie, a aplikacja odpytuje ją co
+  30 s. W teście obciążeniowym była to największa pozycja czasu bazy (46%, `docs/obciazenie-2026-10.md`,
+  C4). Lista niesie wynik na żywo, więc TTL jest krótszy niż odświeżanie aplikacji; wynik i tak
+  przychodzi z API-Football co minutę. To, co zależy od gracza (moje grupy, moje typy), dokłada
+  `predictions` już po odczycie z cache. Krawędź tych list nie cache'uje, bo endpointy wymagają tokenu.
 - **W testach cache jest wyłączony** (`spring.cache.type=none` w `@IntegrationTest`). Włączony
   sprawia, że testy zaczynają widzieć nawzajem swoje wyniki i psują się zależnie od kolejności.
 
