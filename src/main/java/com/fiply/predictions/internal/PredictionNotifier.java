@@ -3,7 +3,6 @@ package com.fiply.predictions.internal;
 import com.fiply.notifications.NotificationsApi;
 import com.fiply.notifications.PushCategory;
 import com.fiply.notifications.PushMessage;
-import com.fiply.predictions.internal.domain.UserPrediction;
 import com.fiply.predictions.internal.domain.UserPredictionRepository;
 import com.fiply.predictions.internal.port.FixturePort;
 import com.fiply.shared.events.FixtureKickedOffEvent;
@@ -11,6 +10,7 @@ import com.fiply.shared.events.FixtureScoreChangedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -73,6 +72,7 @@ class PredictionNotifier {
                         teamName(fixture.home()), teamName(fixture.away()), bettors)));
     }
 
+    @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     void onKickoffDetected(FixtureKickoffDetected event) {
         sendToEach(event.bettors(), PushCategory.MATCH_START, KICKOFF_TITLE_KEY, KICKOFF_BODY_KEY,
@@ -84,6 +84,7 @@ class PredictionNotifier {
         return team == null || team.name() == null ? "" : team.name();
     }
 
+    @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     void onGoalDetected(FixtureGoalDetected event) {
         sendToEach(event.bettors(), PushCategory.MATCH_GOAL, GOAL_TITLE_KEY, GOAL_BODY_KEY,
@@ -94,6 +95,7 @@ class PredictionNotifier {
                         "goalsAway", event.goalsAway()));
     }
 
+    @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     void onPostponementDetected(FixturePostponementDetected event) {
         sendToEach(event.bettors(), PushCategory.MATCH_RESULT, POSTPONED_TITLE_KEY, POSTPONED_BODY_KEY,
@@ -108,6 +110,7 @@ class PredictionNotifier {
                 .toList());
     }
 
+    @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     void onFixtureSettled(FixtureSettled event) {
         if (event.byUser().isEmpty()) {
@@ -145,8 +148,6 @@ class PredictionNotifier {
         if (occurredAt.plus(LIVE_PUSH_DEADLINE).isBefore(clock.instant())) {
             return Set.of();
         }
-        return repository.findByFixtureApiId(fixtureApiId).stream()
-                .map(UserPrediction::getUserId)
-                .collect(Collectors.toSet());
+        return repository.findBettorsOfFixture(fixtureApiId);
     }
 }

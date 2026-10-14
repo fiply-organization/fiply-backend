@@ -147,10 +147,10 @@ public class RankService {
     }
 
     private void persist(UUID userId, String sport, String seasonKey, RankEngine.Result result) {
-        changeRepository.deleteSeason(userId, sport, seasonKey);
-        dayRepository.deleteSeason(userId, sport, seasonKey);
         Optional<PlayerRankSeason> existing = playerSeasons.findByUserIdAndSportAndSeasonKey(userId, sport, seasonKey);
         if (result.settledCount() == 0) {
+            changeRepository.deleteSeason(userId, sport, seasonKey);
+            dayRepository.deleteSeason(userId, sport, seasonKey);
             existing.ifPresent(playerSeasons::delete);
             return;
         }
@@ -162,12 +162,50 @@ public class RankService {
                         result.lastSettledAt(), result.lastBetId()),
                 OffsetDateTime.now(clock));
         playerSeasons.save(row);
-        result.changes().forEach(change -> changeRepository.save(RankChange.record(userId, sport, seasonKey,
-                change.from() == null ? null : RankEngine.tierOf(change.from()), RankEngine.tierOf(change.to()),
-                change.barAfter(), change.betId(), change.at())));
-        result.days().forEach(day -> dayRepository.save(RankDay.of(userId, sport, seasonKey, day.day(),
-                RankEngine.tierOf(day.division()), day.division() == null ? UNRANKED_INDEX : day.division(), day.bar(),
-                day.settledCount(), day.accuracy())));
+        replaceChanges(userId, sport, seasonKey, result.changes().stream()
+                .map(change -> RankChange.record(userId, sport, seasonKey,
+                        change.from() == null ? null : RankEngine.tierOf(change.from()),
+                        RankEngine.tierOf(change.to()), change.barAfter(), change.betId(), change.at()))
+                .toList());
+        replaceDays(userId, sport, seasonKey, result.days().stream()
+                .map(day -> RankDay.of(userId, sport, seasonKey, day.day(), RankEngine.tierOf(day.division()),
+                        day.division() == null ? UNRANKED_INDEX : day.division(), day.bar(), day.settledCount(),
+                        day.accuracy()))
+                .toList());
+    }
+
+    private void replaceChanges(UUID userId, String sport, String seasonKey, List<RankChange> wanted) {
+        List<RankChange> stored =
+                changeRepository.findByUserIdAndSportAndSeasonKeyOrderByChangedAtAscIdAsc(userId, sport, seasonKey);
+        int kept = 0;
+        while (kept < stored.size() && kept < wanted.size() && stored.get(kept).sameAs(wanted.get(kept))) {
+            kept++;
+        }
+        if (kept < stored.size()) {
+            changeRepository.deleteAllInBatch(stored.subList(kept, stored.size()));
+        }
+        changeRepository.saveAll(wanted.subList(kept, wanted.size()));
+    }
+
+    private void replaceDays(UUID userId, String sport, String seasonKey, List<RankDay> wanted) {
+        Map<LocalDate, RankDay> stored = dayRepository.findByUserIdAndSportAndSeasonKeyOrderByDay(userId, sport,
+                seasonKey).stream().collect(Collectors.toMap(RankDay::getDay, Function.identity()));
+        List<RankDay> stale = new ArrayList<>();
+        List<RankDay> fresh = new ArrayList<>();
+        for (RankDay day : wanted) {
+            RankDay current = stored.remove(day.getDay());
+            if (current == null || !current.sameStateAs(day)) {
+                fresh.add(day);
+                if (current != null) {
+                    stale.add(current);
+                }
+            }
+        }
+        stale.addAll(stored.values());
+        if (!stale.isEmpty()) {
+            dayRepository.deleteAllInBatch(stale);
+        }
+        dayRepository.saveAll(fresh);
     }
 
     private RankView rankFor(UUID userId, String sport) {

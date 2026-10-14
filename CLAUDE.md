@@ -98,7 +98,8 @@ Streszczenie — uzasadnienia i wyjątki w plikach z mapy.
   **Nie** zastępuj tego `simple.concurrency-limit` (zakleszczenie).
 
 **Dane (§4, §6)**
-- **Migracje edytujemy w miejscu**, jeden plik na moduł (`V1`–`V9`); nowy moduł = nowy plik na końcu. Po zmianie `docker compose down -v`.
+- **Wdrożonych migracji NIE edytujemy** — produkcja ma dane od 2026-10-12, a Flyway sprawdza sumy kontrolne.
+  Każda zmiana schematu to nowy plik na końcu, nazwany modułem (`V16__ranks_…`), zgodny wstecz (§9).
 - Zero joinów i FK między modułami; referencje po `apiId` football; sezon = `(league_api_id, season_year)`, nie `seasons.id`.
 - Pieniądze/kursy: `NUMERIC` + `BigDecimal`. Statystyki nullowalne — **brak danej to `null`, nie `0`** (wyjątek: `clean_sheets`).
 - Snapshot kolumny z innego modułu: źródło niezmienne → wystarczy snapshot; zmienne → snapshot **ze zdarzeniem**.
@@ -148,7 +149,7 @@ Streszczenie — uzasadnienia i wyjątki w plikach z mapy.
   → **po angielsku**. Proza, dokumentacja, ten plik → **po polsku**.
 - Dokumentacja API = **adnotacje springdoc**, nie Javadoc.
 - Trzymaj kod w odpowiednim module; nie przeciekaj logiki do `shared`.
-- Zmiana schematu → **dopisz do istniejącej migracji** (§6) + `docker compose down -v`.
+- Zmiana schematu → **nowy plik migracji na końcu** (§6), nigdy edycja wdrożonego.
 - Każda zmiana w modelu pieniędzy/kursów → sprawdź, czy to `BigDecimal`/`NUMERIC`.
 - **Nowy endpoint = adnotacje springdoc + reguła w `SecurityConfig` + wpis
   w `SecurityRulesTest`.** Request ręczny daje generowana kolekcja Postmana.

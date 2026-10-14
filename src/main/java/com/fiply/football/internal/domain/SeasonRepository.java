@@ -2,6 +2,7 @@ package com.fiply.football.internal.domain;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
@@ -17,7 +18,8 @@ public interface SeasonRepository extends JpaRepository<Season, Long> {
 
     Optional<Season> findFirstByLeague_ApiIdAndYearLessThanOrderByYearDesc(Long leagueApiId, Integer year);
 
-    List<Season> findByLeague_ApiIdIn(Collection<Long> leagueApiIds);
+    @Query("select s from Season s join fetch s.league l where l.apiId in :leagueApiIds")
+    List<Season> findWithLeagueByLeagueApiIds(@Param("leagueApiIds") Collection<Long> leagueApiIds);
 
     @Query("select s from Season s join fetch s.league where s.current = true")
     List<Season> findCurrentWithLeague();

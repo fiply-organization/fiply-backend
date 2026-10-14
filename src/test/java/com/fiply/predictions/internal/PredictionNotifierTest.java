@@ -2,7 +2,6 @@ package com.fiply.predictions.internal;
 
 import com.fiply.notifications.NotificationsApi;
 import com.fiply.notifications.PushMessage;
-import com.fiply.predictions.internal.domain.UserPrediction;
 import com.fiply.predictions.internal.domain.UserPredictionRepository;
 import com.fiply.predictions.internal.port.FixturePort;
 import com.fiply.shared.events.FixtureKickedOffEvent;
@@ -86,23 +85,19 @@ class PredictionNotifierTest {
 
     @Test
     void aGoalReachesEverybodyWhoBetOnThatMatch() {
-        when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of(
-                UserPrediction.exactScore(BETTOR, FIXTURE, 3, 1),
-                UserPrediction.scorer(BETTOR, FIXTURE, 7001L),
-                UserPrediction.exactScore(OTHER_BETTOR, FIXTURE, 1, 1)));
+        when(repository.findBettorsOfFixture(FIXTURE)).thenReturn(Set.of(BETTOR, OTHER_BETTOR));
         scoreIs(1, 0);
 
         goalIsDetectedAndDelivered();
 
         List<PushMessage> sent = captureSent();
         assertThat(sent).extracting(PushMessage::userId)
-                .as("two bets by one player are still one push")
                 .containsExactlyInAnyOrder(BETTOR, OTHER_BETTOR);
     }
 
     @Test
     void nobodyBetSoNothingIsSentAndTheMatchIsNotEvenRead() {
-        when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of());
+        when(repository.findBettorsOfFixture(FIXTURE)).thenReturn(Set.of());
 
         notifier().onScoreChanged(new FixtureScoreChangedEvent(FIXTURE, NOW));
 
@@ -112,8 +107,7 @@ class PredictionNotifierTest {
 
     @Test
     void theProviderIsNotCalledWhileTheListenerStillHoldsItsTransaction() {
-        when(repository.findByFixtureApiId(FIXTURE))
-                .thenReturn(List.of(UserPrediction.exactScore(BETTOR, FIXTURE, 3, 1)));
+        when(repository.findBettorsOfFixture(FIXTURE)).thenReturn(Set.of(BETTOR));
         scoreIs(1, 0);
 
         notifier().onScoreChanged(new FixtureScoreChangedEvent(FIXTURE, NOW));
@@ -124,8 +118,7 @@ class PredictionNotifierTest {
 
     @Test
     void theMessageCarriesKeysAndArgumentsRatherThanReadyProse() {
-        when(repository.findByFixtureApiId(FIXTURE))
-                .thenReturn(List.of(UserPrediction.exactScore(BETTOR, FIXTURE, 3, 1)));
+        when(repository.findBettorsOfFixture(FIXTURE)).thenReturn(Set.of(BETTOR));
         scoreIs(2, 1);
 
         goalIsDetectedAndDelivered();
@@ -142,8 +135,7 @@ class PredictionNotifierTest {
 
     @Test
     void aMatchWithoutAKnownScoreIsSkipped() {
-        when(repository.findByFixtureApiId(FIXTURE))
-                .thenReturn(List.of(UserPrediction.exactScore(BETTOR, FIXTURE, 3, 1)));
+        when(repository.findBettorsOfFixture(FIXTURE)).thenReturn(Set.of(BETTOR));
         when(fixturePort.matchTruth(FIXTURE)).thenReturn(Optional.empty());
 
         notifier().onScoreChanged(new FixtureScoreChangedEvent(FIXTURE, NOW));
@@ -182,9 +174,7 @@ class PredictionNotifierTest {
 
     @Test
     void aKickOffReachesEverybodyWhoBetWithTheTeamsNamed() {
-        when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of(
-                UserPrediction.exactScore(BETTOR, FIXTURE, 3, 1),
-                UserPrediction.exactScore(OTHER_BETTOR, FIXTURE, 1, 1)));
+        when(repository.findBettorsOfFixture(FIXTURE)).thenReturn(Set.of(BETTOR, OTHER_BETTOR));
         when(fixturePort.listFixtures(List.of(FIXTURE))).thenReturn(List.of(new FixturePort.FixtureListItem(
                 FIXTURE, 39L, NOW.atOffset(ZoneOffset.UTC), null, FixturePort.FixtureState.LIVE, 1,
                 new FixturePort.TeamRef(1L, "Legia", "LEG", null),

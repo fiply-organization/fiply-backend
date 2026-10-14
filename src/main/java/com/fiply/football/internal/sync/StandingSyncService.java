@@ -11,6 +11,7 @@ import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -31,6 +32,7 @@ public class StandingSyncService {
     private final FixtureRepository fixtureRepository;
     private final StandingApiClient standingApiClient;
     private final StandingSyncWriter writer;
+    private final Clock clock;
     private final Map<Long, OffsetDateTime> lastSynced = new ConcurrentHashMap<>();
 
     @Scheduled(fixedDelayString = "${football.sync.standings-interval:PT30M}", initialDelayString = "PT45S")
@@ -49,7 +51,7 @@ public class StandingSyncService {
             log.debug("League apiId={} declares no standings coverage, skipping", leagueApiId);
             return;
         }
-        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime now = OffsetDateTime.now(clock);
         if (!tableMayHaveMoved(leagueApiId, season.get(), now)) {
             log.debug("League apiId={} has had no match since its last table, skipping", leagueApiId);
             return;

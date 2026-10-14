@@ -10,12 +10,20 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableAsync;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -51,5 +59,31 @@ class GroupNotifierTest {
         assertThat(message.titleKey()).isEqualTo("push.group.joined.title");
         assertThat(message.bodyArgs()).containsExactly("Ola", "Ekipa");
         assertThat(message.data()).containsEntry("groupId", GROUP.toString());
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @EnableAsync
+    @EnableTransactionManagement
+    static class AsyncListeners {
+    }
+
+    @Test
+    void thePushLeavesTheThreadThatCommittedSoItsConnectionIsBackInThePoolFirst() {
+        AtomicReference<Thread> sender = new AtomicReference<>();
+        doAnswer(invocation -> {
+            sender.set(Thread.currentThread());
+            return null;
+        }).when(notifications).send(any());
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+            context.registerBean(UserDirectoryPort.class, () -> userDirectory);
+            context.registerBean(NotificationsApi.class, () -> notifications);
+            context.register(AsyncListeners.class, GroupNotifier.class);
+            context.refresh();
+
+            context.publishEvent(new MemberJoined(GROUP, "Ekipa", OWNER, NEWCOMER));
+
+            verify(notifications, timeout(5_000)).send(any());
+            assertThat(sender.get()).isNotNull().isNotSameAs(Thread.currentThread());
+        }
     }
 }

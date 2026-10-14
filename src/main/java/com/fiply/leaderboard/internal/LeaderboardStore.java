@@ -36,6 +36,20 @@ class LeaderboardStore {
             return 1
             """, Long.class);
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static final RedisScript<List<Long>> PLACES_IN = new DefaultRedisScript<>("""
+            local ahead = {}
+            for index, member in ipairs(ARGV) do
+              local score = redis.call('ZSCORE', KEYS[1], member)
+              if score then
+                ahead[index] = redis.call('ZCOUNT', KEYS[1], '(' .. score, '+inf')
+              else
+                ahead[index] = -1
+              end
+            end
+            return ahead
+            """, (Class) List.class);
+
     private final StringRedisTemplate redis;
 
     boolean record(UUID userId, int totalPoints, Instant calculatedAt) {
@@ -84,9 +98,19 @@ class LeaderboardStore {
         return placeIn(SCORES_KEY, points);
     }
 
-    Integer previousPlaceOf(UUID userId) {
-        Double score = redis.opsForZSet().score(PREVIOUS_KEY, userId.toString());
-        return score == null ? null : placeIn(PREVIOUS_KEY, points(score));
+    Map<UUID, Integer> previousPlacesOf(List<UUID> userIds) {
+        Map<UUID, Integer> places = new HashMap<>();
+        if (userIds.isEmpty()) {
+            return places;
+        }
+        List<Long> ahead = redis.execute(PLACES_IN, List.of(PREVIOUS_KEY),
+                userIds.stream().map(UUID::toString).toArray());
+        for (int index = 0; ahead != null && index < Math.min(ahead.size(), userIds.size()); index++) {
+            if (ahead.get(index) >= 0) {
+                places.put(userIds.get(index), ahead.get(index).intValue() + 1);
+            }
+        }
+        return places;
     }
 
     private int placeIn(String key, int points) {

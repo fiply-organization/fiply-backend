@@ -13,6 +13,9 @@ public interface RankChangeRepository extends JpaRepository<RankChange, Long> {
 
     List<RankChange> findByUserIdAndSportOrderByChangedAtDescIdDesc(UUID userId, String sport, Limit limit);
 
+    List<RankChange> findByUserIdAndSportAndSeasonKeyOrderByChangedAtAscIdAsc(UUID userId, String sport,
+                                                                              String seasonKey);
+
     @Modifying
     @Query("""
             delete from RankChange c

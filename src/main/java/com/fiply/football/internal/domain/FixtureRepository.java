@@ -79,10 +79,18 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
     @Query("select min(f.kickoffAt) from Fixture f where f.season = :season")
     Optional<OffsetDateTime> findEarliestKickoff(@Param("season") Season season);
 
-    @Query("select max(f.kickoffAt) from Fixture f where f.season = :season")
-    Optional<OffsetDateTime> findLatestKickoff(@Param("season") Season season);
-
-    boolean existsBySeasonAndStatusNotIn(Season season, Collection<FixtureStatus> statuses);
+    @Query("""
+            select new com.fiply.football.internal.domain.SeasonKickoffSpan(
+                f.season.id,
+                min(f.kickoffAt),
+                max(f.kickoffAt),
+                sum(case when f.status not in (com.fiply.football.FixtureStatus.FINISHED,
+                                               com.fiply.football.FixtureStatus.CANCELLED) then 1L else 0L end))
+            from Fixture f
+            where f.season in :seasons
+            group by f.season.id
+            """)
+    List<SeasonKickoffSpan> findKickoffSpans(@Param("seasons") Collection<Season> seasons);
 
     @Query("""
             select f from Fixture f
@@ -161,6 +169,20 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
 
     List<Fixture> findByStatusAndFinishedAnnouncedAtAfter(FixtureStatus status, OffsetDateTime after);
 
+    @Query("""
+            select distinct l.apiId from Fixture f
+            join f.season s
+            join s.league l
+            where l.apiId in :leagueApiIds
+              and ((f.kickoffAt >= :from and f.kickoffAt < :to)
+                or f.status = com.fiply.football.FixtureStatus.LIVE
+                or f.finishedAnnouncedAt > :announcedAfter)
+            """)
+    Set<Long> findLeaguesInPlayAround(@Param("leagueApiIds") Collection<Long> leagueApiIds,
+                                      @Param("from") OffsetDateTime from,
+                                      @Param("to") OffsetDateTime to,
+                                      @Param("announcedAfter") OffsetDateTime announcedAfter);
+
     List<Fixture> findByStatusAndKickoffAtBefore(FixtureStatus status, OffsetDateTime before);
 
     @Query("""
@@ -227,12 +249,16 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
             select f.apiId from Fixture f
             where f.season.coversFixtureStatistics = true
               and ((f.status = :live and f.kickoffAt >= :notBefore)
-                or (f.status = :finished and f.finishedAnnouncedAt >= :since))
+                or (f.status = :finished and f.finishedAnnouncedAt >= :justFinished)
+                or (f.status = :finished and f.finishedAnnouncedAt >= :revisitFrom
+                    and f.finishedAnnouncedAt < :revisitTo))
             """)
     List<Long> findStatisticsCandidates(@Param("live") FixtureStatus live,
                                         @Param("finished") FixtureStatus finished,
-                                        @Param("since") OffsetDateTime since,
-                                        @Param("notBefore") OffsetDateTime notBefore);
+                                        @Param("notBefore") OffsetDateTime notBefore,
+                                        @Param("justFinished") OffsetDateTime justFinished,
+                                        @Param("revisitFrom") OffsetDateTime revisitFrom,
+                                        @Param("revisitTo") OffsetDateTime revisitTo);
 
     @Query("""
             select f.apiId from Fixture f

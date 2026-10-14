@@ -255,6 +255,11 @@ osobny `@TransactionalEventListener` w fazie `AFTER_COMMIT`. Inaczej rollback zo
 wysłanych „zdobyłeś N punktów" za punkty, których nie ma w bazie, a synchroniczne wołanie FCM
 trzymało połączenie z bazą przez cały round-trip do Firebase. **Nie wołaj `NotificationsApi.send`
 z metody, która ma otwartą transakcję** — dostawca potrafi odpowiadać sekundami.
+⚠️ **Sam `AFTER_COMMIT` połączenia nie oddaje** (audyt 2026-10, 2.1): Spring woła `afterCommit` przed
+`afterCompletion`, a dopiero tam zamyka `EntityManager`, więc listener działa na wciąż pożyczonym połączeniu —
+w `FriendNotifier` i `GroupNotifier` w wątku requestu. Dlatego każdy listener `AFTER_COMMIT` ma też `@Async`
+(pula z `AsyncConfig`), a pilnuje tego `AfterCommitListenersTest`. Kolejność się nie zmienia: push dalej
+wychodzi wyłącznie po udanym commicie.
 **Powiadamiamy tylko tych, u których coś się zmieniło** — bez tego korekta VAR i ponowna dostawa
 zdarzenia (at-least-once) wysyłały duplikaty wszystkim obstawiającym.
 **Mecz odwołany to nie przegrana** — `push.settled.void.*`, nie `push.settled.lost.*`.

@@ -5,7 +5,7 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 ## 4. Model domeny
 
 Pełny docelowy model w `db-uml.txt`. **Poniżej to, co realnie istnieje w bazie** —
-migracje `V1`–`V15`, 35 tabel (33 aplikacyjne + `event_publication` Modulitha + `shedlock`):
+migracje `V1`–`V18`, 35 tabel (33 aplikacyjne + `event_publication` Modulitha + `shedlock`):
 
 **Jeden plik migracji na moduł, w kolejności zależności** (uporządkowane 2026-08-02):
 
@@ -56,11 +56,19 @@ migracje `V1`–`V15`, 35 tabel (33 aplikacyjne + `event_publication` Modulitha 
 - **`V15` (football)** — `head_to_head_matches.league_logo` (logo rozgrywek do `RecentMatch.competitionLogo`),
   wypełnione dla istniejących wierszy z `leagues`, gdy rozgrywki u nas są. Reszta dostaje logo przy
   odświeżeniu pary (najdalej po 7 dniach). Nowa nullowalna kolumna, więc zgodna wstecz.
+- **`V16` (ranks)** — `idx_rank_days_latest` pod „wczorajsze pozycje” w tabeli rangi
+  (`PlayerRankSeasonRepository.previousPositions`): bez niego `DISTINCT ON (user_id)` sortował cały `rank_days`
+  na dysku przy każdym wejściu na tabelę (audyt 2026-10, 1.1).
+- **`V17` (football), `V18` (groups)** — usunięte indeksy będące prefiksem unikatu na tej samej tabeli
+  (`idx_seasons_league`, `idx_fixture_lineups_fixture`, `idx_fixture_lineup_players_lineup`,
+  `idx_fixture_statistics_fixture`, `idx_group_members_group`, `idx_group_leagues_group`). Zapytania obsługuje
+  unikat zaczynający się od tej samej kolumny. Trzech dużych indeksów `user_predictions`/`player_rank_seasons` bez
+  użycia na pomiarze audytu **nie** usunięto: produkcja ma za mało danych, żeby `idx_scan` coś mówił (2026-10-14).
 
 ⚠️ **Produkcja działa od 2026-10-12, więc każda zmiana schematu to nowy plik na końcu** (`V12` i dalej) —
-Flyway sprawdza sumy kontrolne i edycja wdrożonej migracji wywraca start backendu na prod. Zdanie niżej
-opisuje tryb sprzed wdrożenia. Dopisując tabelę, **dopisz ją do pliku swojego modułu** — nie twórz nowej wersji. Nowy moduł
-dostaje nowy plik na końcu (tak powstało `V7` razem z modułem `ranks`).
+Flyway sprawdza sumy kontrolne i edycja wdrożonej migracji wywraca start backendu na prod. Nazwa pliku
+mówi, czyje tabele zmienia (`V16__ranks_…`); zmiana dotykająca dwóch modułów to dwa pliki. Do 2026-10-12
+obowiązywał tryb „jeden plik na moduł, edycja w miejscu” — stąd `V1`–`V9`.
 
 **Planowane, tabel NIE MA** (nie zakładaj, że istnieją): `Country`, `Venue`, `Odds`,
 `Bookmaker`, `Injury`, `Transfer`, `TeamStatistics`, `Achievement`, `UserAchievement`,

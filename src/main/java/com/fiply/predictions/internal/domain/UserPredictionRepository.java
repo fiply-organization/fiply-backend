@@ -43,6 +43,9 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
 
     boolean existsByUserId(UUID userId);
 
+    @Query("select distinct p.userId from UserPrediction p where p.fixtureApiId = :fixtureApiId")
+    Set<UUID> findBettorsOfFixture(@Param("fixtureApiId") long fixtureApiId);
+
     @Query(value = "select 1 from pg_advisory_xact_lock(hashtext('points-settlement'))", nativeQuery = true)
     int lockPointsSettlement();
 
@@ -52,9 +55,6 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
             order by p.userId
             """)
     List<UUID> findSettledPlayersAfter(@Param("after") UUID after, Limit limit);
-
-    @Query("select coalesce(sum(p.globalPoints), 0) from UserPrediction p where p.userId = :userId")
-    int sumGlobalPointsByUserId(@Param("userId") UUID userId);
 
     @Query("""
             select new com.fiply.predictions.internal.domain.UserPointsTotal(
@@ -264,6 +264,23 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
                                        @Param("seasonKeys") Collection<String> seasonKeys,
                                        @Param("allTime") boolean allTime,
                                        @Param("settledBefore") OffsetDateTime settledBefore);
+
+    @Query("""
+            select new com.fiply.predictions.internal.domain.UserSeasonPoints(
+                p.userId,
+                coalesce(p.fixtureLeagueApiId, p.leagueApiId),
+                coalesce(p.fixtureSeasonYear, p.seasonYear),
+                coalesce(sum(p.globalPoints), 0L))
+            from UserPrediction p
+            where p.userId in :userIds
+              and concat(cast(coalesce(p.fixtureLeagueApiId, p.leagueApiId) as String), ':',
+                         cast(coalesce(p.fixtureSeasonYear, p.seasonYear) as String)) in :seasonKeys
+              and p.settledAt is not null
+            group by p.userId, coalesce(p.fixtureLeagueApiId, p.leagueApiId),
+                     coalesce(p.fixtureSeasonYear, p.seasonYear)
+            """)
+    List<UserSeasonPoints> sumPointsPerSeason(@Param("userIds") Collection<UUID> userIds,
+                                              @Param("seasonKeys") Collection<String> seasonKeys);
 
     @Query("""
             select new com.fiply.predictions.internal.domain.UserTally(

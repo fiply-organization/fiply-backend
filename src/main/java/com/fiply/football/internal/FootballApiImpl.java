@@ -229,11 +229,10 @@ public class FootballApiImpl implements FootballApi {
     @Override
     @Cacheable(cacheNames = FootballCacheConfig.FIXTURE_SQUADS, key = "#a0")
     public List<PlayerCandidate> fixtureSquads(long fixtureApiId) {
-        Optional<Fixture> found = fixtureRepository.findDetailedByApiId(fixtureApiId);
-        if (found.isEmpty()) {
-            return List.of();
-        }
-        Fixture fixture = found.get();
+        return fixtureRepository.findDetailedByApiId(fixtureApiId).map(this::squadOf).orElseGet(List::of);
+    }
+
+    private List<PlayerCandidate> squadOf(Fixture fixture) {
         List<SquadMember> members = squadMemberRepository.findWithPlayersByTeamIn(
                 List.of(fixture.getHomeTeam(), fixture.getAwayTeam()));
         Set<Long> squad = members.stream().map(member -> member.getPlayer().getApiId()).collect(Collectors.toSet());
@@ -284,7 +283,7 @@ public class FootballApiImpl implements FootballApi {
         return fixtureRepository.findDetailedByApiId(fixtureApiId).map(fixture -> {
             Map<Long, FixtureLineup> byTeam = lineupRepository.findByFixtureApiId(fixtureApiId).stream()
                     .collect(Collectors.toMap(lineup -> lineup.getTeam().getApiId(), Function.identity(), (first, second) -> first));
-            Map<Long, PlayerCandidate> seasonNumbers = fixtureSquads(fixtureApiId).stream()
+            Map<Long, PlayerCandidate> seasonNumbers = squadOf(fixture).stream()
                     .collect(Collectors.toMap(PlayerCandidate::apiId, Function.identity(), (first, second) -> first));
             return new FixtureLineups(
                     fixtureApiId,

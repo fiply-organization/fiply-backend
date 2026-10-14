@@ -16,6 +16,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -32,6 +33,7 @@ public class LiveFixtureSyncService {
     private final FixtureApiClient fixtureApiClient;
     private final FixtureRepository fixtureRepository;
     private final FixtureSyncWriter writer;
+    private final Clock clock;
 
     @Scheduled(fixedDelayString = "PT60S", initialDelayString = "PT20S",
             scheduler = FootballSyncConfig.LIVE_POLL_SCHEDULER)
@@ -40,7 +42,7 @@ public class LiveFixtureSyncService {
         if (!properties.isEnabled()) {
             return;
         }
-        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime now = OffsetDateTime.now(clock);
         poll(fixtureRepository.findLivePollCandidates(FixtureStatus.LIVE, FixtureStatus.UPCOMING, now,
                 now.minus(properties.livePollWindow())), now);
     }
@@ -51,7 +53,7 @@ public class LiveFixtureSyncService {
         if (!properties.isEnabled()) {
             return;
         }
-        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime now = OffsetDateTime.now(clock);
         voidLongAbandoned(now);
         List<Fixture> stale = fixtureRepository.findStaleUnsettled(FixtureStatus.LIVE, FixtureStatus.UPCOMING,
                 now.minus(properties.livePollWindow()), Limit.of(IDS_BATCH_SIZE));

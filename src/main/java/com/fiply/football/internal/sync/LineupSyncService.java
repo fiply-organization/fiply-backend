@@ -16,6 +16,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.HashSet;
@@ -36,6 +37,7 @@ public class LineupSyncService {
     private final FixtureLineupRepository lineupRepository;
     private final LineupApiClient lineupApiClient;
     private final LineupSyncWriter writer;
+    private final Clock clock;
 
     @Scheduled(fixedDelayString = "${football.sync.lineups-interval:PT5M}", initialDelayString = "PT90S")
     @SchedulerLock(name = "football.lineups")
@@ -43,7 +45,7 @@ public class LineupSyncService {
         if (!properties.isEnabled()) {
             return;
         }
-        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime now = OffsetDateTime.now(clock);
         List<Long> candidates = fixtureRepository.findLineupCandidates(
                 now.minus(AVAILABLE_BEFORE_KICKOFF), now.plus(AVAILABLE_BEFORE_KICKOFF), PENDING_STATUSES);
         if (candidates.isEmpty()) {
@@ -61,7 +63,7 @@ public class LineupSyncService {
         }
         List<Long> missed = fixtureRepository.findFinishedWithoutLineups(
                 FixtureStatus.FINISHED,
-                OffsetDateTime.now().minus(properties.lineupBackfillWindow()),
+                OffsetDateTime.now(clock).minus(properties.lineupBackfillWindow()),
                 Limit.of(properties.lineupBackfillBatch()));
         if (missed.isEmpty()) {
             return;

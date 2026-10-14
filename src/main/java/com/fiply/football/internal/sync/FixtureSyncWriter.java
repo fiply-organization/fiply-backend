@@ -29,6 +29,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -49,6 +50,7 @@ class FixtureSyncWriter {
     private final FixtureEventMapper fixtureEventMapper;
     private final ResultSignatureCalculator signatureCalculator;
     private final ApplicationEventPublisher eventPublisher;
+    private final Clock clock;
 
     @Transactional
     public void upsertFixture(FixtureDto dto) {
@@ -60,13 +62,13 @@ class FixtureSyncWriter {
             fixtureMapper.update(fixture, dto);
             refreshLiveEvents(fixture, dto.events());
             if (kickedOff(statusBefore, fixture.getStatus())) {
-                eventPublisher.publishEvent(new FixtureKickedOffEvent(fixture.getApiId(), Instant.now()));
+                eventPublisher.publishEvent(new FixtureKickedOffEvent(fixture.getApiId(), Instant.now(clock)));
             }
             if (goalWasScored(goalsHomeBefore, goalsAwayBefore, fixture.getGoalsHome(), fixture.getGoalsAway())) {
-                eventPublisher.publishEvent(new FixtureScoreChangedEvent(fixture.getApiId(), Instant.now()));
+                eventPublisher.publishEvent(new FixtureScoreChangedEvent(fixture.getApiId(), Instant.now(clock)));
             }
             if (kickoffMoved(kickoffBefore, fixture.getKickoffAt())) {
-                eventPublisher.publishEvent(new FixtureRescheduledEvent(fixture.getApiId(), Instant.now()));
+                eventPublisher.publishEvent(new FixtureRescheduledEvent(fixture.getApiId(), Instant.now(clock)));
                 log.info("Fixture apiId={} moved from {} to {}",
                         fixture.getApiId(), kickoffBefore, fixture.getKickoffAt());
             }
@@ -84,7 +86,7 @@ class FixtureSyncWriter {
             FixtureStatus statusBefore = fixture.getStatus();
             fixtureMapper.update(fixture, dto);
             if (kickoffMoved(kickoffBefore, fixture.getKickoffAt())) {
-                eventPublisher.publishEvent(new FixtureRescheduledEvent(fixture.getApiId(), Instant.now()));
+                eventPublisher.publishEvent(new FixtureRescheduledEvent(fixture.getApiId(), Instant.now(clock)));
                 log.info("Fixture apiId={} moved from {} to {}",
                         fixture.getApiId(), kickoffBefore, fixture.getKickoffAt());
             }
@@ -125,10 +127,10 @@ class FixtureSyncWriter {
     private void announcePostponement(Fixture fixture, FixtureStatus before) {
         FixtureStatus after = fixture.getStatus();
         if (before != FixtureStatus.POSTPONED && after == FixtureStatus.POSTPONED) {
-            eventPublisher.publishEvent(new FixturePostponedEvent(fixture.getApiId(), Instant.now()));
+            eventPublisher.publishEvent(new FixturePostponedEvent(fixture.getApiId(), Instant.now(clock)));
             log.info("Fixture apiId={} postponed, its bets are on hold", fixture.getApiId());
         } else if (before == FixtureStatus.POSTPONED && after == FixtureStatus.UPCOMING) {
-            eventPublisher.publishEvent(new FixtureReopenedEvent(fixture.getApiId(), Instant.now()));
+            eventPublisher.publishEvent(new FixtureReopenedEvent(fixture.getApiId(), Instant.now(clock)));
             log.info("Fixture apiId={} is back on the calendar for {}, betting starts afresh",
                     fixture.getApiId(), fixture.getKickoffAt());
         }
@@ -173,11 +175,11 @@ class FixtureSyncWriter {
 
         if (!fixture.finishAnnounced()) {
             fixture.announceFinished(signature, now);
-            eventPublisher.publishEvent(new FixtureFinishedEvent(fixture.getApiId(), Instant.now()));
+            eventPublisher.publishEvent(new FixtureFinishedEvent(fixture.getApiId(), Instant.now(clock)));
             log.info("Fixture apiId={} finished, result announced", fixture.getApiId());
         } else if (!signature.equals(fixture.getResultSignature())) {
             fixture.applyCorrectedSignature(signature);
-            eventPublisher.publishEvent(new FixtureResultCorrectedEvent(fixture.getApiId(), Instant.now()));
+            eventPublisher.publishEvent(new FixtureResultCorrectedEvent(fixture.getApiId(), Instant.now(clock)));
             log.info("Fixture apiId={} result corrected after announcement", fixture.getApiId());
         }
     }
@@ -188,7 +190,7 @@ class FixtureSyncWriter {
                 .filter(fixture -> fixture.getStatus() == FixtureStatus.ABANDONED)
                 .ifPresent(fixture -> {
                     fixture.stopWaitingForTheRestOfTheMatch();
-                    eventPublisher.publishEvent(new FixtureCancelledEvent(fixture.getApiId(), Instant.now()));
+                    eventPublisher.publishEvent(new FixtureCancelledEvent(fixture.getApiId(), Instant.now(clock)));
                     log.info("Fixture apiId={} stayed abandoned past the grace period, its bets are void",
                             fixture.getApiId());
                 });
@@ -204,7 +206,7 @@ class FixtureSyncWriter {
         boolean alreadyCancelled = fixture.getStatus() == FixtureStatus.CANCELLED;
         fixtureMapper.update(fixture, dto);
         if (!alreadyCancelled) {
-            eventPublisher.publishEvent(new FixtureCancelledEvent(fixture.getApiId(), Instant.now()));
+            eventPublisher.publishEvent(new FixtureCancelledEvent(fixture.getApiId(), Instant.now(clock)));
             log.info("Fixture apiId={} cancelled", fixture.getApiId());
         }
     }

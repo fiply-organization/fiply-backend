@@ -5,6 +5,7 @@ import com.fiply.notifications.NotificationsApi;
 import com.fiply.notifications.PushCategory;
 import com.fiply.notifications.PushMessage;
 import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -24,6 +25,7 @@ class FriendNotifier {
     private final UserDirectoryPort userDirectory;
     private final NotificationsApi notifications;
 
+    @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     void onFriendshipNotice(FriendshipNotice notice) {
         UserDirectoryPort.PlayerProfile actor = userDirectory.profiles(List.of(notice.actorId())).get(notice.actorId());

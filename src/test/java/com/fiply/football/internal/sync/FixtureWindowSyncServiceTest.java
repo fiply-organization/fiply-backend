@@ -20,11 +20,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -32,6 +34,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -59,7 +62,8 @@ class FixtureWindowSyncServiceTest {
     FixtureSyncWriter writer;
 
     private FixtureWindowSyncService service() {
-        return new FixtureWindowSyncService(properties, fixtureApiClient, seasonRepository, fixtureRepository, writer);
+        return new FixtureWindowSyncService(properties, fixtureApiClient, seasonRepository, fixtureRepository, writer,
+                Clock.systemUTC());
     }
 
     private static Season season() {
@@ -90,6 +94,7 @@ class FixtureWindowSyncServiceTest {
     private void enabledFor(Long... leagues) {
         when(properties.isEnabled()).thenReturn(true);
         when(properties.leagueApiIds()).thenReturn(List.of(leagues));
+        lenient().when(properties.correctionWindow()).thenReturn(Duration.ofHours(2));
     }
 
     private void windowReturns(long leagueApiId, List<FixtureDto> fixtures) {
@@ -318,5 +323,50 @@ class FixtureWindowSyncServiceTest {
         service().syncWindow();
 
         verify(writer).upsertFixture(any());
+    }
+
+    @Test
+    void aLeagueWithNothingOnIsAskedOncePerHourRatherThanEveryRun() {
+        enabledFor(LEAGUE);
+        windowReturns(LEAGUE, List.of());
+        noCorrectionCandidates();
+        FixtureWindowSyncService service = service();
+
+        service.syncWindow();
+        service.syncWindow();
+
+        verify(fixtureApiClient, times(1)).fixturesByLeagueSeasonRange(eq(LEAGUE), anyInt(), any(), any());
+    }
+
+    @Test
+    void aLeagueWithAMatchAroundIsAskedOnEveryRun() {
+        enabledFor(LEAGUE, OTHER_LEAGUE);
+        when(fixtureRepository.findLeaguesInPlayAround(any(), any(), any(), any())).thenReturn(Set.of(LEAGUE));
+        windowReturns(LEAGUE, List.of());
+        windowReturns(OTHER_LEAGUE, List.of());
+        noCorrectionCandidates();
+        FixtureWindowSyncService service = service();
+
+        service.syncWindow();
+        service.syncWindow();
+
+        verify(fixtureApiClient, times(2)).fixturesByLeagueSeasonRange(eq(LEAGUE), anyInt(), any(), any());
+        verify(fixtureApiClient, times(1)).fixturesByLeagueSeasonRange(eq(OTHER_LEAGUE), anyInt(), any(), any());
+    }
+
+    @Test
+    void aLeagueThatFailedIsAskedAgainOnTheNextRun() {
+        enabledFor(LEAGUE);
+        when(seasonRepository.findByLeague_ApiIdAndCurrentTrue(LEAGUE)).thenReturn(Optional.of(season()));
+        when(fixtureApiClient.fixturesByLeagueSeasonRange(eq(LEAGUE), anyInt(), any(), any()))
+                .thenThrow(new ApiFootballException("boom"))
+                .thenReturn(List.of());
+        noCorrectionCandidates();
+        FixtureWindowSyncService service = service();
+
+        service.syncWindow();
+        service.syncWindow();
+
+        verify(fixtureApiClient, times(2)).fixturesByLeagueSeasonRange(eq(LEAGUE), anyInt(), any(), any());
     }
 }

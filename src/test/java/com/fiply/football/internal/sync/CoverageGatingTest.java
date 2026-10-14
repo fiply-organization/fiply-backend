@@ -11,6 +11,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
@@ -64,7 +65,7 @@ class CoverageGatingTest {
 
     private StandingSyncService standings() {
         return new StandingSyncService(properties(), seasonRepository, fixtureRepository, standingApiClient,
-                standingWriter);
+                standingWriter, Clock.systemUTC());
     }
 
     private PlayerStatisticsSyncService playerStatistics() {
