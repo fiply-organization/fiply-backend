@@ -76,15 +76,15 @@ class FixtureWindowSyncServiceTest {
 
     private static FixtureDto dto(long apiId, String shortStatus) {
         return new FixtureDto(
-                new FixtureDto.Fixture(apiId, null, "UTC",
-                        OffsetDateTime.parse("2026-07-05T14:00:00+00:00"), null, null, null,
-                        new FixtureDto.Status(shortStatus, shortStatus, null, null)),
+                new FixtureDto.Fixture(apiId,
+                        OffsetDateTime.parse("2026-07-05T14:00:00+00:00"),
+                        new FixtureDto.Status(shortStatus, null, null)),
                 new LeagueRef(LEAGUE, "Mock League", "Mockland", null, null, 2026, null),
                 new FixtureDto.Teams(
                         new FixtureDto.Team(2001L, "Home", null, true),
                         new FixtureDto.Team(2002L, "Away", null, false)),
                 new GoalsDto(1, 0),
-                new ScoreDto(null, new GoalsDto(1, 0), null, null));
+                new ScoreDto(new GoalsDto(1, 0), null));
     }
 
     private void enabledFor(Long... leagues) {

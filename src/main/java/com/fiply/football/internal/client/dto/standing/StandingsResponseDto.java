@@ -3,7 +3,6 @@ package com.fiply.football.internal.client.dto.standing;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fiply.football.internal.client.dto.common.TeamRef;
 
-import java.time.OffsetDateTime;
 import java.util.List;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -29,12 +28,8 @@ public record StandingsResponseDto(League league) {
             Integer goalsDiff,
             String group,
             String form,
-            String status,
             String description,
-            Stats all,
-            Stats home,
-            Stats away,
-            OffsetDateTime update
+            Stats all
     ) {
 
         @JsonIgnoreProperties(ignoreUnknown = true)

@@ -69,20 +69,16 @@ class PlayerStatisticsSyncWriterTest {
 
     private static PlayerStatisticsDto dto(PlayerStatisticsDto.Statistics statistics) {
         return new PlayerStatisticsDto(
-                new PlayerStatisticsDto.Player(7001L, "R. Lewandowski", "Robert", "Lewandowski",
-                        37, null, "Poland", null, null, false, "photo"),
+                new PlayerStatisticsDto.Player(7001L, "R. Lewandowski", "photo"),
                 statistics == null ? null : List.of(statistics));
     }
 
     private static PlayerStatisticsDto.Statistics statistics(Integer goals, Integer assists) {
         return new PlayerStatisticsDto.Statistics(
                 new TeamRef(2001L, "Mock United", null), null,
-                new PlayerStatisticsDto.Statistics.Games(20, 18, 1600, 9, "Attacker", "7.8", false),
-                null, null,
+                new PlayerStatisticsDto.Statistics.Games(20, 18, 1600, 9, "Attacker"),
                 new PlayerStatisticsDto.Statistics.Goals(goals, null, assists, null),
-                null, null, null, null, null,
-                new PlayerStatisticsDto.Statistics.Cards(4, 0, 1),
-                null);
+                new PlayerStatisticsDto.Statistics.Cards(4, 1));
     }
 
     @Test
@@ -184,7 +180,7 @@ class PlayerStatisticsSyncWriterTest {
         return new PlayerStatisticsDto.Statistics(
                 base.team(),
                 new LeagueRef(leagueApiId, "Some competition", "Mockland", null, null, seasonYear, null),
-                base.games(), null, null, base.goals(), null, null, null, null, null, base.cards(), null);
+                base.games(), base.goals(), base.cards());
     }
 
     @Test

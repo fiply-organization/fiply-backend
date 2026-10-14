@@ -64,7 +64,7 @@ class ReferenceSyncServiceTest {
     }
 
     private static TeamDto team(long apiId) {
-        return new TeamDto(new TeamDto.Team(apiId, "Team " + apiId, null, null, null, null, null), null);
+        return new TeamDto(new TeamDto.Team(apiId, "Team " + apiId, null, null, null));
     }
 
     private void enabledFor(Long... leagues) {
@@ -186,7 +186,7 @@ class ReferenceSyncServiceTest {
         enabledFor(LEAGUE);
         when(leagueApiClient.leagueById(LEAGUE)).thenReturn(Optional.of(league(List.of(season(2026, true)))));
         when(teamApiClient.teamsByLeagueSeason(LEAGUE, 2026))
-                .thenReturn(List.of(new TeamDto(null, null), team(2002L)));
+                .thenReturn(List.of(new TeamDto(null), team(2002L)));
         when(squadApiClient.squadByTeam(2002L)).thenReturn(Optional.empty());
 
         service().syncAll();

@@ -1,18 +1,14 @@
 package com.fiply.football.internal.sync;
 
 import com.fiply.football.internal.client.dto.player.PlayerStatisticsDto;
-import com.fiply.football.internal.client.exception.ApiFootballException;
-import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
 import com.fiply.football.internal.domain.Season;
 import com.fiply.football.internal.domain.SeasonRepository;
 import com.fiply.football.internal.gateway.PlayerStatisticsApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 import java.util.Optional;
@@ -30,21 +26,7 @@ public class PlayerStatisticsSyncService {
     @Scheduled(cron = "${football.sync.player-statistics-cron:0 30 4 * * *}")
     @SchedulerLock(name = "football.player-statistics", lockAtMostFor = "PT1H")
     public void syncPlayerStatistics() {
-        if (!properties.isEnabled()) {
-            return;
-        }
-        for (Long leagueApiId : properties.leagueApiIds()) {
-            try {
-                syncLeague(leagueApiId);
-            } catch (ApiFootballBackoffException e) {
-                log.warn("Player statistics sync aborted at league apiId={}: {}", leagueApiId, e.getMessage());
-                return;
-            } catch (OptimisticLockingFailureException e) {
-                log.warn("Player statistics sync hit a concurrent update for league apiId={}, retrying on the next run", leagueApiId);
-            } catch (ApiFootballException | RestClientException e) {
-                log.error("Player statistics sync failed for league apiId={}", leagueApiId, e);
-            }
-        }
+        LeagueSweep.run(properties, "Player statistics sync", this::syncLeague);
     }
 
     private void syncLeague(long leagueApiId) {

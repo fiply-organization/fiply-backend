@@ -35,14 +35,14 @@ class FixtureStatusGuardTest {
 
     private static FixtureDto dto(String shortStatus, Integer goalsHome, Integer goalsAway) {
         return new FixtureDto(
-                new FixtureDto.Fixture(9001L, null, "UTC", KICKOFF, null, null, null,
-                        new FixtureDto.Status(shortStatus, shortStatus, null, null)),
+                new FixtureDto.Fixture(9001L, KICKOFF,
+                        new FixtureDto.Status(shortStatus, null, null)),
                 new LeagueRef(1001L, "Mock League", "Mockland", null, null, 2026, "Regular Season - 5"),
                 new FixtureDto.Teams(
                         new FixtureDto.Team(2001L, "Home", null, true),
                         new FixtureDto.Team(2002L, "Away", null, false)),
                 new GoalsDto(goalsHome, goalsAway),
-                new ScoreDto(null, new GoalsDto(goalsHome, goalsAway), null, null));
+                new ScoreDto(new GoalsDto(goalsHome, goalsAway), null));
     }
 
     private void finishAndAnnounce() {
@@ -70,13 +70,13 @@ class FixtureStatusGuardTest {
     @Test
     void addedTimeIsKeptWhileTheMatchIsLiveAndDroppedOnceItEnds() {
         mapper.update(fixture, new FixtureDto(
-                new FixtureDto.Fixture(9001L, null, "UTC", KICKOFF, null, null, null,
-                        new FixtureDto.Status("First Half", "1H", 45, 2)),
+                new FixtureDto.Fixture(9001L, KICKOFF,
+                        new FixtureDto.Status("1H", 45, 2)),
                 new LeagueRef(1001L, "Mock League", "Mockland", null, null, 2026, "Regular Season - 5"),
                 new FixtureDto.Teams(new FixtureDto.Team(2001L, "Home", null, null),
                         new FixtureDto.Team(2002L, "Away", null, null)),
                 new GoalsDto(0, 0),
-                new ScoreDto(null, null, null, null)));
+                new ScoreDto(null, null)));
 
         assertThat(fixture.getElapsedExtra()).isEqualTo(2);
 

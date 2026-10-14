@@ -50,10 +50,9 @@ class StandingSyncWriterTest {
 
     private static StandingsResponseDto.Standing row(String description) {
         return new StandingsResponseDto.Standing(
-                1, new TeamRef(2001L, "Mock United", null), 42, 17, null, "WWDLW", null, description,
+                1, new TeamRef(2001L, "Mock United", null), 42, 17, null, "WWDLW", description,
                 new StandingsResponseDto.Standing.Stats(20, 13, 3, 4,
-                        new StandingsResponseDto.Standing.Stats.Goals(35, 18)),
-                null, null, null);
+                        new StandingsResponseDto.Standing.Stats.Goals(35, 18)));
     }
 
     @Test
@@ -124,8 +123,8 @@ class StandingSyncWriterTest {
         when(standingRepository.findBySeasonAndTeam(season, team)).thenReturn(Optional.empty());
         when(standingRepository.save(any(Standing.class))).thenAnswer(invocation -> invocation.getArgument(0));
         StandingsResponseDto.Standing bare = new StandingsResponseDto.Standing(
-                3, new TeamRef(2001L, "Mock United", null), null, null, "Group A", null, null, null,
-                null, null, null, null);
+                3, new TeamRef(2001L, "Mock United", null), null, null, "Group A", null, null,
+                null);
 
         writer.upsertStandings(season, List.of(bare));
 

@@ -89,23 +89,23 @@ class FixtureSyncWriterTest {
 
     private FixtureDto finishedDto(int goalsHome, int goalsAway) {
         return new FixtureDto(
-                new FixtureDto.Fixture(9001L, null, "UTC",
-                        OffsetDateTime.parse("2026-07-05T14:00:00+00:00"), null, null, null,
-                        new FixtureDto.Status("Match Finished", "FT", 90, null)),
+                new FixtureDto.Fixture(9001L,
+                        OffsetDateTime.parse("2026-07-05T14:00:00+00:00"),
+                        new FixtureDto.Status("FT", 90, null)),
                 new LeagueRef(1001L, "Mock Premier League", "Mockland", null, null, 2026, "Regular Season - 5"),
                 new FixtureDto.Teams(
                         new FixtureDto.Team(2001L, "Mock United", null, true),
                         new FixtureDto.Team(2002L, "Mock City", null, false)),
                 new GoalsDto(goalsHome, goalsAway),
-                new ScoreDto(null, new GoalsDto(goalsHome, goalsAway), null, null)
+                new ScoreDto(new GoalsDto(goalsHome, goalsAway), null)
         );
     }
 
     private FixtureDto cancelledDto() {
         return new FixtureDto(
-                new FixtureDto.Fixture(9001L, null, "UTC",
-                        OffsetDateTime.parse("2026-07-05T14:00:00+00:00"), null, null, null,
-                        new FixtureDto.Status("Match Cancelled", "CANC", null, null)),
+                new FixtureDto.Fixture(9001L,
+                        OffsetDateTime.parse("2026-07-05T14:00:00+00:00"),
+                        new FixtureDto.Status("CANC", null, null)),
                 new LeagueRef(1001L, "Mock Premier League", "Mockland", null, null, 2026, null),
                 new FixtureDto.Teams(
                         new FixtureDto.Team(2001L, "Mock United", null, null),
@@ -117,8 +117,8 @@ class FixtureSyncWriterTest {
 
     private FixtureDto scheduledDto(OffsetDateTime kickoff) {
         return new FixtureDto(
-                new FixtureDto.Fixture(9001L, null, "UTC", kickoff, null, null, null,
-                        new FixtureDto.Status("Not Started", "NS", null, null)),
+                new FixtureDto.Fixture(9001L, kickoff,
+                        new FixtureDto.Status("NS", null, null)),
                 new LeagueRef(1001L, "Mock Premier League", "Mockland", null, null, 2026, "Regular Season - 5"),
                 new FixtureDto.Teams(
                         new FixtureDto.Team(2001L, "Mock United", null, true),
@@ -198,8 +198,8 @@ class FixtureSyncWriterTest {
     void voidAbandoned_givesUpOnceAndVoidsTheBets() {
         FixtureMapper mapper = new FixtureMapper();
         mapper.update(fixture, new FixtureDto(
-                new FixtureDto.Fixture(9001L, null, "UTC", fixture.getKickoffAt(), null, null, null,
-                        new FixtureDto.Status("Match Abandoned", "ABD", 60, null)),
+                new FixtureDto.Fixture(9001L, fixture.getKickoffAt(),
+                        new FixtureDto.Status("ABD", 60, null)),
                 new LeagueRef(1001L, "Mock Premier League", "Mockland", null, null, 2026, "Regular Season - 5"),
                 null, new GoalsDto(1, 0), null));
         when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(fixture));
@@ -223,8 +223,8 @@ class FixtureSyncWriterTest {
 
     private FixtureDto postponedDto(OffsetDateTime kickoff) {
         return new FixtureDto(
-                new FixtureDto.Fixture(9001L, null, "UTC", kickoff, null, null, null,
-                        new FixtureDto.Status("Match Postponed", "PST", null, null)),
+                new FixtureDto.Fixture(9001L, kickoff,
+                        new FixtureDto.Status("PST", null, null)),
                 new LeagueRef(1001L, "Mock Premier League", "Mockland", null, null, 2026, "Regular Season - 5"),
                 new FixtureDto.Teams(
                         new FixtureDto.Team(2001L, "Mock United", null, null),
@@ -271,8 +271,8 @@ class FixtureSyncWriterTest {
 
     private FixtureDto liveDto(int goalsHome, int goalsAway) {
         return new FixtureDto(
-                new FixtureDto.Fixture(9001L, null, "UTC", fixture.getKickoffAt(), null, null, null,
-                        new FixtureDto.Status("First Half", "1H", 3, null)),
+                new FixtureDto.Fixture(9001L, fixture.getKickoffAt(),
+                        new FixtureDto.Status("1H", 3, null)),
                 new LeagueRef(1001L, "Mock Premier League", "Mockland", null, null, 2026, "Regular Season - 5"),
                 new FixtureDto.Teams(
                         new FixtureDto.Team(2001L, "Mock United", null, null),

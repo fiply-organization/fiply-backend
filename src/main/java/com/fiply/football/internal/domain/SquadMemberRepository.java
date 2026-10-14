@@ -27,8 +27,6 @@ public interface SquadMemberRepository extends JpaRepository<SquadMember, Long> 
 
     boolean existsByTeam_ApiId(Long teamApiId);
 
-    boolean existsByTeamAndPlayer(Team team, Player player);
-
     @Modifying
     @Query("""
             delete from SquadMember m

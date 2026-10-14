@@ -3,8 +3,6 @@ package com.fiply.football.internal.sync;
 import com.fiply.football.internal.client.dto.fixture.FixtureDto;
 import com.fiply.football.internal.client.dto.player.PlayerStatisticsDto;
 import com.fiply.football.internal.client.dto.standing.StandingsResponseDto;
-import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
-import com.fiply.football.internal.client.exception.ApiFootballException;
 import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.PlayerStatisticRepository;
 import com.fiply.football.internal.domain.Season;
@@ -18,7 +16,6 @@ import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 import java.util.Optional;
@@ -44,19 +41,8 @@ public class PreviousSeasonSyncService {
     @Scheduled(cron = "${football.sync.previous-season-cron:0 40 4 * * *}")
     @SchedulerLock(name = "football.previous-seasons", lockAtMostFor = "PT1H")
     public void syncPreviousSeasons() {
-        if (!properties.isEnabled()) {
-            return;
-        }
-        for (Long leagueApiId : properties.leagueApiIds()) {
-            try {
-                previousSeasonOf(leagueApiId).ifPresent(previous -> syncSeason(leagueApiId, previous));
-            } catch (ApiFootballBackoffException e) {
-                log.warn("Previous season sync aborted at league apiId={}: {}", leagueApiId, e.getMessage());
-                return;
-            } catch (ApiFootballException | RestClientException e) {
-                log.error("Previous season sync failed for league apiId={}", leagueApiId, e);
-            }
-        }
+        LeagueSweep.run(properties, "Previous season sync", leagueApiId ->
+                previousSeasonOf(leagueApiId).ifPresent(previous -> syncSeason(leagueApiId, previous)));
     }
 
     private Optional<Season> previousSeasonOf(long leagueApiId) {

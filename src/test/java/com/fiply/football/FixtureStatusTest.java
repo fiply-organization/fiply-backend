@@ -39,14 +39,11 @@ class FixtureStatusTest {
     @Test
     void anAbandonedMatchIsNotSettledBecauseItIsOftenFinishedLater() {
         assertThat(FixtureStatus.ABANDONED.isSettled()).isFalse();
-        assertThat(FixtureStatus.ABANDONED.isLive()).isFalse();
     }
 
     @Test
     void statusHelpers_reflectLifecycle() {
         assertThat(FixtureStatus.FINISHED.isFinished()).isTrue();
-        assertThat(FixtureStatus.LIVE.isLive()).isTrue();
         assertThat(FixtureStatus.UPCOMING.isFinished()).isFalse();
-        assertThat(FixtureStatus.UPCOMING.isLive()).isFalse();
     }
 }

@@ -4,8 +4,6 @@ import com.fiply.football.internal.client.dto.league.LeagueDto;
 import com.fiply.football.internal.client.dto.league.SeasonDto;
 import com.fiply.football.internal.client.dto.team.TeamDto;
 import com.fiply.football.internal.domain.SquadMemberRepository;
-import com.fiply.football.internal.client.exception.ApiFootballException;
-import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
 import com.fiply.football.internal.gateway.LeagueApiClient;
 import com.fiply.football.internal.gateway.SquadApiClient;
 import com.fiply.football.internal.gateway.TeamApiClient;
@@ -20,7 +18,6 @@ import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -78,19 +75,7 @@ public class ReferenceSyncService {
     }
 
     private void syncLeagues(boolean refreshKnownSquads) {
-        if (!properties.isEnabled()) {
-            return;
-        }
-        for (Long leagueApiId : properties.leagueApiIds()) {
-            try {
-                syncLeague(leagueApiId, refreshKnownSquads);
-            } catch (ApiFootballBackoffException e) {
-                log.warn("Reference sync aborted at league apiId={}: {}", leagueApiId, e.getMessage());
-                return;
-            } catch (ApiFootballException | RestClientException e) {
-                log.error("Reference sync failed for league apiId={}", leagueApiId, e);
-            }
-        }
+        LeagueSweep.run(properties, "Reference sync", leagueApiId -> syncLeague(leagueApiId, refreshKnownSquads));
     }
 
     private void syncLeague(long leagueApiId, boolean refreshKnownSquads) {

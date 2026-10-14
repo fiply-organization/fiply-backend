@@ -11,13 +11,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice(assignableTypes = {SportController.class, CompetitionController.class, FixtureController.class})
 class FootballExceptionHandler {
 
-    @ExceptionHandler(FixtureNotFoundException.class)
-    ProblemDetail handleFixtureNotFound(FixtureNotFoundException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
-    }
-
-    @ExceptionHandler(SportNotFoundException.class)
-    ProblemDetail handleSportNotFound(SportNotFoundException e) {
+    @ExceptionHandler({FixtureNotFoundException.class, SportNotFoundException.class})
+    ProblemDetail handleNotFound(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
 

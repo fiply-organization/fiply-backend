@@ -1,8 +1,6 @@
 package com.fiply.football.internal.sync;
 
 import com.fiply.football.internal.client.dto.fixture.FixtureDto;
-import com.fiply.football.internal.client.exception.ApiFootballException;
-import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
 import com.fiply.football.internal.domain.Season;
 import com.fiply.football.internal.domain.SeasonRepository;
 import com.fiply.football.internal.gateway.FixtureApiClient;
@@ -12,7 +10,6 @@ import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 import java.util.Optional;
@@ -30,19 +27,7 @@ public class SeasonScheduleSyncService {
     @Scheduled(cron = "${football.sync.season-schedule-cron:0 15 4 * * *}")
     @SchedulerLock(name = "football.season-schedule", lockAtMostFor = "PT1H")
     public void syncSeasonSchedule() {
-        if (!properties.isEnabled()) {
-            return;
-        }
-        for (Long leagueApiId : properties.leagueApiIds()) {
-            try {
-                syncLeague(leagueApiId);
-            } catch (ApiFootballBackoffException e) {
-                log.warn("Season schedule sync aborted at league apiId={}: {}", leagueApiId, e.getMessage());
-                return;
-            } catch (ApiFootballException | RestClientException e) {
-                log.error("Season schedule sync failed for league apiId={}", leagueApiId, e);
-            }
-        }
+        LeagueSweep.run(properties, "Season schedule sync", this::syncLeague);
     }
 
     private void syncLeague(long leagueApiId) {
