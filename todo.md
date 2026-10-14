@@ -266,8 +266,8 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
   `docs/agent/api-football.md` §10. Dwie zmiany względem planu: para odświeża się **po 7 dniach**, a nie „gdy
   zagrała” (nasze własne mecze pary i tak dochodzą przy odczycie, więc chodzi tylko o mecze spoza bazy), i nie
   zapisujemy nazw ani herbów drużyn, bo przeciwnikiem jest zawsze druga drużyna pary, którą mamy w `teams`.
-  Kontrakt `FixtureForm.HeadToHead` bez zmian. Mecz dalej niż 48 h od teraz, którego para nie była jeszcze
-  pobierana, pokazuje tylko nasze mecze.
+  Kontrakt `FixtureForm.HeadToHead` bez zmian. Okno poszerzone tego samego dnia z 48 h do 7 dni. Mecz dalej
+  niż tydzień od teraz, którego para nie była jeszcze pobierana, pokazuje tylko nasze mecze.
 
 ## 3. Świadomie poza MVP — nie zaczynaj bez nowej decyzji
 
