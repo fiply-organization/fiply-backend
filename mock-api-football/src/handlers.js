@@ -3,9 +3,7 @@ import { isTournament, roundLabelsOf } from './tournaments.js';
 import { world, ageOf, transfersFor, sidelinedFor } from './world.js';
 import {
   allowedWindowRange,
-  fixtureIdOf,
   kickoffMs,
-  lastFinishedWindow,
   lineupsPublishedAt,
   liveWindows,
   matchFor,
@@ -13,7 +11,6 @@ import {
   roundLabel,
   ROUNDS_PER_SEASON,
   seasonOf,
-  seasonWindowRange,
   seasonWindows,
   seasonYears,
   statusAt,
