@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -84,9 +85,7 @@ public class RankService {
 
     @Transactional(readOnly = true)
     public RankView rankOf(UUID playerId, String sport) {
-        String stored = RankSport.require(sport);
-        requireVisible(playerId);
-        return rankFor(playerId, stored);
+        return ofVisible(playerId, sport, this::rankFor);
     }
 
     @Transactional(readOnly = true)
@@ -96,9 +95,7 @@ public class RankService {
 
     @Transactional(readOnly = true)
     public List<RankHistoryEntry> historyOf(UUID playerId, String sport) {
-        String stored = RankSport.require(sport);
-        requireVisible(playerId);
-        return historyFor(playerId, stored);
+        return ofVisible(playerId, sport, this::historyFor);
     }
 
     @Transactional(readOnly = true)
@@ -108,9 +105,7 @@ public class RankService {
 
     @Transactional(readOnly = true)
     public List<RankFormDay> formOf(UUID playerId, String sport) {
-        String stored = RankSport.require(sport);
-        requireVisible(playerId);
-        return formFor(playerId, stored);
+        return ofVisible(playerId, sport, this::formFor);
     }
 
     @Transactional(readOnly = true)
@@ -120,9 +115,7 @@ public class RankService {
 
     @Transactional(readOnly = true)
     public List<RankSeasonResult> seasonsOf(UUID playerId, String sport) {
-        String stored = RankSport.require(sport);
-        requireVisible(playerId);
-        return seasonsFor(playerId, stored);
+        return ofVisible(playerId, sport, this::seasonsFor);
     }
 
     @Transactional(readOnly = true)
@@ -138,10 +131,12 @@ public class RankService {
         playerSeasons.deleteAllOf(userId);
     }
 
-    private void requireVisible(UUID playerId) {
+    private <T> T ofVisible(UUID playerId, String sport, BiFunction<UUID, String, T> read) {
+        String stored = RankSport.require(sport);
         if (!playerFormPort.isVisibleTo(currentUserPort.currentUserId(), playerId)) {
             throw new RankNotVisibleException(playerId);
         }
+        return read.apply(playerId, stored);
     }
 
     private RankSeasonRecord openRecord(String sport, RankSeason season) {
