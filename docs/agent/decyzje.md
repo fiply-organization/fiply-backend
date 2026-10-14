@@ -160,6 +160,7 @@ Stąd `winner` i `me` na `SeasonMarketOption` — pozycję na liście wybiera kl
 Lista to trójka plus mój typ plus **każdy** zwycięzca spoza trójki (od 2026-09-28 może ich być kilku,
 §5), a `totalCount` dalej pozwala policzyć „Inne".
 
+*(Nieaktualne od 2026-10-14: ranking meczu `/api/fixtures/{id}/ranking` usunięty razem z `livePoints`.)*
 **Punkty w trakcie meczu liczy serwer (`MatchRankingRow.livePoints`) — ale tylko z zakładu na wynik.**
 Klient nie ma ich składać z `ScoringRulesView`, bo regulamin miałby wtedy dwie implementacje i
 rozjechałby się przy pierwszej zmianie stawek. Ograniczenie jest z danych, nie z lenistwa:
@@ -198,11 +199,13 @@ nazywa Ligę Mistrzów `Cup`, więc typ nie mówi nic o tym, czy jest tabela alb
 (`%final%`/`%knockout%`/`%round of%`). Przed losowaniem drabinki `hasKnockout` jest `false` i to
 jest poprawna odpowiedź — rund uczymy się z meczów.
 
-**`previousRank` to dzienna migawka pozycji w Redisie**, nie kolumna. Leaderboard jest sorted setem,
-czyli stanem bieżącym, więc porównanie wymaga drugiego klucza (`leaderboard:global:previous`),
-kopiowanego cronem `app.leaderboard.snapshot-cron`. Migawka **nie może** ruszać się razem z wynikiem
-— w tym cała jej wartość. Gracz, którego w niej nie ma, dostaje `null`, a nie `rank`, więc aplikacja
-rysuje kreskę zamiast zmyślonego skoku. `forget` przy usunięciu konta czyści **oba** klucze (§7e).
+**`previousRank` w rankingu grupy to pozycja z dziennej migawki**, nie kolumna. Cron
+`app.leaderboard.snapshot-cron` (04:00) zapisuje w Redisie tylko **chwilę** migawki
+(`MovementSnapshot`, klucz `leaderboard:global:previous:at` — nazwa historyczna, zostawiona, żeby
+wdrożenie nie zgubiło strzałek), a pozycję „przed” liczy się z punktów rozliczonych przed tą chwilą.
+Migawka **nie może** ruszać się razem z wynikiem — w tym cała jej wartość. Zakończony sezon nie ma
+ruchu, więc `previousRank` jest tam `null`. Globalny ranking punktowy z kopią wczorajszego sorted setu
+(`leaderboard:global`, `…:previous`, `leaderboard:calculated-at`) usunięto 2026-10-14.
 
 **Login jest nazwą wyświetlaną, nie uchwytem.** Wzorzec `[a-zA-Z0-9_]{3,20}` odrzucał „Paweł",
 „Michał" i „Anna-Maria" na pierwszym ekranie po rejestracji, czyli przy wpisaniu własnego imienia.
@@ -409,7 +412,7 @@ własny serwis — karta pokaże wtedy kreskę zamiast pozycji.
 `ModularityTests` patrzy na referencje typów i był zielony, a kontekst i tak nie wstawał:
 `GroupsApiImpl` → `GroupRankAdapter` → `LeaderboardQueryService` → `GroupsMembershipAdapter` →
 z powrotem `GroupsApiImpl`. Dlatego liczenie pozycji mieszka w osobnym `GroupRanking`, które zna
-**wyłącznie** sorted set i katalog graczy — o członkostwie nie wie nic, więc nie ma czym domknąć
+**wyłącznie** punkty z `PlayerTallyPort` — o członkostwie nie wie nic, więc nie ma czym domknąć
 pętli. Dokładając dostawcę tą drogą, sprawdź nie tylko granice modułów, ale i to, czego wołany bean
 sam potrzebuje; bez Dockera nie zobaczysz tego wcale, bo łapie to dopiero ładowanie kontekstu.
 
@@ -480,7 +483,8 @@ w `todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi wyże
   (punkty ÷ maksimum, §5), potem po **stałym id gracza**, nie po nazwie (decyzja aplikacji 37, przyjęta
   2026-10-05 — zmiana nicku nie może przestawiać remisu) — w grupie i u znajomych. Ranking globalny zostaje przy
   kolejności z Redisa; skuteczność niesie w wierszu, ale remisów nią nie przestawia, bo strona po stronie
-  nie da się tego zrobić spójnie.
+  nie da się tego zrobić spójnie. *(2026-10-14: ranking punktowy globalny i znajomych usunięty, został
+  grupowy.)*
 - **Znajomi to zaakceptowana relacja**, nie członkowie wspólnych grup. Zastępuje 2026-07-28 („encji
   friendship NIE budujemy"). **Wdrożone 2026-09-28** (moduł `friends`, §2). Zaprosić można **każdego** —
   z grupy, z rankingu albo osobistym linkiem (decyzja usera 2026-09-28, K66). Trzy rzeczy, które trzeba
@@ -492,8 +496,9 @@ w `todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi wyże
   - **Osobisty link daje znajomość od razu, bez akceptacji** — udostępnienie linku *jest* zaproszeniem,
     a otwarcie go jest przyjęciem. Link zatrzymuje rotacja kodu (`POST /api/me/friends/link`), jak kod grupy.
     ⚠️ To propozycja backendu, nie decyzja aplikacji — opisana w `ODPOWIEDZI-BACKEND.md`.
-  - **`scope=FRIENDS` w `/api/leaderboard` znaczy teraz znajomych i mnie**, a nie członków moich grup;
-    gracz bez znajomych widzi sam siebie. Widoczność cudzych typów i profili **zostaje przy wspólnej
+  - **`scope=FRIENDS` znaczy znajomych i mnie**, a nie członków moich grup; gracz bez znajomych widzi
+    sam siebie. Od 2026-10-14 żyje tylko w `/api/leaderboard/ladder` (ranking punktowy bez `groupId`
+    usunięty). Widoczność cudzych typów i profili **zostaje przy wspólnej
     grupie** (`GroupsApi.groupPeers`) — znajomość daje wyłącznie zakładkę w rankingu (decyzja aplikacji 50).
 - **Ranga z paska skuteczności** (punkty ÷ maksimum z 50 ostatnich typów, awans po 100, spadek poniżej 0)
   **i sezony rang** (jesień 1.08–31.12, wiosna 1.01–30.06, pełny reset, osobno per sport). Zastępuje model

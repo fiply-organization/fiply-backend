@@ -225,7 +225,13 @@ ranking grupy z sezonów. Trzy pozycje rozstrzygnęły się inaczej, niż tu sta
   - rejestracja urządzenia i 15 kluczy tekstów pushy, kiedy przyjdzie kolej na pushe (A4);
   - nieaktualne zapisy w `BACKEND-NEEDS.md` i `DO-ZROBIENIA.md` (A5);
   - pytania o endpointy bez odbiorcy (B3): ranking punktowy globalny i znajomych, ranking meczu, historia rangi,
-    wyciszanie powiadomień.
+    wyciszanie powiadomień. **Odpowiedź przyszła 2026-10-14** — usunięte wszystkie poza historią rangi
+    (`docs/zgodnosc-aplikacji-2026-10.md`, B3). Nowe pole `RankView.firstRankThreshold` zamiast literału 15.
+- [ ] **Po wdrożeniu usunięcia rankingu punktowego** skasuj osierocone klucze w Redisie prod i dev
+  (nic ich już nie czyta ani nie pisze):
+  `docker exec fiply-prod-redis-1 redis-cli DEL leaderboard:global leaderboard:global:previous leaderboard:calculated-at`
+  (i to samo dla `fiply-dev-redis-1`). **Nie** kasuj `leaderboard:global:previous:at` — to chwila migawki dla
+  strzałek w rankingu grupy.
 ## 4. Do sprawdzenia na prawdziwym API
 
 Uzupełnienie listy „Dry-run” z `prod-readiness.md`:

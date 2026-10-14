@@ -60,7 +60,7 @@ jedno — zmień oba (i tabelę w `docs/agent/architektura.md`).
 | `groups` | `shared`, `users`, `notifications` | grupy, członkostwo, sezony grupy, `PointRuleset` |
 | `predictions` | `shared`, `football`, `groups`, `users`, `notifications` | typy, deadline, widoczność cudzych typów, ranking meczu |
 | `scoring` | `shared`, `predictions`, `football`, `groups` | rozliczanie po meczu |
-| `leaderboard` | `shared`, `users`, `groups`, `friends`, `predictions`, `ranks` | ranking globalny/znajomych (Redis), grupy, tabela rangi |
+| `leaderboard` | `shared`, `users`, `groups`, `friends`, `predictions`, `ranks` | ranking punktowy grupy, tabela rangi (globalnie i wśród znajomych) |
 | `friends` | `shared`, `users`, `notifications` | znajomi — dają wyłącznie zakładkę „Znajomi" w rankingu |
 | `notifications` | `shared` | **wyłącznie dostarczanie** pushy i rejestr urządzeń |
 | `ranks` | `shared`, `predictions` | drabinka 27 progów, pasek dywizji, sezony rang |
@@ -74,7 +74,7 @@ jedno — zmień oba (i tabelę w `docs/agent/architektura.md`).
 
 - Spring Boot 4.1.0 (Spring Framework 7) + Spring Modulith, **Java 25**, **Gradle**
 - PostgreSQL 16, Flyway, `ddl-auto: validate`
-- Redis 7 — rate-limit, cache **oraz leaderboardy** (sorted set + skrypt Lua)
+- Redis 7 — rate-limit, cache, dzienne migawki (ruch w rankingu grupy, „wczorajsze pozycje” tabeli rangi)
 - **Auth passwordless** — backend **sam wystawia i waliduje JWT** (§7a), brak zewnętrznego IdP
 - Mail: dev Mailpit, prod Amazon SES SMTP
 - Docker Compose (cała infra lokalnie), springdoc-openapi 2.8.6
@@ -229,5 +229,5 @@ Streszczenie — uzasadnienia i wyjątki w plikach z mapy.
 - **Wartownik kolejności zdarzeń trzymaj w JEDNEJ instrukcji.** `UserPointsRecalculatedEvent`
   niesie **total absolutny**, a zdarzenia bywają nie po kolei i przychodzą at-least-once.
   Sprawdzenie „czy nowszy" w Javie, a potem zapis, to klasyczny lost update przy dwóch
-  równoległych listenerach. Zarówno `users` (warunkowy `UPDATE ... WHERE points_calculated_at <`),
-  jak i `leaderboard` (skrypt Lua na Redisie) porównują znacznik i piszą **atomowo**.
+  równoległych listenerach. `users` (warunkowy `UPDATE ... WHERE points_calculated_at <`) porównuje
+  znacznik i pisze **atomowo**; nowy odbiorca tego zdarzenia ze stanem musi robić tak samo.

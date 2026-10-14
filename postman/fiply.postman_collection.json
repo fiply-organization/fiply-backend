@@ -639,27 +639,6 @@
             }
           },
           "response": []
-        },
-        {
-          "name": "Abandon an unfinished sign-up",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/me/account/sign-up",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "me",
-                "account",
-                "sign-up"
-              ]
-            },
-            "description": "For cancelling on the nickname step. The account that the code or the provider sign-in has just created is deleted outright, address included, together with every session, so nothing is kept and the next sign-in starts from scratch. Only an account that never got past that step goes this way: once the player has chosen a nickname, placed a prediction or joined a group, the answer is 409 and DELETE /api/me/account is the way out. Calling it again after it succeeded changes nothing.\n\nResponses:\n- **204** Nothing of the account is left\n- **409** Not an unfinished sign-up; \"reason\" is NICKNAME_CHOSEN or ACCOUNT_IN_USE"
-          },
-          "response": []
         }
       ]
     },
@@ -1403,41 +1382,6 @@
           "response": []
         },
         {
-          "name": "Compare another player's bets with your own",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/fixtures/:fixtureId/predictions/compare/:userId",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "fixtures",
-                ":fixtureId",
-                "predictions",
-                "compare",
-                ":userId"
-              ],
-              "variable": [
-                {
-                  "key": "fixtureId",
-                  "value": "{{fixtureId}}",
-                  "description": "Fixture apiId"
-                },
-                {
-                  "key": "userId",
-                  "value": "{{userId}}",
-                  "description": "The other player, from a ranking row"
-                }
-              ]
-            },
-            "description": "Both sides of the head-to-head sheet, ready to render: the tapped player on the left, you on the right, one row per market either of you bet on. This is the only endpoint that reveals someone else's bets, so two rules gate it and both are enforced here rather than by the client: predictions must have locked, and the other player must share a group with you. While the match is still being played there are no points yet, so points and outcome are null on both sides.\n\nResponses:\n- **200** OK\n- **403** Predictions have not locked yet, so nobody may see another player's bets\n- **404** Fixture not found, or no such player in any of your groups"
-          },
-          "response": []
-        },
-        {
           "name": "How everyone bet on this match",
           "request": {
             "method": "GET",
@@ -1471,48 +1415,6 @@
               ]
             },
             "description": "The three most popular options per bet type, with counts and percentages, plus a live flag on whatever the match currently says. Hidden until predictions lock at kickoff: before that this returns locked=false and no markets rather than an error, since nobody may see another player's bet while it can still be copied. A market nobody bet on is left out.\n\nResponses:\n- **200** OK\n- **404** Fixture not found"
-          },
-          "response": []
-        },
-        {
-          "name": "Match ranking among the people you play with",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/fixtures/:fixtureId/ranking",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "fixtures",
-                ":fixtureId",
-                "ranking"
-              ],
-              "query": [
-                {
-                  "key": "limit",
-                  "value": "",
-                  "description": "Rows per page, 20 by default and 100 at most",
-                  "disabled": true
-                },
-                {
-                  "key": "cursor",
-                  "value": "",
-                  "description": "Opaque cursor from the previous page's nextCursor",
-                  "disabled": true
-                }
-              ],
-              "variable": [
-                {
-                  "key": "fixtureId",
-                  "value": "{{fixtureId}}",
-                  "description": "Fixture apiId"
-                }
-              ]
-            },
-            "description": "Everyone you share a group with who bet on this match, ordered by the points that match alone gave them. Two rules narrow it: nothing is shown before predictions lock at kickoff, and the ranking is for participants, so a player who placed no bet on this match gets an empty list rather than an error. Points here are from this match only, never the player's total.\n\nResponses:\n- **200** OK\n- **400** Cursor was not issued by this endpoint\n- **404** Fixture not found"
           },
           "response": []
         },
@@ -1654,60 +1556,6 @@
               ]
             },
             "description": "Ordered by kickoff, most recent first, so a match typed a week ahead still shows up on the day it is played. Each row carries the bets one per market with their outcome and points (bets), so the list needs no call per match. The cursor is opaque; pass back what the previous page returned, with the same filters.\n\nResponses:\n- **200** OK\n- **400** Cursor is not one this endpoint issued"
-          },
-          "response": []
-        },
-        {
-          "name": "Another player's settled predictions",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/users/:userId/predictions",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "users",
-                ":userId",
-                "predictions"
-              ],
-              "query": [
-                {
-                  "key": "leagueApiId",
-                  "value": "{{competitionId}}",
-                  "description": "Only this competition's matches",
-                  "disabled": true
-                },
-                {
-                  "key": "season",
-                  "value": "{{season}}",
-                  "description": "Only matches of this season year; with leagueApiId it is one competition season, e.g. a finished one from GroupDetail.seasons",
-                  "disabled": true
-                },
-                {
-                  "key": "limit",
-                  "value": "",
-                  "description": "Page size, 20 by default, 100 at most",
-                  "disabled": true
-                },
-                {
-                  "key": "cursor",
-                  "value": "",
-                  "description": "Cursor from the previous page",
-                  "disabled": true
-                }
-              ],
-              "variable": [
-                {
-                  "key": "userId",
-                  "value": "{{userId}}",
-                  "description": "The player whose predictions to list"
-                }
-              ]
-            },
-            "description": "The same cards as my own history, carrying that player's picks and points. Only matches already settled are listed, and only a player who shares a group with the caller can be looked at; anybody else answers 404, the same as a player who does not exist. Newest kickoff first, with the same opaque cursor as my own history. Each row carries that player's bets one per market with outcome and points (bets) and, for comparing, the caller's own bets on the same match (viewerBets); looking at yourself leaves viewerBets null.\n\nResponses:\n- **200** OK\n- **400** Cursor is not one this endpoint issued\n- **404** No such player among the people you share a group with"
           },
           "response": []
         }
@@ -2133,15 +1981,15 @@
     },
     {
       "name": "Leaderboard",
-      "description": "Standings by points, globally, among friends or inside a group, and the rank ladder.",
+      "description": "A group's standing by points, and the rank ladder.",
       "item": [
         {
-          "name": "Standing by points",
+          "name": "A group's standing by points",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/leaderboard",
+              "raw": "{{baseUrl}}/api/leaderboard?groupId={{groupId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2151,16 +1999,10 @@
               ],
               "query": [
                 {
-                  "key": "scope",
-                  "value": "GLOBAL",
-                  "description": "GLOBAL (default) or FRIENDS, your accepted friends and you One of: GLOBAL, FRIENDS",
-                  "disabled": true
-                },
-                {
                   "key": "groupId",
                   "value": "{{groupId}}",
-                  "description": "Limit the standing to one of your groups; omit for the global one",
-                  "disabled": true
+                  "description": "One of your groups",
+                  "disabled": false
                 },
                 {
                   "key": "leagueApiId",
@@ -2194,7 +2036,7 @@
                 }
               ]
             },
-            "description": "Three standings behind one endpoint. Default is global, lifetime points, listing only players who have scored at least once. \"scope=friends\" is your accepted friends and you, the Ranking tab's \"Znajomi\", also on lifetime points; with no friends yet it is you alone. \"groupId\" is one group, where every member appears, players yet to score included, sitting on zero, and the points are only those from the group's active seasons (\"Wszystkie aktywne rozgrywki\"), counted from each season's start, bets placed before the group tracked it included. Add \"leagueApiId\" and \"season\" to narrow a group standing to one of its seasons; a finished season answers with its frozen final standing. Level players share a place and are listed by accuracy, then by the player's id. \"around=ME\" opens on the page with your own row in the middle; from any page, previousCursor goes up and nextCursor goes down. Rows carry each player's current nick, also in a finished season's frozen standing: only who was in it is frozen. A deleted account leaves every standing, so everybody below moves up.\n\nResponses:\n- **200** OK\n- **400** Cursor was not issued by this endpoint, a group and the friends scope were asked for at once, or leagueApiId and season came apart or without a group\n- **404** No such group you belong to, or the group never tracked that season"
+            "description": "Every member of the group appears, players yet to score included, sitting on zero, and the points are only those from the group's active seasons (\"Wszystkie aktywne rozgrywki\"), counted from each season's start, bets placed before the group tracked it included. Add \"leagueApiId\" and \"season\" to narrow a group standing to one of its seasons; a finished season answers with its frozen final standing. Level players share a place and are listed by accuracy, then by the player's id. \"around=ME\" opens on the page with your own row in the middle; from any page, previousCursor goes up and nextCursor goes down. Rows carry each player's current nick, also in a finished season's frozen standing: only who was in it is frozen. A deleted account leaves every standing, so everybody below moves up.\n\nResponses:\n- **200** OK\n- **400** groupId is missing, the cursor was not issued by this endpoint, or leagueApiId and season came apart\n- **404** No such group you belong to, or the group never tracked that season"
           },
           "response": []
         },
@@ -2945,62 +2787,6 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"matchStart\": false,\n  \"matchGoals\": false,\n  \"matchResults\": false,\n  \"friends\": false,\n  \"groups\": false\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Turn push back on",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/me/notification-settings/mute",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "me",
-                "notification-settings",
-                "mute"
-              ]
-            },
-            "description": "Lifts the silence and leaves the category switches exactly as they were.\n\nResponses:\n- **200** OK"
-          },
-          "response": []
-        },
-        {
-          "name": "Silence push for a while",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/me/notification-settings/mute",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "me",
-                "notification-settings",
-                "mute"
-              ]
-            },
-            "description": "Mutes every category at once and expires by itself, so nobody stays silent by accident. An absent \"minutes\" means indefinitely, until the player turns push back on.\n\nResponses:\n- **200** OK",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"minutes\": 15\n}",
               "options": {
                 "raw": {
                   "language": "json"
