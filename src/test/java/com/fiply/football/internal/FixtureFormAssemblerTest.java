@@ -54,7 +54,7 @@ class FixtureFormAssemblerTest {
     @BeforeEach
     void setUp() {
         assembler = new FixtureFormAssembler(fixtureRepository, predictionRepository, headToHeadRepository);
-        League league = League.fromApi(1001L, "La liga", "League", null, "Hiszpania", "ES", null);
+        League league = League.fromApi(1001L, "La liga", "League", "https://media.api-sports.io/football/leagues/140.png", "Hiszpania", "ES", null);
         season = Season.fromApi(league, 2026, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"), true);
         home = Team.fromApi(2001L, "FC Barcelona", "FCB", null, null);
         away = Team.fromApi(2002L, "Real Madryt", "REA", null, null);
@@ -177,7 +177,7 @@ class FixtureFormAssemblerTest {
     private HeadToHeadMatch fromProvider(long apiId, Team homeTeam, Team awayTeam, Integer goalsHome,
                                          Integer goalsAway, String day) {
         HeadToHeadPair pair = HeadToHeadPair.of(TeamPair.of(home.getApiId(), away.getApiId()), KICKOFF);
-        return HeadToHeadMatch.of(pair, apiId, OffsetDateTime.parse(day + "T18:00:00Z"), 2L, "Copa del Rey",
+        return HeadToHeadMatch.of(pair, apiId, OffsetDateTime.parse(day + "T18:00:00Z"), 2L, "Copa del Rey", "https://media.api-sports.io/football/leagues/143.png",
                 homeTeam.getApiId(), awayTeam.getApiId(), goalsHome, goalsAway);
     }
 
@@ -203,12 +203,14 @@ class FixtureFormAssemblerTest {
                 .as("our own copy wins, newest first, five at most")
                 .containsExactly(1L, 10L, 11L, 12L, 13L);
         assertThat(h2h.matches().getFirst().competitionName()).isEqualTo("La liga");
+        assertThat(h2h.matches().getFirst().competitionLogo()).endsWith("/140.png");
         FixtureForm.RecentMatch awayAtHome = h2h.matches().get(1);
         assertThat(awayAtHome.playedAtHome()).isFalse();
         assertThat(awayAtHome.goalsFor()).isZero();
         assertThat(awayAtHome.outcome()).isEqualTo("L");
         assertThat(awayAtHome.opponent().code()).isEqualTo("REA");
         assertThat(awayAtHome.competitionName()).isEqualTo("Copa del Rey");
+        assertThat(awayAtHome.competitionLogo()).endsWith("/143.png");
         assertThat(h2h.homeWins()).isEqualTo(3);
         assertThat(h2h.draws()).isEqualTo(1);
         assertThat(h2h.awayWins()).isEqualTo(1);
