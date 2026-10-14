@@ -37,7 +37,8 @@ class CoverageGatingIntegrationTest {
                 where id = ?
                 """, SEASON_ID);
         jdbcTemplate.update("""
-                update fixtures set kickoff_at = now() + interval '7 days', status = 'UPCOMING', api_status = 'NS'
+                update fixtures set kickoff_at = now() + interval '7 days', status = 'UPCOMING', api_status = 'NS',
+                                    finished_announced_at = null
                 where id = ?
                 """, FIXTURE_ID);
     }
@@ -60,8 +61,35 @@ class CoverageGatingIntegrationTest {
 
     private List<Long> statisticsCandidates() {
         OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime revisit = now.minus(FixtureStatisticsSyncService.REVISIT_AFTER);
         return fixtureRepository.findStatisticsCandidates(FixtureStatus.LIVE, FixtureStatus.FINISHED,
-                now.minusHours(2), now.minusHours(6));
+                now.minusHours(6), now.minus(FixtureStatisticsSyncService.JUST_FINISHED),
+                revisit.minus(FixtureStatisticsSyncService.JUST_FINISHED), revisit);
+    }
+
+    private void announcedFinished(String ago) {
+        jdbcTemplate.update("""
+                update fixtures set kickoff_at = now() - interval '3 hours', status = 'FINISHED',
+                                    finished_announced_at = now() - interval '%s'
+                where id = ?
+                """.formatted(ago), FIXTURE_ID);
+    }
+
+    @Test
+    void aFinishedMatchHasItsStatisticsReadRightAfterTheWhistleAndOnceMoreAnHourLater() {
+        announcedFinished("2 minutes");
+        assertThat(statisticsCandidates()).contains(FIXTURE_API_ID);
+
+        announcedFinished("30 minutes");
+        assertThat(statisticsCandidates())
+                .as("between the two looks the numbers do not change, so asking every five minutes is waste")
+                .doesNotContain(FIXTURE_API_ID);
+
+        announcedFinished("65 minutes");
+        assertThat(statisticsCandidates()).contains(FIXTURE_API_ID);
+
+        announcedFinished("90 minutes");
+        assertThat(statisticsCandidates()).doesNotContain(FIXTURE_API_ID);
     }
 
     @Test

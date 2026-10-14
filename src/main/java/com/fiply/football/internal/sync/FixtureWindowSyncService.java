@@ -18,6 +18,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -37,12 +38,17 @@ public class FixtureWindowSyncService {
     private static final int WINDOW_DAYS_BACK = 1;
     private static final int WINDOW_DAYS_AHEAD = 7;
     private static final Duration SWEEP_INTERVAL = Duration.ofMinutes(15);
+    private static final Duration QUIET_LEAGUE_INTERVAL = Duration.ofHours(1);
+    private static final Duration IN_PLAY_BEFORE = Duration.ofHours(6);
+    private static final Duration IN_PLAY_AHEAD = Duration.ofHours(24);
 
     private final FootballSyncProperties properties;
     private final FixtureApiClient fixtureApiClient;
     private final SeasonRepository seasonRepository;
     private final FixtureRepository fixtureRepository;
     private final FixtureSyncWriter writer;
+    private final Clock clock;
+    private final Map<Long, OffsetDateTime> lastFetched = new HashMap<>();
     private OffsetDateTime previousSweep;
 
     @Scheduled(fixedDelayString = "PT15M", initialDelayString = "PT30S")
@@ -51,11 +57,17 @@ public class FixtureWindowSyncService {
         if (!properties.isEnabled()) {
             return;
         }
-        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        Set<Long> inPlay = fixtureRepository.findLeaguesInPlayAround(properties.leagueApiIds(),
+                now.minus(IN_PLAY_BEFORE), now.plus(IN_PLAY_AHEAD), now.minus(properties.correctionWindow()));
         Map<Long, FixtureDto> fetched = new HashMap<>();
         for (Long leagueApiId : properties.leagueApiIds()) {
+            if (!inPlay.contains(leagueApiId) && fetchedWithin(leagueApiId, now)) {
+                continue;
+            }
             try {
                 fetched.putAll(fetchLeagueWindow(leagueApiId, now));
+                lastFetched.put(leagueApiId, now);
             } catch (ApiFootballBackoffException e) {
                 log.warn("Fixture window sync aborted at league apiId={}: {}", leagueApiId, e.getMessage());
                 return;
@@ -69,6 +81,11 @@ public class FixtureWindowSyncService {
         } catch (ApiFootballBackoffException e) {
             log.warn("Fixture window sync aborted while applying fixtures: {}", e.getMessage());
         }
+    }
+
+    private boolean fetchedWithin(long leagueApiId, OffsetDateTime now) {
+        OffsetDateTime last = lastFetched.get(leagueApiId);
+        return last != null && last.plus(QUIET_LEAGUE_INTERVAL).isAfter(now);
     }
 
     private Map<Long, FixtureDto> fetchLeagueWindow(long leagueApiId, OffsetDateTime now) {

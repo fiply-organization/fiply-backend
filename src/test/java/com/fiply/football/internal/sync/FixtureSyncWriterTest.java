@@ -35,6 +35,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -77,7 +78,7 @@ class FixtureSyncWriterTest {
     void setUp() {
         writer = new FixtureSyncWriter(fixtureRepository, fixtureEventRepository, leagueRepository,
                 seasonRepository, teamRepository, new FixtureMapper(), new FixtureEventMapper(),
-                new ResultSignatureCalculator(), eventPublisher);
+                new ResultSignatureCalculator(), eventPublisher, Clock.systemUTC());
 
         League league = League.fromApi(1001L, "Mock Premier League", "League", null, "Mockland", null, null);
         Season season = Season.fromApi(league, 2026, null, null, true);

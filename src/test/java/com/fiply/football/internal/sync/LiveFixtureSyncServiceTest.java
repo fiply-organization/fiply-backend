@@ -19,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Limit;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -48,7 +49,8 @@ class LiveFixtureSyncServiceTest {
     FixtureSyncWriter writer;
 
     private LiveFixtureSyncService service() {
-        return new LiveFixtureSyncService(properties, fixtureApiClient, fixtureRepository, writer);
+        return new LiveFixtureSyncService(properties, fixtureApiClient, fixtureRepository, writer,
+                Clock.systemUTC());
     }
 
     private static Fixture fixture(long apiId) {

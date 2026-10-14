@@ -14,6 +14,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -23,12 +24,14 @@ import java.util.List;
 @Slf4j
 public class FixtureStatisticsSyncService {
 
-    private static final Duration FINAL_SWEEP_WINDOW = Duration.ofHours(2);
+    static final Duration JUST_FINISHED = Duration.ofMinutes(10);
+    static final Duration REVISIT_AFTER = Duration.ofMinutes(60);
 
     private final FootballSyncProperties properties;
     private final FixtureRepository fixtureRepository;
     private final FixtureStatisticsApiClient statisticsApiClient;
     private final FixtureStatisticsSyncWriter writer;
+    private final Clock clock;
 
     @Scheduled(fixedDelayString = "${football.sync.statistics-interval:PT5M}", initialDelayString = "PT2M")
     @SchedulerLock(name = "football.fixture-statistics")
@@ -36,10 +39,11 @@ public class FixtureStatisticsSyncService {
         if (!properties.isEnabled()) {
             return;
         }
-        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        OffsetDateTime revisit = now.minus(REVISIT_AFTER);
         List<Long> candidates = fixtureRepository.findStatisticsCandidates(
-                FixtureStatus.LIVE, FixtureStatus.FINISHED, now.minus(FINAL_SWEEP_WINDOW),
-                now.minus(properties.livePollWindow()));
+                FixtureStatus.LIVE, FixtureStatus.FINISHED, now.minus(properties.livePollWindow()),
+                now.minus(JUST_FINISHED), revisit.minus(JUST_FINISHED), revisit);
         for (Long fixtureApiId : candidates) {
             try {
                 syncFixture(fixtureApiId);

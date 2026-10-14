@@ -14,6 +14,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.HashSet;
@@ -33,6 +34,7 @@ public class FixturePredictionSyncService {
     private final FixturePredictionRepository predictionRepository;
     private final PredictionApiClient predictionApiClient;
     private final FixturePredictionSyncWriter writer;
+    private final Clock clock;
 
     @Scheduled(fixedDelayString = "${football.sync.predictions-interval:PT30M}", initialDelayString = "PT3M")
     @SchedulerLock(name = "football.fixture-predictions")
@@ -40,7 +42,7 @@ public class FixturePredictionSyncService {
         if (!properties.isEnabled()) {
             return;
         }
-        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime now = OffsetDateTime.now(clock);
         List<Long> candidates = fixtureRepository.findPredictionCandidates(now, now.plus(LOOKAHEAD), PENDING_STATUSES);
         if (candidates.isEmpty()) {
             return;
