@@ -347,6 +347,38 @@ obciążenia, więc sufit przesunie się wyraźnie powyżej dzisiejszych ~280 RP
 
 ---
 
+## Po poprawkach — pomiar 2026-10-14 (C1, C3, C4)
+
+Po wdrożeniu C1 (rozdzielone zapytania drabinki) i C3 (pula pushy) powtórzyłem scenariusz 1 na
+**innej maszynie**: 6 rdzeni, serwer przypięty do 3, k6 w kontenerze na 2 osobnych rdzeniach,
+rampa 500 → 1000 → 1500 VU (`RAMP=1m`, `HOLD=2m`), ta sama baza (`volume-seed.sql` + `load-seed.sql`),
+przed drugim przebiegiem przywrócona z kopii. Bez `monitor.py`, bo czyta cgroup Linuksa.
+Liczby bezwzględne nie są porównywalne z tabelami wyżej. Porównywalne są dwa przebiegi poniżej.
+
+| | `master` `dbee6de` (C1 + C3) | gałąź `perf/fixture-day-cache` (+ C4 + plan) |
+|---|---:|---:|
+| żądań (RPS) | 120 639 (204/s) | 120 466 (204/s) |
+| błędy | 0 | 0 |
+| p50 / p95 / p99 | 6,1 / 70 / 179 ms | 3,4 / 25 / 62 ms |
+| **łączny czas zapytań** | **804 s** | **201 s (−75%)** |
+| lista meczów dnia/miesiąca (`findByKickoffRange`) | 29 794 wywołań, 247 s | **91 wywołań, 0,7 s** |
+| „wczorajsze pozycje” (`previousPositions`, wszyscy) | 160 ms średnio, 2,2 mln bloków tymczasowych | **32 ms, 0 bloków tymczasowych** |
+
+FAKT — wnioski:
+
+- **C1 nie wystarczył.** Po rozdzieleniu zapytań plan ogólny wariantu „wszyscy” nadal robił Seq Scan
+  i sort na dysku. Odtworzone przez `PREPARE` i 7 × `EXECUTE`: plan z wartościami czyta indeks
+  `idx_rank_days_latest` (48 ms), plan ogólny sortuje 130 tys. wierszy (`external merge Disk: 7904kB`,
+  104 ms). Przyczyną jest szacunek warunku `r.day < :today` bez znanej daty, nie tylko `:everyone`.
+  Poprawka: transakcja drabinki ustawia `plan_cache_mode = force_custom_plan` lokalnie
+  (`set_config(…, true)`). Reszta bazy zostaje na planach z cache'u.
+- **C4 zdejmuje listę meczów prawie do zera.** Cache `catalog-fixture-day` i `catalog-fixture-month`
+  (15 s, klucz `dzień:strefa`) zamienia ~30 tys. zapytań na kilkadziesiąt.
+- Przepustowość jest ta sama, bo ograniczała ją liczba VU, a nie serwer: maszyna z 1500 VU się nie
+  nasyciła. PRZYPUSZCZENIE: przy −75% czasu bazy punkt załamania z scenariusza 1 przesuwa się wyraźnie
+  wyżej. Potwierdzić rampą do nasycenia na maszynie z 3–4 rdzeniami.
+- Po zmianie na czele są trzy zapytania drabinki (razem ~130 s z 201 s). Następny krok to C2,
+  czyli „wczorajsze pozycje” liczone raz na dobę.
 ## Jak powtórzyć
 
 Wymagania: Docker, k6, Python 3 z `cryptography` i `psycopg2-binary`.
