@@ -177,11 +177,13 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
+    @Cacheable(cacheNames = FootballCacheConfig.FIXTURE_DAY, key = "#a0 + ':' + (#a1 == null ? '' : #a1.id)")
     public List<FixtureInfo> fixtures(LocalDate date, ZoneId zone) {
         return fixturesBetween(date, date.plusDays(1), zone, fixtureRepository::findByKickoffRange);
     }
 
     @Override
+    @Cacheable(cacheNames = FootballCacheConfig.FIXTURE_MONTH, key = "#a0 + ':' + (#a1 == null ? '' : #a1.id)")
     public List<FixtureInfo> fixtures(YearMonth month, ZoneId zone) {
         return fixturesBetween(month.atDay(1), month.plusMonths(1).atDay(1), zone,
                 fixtureRepository::findByKickoffRange);
