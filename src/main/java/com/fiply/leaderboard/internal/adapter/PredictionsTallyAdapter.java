@@ -34,6 +34,12 @@ class PredictionsTallyAdapter implements PlayerTallyPort {
         return convert(playerTallyApi.inSeasonsSettledBefore(userIds, seasons, settledBefore));
     }
 
+    @Override
+    public Map<UUID, Map<CompetitionSeason, Long>> pointsPerSeason(Collection<UUID> userIds,
+                                                                   Collection<CompetitionSeason> seasons) {
+        return playerTallyApi.pointsPerSeason(userIds, seasons);
+    }
+
     private static Map<UUID, Tally> convert(Map<UUID, PlayerTallyApi.Tally> tallies) {
         return tallies.entrySet().stream()
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey,

@@ -73,14 +73,8 @@ public class LeaderboardQueryService {
         int offset = slice.offset();
         List<LeaderboardStore.Entry> page = store.topScores(offset, slice.size());
         long total = store.totalRanked();
-        Map<UUID, Integer> previousRanks = new HashMap<>();
-        for (LeaderboardStore.Entry entry : page) {
-            Integer previous = store.previousPlaceOf(entry.userId());
-            if (previous != null) {
-                previousRanks.put(entry.userId(), previous);
-            }
-        }
         List<UUID> users = page.stream().map(LeaderboardStore.Entry::userId).toList();
+        Map<UUID, Integer> previousRanks = store.previousPlacesOf(users);
         Map<UUID, Integer> places = page.isEmpty() ? Map.of()
                 : sharedPlaces(page.stream().map(entry -> new Standing(entry.userId(), entry.points(), null)).toList(),
                 offset, store.placeFor(page.getFirst().points()));

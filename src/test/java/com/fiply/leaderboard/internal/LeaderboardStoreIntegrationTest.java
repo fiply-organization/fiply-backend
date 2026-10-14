@@ -46,10 +46,10 @@ class LeaderboardStoreIntegrationTest {
         store.snapshotPositions(Instant.now());
         store.record(climber, 30, NOON.plusSeconds(60));
 
-        assertThat(store.previousPlaceOf(climber))
+        assertThat(store.previousPlacesOf(List.of(climber)).get(climber))
                 .as("the snapshot is what the badge compares against, so it must not move with the score")
                 .isEqualTo(2);
-        assertThat(store.previousPlaceOf(slider)).isEqualTo(1);
+        assertThat(store.previousPlacesOf(List.of(slider)).get(slider)).isEqualTo(1);
         assertThat(store.topScores(0, 10))
                 .extracting(LeaderboardStore.Entry::userId)
                 .containsExactly(climber, slider);
@@ -67,8 +67,23 @@ class LeaderboardStoreIntegrationTest {
 
         assertThat(store.placeFor(20)).isEqualTo(1);
         assertThat(store.placeFor(5)).as("two players ahead, so third, not second").isEqualTo(3);
-        assertThat(store.previousPlaceOf(level)).isEqualTo(1);
-        assertThat(store.previousPlaceOf(behind)).isEqualTo(3);
+        assertThat(store.previousPlacesOf(List.of(level)).get(level)).isEqualTo(1);
+        assertThat(store.previousPlacesOf(List.of(behind)).get(behind)).isEqualTo(3);
+    }
+
+    @Test
+    void aWholePageOfPreviousPlacesComesBackInOneCall() {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        UUID newcomer = UUID.randomUUID();
+        store.record(first, 30, NOON);
+        store.record(second, 10, NOON);
+        store.snapshotPositions(Instant.now());
+        store.record(newcomer, 50, NOON);
+
+        assertThat(store.previousPlacesOf(List.of(newcomer, second, first)))
+                .as("a player missing from the snapshot is left out rather than given a made-up place")
+                .containsOnly(Map.entry(first, 1), Map.entry(second, 2));
     }
 
     @Test
@@ -77,7 +92,7 @@ class LeaderboardStoreIntegrationTest {
         store.snapshotPositions(Instant.now());
         store.record(newcomer, 5, NOON);
 
-        assertThat(store.previousPlaceOf(newcomer))
+        assertThat(store.previousPlacesOf(List.of(newcomer)).get(newcomer))
                 .as("null is the honest answer and the client draws a dash, rather than inventing a jump")
                 .isNull();
         assertThat(store.previousScoresOf(Set.of(newcomer))).isEmpty();
@@ -91,7 +106,7 @@ class LeaderboardStoreIntegrationTest {
 
         store.forget(leaving);
 
-        assertThat(store.previousPlaceOf(leaving)).isNull();
+        assertThat(store.previousPlacesOf(List.of(leaving)).get(leaving)).isNull();
     }
 
     @Test

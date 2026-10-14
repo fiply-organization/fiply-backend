@@ -5,6 +5,7 @@ import com.fiply.predictions.internal.domain.SeasonMarketResult;
 import com.fiply.predictions.internal.domain.SeasonMarketResultRepository;
 import com.fiply.predictions.internal.domain.UserPrediction;
 import com.fiply.predictions.internal.domain.UserPredictionRepository;
+import com.fiply.predictions.internal.domain.UserPointsTotal;
 import com.fiply.predictions.internal.port.CompetitionPort;
 import com.fiply.predictions.internal.port.GroupContextPort;
 import com.fiply.shared.events.UserPointsRecalculatedEvent;
@@ -133,7 +134,8 @@ class SeasonMarketResolverTest {
                 .thenReturn(List.of(pick(WINNER_USER, CHAMPION)));
         when(resultRepository.findByLeagueApiIdAndSeasonYearAndMarketTypeOrderById(
                 LEAGUE, YEAR, SeasonMarketType.COMPETITION_WINNER)).thenReturn(List.of());
-        when(predictionRepository.sumGlobalPointsByUserId(WINNER_USER)).thenReturn(23);
+        when(predictionRepository.sumGlobalPointsByUserIds(Set.of(WINNER_USER)))
+                .thenReturn(List.of(new UserPointsTotal(WINNER_USER, 23L)));
 
         resolver().resolveSeason(LEAGUE, YEAR);
 

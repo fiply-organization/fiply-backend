@@ -6,6 +6,7 @@ import com.fiply.predictions.internal.domain.SeasonMarketResult;
 import com.fiply.predictions.internal.domain.SeasonMarketResultRepository;
 import com.fiply.predictions.internal.domain.UserPrediction;
 import com.fiply.predictions.internal.domain.UserPredictionRepository;
+import com.fiply.predictions.internal.domain.UserPointsTotal;
 import com.fiply.predictions.internal.port.CompetitionPort;
 import com.fiply.predictions.internal.port.GroupContextPort;
 import com.fiply.shared.events.UserPointsRecalculatedEvent;
@@ -123,9 +124,11 @@ public class SeasonMarketResolver {
         }
         predictionRepository.lockPointsSettlement();
         Instant calculatedAt = Instant.now(clock);
+        Map<UUID, Long> totals = predictionRepository.sumGlobalPointsByUserIds(affectedUsers).stream()
+                .collect(Collectors.toMap(UserPointsTotal::userId, UserPointsTotal::totalPoints));
         for (UUID userId : affectedUsers) {
             eventPublisher.publishEvent(new UserPointsRecalculatedEvent(
-                    userId, predictionRepository.sumGlobalPointsByUserId(userId), calculatedAt));
+                    userId, totals.getOrDefault(userId, 0L).intValue(), calculatedAt));
         }
     }
 

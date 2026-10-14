@@ -2,7 +2,6 @@ package com.fiply.leaderboard.internal;
 
 import com.fiply.leaderboard.internal.port.GroupMembershipPort.GroupScope;
 import com.fiply.leaderboard.internal.port.PlayerTallyPort;
-import com.fiply.leaderboard.internal.port.PlayerTallyPort.Tally;
 import com.fiply.shared.game.CompetitionSeason;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,7 +15,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -44,10 +44,9 @@ class GroupRankingTest {
 
     @Test
     void eachGroupIsRankedOnItsOwnActiveSeasons() {
-        when(tallyPort.inSeasons(anyCollection(), eq(List.of(LA_LIGA))))
-                .thenReturn(Map.of(ME, new Tally(17, 30), PEER, new Tally(42, 60)));
-        when(tallyPort.inSeasons(anyCollection(), eq(List.of(SERIE_A))))
-                .thenReturn(Map.of(ME, new Tally(5, 10)));
+        when(tallyPort.pointsPerSeason(anyCollection(), anyCollection())).thenReturn(Map.of(
+                ME, Map.of(LA_LIGA, 17L, SERIE_A, 5L),
+                PEER, Map.of(LA_LIGA, 42L)));
 
         Map<UUID, Integer> ranks = ranking().ranksOf(ME, Map.of(
                 GROUP, scope(List.of(LA_LIGA), ME, PEER, QUIET),
@@ -61,7 +60,7 @@ class GroupRankingTest {
 
     @Test
     void aGroupWhereNobodyHasScoredHasNoStandingToShow() {
-        when(tallyPort.inSeasons(anyCollection(), anyCollection())).thenReturn(Map.of());
+        when(tallyPort.pointsPerSeason(anyCollection(), anyCollection())).thenReturn(Map.of());
 
         assertThat(ranking().ranksOf(ME, Map.of(GROUP, scope(List.of(LA_LIGA), ME, PEER, QUIET))))
                 .as("first place among people who all have nothing is not a position, it is a coin toss")
@@ -76,12 +75,27 @@ class GroupRankingTest {
 
     @Test
     void playersLevelOnPointsShareAPlace() {
-        when(tallyPort.inSeasons(anyCollection(), anyCollection())).thenReturn(Map.of(
-                ME, new Tally(42, 60), PEER, new Tally(42, 50), QUIET, new Tally(50, 70)));
+        when(tallyPort.pointsPerSeason(anyCollection(), anyCollection())).thenReturn(Map.of(
+                ME, Map.of(LA_LIGA, 42L), PEER, Map.of(LA_LIGA, 42L), QUIET, Map.of(LA_LIGA, 50L)));
 
         assertThat(ranking().ranksOf(ME, Map.of(GROUP, scope(List.of(LA_LIGA), ME, PEER, QUIET))).get(GROUP))
                 .as("one player ahead and one level with me: second, whatever our names or accuracy")
                 .isEqualTo(2);
+    }
+
+    @Test
+    void allGroupsAreTalliedInOneCall() {
+        when(tallyPort.pointsPerSeason(anyCollection(), anyCollection())).thenReturn(Map.of(
+                ME, Map.of(LA_LIGA, 10L, SERIE_A, 10L), PEER, Map.of(LA_LIGA, 15L)));
+
+        Map<UUID, Integer> ranks = ranking().ranksOf(ME, Map.of(
+                GROUP, scope(List.of(LA_LIGA, SERIE_A), ME, PEER),
+                OTHER_GROUP, scope(List.of(LA_LIGA), ME, PEER)));
+
+        assertThat(ranks).as("Serie A counts only in the group that follows it")
+                .containsEntry(GROUP, 1)
+                .containsEntry(OTHER_GROUP, 2);
+        verify(tallyPort, times(1)).pointsPerSeason(Set.of(ME, PEER), Set.of(LA_LIGA, SERIE_A));
     }
 
     @Test

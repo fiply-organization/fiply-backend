@@ -1,8 +1,8 @@
 package com.fiply.football.internal;
 
-import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.domain.Season;
+import com.fiply.football.internal.domain.SeasonKickoffSpan;
 import com.fiply.football.internal.domain.SeasonRepository;
 import com.fiply.shared.CompetitionCalendar;
 import com.fiply.shared.game.CompetitionSeason;
@@ -16,18 +16,16 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Component
 class FootballCompetitionCalendar implements CompetitionCalendar {
-
-    private static final Set<FixtureStatus> PLAYED_OR_CALLED_OFF = EnumSet.of(FixtureStatus.FINISHED,
-            FixtureStatus.CANCELLED);
 
     private final SeasonRepository seasonRepository;
     private final FixtureRepository fixtureRepository;
@@ -56,18 +54,32 @@ class FootballCompetitionCalendar implements CompetitionCalendar {
     @Override
     @Transactional(readOnly = true)
     public Map<CompetitionSeason, SeasonFacts> facts(Collection<CompetitionSeason> seasons) {
+        if (seasons.isEmpty()) {
+            return Map.of();
+        }
         OffsetDateTime now = OffsetDateTime.now(clock);
         LocalDate today = now.atZoneSameInstant(displayZone).toLocalDate();
+        Set<CompetitionSeason> wanted = Set.copyOf(seasons);
+        List<Season> found = seasonRepository.findWithLeagueByLeagueApiIds(
+                        wanted.stream().map(CompetitionSeason::leagueApiId).collect(Collectors.toSet())).stream()
+                .filter(season -> season.getYear() != null)
+                .filter(season -> wanted.contains(new CompetitionSeason(season.getLeague().getApiId(), season.getYear())))
+                .toList();
+        Map<Long, SeasonKickoffSpan> spans = spansOf(found);
         Map<CompetitionSeason, SeasonFacts> facts = new LinkedHashMap<>();
-        for (CompetitionSeason wanted : seasons) {
-            if (facts.containsKey(wanted)) {
-                continue;
-            }
-            seasonRepository.findByLeague_ApiIdAndYear(wanted.leagueApiId(), wanted.seasonYear())
-                    .ifPresent(season -> facts.put(wanted,
-                            new SeasonFacts(phase(season, now, today), SeasonLabels.of(season))));
+        for (Season season : found) {
+            facts.put(new CompetitionSeason(season.getLeague().getApiId(), season.getYear()),
+                    new SeasonFacts(phase(season, spans.get(season.getId()), now, today), SeasonLabels.of(season)));
         }
         return Map.copyOf(facts);
+    }
+
+    private Map<Long, SeasonKickoffSpan> spansOf(Collection<Season> seasons) {
+        if (seasons.isEmpty()) {
+            return Map.of();
+        }
+        return fixtureRepository.findKickoffSpans(seasons).stream()
+                .collect(Collectors.toMap(SeasonKickoffSpan::seasonId, Function.identity()));
     }
 
     @Override
@@ -76,15 +88,17 @@ class FootballCompetitionCalendar implements CompetitionCalendar {
         if (leagueApiIds.isEmpty()) {
             return List.of();
         }
+        List<Season> seasons = seasonRepository.findWithLeagueByLeagueApiIds(leagueApiIds).stream()
+                .filter(season -> season.getYear() != null)
+                .toList();
+        Map<Long, SeasonKickoffSpan> kickoffs = spansOf(seasons);
         List<SeasonSpan> spans = new ArrayList<>();
-        for (Season season : seasonRepository.findByLeague_ApiIdIn(leagueApiIds)) {
-            if (season.getYear() == null) {
-                continue;
-            }
+        for (Season season : seasons) {
+            Optional<SeasonKickoffSpan> kickoff = Optional.ofNullable(kickoffs.get(season.getId()));
             LocalDate startsOn = season.getStartDate() != null ? season.getStartDate()
-                    : fixtureRepository.findEarliestKickoff(season).map(this::day).orElse(null);
+                    : kickoff.map(SeasonKickoffSpan::firstKickoff).map(this::day).orElse(null);
             LocalDate lastDay = latest(season.getEndDate(),
-                    fixtureRepository.findLatestKickoff(season).map(this::day).orElse(null));
+                    kickoff.map(SeasonKickoffSpan::lastKickoff).map(this::day).orElse(null));
             if (startsOn == null || lastDay == null || startsOn.isAfter(to) || lastDay.isBefore(from)) {
                 continue;
             }
@@ -107,14 +121,13 @@ class FootballCompetitionCalendar implements CompetitionCalendar {
         return first.isAfter(second) ? first : second;
     }
 
-    private Phase phase(Season season, OffsetDateTime now, LocalDate today) {
-        boolean started = fixtureRepository.findEarliestKickoff(season)
-                .map(firstKickoff -> !firstKickoff.isAfter(now))
-                .orElse(false);
+    private Phase phase(Season season, SeasonKickoffSpan kickoffs, OffsetDateTime now, LocalDate today) {
+        boolean started = kickoffs != null && kickoffs.firstKickoff() != null
+                && !kickoffs.firstKickoff().isAfter(now);
         if (!started) {
             return Phase.UPCOMING;
         }
-        boolean stillPlayed = fixtureRepository.existsBySeasonAndStatusNotIn(season, PLAYED_OR_CALLED_OFF)
+        boolean stillPlayed = kickoffs.stillOpen() > 0
                 || (season.getEndDate() != null && !season.getEndDate().isBefore(today))
                 || awaitsItsFinal(season);
         return stillPlayed ? Phase.IN_PLAY : Phase.FINISHED;

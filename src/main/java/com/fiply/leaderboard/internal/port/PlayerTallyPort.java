@@ -16,6 +16,9 @@ public interface PlayerTallyPort {
     Map<UUID, Tally> inSeasonsSettledBefore(Collection<UUID> userIds, Collection<CompetitionSeason> seasons,
                                             Instant settledBefore);
 
+    Map<UUID, Map<CompetitionSeason, Long>> pointsPerSeason(Collection<UUID> userIds,
+                                                            Collection<CompetitionSeason> seasons);
+
     record Tally(long points, long possible) {
 
         public static final Tally EMPTY = new Tally(0, 0);
