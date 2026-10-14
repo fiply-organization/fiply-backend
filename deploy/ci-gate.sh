@@ -20,7 +20,23 @@ dir="/srv/fiply-$target"
 
 case "${action:-}" in
     receive)
-        exec tar -C "$dir" --no-same-owner -xf -
+        archive=$(mktemp)
+        listing=$(mktemp)
+        trap 'rm -f "$archive" "$listing"' EXIT
+        cat > "$archive"
+        tar -tf "$archive" | grep -v '/$' | LC_ALL=C sort > "$listing"
+        if grep -qE '(^/|(^|/)\.\.(/|$))' "$listing"; then
+            echo "ci-gate: archive paths must stay inside the target" >&2
+            exit 2
+        fi
+        manifest="$dir/.deployed-files"
+        if [[ -f "$manifest" ]]; then
+            LC_ALL=C comm -23 "$manifest" "$listing" | while IFS= read -r removed; do
+                rm -f -- "$dir/$removed"
+            done
+        fi
+        tar -C "$dir" --no-same-owner -xf "$archive"
+        cp "$listing" "$manifest"
         ;;
     deploy)
         cd "$dir"
