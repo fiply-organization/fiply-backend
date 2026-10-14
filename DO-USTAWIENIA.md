@@ -207,114 +207,25 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
 
 ## 3. Aplikacja mobilna — do przekazania autorowi aplikacji
 
-**Odpowiedź na BACKEND-NEEDS.md z 2026-10-05** (wszystko poniżej jest już na serwerze; wygenerować typy od nowa):
+Stan sprawdzony raportem `docs/zgodnosc-aplikacji-2026-10.md` (aplikacja `d78a00d`, 2026-10-14). Dawna lista
+odpowiedzi na `BACKEND-NEEDS.md` z 2026-10-05 jest **przyjęta**: aplikacja kompiluje się z aktualnym kontraktem,
+wysyła `zone` i `market`, ma nowe pola ustawień powiadomień, tabelę rangi z kursorami i `scope=FRIENDS` oraz
+ranking grupy z sezonów. Trzy pozycje rozstrzygnęły się inaczej, niż tu stało:
 
-- [ ] **Łamie dzisiejszą aplikację:**
-  - `PUT /api/me/notification-settings`: pole **`groups`** zamiast `achievements` (K74). Push o odznace zniknął;
-    nowy push do właściciela grupy, gdy ktoś dołączy kodem: `push.group.joined.title`/`.body`, argumenty: nick
-    i nazwa grupy, `data.type = GROUP_JOINED`.
-  - Mecz przełożony (K8, decyzja 9): typy są **wstrzymane, nie `VOID`**; push `push.postponed.title`/`.body`
-    (argumenty: gospodarz, gość), `data.type = FIXTURE_POSTPONED`. Klucze `push.settled.postponed.*` zniknęły.
-  - Filtr `status` (K81): `TO_PREDICT` = przed gwizdkiem i nie wszystkie rynki obstawione, `PLACED` = wszystkie
-    rynki obstawione, w każdej fazie, nigdy mecz odwołany. Lista meczów dnia idzie po godzinie, potem po id.
-  - `SeasonMarketRow.betsTotal` i `SeasonMarketSummary.betsTotal` liczą rynki zamknięte (decyzja 87).
-  - Ranking grupy i znajomych: remis po skuteczności, potem po **id gracza** (decyzja 37).
-  - Profil, statystyki i ranga **każdego** gracza (K80); 404 tylko dla konta nieistniejącego albo usuniętego.
-  - Turniej reprezentacji podpisany rokiem, „2026” (K75).
-  - `LineupPlayer.seasonGoals`/`seasonAssists`/`seasonCleanSheets` są `null`, gdy nieznane (potrzeba 231).
-- [ ] **Nowe, nie łamie:**
-  - `zone` jest wreszcie w kontrakcie (K55) przy liście meczów, licznikach i kalendarzu.
-  - `MatchPredictionSummary` przychodzi **zawsze** (`betsPlaced` 0, gdy nic nie obstawiono) i niesie `hits`
-    (potrzeby 31, 32). `MyPrediction` niesie `summary` oraz `scorer`/`assist` z nazwiskiem i zdjęciem (42, 44).
-  - `FixtureDays.markers`: dla każdego dnia `inMyGroups` i `elsewhere`, czyli dwa kolory kropek (25).
-  - `SeasonMarketRow`: `deadlineUnknown` (K83), `resolved`, `hits`, `points` (40).
-  - `ProblemDetail.reason` przy 409 zapisu typu (`PREDICTION_LOCKED`, `CONCURRENT_UPDATE`) i typów
-    sezonowych (`MARKET_CLOSED`, `MARKET_NOT_OPEN`), a przy 422 sprzecznych typów `CONTRADICTORY_PICKS` (K84, 79, 243).
-  - Wyszukiwanie zawodników i drużyn ignoruje polskie znaki (47, 74); `GET /api/fixtures/{id}/players?market=ASSIST`
-    układa pod asystę (46).
-  - `GET /api/leaderboard`: `around=ME` i `previousCursor`, jak na tabeli rangi (118).
-  - `GET /api/leaderboard/ladder?family=GOLD` (także `MASTER`, `UNRANKED`…) (146, 150).
-  - `RankView.windowPredictions` i `windowSize` — „Ostatnie typy” i liczba 50 (157, K85).
-  - Picker sezonowy (decyzja 22): `PlayerCandidate.previousSeasonLabel` + `previousSeason`
-    (`goals`, `assists`, `cleanSheets`), `TeamCandidate.previousSeasonLabel` + `previousSeason`
-    (`place`, `stage`, `stageLabel`, `finalPlace`); kolejność kandydatów idzie za poprzednim sezonem, a
-    `GET /api/competitions/{id}/teams` przyjmuje `market` (mistrz od góry tabeli, spadkowicz od beniaminków).
-    `previousSeason == null` przy niepustym `previousSeasonLabel` = „Nowy w lidze” / „Beniaminek” / „Brak w …”.
-    Czyste konta z poprzedniego sezonu są zwykle `null` (nieznane) — patrz niżej.
-  - `AccountView.loginMethods`: `EMAIL`, `APPLE`, `GOOGLE` (K86).
-  - Karta meczu: `liveExtraMinute` i `livePeriod` (`FIRST_HALF`, `HALF_TIME`, `SECOND_HALF`, `BREAK`,
-    `EXTRA_TIME`, `PENALTIES`, `INTERRUPTED`), w detalu meczu `elapsedExtra` i `livePeriod` (K82) — „45+2'”
-    i przerwa. Odświeżane z listą, więc mogą się spóźnić do minuty.
-  - Czyste konta poprzedniego sezonu (decyzja 22) dociągamy ze składów; `previousSeason.cleanSheets` jest
-    `null`, dopóki cała kolejka danej ligi nie zostanie policzona (około półtora dnia na ligę).
-- [ ] **Odpowiedzi na pytania K bez zmian w kodzie:**
-  - K78: mecz przełożony z nowym terminem to **ten sam mecz** (to samo id) — API-Football przesuwa datę,
-    nie zakłada nowego meczu; serwer na tym polega.
-  - K79: nie, nazwa wygenerowana nie pokaże się nikomu: serwer odmawia 409 `reason: NICKNAME_REQUIRED`
-    każdej akcji, która postawiłaby gracza przed innymi (typ, typy sezonowe, grupa, znajomi), dopóki nie
-    wybierze nazwy. Aplikacja nie musi nic zmieniać, ale może obsłużyć ten `reason`, wracając na krok nazwy.
-  - Potrzeba 91 (pary drabinki z nieznanymi drużynami): **nie zrobimy** — puchar krajowy losuje przed każdą
-    rundą, więc przyszłych par nie ma u dostawcy (CLAUDE.md §11, 2026-09-06).
+- `GET /api/users/{userId}/predictions` zastąpił `GET /api/me/compare/{userId}/fixtures`;
+- „Przerwij” na kroku nazwy **nie** woła `DELETE /api/me/account/sign-up` — porzucone rejestracje kasuje
+  serwer po 30 dniach, a tekst okna mówi „dokończysz przy kolejnym logowaniu”;
+- K79: aplikacja zostaje przy tekście ogólnym, bo bez wybranej nazwy nie wpuszcza do zakładek.
 
-Pełny opis w `ODPOWIEDZI-BACKEND.md`, sekcja 0. Ten plik **nie jest w repo**, więc trzeba go
-wysłać albo dodać do repozytorium.
-
-- [ ] Wygenerować typy od nowa z `/v3/api-docs`. Zmiany, które łamią dzisiejszą aplikację:
-  - `cardsBucket`: wartości `NONE`, `ONE_TO_FOUR`, `FIVE_OR_MORE` zamiast `UNDER_3` i `OVER_3`;
-    etykiety „Brak kartek”, „1–4 kartki”, „5 i więcej”.
-  - `SeasonMarketView.result` zamieniło się w listę **`results`**, bo rynek może mieć kilku
-    zwycięzców (każdy spadkowicz, remis liderów).
-  - Eksport danych: **`POST /api/me/account/export`** (202, link przychodzi mailem).
-    `GET /api/me/account/export` zniknął.
-  - `SeasonMarketView.status` ma nową wartość **`UPCOMING`** (rynki finału LM/LE/LK przed końcem baraży):
-    karta zablokowana, bez pickera.
-  - `/api/groups/{id}/scoring-rules` zniknęło w całości. Zasady punktacji tylko z
-    `GET /api/scoring-rules`. Z wyniku typu zniknęło `pointsPerGroup`.
-  - `DELETE /api/groups/{id}` zniknął: grupy nie da się rozwiązać. Ostatni członek wychodzi zwykłym
-    „Opuść grupę” i grupa znika. `DELETE /api/me/account` odpowiada 409 `GROUPS_TO_HAND_OVER` z listą
-    `groups`, dopóki gracz prowadzi grupę z innymi osobami.
-- [ ] Lista meczów rozgrywek, liczniki i kalendarz przyjmują parametr **`zone`** (strefa IANA z
-      telefonu, np. `Europe/London`). Aplikacja powinna go wysyłać zawsze; bez niego dzień liczy
-      się po polsku. Nie łamie to dzisiejszej aplikacji.
-- [ ] Picker zawodników na rynku sezonowym powinien wysyłać **`market`**
-      (`GET /api/competitions/{id}/players?market=MOST_CLEAN_SHEETS_GK`). Wtedy na rynkach czystych kont
-      dostaje wyłącznie bramkarzy albo obrońców. Bez parametru działa jak dotąd.
-- [ ] Nowe, do podpięcia zamiast mocków: **`GET /api/users/{userId}/predictions`** (rozliczone typy
-      członka wspólnej grupy, luka 36), **`GET /api/users/{userId}/stats`** i **`/stats/competitions`**
-      (profil innego gracza, luka 52), pole **`points`** w wierszu rozgrywek (luka 51) i
-      **`CompetitionInfo.progress`** na karcie „Rozgrywki” w grupie (luka 32), a także
-      **`GroupDetail.membersRemovable`** i **`leaguesInPlay`** do wyłączenia usuwania członków i rozgrywek
-      w trakcie sezonu (luka 55).
-- [ ] **Znajomi:** podpiąć `/api/me/friends` (wiersz na profilu, lista, zaproszenia, osobisty link) i zakładkę
-      „Znajomi” na `GET /api/leaderboard?scope=FRIENDS`, która **zmieniła znaczenie**: to znajomi i gracz, nie
-      członkowie jego grup. Napisy dla pushy `push.friend.invited.*` i `push.friend.accepted.*` (argument: nick).
-      Do potwierdzenia przez autora aplikacji: otwarcie osobistego linku robi znajomych od razu, bez akceptacji.
-- [ ] **Ustawienia powiadomień:** `PUT /api/me/notification-settings` wymaga nowych pól **`matchStart`**
-      i **`friends`**. Stara aplikacja wysyłająca trzy pola dostanie 400. Napisy dla nowego pusha o starcie
-      meczu `push.kickoff.*` (argumenty: gospodarz, gość).
-- [ ] **Ranking grupy z sezonów** (K63): arkusz „Widok rankingu grupy” z `GroupDetail.seasons`, filtr
-      `leagueApiId` + `season` na `/api/leaderboard?groupId=`, `finished` dla tabeli końcowej,
-      `LeaderboardRow.accuracy` w wierszu. `leagueApiIds` w grupie to już tylko rozgrywki aktywne.
-- [ ] **Skuteczność zmieniła znaczenie** (K70): `accuracy` to punkty ÷ maksimum możliwe, nie odsetek trafień.
-      Kształt się nie zmienia (0..1), ale opisy w aplikacji („X% trafionych”) trzeba dopasować.
-- [ ] **Ranga po nowemu** (2026-09-29): `RankView.rating` to pasek 0–100 w dywizji, nie punkty; do rangi
-      trzeba **15** rozliczonych typów meczowych (było 10). Nowe pola `sport`, `peakTier`, `season`,
-      `nextSeasonStartsOn`, a w historii `seasonKey`. Nowe endpointy do podpięcia zamiast mocków:
-      `/api/me/rank/form` (wykres 7 dni), `/api/me/rank/seasons` (poprzednie sezony) i `/api/users/{userId}/rank/**`.
-      Szczegóły i odpowiedzi na K43–K46, K23, K77 w `ODPOWIEDZI-BACKEND.md`, sekcja 3.
-- [ ] **Odpowiedź na plik kolegi z 2026-09-28** jest w `ODPOWIEDZI-BACKEND.md`, sekcja 5a: `codeExpired`
-      i `attemptsLeft` już są w kontrakcie (wystarczy odświeżyć `openapi.json`), a do odliczania doszły
-      `RankView.season.endsAt` i `RankView.nextSeasonStartsAt`. Poprosić o aktualny `BACKEND-NEEDS.md` —
-      w naszej kopii nie ma K78 i K79.
-- [ ] **Zakładka „Ranking”:** tabela graczy według rangi z `GET /api/leaderboard/ladder` (`around=ME`, kursory
-      w obie strony, `scope=FRIENDS` dla „Znajomych”) zamiast mocka, a na ekranie rangi **najdłuższa seria**
-      z `ProfileStats.longestPointsStreak`. Ostatnim kryterium kolejności jest stały identyfikator gracza,
-      nie nazwa — opisane w `ODPOWIEDZI-BACKEND.md`.
-- [ ] Napisy dla nowego pusha **`push.settled.postponed.title`** i **`.body`** (mecz przełożony, typy
-      unieważnione, obstawisz ponownie po nowym terminie). Bez nich telefon pokaże surowy klucz.
-- [ ] „Przerwij” na kroku nazwy ma wołać **`DELETE /api/me/account/sign-up`**. Konto jest wtedy
-      kasowane całkowicie, więc tekst „Twoje dane nie zostaną zapisane” staje się prawdą.
-
+- [ ] **Wiadomość do Patryka z 2026-10-14** (poniżej streszczenie, pełna treść poszła czatem):
+  - herb przeciwnika w „Ostatnich spotkaniach” (`opponent.logo`), logo rozgrywek w „F2F” (`competitionLogo`,
+    po odświeżeniu `openapi.json`), zdjęcie trenera w składach (`coach.photo`);
+  - „Jak działa ranga”: `RankView.windowSize` i `progress.target` zamiast literałów 50 i 15 (A1);
+  - jedno automatyczne ponowienie zapisu typu po 409 `CONCURRENT_UPDATE` (A2);
+  - rejestracja urządzenia i 15 kluczy tekstów pushy, kiedy przyjdzie kolej na pushe (A4);
+  - nieaktualne zapisy w `BACKEND-NEEDS.md` i `DO-ZROBIENIA.md` (A5);
+  - pytania o endpointy bez odbiorcy (B3): ranking punktowy globalny i znajomych, ranking meczu, historia rangi,
+    wyciszanie powiadomień.
 ## 4. Do sprawdzenia na prawdziwym API
 
 Uzupełnienie listy „Dry-run” z `prod-readiness.md`:
