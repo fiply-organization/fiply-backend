@@ -28,6 +28,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 @Service
@@ -72,19 +73,11 @@ public class PredictionQueryService {
         if (fixtures.isEmpty()) {
             return List.of();
         }
-        List<Long> fixtureIds = fixtures.stream().map(FixturePort.FixtureListItem::apiId).toList();
-        Map<Long, List<UserPrediction>> predictionsByFixture = repository.findByUserIdAndFixtureApiIdIn(userId, fixtureIds).stream()
-                .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
-
-        FixtureFilter effective = filter == null ? FixtureFilter.ALL : filter;
-        OffsetDateTime now = OffsetDateTime.now(clock);
-
-        record Scored(FixturePort.FixtureListItem item, CompetitionFixture.Summary summary) {
-        }
+        Map<Long, List<UserPrediction>> predictionsByFixture = predictionsByFixture(userId, apiIdsOf(fixtures));
         return fixtures.stream()
-                .map(item -> new Scored(item, summarize(predictionsByFixture.get(item.apiId()))))
-                .filter(scored -> matches(effective, scored.item(), scored.summary(), now))
-                .map(scored -> toCard(competitionApiId, scored.item(), scored.summary(), null, null))
+                .filter(matching(filter, predictionsByFixture))
+                .map(item -> toCard(competitionApiId, item, summarize(predictionsByFixture.get(item.apiId())),
+                        null, null))
                 .toList();
     }
 
@@ -146,13 +139,9 @@ public class PredictionQueryService {
 
         boolean more = items.size() > pageSize;
         List<FixturePort.FixtureListItem> page = more ? items.subList(0, pageSize) : items;
-        List<Long> fixtureIds = page.stream().map(FixturePort.FixtureListItem::apiId).toList();
-        Map<Long, List<UserPrediction>> theirs = repository.findByUserIdAndFixtureApiIdIn(playerId, fixtureIds)
-                .stream()
-                .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
-        Map<Long, List<UserPrediction>> mine = repository.findByUserIdAndFixtureApiIdIn(viewerId, fixtureIds)
-                .stream()
-                .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
+        List<Long> fixtureIds = apiIdsOf(page);
+        Map<Long, List<UserPrediction>> theirs = predictionsByFixture(playerId, fixtureIds);
+        Map<Long, List<UserPrediction>> mine = predictionsByFixture(viewerId, fixtureIds);
         Set<Long> pickedPlayers = new HashSet<>(pickedPlayerIds(flatten(theirs)));
         pickedPlayers.addAll(pickedPlayerIds(flatten(mine)));
         Map<Long, String> playerNames = fixturePort.playerNames(fixtureIds, pickedPlayers);
@@ -184,14 +173,10 @@ public class PredictionQueryService {
         List<Long> fixtureIds = rows.stream().map(HistoryEntry::fixtureApiId).distinct().toList();
         Map<Long, FixturePort.FixtureListItem> itemsByFixture = fixturePort.listFixtures(fixtureIds).stream()
                 .collect(Collectors.toMap(FixturePort.FixtureListItem::apiId, item -> item));
-        Map<Long, List<UserPrediction>> predictionsByFixture = repository
-                .findByUserIdAndFixtureApiIdIn(userId, fixtureIds)
-                .stream()
-                .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
+        Map<Long, List<UserPrediction>> predictionsByFixture = predictionsByFixture(userId, fixtureIds);
         Map<Long, List<UserPrediction>> viewerPredictionsByFixture = viewerId == null
                 ? Map.of()
-                : repository.findByUserIdAndFixtureApiIdIn(viewerId, fixtureIds).stream()
-                        .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
+                : predictionsByFixture(viewerId, fixtureIds);
         Set<Long> pickedPlayers = new HashSet<>(pickedPlayerIds(flatten(predictionsByFixture)));
         pickedPlayers.addAll(pickedPlayerIds(flatten(viewerPredictionsByFixture)));
         Map<Long, String> playerNames = fixturePort.playerNames(fixtureIds, pickedPlayers);
@@ -216,14 +201,8 @@ public class PredictionQueryService {
         if (fixtures.isEmpty()) {
             return List.of();
         }
-        List<Long> fixtureIds = fixtures.stream().map(FixturePort.FixtureListItem::apiId).toList();
-        Map<Long, List<UserPrediction>> predictionsByFixture = repository.findByUserIdAndFixtureApiIdIn(userId, fixtureIds).stream()
-                .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
-
-        FixtureFilter effective = filter == null ? FixtureFilter.ALL : filter;
-        OffsetDateTime now = OffsetDateTime.now(clock);
         Map<Long, Long> counts = fixtures.stream()
-                .filter(item -> matches(effective, item, summarize(predictionsByFixture.get(item.apiId())), now))
+                .filter(matching(filter, predictionsByFixture(userId, apiIdsOf(fixtures))))
                 .collect(Collectors.groupingBy(FixturePort.FixtureListItem::leagueApiId, Collectors.counting()));
         return counts.entrySet().stream()
                 .map(entry -> new CompetitionDayCount(entry.getKey(), entry.getValue().intValue()))
@@ -239,15 +218,9 @@ public class PredictionQueryService {
         if (fixtures.isEmpty()) {
             return new FixtureDays(month.toString(), List.of(), List.of());
         }
-        List<Long> fixtureIds = fixtures.stream().map(FixturePort.FixtureListItem::apiId).toList();
-        Map<Long, List<UserPrediction>> predictionsByFixture = repository.findByUserIdAndFixtureApiIdIn(userId, fixtureIds).stream()
-                .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
-
-        FixtureFilter effective = filter == null ? FixtureFilter.ALL : filter;
-        OffsetDateTime now = OffsetDateTime.now(clock);
         Set<Long> followed = groupContextPort.leaguesTrackedByAnyGroup(userId);
         Map<LocalDate, List<FixturePort.FixtureListItem>> byDay = fixtures.stream()
-                .filter(item -> matches(effective, item, summarize(predictionsByFixture.get(item.apiId())), now))
+                .filter(matching(filter, predictionsByFixture(userId, apiIdsOf(fixtures))))
                 .collect(Collectors.groupingBy(FixturePort.FixtureListItem::matchDay, TreeMap::new, Collectors.toList()));
         List<FixtureDays.DayMarker> markers = byDay.entrySet().stream()
                 .map(day -> new FixtureDays.DayMarker(day.getKey(),
@@ -278,6 +251,22 @@ public class PredictionQueryService {
                         outcome.penaltyHome(), outcome.penaltyAway()),
                 bets,
                 totalGlobalPoints);
+    }
+
+    private Map<Long, List<UserPrediction>> predictionsByFixture(UUID userId, List<Long> fixtureIds) {
+        return repository.findByUserIdAndFixtureApiIdIn(userId, fixtureIds).stream()
+                .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
+    }
+
+    private static List<Long> apiIdsOf(List<FixturePort.FixtureListItem> fixtures) {
+        return fixtures.stream().map(FixturePort.FixtureListItem::apiId).toList();
+    }
+
+    private Predicate<FixturePort.FixtureListItem> matching(FixtureFilter filter,
+                                                           Map<Long, List<UserPrediction>> predictionsByFixture) {
+        FixtureFilter effective = filter == null ? FixtureFilter.ALL : filter;
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        return item -> matches(effective, item, summarize(predictionsByFixture.get(item.apiId())), now);
     }
 
     private static List<UserPrediction> flatten(Map<Long, List<UserPrediction>> byFixture) {
@@ -402,7 +391,6 @@ public class PredictionQueryService {
         };
     }
 
-
     private List<FixturePort.FixtureListItem> restrictedToGroup(List<FixturePort.FixtureListItem> fixtures,
                                                                 UUID userId, UUID groupId) {
         if (groupId == null) {
@@ -418,5 +406,4 @@ public class PredictionQueryService {
         return groupContextPort.leaguesTrackedByGroup(userId, groupId)
                 .orElseThrow(() -> new UnknownGroupException(groupId));
     }
-
 }

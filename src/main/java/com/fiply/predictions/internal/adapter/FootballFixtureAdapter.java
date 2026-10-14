@@ -41,23 +41,17 @@ class FootballFixtureAdapter implements FixturePort {
 
     @Override
     public List<FixtureListItem> listFixtures(long leagueApiId, LocalDate date, ZoneId zone) {
-        return footballApi.fixtures(leagueApiId, date, zone).stream()
-                .map(this::toListItem)
-                .toList();
+        return toListItems(footballApi.fixtures(leagueApiId, date, zone));
     }
 
     @Override
     public List<FixtureListItem> listFixtures(LocalDate date, ZoneId zone) {
-        return footballApi.fixtures(date, zone).stream()
-                .map(this::toListItem)
-                .toList();
+        return toListItems(footballApi.fixtures(date, zone));
     }
 
     @Override
     public List<FixtureListItem> listFixtures(YearMonth month, ZoneId zone) {
-        return footballApi.fixtures(month, zone).stream()
-                .map(this::toListItem)
-                .toList();
+        return toListItems(footballApi.fixtures(month, zone));
     }
 
     @Override
@@ -90,9 +84,7 @@ class FootballFixtureAdapter implements FixturePort {
 
     @Override
     public List<FixtureListItem> listFixtures(Collection<Long> apiIds) {
-        return footballApi.fixtures(apiIds).stream()
-                .map(this::toListItem)
-                .toList();
+        return toListItems(footballApi.fixtures(apiIds));
     }
 
     private FixtureView toView(FixtureInfo fixture) {
@@ -109,14 +101,16 @@ class FootballFixtureAdapter implements FixturePort {
     @Override
     public List<FixtureListItem> listFinishedFixtures(long leagueApiId, int seasonYear, OffsetDateTime beforeKickoff,
                                                       Long beforeApiId, int limit) {
-        return footballApi.finishedFixtures(leagueApiId, seasonYear, beforeKickoff, beforeApiId, limit).stream()
-                .map(this::toListItem)
-                .toList();
+        return toListItems(footballApi.finishedFixtures(leagueApiId, seasonYear, beforeKickoff, beforeApiId, limit));
     }
 
     @Override
     public long countFinishedFixtures(long leagueApiId, int seasonYear) {
         return footballApi.countFinishedFixtures(leagueApiId, seasonYear);
+    }
+
+    private List<FixtureListItem> toListItems(List<FixtureInfo> fixtures) {
+        return fixtures.stream().map(this::toListItem).toList();
     }
 
     private FixtureListItem toListItem(FixtureInfo fixture) {
