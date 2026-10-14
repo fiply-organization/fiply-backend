@@ -35,16 +35,11 @@ public class Team {
 
     private Boolean national;
 
-    private Team(Long apiId, String name, String code, String logo, Boolean national) {
-        this.apiId = apiId;
-        this.name = name;
-        this.code = code;
-        this.logo = logo;
-        this.national = national;
-    }
-
     public static Team fromApi(Long apiId, String name, String code, String logo, Boolean national) {
-        return new Team(apiId, name, code, logo, national);
+        Team team = new Team();
+        team.apiId = apiId;
+        team.updateFromApi(name, code, logo, national);
+        return team;
     }
 
     public void updateFromApi(String name, String code, String logo, Boolean national) {

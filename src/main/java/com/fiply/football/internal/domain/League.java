@@ -40,20 +40,12 @@ public class League {
     @Column(name = "country_flag")
     private String countryFlag;
 
-    private League(Long apiId, String name, String type, String logo,
-                   String countryName, String countryCode, String countryFlag) {
-        this.apiId = apiId;
-        this.name = name;
-        this.type = type;
-        this.logo = logo;
-        this.countryName = countryName;
-        this.countryCode = countryCode;
-        this.countryFlag = countryFlag;
-    }
-
     public static League fromApi(Long apiId, String name, String type, String logo,
                                  String countryName, String countryCode, String countryFlag) {
-        return new League(apiId, name, type, logo, countryName, countryCode, countryFlag);
+        League league = new League();
+        league.apiId = apiId;
+        league.updateFromApi(name, type, logo, countryName, countryCode, countryFlag);
+        return league;
     }
 
     public void updateFromApi(String name, String type, String logo,

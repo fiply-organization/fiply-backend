@@ -15,8 +15,6 @@ public interface GroupsApi {
 
     Set<UUID> groupPeers(UUID userId);
 
-    Set<UUID> groupMembers(UUID groupId);
-
     boolean isMember(UUID userId, UUID groupId);
 
     Optional<Set<Long>> leaguesTrackedBy(UUID userId, UUID groupId);

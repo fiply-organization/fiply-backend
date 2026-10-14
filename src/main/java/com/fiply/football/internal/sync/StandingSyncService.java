@@ -1,8 +1,6 @@
 package com.fiply.football.internal.sync;
 
 import com.fiply.football.internal.client.dto.standing.StandingsResponseDto;
-import com.fiply.football.internal.client.exception.ApiFootballException;
-import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.domain.Season;
 import com.fiply.football.internal.domain.SeasonRepository;
@@ -10,10 +8,8 @@ import com.fiply.football.internal.gateway.StandingApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
 
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -40,21 +36,7 @@ public class StandingSyncService {
     @Scheduled(fixedDelayString = "${football.sync.standings-interval:PT30M}", initialDelayString = "PT45S")
     @SchedulerLock(name = "football.standings")
     public void syncStandings() {
-        if (!properties.isEnabled()) {
-            return;
-        }
-        for (Long leagueApiId : properties.leagueApiIds()) {
-            try {
-                syncLeague(leagueApiId);
-            } catch (ApiFootballBackoffException e) {
-                log.warn("Standings sync aborted at league apiId={}: {}", leagueApiId, e.getMessage());
-                return;
-            } catch (OptimisticLockingFailureException e) {
-                log.warn("Standings sync hit a concurrent update for league apiId={}, retrying on the next run", leagueApiId);
-            } catch (ApiFootballException | RestClientException e) {
-                log.error("Standings sync failed for league apiId={}", leagueApiId, e);
-            }
-        }
+        LeagueSweep.run(properties, "Standings sync", this::syncLeague);
     }
 
     private void syncLeague(long leagueApiId) {

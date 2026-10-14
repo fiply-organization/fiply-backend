@@ -240,7 +240,7 @@ class GroupLifecycleIntegrationTest {
         signedInAs(FRIEND);
         joinWithTheCode(groupId);
 
-        assertThatThrownBy(() -> commandService.rename(groupId, "IT Przejete"))
+        assertThatThrownBy(() -> commandService.update(groupId, "IT Przejete", null))
                 .isInstanceOf(NotGroupOwnerException.class);
     }
 
@@ -335,7 +335,7 @@ class GroupLifecycleIntegrationTest {
     void replacingCompetitionsSwapsTheWholeSet() {
         UUID groupId = groupOwnedByOwner();
 
-        commandService.replaceLeagues(groupId, List.of(975002L));
+        commandService.update(groupId, "IT Ekipa", List.of(975002L));
 
         assertThat(queryService.detail(groupId).leagueApiIds()).containsExactly(975002L);
     }
@@ -343,7 +343,7 @@ class GroupLifecycleIntegrationTest {
     @Test
     void renamingWithoutMentioningCompetitionsLeavesThemAlone() {
         UUID groupId = groupOwnedByOwner();
-        commandService.replaceLeagues(groupId, List.of(975001L, 975002L));
+        commandService.update(groupId, "IT Ekipa", List.of(975001L, 975002L));
 
         commandService.update(groupId, "Ekipa z pracy", null);
 
@@ -356,7 +356,7 @@ class GroupLifecycleIntegrationTest {
     @Test
     void updatingWithAnEmptyListDeliberatelyClearsTheCompetitions() {
         UUID groupId = groupOwnedByOwner();
-        commandService.replaceLeagues(groupId, List.of(975001L));
+        commandService.update(groupId, "IT Ekipa", List.of(975001L));
 
         commandService.update(groupId, "Ekipa", List.of());
 

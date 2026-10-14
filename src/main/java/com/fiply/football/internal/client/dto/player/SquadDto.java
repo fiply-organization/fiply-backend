@@ -12,7 +12,6 @@ public record SquadDto(TeamRef team, List<SquadPlayer> players) {
     public record SquadPlayer(
             Long id,
             String name,
-            Integer age,
             Integer number,
             String position,
             String photo

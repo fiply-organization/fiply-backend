@@ -95,10 +95,6 @@ public class EmailLoginCode {
         return codeHash.equals(candidateCodeHash);
     }
 
-    public void recordFailedAttempt() {
-        this.attempts++;
-    }
-
     public void consume(OffsetDateTime at) {
         this.consumedAt = at;
     }

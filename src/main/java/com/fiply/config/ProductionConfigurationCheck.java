@@ -1,5 +1,6 @@
 package com.fiply.config;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.context.annotation.Profile;
@@ -15,6 +16,7 @@ import java.util.Set;
 
 @Slf4j
 @Component
+@RequiredArgsConstructor
 @Profile("prod")
 class ProductionConfigurationCheck implements InitializingBean {
 
@@ -22,10 +24,6 @@ class ProductionConfigurationCheck implements InitializingBean {
     private static final Set<String> LOCAL_HOSTS = Set.of("localhost", "127.0.0.1", "mailpit", "football-mock");
 
     private final Environment environment;
-
-    ProductionConfigurationCheck(Environment environment) {
-        this.environment = environment;
-    }
 
     @Override
     public void afterPropertiesSet() {

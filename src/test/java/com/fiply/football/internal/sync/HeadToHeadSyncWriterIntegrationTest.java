@@ -45,8 +45,8 @@ class HeadToHeadSyncWriterIntegrationTest {
     private static FixtureDto meeting(long apiId, String leagueName, long homeApiId, long awayApiId,
                                       int goalsHome, int goalsAway, String day) {
         return new FixtureDto(
-                new FixtureDto.Fixture(apiId, null, null, OffsetDateTime.parse(day + "T18:00:00Z"), null, null, null,
-                        new FixtureDto.Status("Match Finished", "FT", 90, null)),
+                new FixtureDto.Fixture(apiId, OffsetDateTime.parse(day + "T18:00:00Z"),
+                        new FixtureDto.Status("FT", 90, null)),
                 new LeagueRef(140L, leagueName, null, "https://media.api-sports.io/football/leagues/140.png",
                         null, 2025, null),
                 new FixtureDto.Teams(new FixtureDto.Team(homeApiId, "home", null, null),

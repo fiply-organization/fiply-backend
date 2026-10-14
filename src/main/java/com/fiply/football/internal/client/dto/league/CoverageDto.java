@@ -4,24 +4,12 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record CoverageDto(
-        Fixtures fixtures,
-        Boolean standings,
-        Boolean players,
-        @JsonProperty("top_scorers") Boolean topScorers,
-        @JsonProperty("top_assists") Boolean topAssists,
-        @JsonProperty("top_cards") Boolean topCards,
-        Boolean injuries,
-        Boolean predictions,
-        Boolean odds
-) {
+public record CoverageDto(Fixtures fixtures, Boolean standings, Boolean players, Boolean predictions) {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Fixtures(
-            Boolean events,
             Boolean lineups,
-            @JsonProperty("statistics_fixtures") Boolean statisticsFixtures,
-            @JsonProperty("statistics_players") Boolean statisticsPlayers
+            @JsonProperty("statistics_fixtures") Boolean statisticsFixtures
     ) {
     }
 }

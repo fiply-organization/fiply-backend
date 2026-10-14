@@ -201,10 +201,6 @@ public class UserPrediction {
         this.predictedCardsBucket = cardsBucket;
     }
 
-    public boolean isVoided() {
-        return result == PredictionResult.VOID;
-    }
-
     public boolean isHeld() {
         return heldAt != null;
     }

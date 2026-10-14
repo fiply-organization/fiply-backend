@@ -62,15 +62,15 @@ class LiveFixtureSyncServiceTest {
 
     private static FixtureDto liveDto(long apiId) {
         return new FixtureDto(
-                new FixtureDto.Fixture(apiId, null, "UTC",
-                        OffsetDateTime.parse("2026-07-05T14:00:00+00:00"), null, null, null,
-                        new FixtureDto.Status("Second Half", "2H", 60, null)),
+                new FixtureDto.Fixture(apiId,
+                        OffsetDateTime.parse("2026-07-05T14:00:00+00:00"),
+                        new FixtureDto.Status("2H", 60, null)),
                 new LeagueRef(1001L, "Mock League", "Mockland", null, null, 2026, null),
                 new FixtureDto.Teams(
                         new FixtureDto.Team(2001L, "Home", null, true),
                         new FixtureDto.Team(2002L, "Away", null, false)),
                 new GoalsDto(1, 0),
-                new ScoreDto(null, null, null, null)
+                new ScoreDto(null, null)
         );
     }
 
@@ -107,15 +107,15 @@ class LiveFixtureSyncServiceTest {
 
     private static FixtureDto finishedDto(long apiId) {
         return new FixtureDto(
-                new FixtureDto.Fixture(apiId, null, "UTC",
-                        OffsetDateTime.parse("2026-07-05T14:00:00+00:00"), null, null, null,
-                        new FixtureDto.Status("Match Finished", "FT", 90, null)),
+                new FixtureDto.Fixture(apiId,
+                        OffsetDateTime.parse("2026-07-05T14:00:00+00:00"),
+                        new FixtureDto.Status("FT", 90, null)),
                 new LeagueRef(1001L, "Mock League", "Mockland", null, null, 2026, null),
                 new FixtureDto.Teams(
                         new FixtureDto.Team(2001L, "Home", null, true),
                         new FixtureDto.Team(2002L, "Away", null, false)),
                 new GoalsDto(2, 1),
-                new ScoreDto(null, null, null, null)
+                new ScoreDto(null, null)
         );
     }
 

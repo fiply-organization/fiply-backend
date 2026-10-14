@@ -46,7 +46,7 @@ class CleanSheetBackfillIntegrationTest {
     }
 
     private static LineupDto startingEleven(long teamApiId, long playerApiId) {
-        return new LineupDto(new LineupDto.Team(teamApiId, null, null, null), "4-4-2",
+        return new LineupDto(new LineupDto.Team(teamApiId, null, null), "4-4-2",
                 List.of(new LineupDto.PlayerSlot(new LineupDto.PlayerSlot.Player(playerApiId, null, 9, "F", null))),
                 List.of(), null);
     }

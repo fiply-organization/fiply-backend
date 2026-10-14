@@ -38,15 +38,6 @@ public class RankSeasonRecord {
     @Column(name = "frozen_at")
     private OffsetDateTime frozenAt;
 
-    public static RankSeasonRecord open(String sport, String seasonKey, LocalDate startsOn, LocalDate endsOn) {
-        RankSeasonRecord season = new RankSeasonRecord();
-        season.sport = sport;
-        season.seasonKey = seasonKey;
-        season.startsOn = startsOn;
-        season.endsOn = endsOn;
-        return season;
-    }
-
     public boolean isFrozen() {
         return frozenAt != null;
     }

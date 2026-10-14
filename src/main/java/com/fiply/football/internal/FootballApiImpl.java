@@ -80,6 +80,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -171,35 +172,27 @@ public class FootballApiImpl implements FootballApi {
 
     @Override
     public List<FixtureInfo> fixtures(long leagueApiId, LocalDate date, ZoneId zone) {
-        ZoneId dayZone = dayZone(zone);
-        OffsetDateTime from = dayStart(date, dayZone);
-        return fixtureRepository.findByLeagueAndKickoffRange(leagueApiId, from, dayStart(date.plusDays(1), dayZone))
-                .stream()
-                .map(fixture -> toFixtureInfo(fixture, dayZone))
-                .toList();
+        return fixturesBetween(date, date.plusDays(1), zone,
+                (from, to) -> fixtureRepository.findByLeagueAndKickoffRange(leagueApiId, from, to));
     }
 
     @Override
     public List<FixtureInfo> fixtures(LocalDate date, ZoneId zone) {
-        ZoneId dayZone = dayZone(zone);
-        return fixtureRepository.findByKickoffRange(dayStart(date, dayZone), dayStart(date.plusDays(1), dayZone))
-                .stream()
-                .map(fixture -> toFixtureInfo(fixture, dayZone))
-                .toList();
+        return fixturesBetween(date, date.plusDays(1), zone, fixtureRepository::findByKickoffRange);
     }
 
     @Override
     public List<FixtureInfo> fixtures(YearMonth month, ZoneId zone) {
-        ZoneId dayZone = dayZone(zone);
-        OffsetDateTime from = dayStart(month.atDay(1), dayZone);
-        OffsetDateTime to = dayStart(month.plusMonths(1).atDay(1), dayZone);
-        return fixtureRepository.findByKickoffRange(from, to).stream()
-                .map(fixture -> toFixtureInfo(fixture, dayZone))
-                .toList();
+        return fixturesBetween(month.atDay(1), month.plusMonths(1).atDay(1), zone,
+                fixtureRepository::findByKickoffRange);
     }
 
-    private ZoneId dayZone(ZoneId requested) {
-        return requested == null ? displayZone : requested;
+    private List<FixtureInfo> fixturesBetween(LocalDate firstDay, LocalDate dayAfter, ZoneId zone,
+                                              BiFunction<OffsetDateTime, OffsetDateTime, List<Fixture>> query) {
+        ZoneId dayZone = zone == null ? displayZone : zone;
+        return query.apply(dayStart(firstDay, dayZone), dayStart(dayAfter, dayZone)).stream()
+                .map(fixture -> toFixtureInfo(fixture, dayZone))
+                .toList();
     }
 
     @Override
@@ -248,7 +241,7 @@ public class FootballApiImpl implements FootballApi {
         Map<Long, Long> assists = toCountMap(fixtureEventRepository.countSeasonAssistsByPlayer(fixture.getSeason(), squad));
         Map<Long, Integer> cleanSheets = toCleanSheetMap(
                 playerStatisticRepository.countSeasonCleanSheetsByPlayer(fixture.getSeason(), squad));
-        String seasonLabel = seasonLabel(fixture.getSeason());
+        String seasonLabel = SeasonLabels.of(fixture.getSeason());
         return members.stream()
                 .map(member -> toSquadCandidate(member, goals, assists, cleanSheets, seasonLabel))
                 .sorted(Comparator.comparing(PlayerCandidate::teamApiId)
@@ -457,7 +450,7 @@ public class FootballApiImpl implements FootballApi {
         return new SeasonInfo(
                 season.getLeague().getApiId(),
                 season.getYear(),
-                seasonLabel(season),
+                SeasonLabels.of(season),
                 seasonStart(season),
                 shape == null ? !knockout : shape.singleTable(),
                 shape == null ? !knockout : shape.relegationZone(),
@@ -547,7 +540,7 @@ public class FootballApiImpl implements FootballApi {
                     List.copyOf(ties)));
             previous = ties;
         }
-        return new BracketView(leagueApiId, season.getYear(), seasonLabel(season), List.copyOf(rounds));
+        return new BracketView(leagueApiId, season.getYear(), SeasonLabels.of(season), List.copyOf(rounds));
     }
 
     private static boolean belongsToBracket(Fixture fixture, boolean cup) {
@@ -681,14 +674,14 @@ public class FootballApiImpl implements FootballApi {
         Optional<Season> previous = pickerHistory.previousOf(leagueApiId);
         List<Long> ranked = previous
                 .map(season -> playerStatisticRepository.rankByPreviousSeason(leagueApiId, season.getId(),
-                        normalize(search), positionFor(market), PickerHistory.metricFor(market, season),
+                        SearchText.fold(search), positionFor(market), PickerHistory.metricFor(market, season),
                         PICKER_SIZE.max()))
-                .orElseGet(() -> pickerRanking(leagueApiId, normalize(search), market, PICKER_SIZE).stream()
+                .orElseGet(() -> pickerRanking(leagueApiId, SearchText.fold(search), market, PICKER_SIZE).stream()
                         .map(PlayerSeasonTotal::playerApiId)
                         .toList());
         Set<Long> playerApiIds = Set.copyOf(ranked);
         Map<Long, List<PlayerStatistic>> rows = seasonRowsByPlayer(leagueApiId, playerApiIds);
-        String previousLabel = previous.map(FootballApiImpl::seasonLabel).orElse(null);
+        String previousLabel = previous.map(SeasonLabels::of).orElse(null);
         Map<Long, PlayerCandidate.PastFigures> past = previous
                 .map(season -> pickerHistory.playerFigures(season, playerApiIds))
                 .orElse(Map.of());
@@ -739,12 +732,12 @@ public class FootballApiImpl implements FootballApi {
                 .collect(Collectors.toMap(standing -> standing.getTeam().getApiId(), Standing::getRank,
                         (first, second) -> first));
         Optional<Season> current = seasonRepository.findByLeague_ApiIdAndCurrentTrue(leagueApiId);
-        String seasonLabel = current.map(FootballApiImpl::seasonLabel).orElse(null);
+        String seasonLabel = current.map(SeasonLabels::of).orElse(null);
         boolean decidedByFinal = current.map(season -> isDecidedByFinal(season.getLeague())).orElse(false);
         Optional<Season> previous = pickerHistory.previousOf(leagueApiId);
-        String previousLabel = previous.map(FootballApiImpl::seasonLabel).orElse(null);
+        String previousLabel = previous.map(SeasonLabels::of).orElse(null);
         Map<Long, TeamCandidate.PastResult> past = previous.map(pickerHistory::teamResults).orElse(Map.of());
-        List<TeamCandidate> teams = teamRepository.searchByCompetition(leagueApiId, normalize(search)).stream()
+        List<TeamCandidate> teams = teamRepository.searchByCompetition(leagueApiId, SearchText.fold(search)).stream()
                 .map(team -> new TeamCandidate(
                         team.getApiId(),
                         team.getName(),
@@ -763,16 +756,9 @@ public class FootballApiImpl implements FootballApi {
         if (playerApiIds.isEmpty()) {
             return Map.of();
         }
-        Map<Long, String> names = new HashMap<>();
-        fixtureRepository.findDetailedByApiId(fixtureApiId)
-                .ifPresent(fixture -> fixtureEventRepository.findByFixture(fixture)
-                        .forEach(event -> {
-                            putName(names, playerApiIds, event.getPlayerApiId(), event.getPlayerName());
-                            putName(names, playerApiIds, event.getAssistPlayerApiId(), event.getAssistName());
-                        }));
-        playerRepository.findByApiIdIn(playerApiIds)
-                .forEach(player -> names.put(player.getApiId(), player.getName()));
-        return Map.copyOf(names);
+        return playerNames(fixtureRepository.findDetailedByApiId(fixtureApiId)
+                .map(fixtureEventRepository::findByFixture)
+                .orElseGet(List::of), playerApiIds);
     }
 
     @Override
@@ -780,14 +766,16 @@ public class FootballApiImpl implements FootballApi {
         if (playerApiIds.isEmpty()) {
             return Map.of();
         }
+        return playerNames(fixtureApiIds.isEmpty() ? List.of()
+                : fixtureEventRepository.findByFixtureApiIdsAndPlayers(fixtureApiIds, playerApiIds), playerApiIds);
+    }
+
+    private Map<Long, String> playerNames(List<FixtureEvent> events, Collection<Long> playerApiIds) {
         Map<Long, String> names = new HashMap<>();
-        if (!fixtureApiIds.isEmpty()) {
-            fixtureEventRepository.findByFixtureApiIdsAndPlayers(fixtureApiIds, playerApiIds)
-                    .forEach(event -> {
-                        putName(names, playerApiIds, event.getPlayerApiId(), event.getPlayerName());
-                        putName(names, playerApiIds, event.getAssistPlayerApiId(), event.getAssistName());
-                    });
-        }
+        events.forEach(event -> {
+            putName(names, playerApiIds, event.getPlayerApiId(), event.getPlayerName());
+            putName(names, playerApiIds, event.getAssistPlayerApiId(), event.getAssistName());
+        });
         playerRepository.findByApiIdIn(playerApiIds)
                 .forEach(player -> names.put(player.getApiId(), player.getName()));
         return Map.copyOf(names);
@@ -820,7 +808,7 @@ public class FootballApiImpl implements FootballApi {
     @Override
     public PlayerPastSeason playerPastSeason(long leagueApiId, Collection<Long> playerApiIds) {
         return pickerHistory.previousOf(leagueApiId)
-                .map(previous -> new PlayerPastSeason(seasonLabel(previous),
+                .map(previous -> new PlayerPastSeason(SeasonLabels.of(previous),
                         pickerHistory.playerFigures(previous, playerApiIds)))
                 .orElseGet(PlayerPastSeason::none);
     }
@@ -870,7 +858,7 @@ public class FootballApiImpl implements FootballApi {
                 league.getCountryName(),
                 league.getCountryFlag(),
                 currentSeason == null ? null : currentSeason.getYear(),
-                seasonLabel(currentSeason),
+                SeasonLabels.of(currentSeason),
                 seasonId != null && shapes.containsKey(seasonId),
                 seasonId != null && withKnockout.contains(seasonId),
                 isDecidedByFinal(league),
@@ -879,10 +867,6 @@ public class FootballApiImpl implements FootballApi {
                         currentSeason.getStartDate(),
                         currentSeason.getEndDate())
         );
-    }
-
-    private static String seasonLabel(Season season) {
-        return SeasonLabels.of(season);
     }
 
     private static void putName(Map<Long, String> names, Collection<Long> wanted, Long playerApiId, String name) {
@@ -937,10 +921,6 @@ public class FootballApiImpl implements FootballApi {
         return new TeamInfo(team.getApiId(), team.getName(), team.getCode(), team.getLogo(), team.getNational());
     }
 
-    private static String normalize(String search) {
-        return SearchText.fold(search);
-    }
-
     private static PlayerCandidate toCandidate(List<PlayerStatistic> rows, String previousLabel,
                                                PlayerCandidate.PastFigures previous) {
         PlayerStatistic primary = primaryRow(rows, row -> known(row.getGoals()) + known(row.getAssists()));
@@ -958,7 +938,7 @@ public class FootballApiImpl implements FootballApi {
                 totalOrNull(rows, PlayerStatistic::getGoals),
                 totalOrNull(rows, PlayerStatistic::getAssists),
                 rows.stream().mapToInt(PlayerStatistic::getCleanSheets).sum(),
-                seasonLabel(primary.getSeason()),
+                SeasonLabels.of(primary.getSeason()),
                 previousLabel,
                 previous);
     }

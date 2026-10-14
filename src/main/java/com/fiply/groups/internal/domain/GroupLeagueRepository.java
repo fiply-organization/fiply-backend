@@ -7,8 +7,6 @@ import java.util.Optional;
 
 public interface GroupLeagueRepository extends JpaRepository<GroupLeague, Long> {
 
-    List<GroupLeague> findByGroup(Group group);
-
     List<GroupLeague> findByGroupAndFinishedAtIsNull(Group group);
 
     List<GroupLeague> findByFinishedAtIsNull();

@@ -37,9 +37,6 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
     @Query("select p from UserPrediction p where p.userId = :userId and p.marketType is not null")
     List<UserPrediction> findSeasonPicksByUser(@Param("userId") UUID userId);
 
-    List<UserPrediction> findByLeagueApiIdAndSeasonYearAndMarketType(
-            long leagueApiId, int seasonYear, com.fiply.shared.game.SeasonMarketType marketType);
-
     List<UserPrediction> findByFixtureApiIdAndUserIdIn(long fixtureApiId, Collection<UUID> userIds);
 
     List<UserPrediction> findByUserId(UUID userId);

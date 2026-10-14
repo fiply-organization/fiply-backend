@@ -238,16 +238,6 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
             select f.apiId from Fixture f
             where f.kickoffAt >= :from and f.kickoffAt < :to
               and f.status in (:statuses)
-            order by f.kickoffAt
-            """)
-    List<Long> findApiIdsKickingOffBetween(@Param("from") OffsetDateTime from,
-                                           @Param("to") OffsetDateTime to,
-                                           @Param("statuses") Collection<FixtureStatus> statuses);
-
-    @Query("""
-            select f.apiId from Fixture f
-            where f.kickoffAt >= :from and f.kickoffAt < :to
-              and f.status in (:statuses)
               and f.season.coversLineups = true
             order by f.kickoffAt
             """)
@@ -289,7 +279,6 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
     List<Long> findFinishedWithoutLineups(@Param("finished") FixtureStatus finished,
                                           @Param("notBefore") OffsetDateTime notBefore,
                                           Limit limit);
-
 
     @Query("""
             select f from Fixture f

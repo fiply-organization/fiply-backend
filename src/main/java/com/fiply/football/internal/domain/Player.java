@@ -43,17 +43,11 @@ public class Player {
     @JoinColumn(name = "team_id")
     private Team team;
 
-    private Player(Long apiId, String name, String position, Integer shirtNumber, String photo, Team team) {
-        this.apiId = apiId;
-        this.name = name;
-        this.position = position;
-        this.shirtNumber = shirtNumber;
-        this.photo = photo;
-        this.team = team;
-    }
-
     public static Player fromApi(Long apiId, String name, String position, Integer shirtNumber, String photo, Team team) {
-        return new Player(apiId, name, position, shirtNumber, photo, team);
+        Player player = new Player();
+        player.apiId = apiId;
+        player.updateFromApi(name, position, shirtNumber, photo, team);
+        return player;
     }
 
     public void updateFromApi(String name, String position, Integer shirtNumber, String photo, Team team) {

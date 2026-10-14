@@ -45,6 +45,6 @@ class StandingApiClientTest {
 
     private static StandingsResponseDto.Standing row(int rank, long teamApiId, String group, String description) {
         return new StandingsResponseDto.Standing(rank, new TeamRef(teamApiId, "Team " + teamApiId, null), 0, 0,
-                group, null, null, description, null, null, null, null);
+                group, null, description, null);
     }
 }

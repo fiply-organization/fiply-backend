@@ -23,6 +23,8 @@ import org.springframework.mail.MailException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.time.Duration;
+
 @Slf4j
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(basePackageClasses = AuthController.class)
@@ -42,10 +44,7 @@ class AuthExceptionHandler {
 
     @ExceptionHandler(TooManyCodeRequestsException.class)
     ResponseEntity<ProblemDetail> handleTooManyCodeRequests(TooManyCodeRequestsException e) {
-        long retryAfter = Math.max(1, e.retryAfter().toSeconds());
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                .header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfter))
-                .body(ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage()));
+        return tooManyRequests(e.retryAfter(), e.getMessage());
     }
 
     @ExceptionHandler(InvalidAccountUpdateException.class)
@@ -60,25 +59,19 @@ class AuthExceptionHandler {
 
     @ExceptionHandler(LoginChangeTooSoonException.class)
     ProblemDetail handleLoginChangeTooSoon(LoginChangeTooSoonException e) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
-        problem.setProperty("reason", "LOGIN_CHANGE_TOO_SOON");
+        ProblemDetail problem = conflict(e.getMessage(), "LOGIN_CHANGE_TOO_SOON");
         problem.setProperty("changeableFrom", e.changeableFrom());
         return problem;
     }
 
     @ExceptionHandler(EmailChangeRefusedException.class)
     ProblemDetail handleEmailChangeRefused(EmailChangeRefusedException e) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
-        problem.setProperty("reason", e.reason().name());
-        return problem;
+        return conflict(e.getMessage(), e.reason().name());
     }
 
     @ExceptionHandler(ExportRequestedTooSoonException.class)
     ResponseEntity<ProblemDetail> handleExportTooSoon(ExportRequestedTooSoonException e) {
-        long retryAfter = Math.max(1, e.retryAfter().toSeconds());
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                .header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfter))
-                .body(ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage()));
+        return tooManyRequests(e.retryAfter(), e.getMessage());
     }
 
     @ExceptionHandler(ExportLinkNotFoundException.class)
@@ -88,15 +81,12 @@ class AuthExceptionHandler {
 
     @ExceptionHandler(SignUpNotAbandonableException.class)
     ProblemDetail handleSignUpNotAbandonable(SignUpNotAbandonableException e) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
-        problem.setProperty("reason", e.reason().name());
-        return problem;
+        return conflict(e.getMessage(), e.reason().name());
     }
 
     @ExceptionHandler(AccountDeletionRefusedException.class)
     ProblemDetail handleDeletionRefused(AccountDeletionRefusedException e) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
-        problem.setProperty("reason", "GROUPS_TO_HAND_OVER");
+        ProblemDetail problem = conflict(e.getMessage(), "GROUPS_TO_HAND_OVER");
         problem.setProperty("groups", e.groups());
         return problem;
     }
@@ -113,5 +103,17 @@ class AuthExceptionHandler {
         log.error("Identity provider error: {}", LogMasking.apply(e.getMessage()));
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY,
                 "Identity provider is currently unavailable");
+    }
+
+    private static ProblemDetail conflict(String detail, String reason) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, detail);
+        problem.setProperty("reason", reason);
+        return problem;
+    }
+
+    private static ResponseEntity<ProblemDetail> tooManyRequests(Duration retryAfter, String detail) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(Math.max(1, retryAfter.toSeconds())))
+                .body(ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, detail));
     }
 }

@@ -45,11 +45,10 @@ class StandingShapeIntegrationTest {
 
     private static StandingsResponseDto.Standing row(long teamApiId, int rank, String group, String description) {
         return new StandingsResponseDto.Standing(
-                rank, new TeamRef(teamApiId, "Team " + teamApiId, null), 30 - rank, 0, group, "WWDLW", "same",
+                rank, new TeamRef(teamApiId, "Team " + teamApiId, null), 30 - rank, 0, group, "WWDLW",
                 description,
                 new StandingsResponseDto.Standing.Stats(10, 5, 2, 3,
-                        new StandingsResponseDto.Standing.Stats.Goals(15, 12)),
-                null, null, null);
+                        new StandingsResponseDto.Standing.Stats.Goals(15, 12)));
     }
 
     private Season currentSeason() {

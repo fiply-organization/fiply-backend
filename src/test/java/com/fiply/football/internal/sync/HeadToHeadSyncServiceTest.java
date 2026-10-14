@@ -127,8 +127,8 @@ class HeadToHeadSyncServiceTest {
 
     private static FixtureDto meeting(long apiId, String shortStatus, String leagueName, long homeApiId, long awayApiId) {
         return new FixtureDto(
-                new FixtureDto.Fixture(apiId, null, null, NOW.minusDays(apiId), null, null, null,
-                        new FixtureDto.Status(null, shortStatus, 90, null)),
+                new FixtureDto.Fixture(apiId, NOW.minusDays(apiId),
+                        new FixtureDto.Status(shortStatus, 90, null)),
                 new LeagueRef(140L, leagueName, null, null, null, 2025, null),
                 new FixtureDto.Teams(new FixtureDto.Team(homeApiId, "home", null, null),
                         new FixtureDto.Team(awayApiId, "away", null, null)),

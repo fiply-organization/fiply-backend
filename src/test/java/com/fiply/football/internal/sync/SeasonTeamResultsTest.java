@@ -14,8 +14,8 @@ class SeasonTeamResultsTest {
 
     private static FixtureDto played(String round, String day, long home, Boolean homeWon, long away, Boolean awayWon) {
         return new FixtureDto(
-                new FixtureDto.Fixture(1L, null, null, OffsetDateTime.parse(day + "T20:00:00Z"), null, null, null,
-                        new FixtureDto.Status("Match Finished", "FT", 90, null)),
+                new FixtureDto.Fixture(1L, OffsetDateTime.parse(day + "T20:00:00Z"),
+                        new FixtureDto.Status("FT", 90, null)),
                 new LeagueRef(2L, "Cup", null, null, null, 2025, round),
                 new FixtureDto.Teams(new FixtureDto.Team(home, null, null, homeWon),
                         new FixtureDto.Team(away, null, null, awayWon)),
@@ -44,14 +44,14 @@ class SeasonTeamResultsTest {
     @Test
     void onlyMatchesPlayedOutOnThePitchAreQueuedForCleanSheets() {
         FixtureDto awarded = new FixtureDto(
-                new FixtureDto.Fixture(2L, null, null, OffsetDateTime.parse("2025-03-01T20:00:00Z"), null, null, null,
-                        new FixtureDto.Status("Technical Loss", "AWD", null, null)),
+                new FixtureDto.Fixture(2L, OffsetDateTime.parse("2025-03-01T20:00:00Z"),
+                        new FixtureDto.Status("AWD", null, null)),
                 new LeagueRef(2L, "Cup", null, null, null, 2025, "Quarter-finals"),
                 new FixtureDto.Teams(new FixtureDto.Team(1L, null, null, true), new FixtureDto.Team(2L, null, null, false)),
                 new GoalsDto(3, 0), null);
         FixtureDto playedOut = new FixtureDto(
-                new FixtureDto.Fixture(3L, null, null, OffsetDateTime.parse("2025-03-02T20:00:00Z"), null, null, null,
-                        new FixtureDto.Status("Match Finished", "FT", 90, null)),
+                new FixtureDto.Fixture(3L, OffsetDateTime.parse("2025-03-02T20:00:00Z"),
+                        new FixtureDto.Status("FT", 90, null)),
                 new LeagueRef(2L, "Cup", null, null, null, 2025, "Quarter-finals"),
                 new FixtureDto.Teams(new FixtureDto.Team(4L, null, null, true), new FixtureDto.Team(5L, null, null, false)),
                 new GoalsDto(1, 0), null);
@@ -64,8 +64,8 @@ class SeasonTeamResultsTest {
     private static FixtureDto scored(String round, String day, long home, int homeGoals, Boolean homeWon,
                                      long away, int awayGoals, Boolean awayWon) {
         return new FixtureDto(
-                new FixtureDto.Fixture(1L, null, null, OffsetDateTime.parse(day + "T20:00:00Z"), null, null, null,
-                        new FixtureDto.Status("Match Finished", "FT", 90, null)),
+                new FixtureDto.Fixture(1L, OffsetDateTime.parse(day + "T20:00:00Z"),
+                        new FixtureDto.Status("FT", 90, null)),
                 new LeagueRef(2L, "Cup", null, null, null, 2025, round),
                 new FixtureDto.Teams(new FixtureDto.Team(home, null, null, homeWon),
                         new FixtureDto.Team(away, null, null, awayWon)),

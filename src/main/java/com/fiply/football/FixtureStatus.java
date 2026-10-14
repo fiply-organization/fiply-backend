@@ -39,8 +39,4 @@ public enum FixtureStatus {
     public boolean isFinished() {
         return this == FINISHED;
     }
-
-    public boolean isLive() {
-        return this == LIVE;
-    }
 }

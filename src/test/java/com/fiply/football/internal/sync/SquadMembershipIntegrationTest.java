@@ -83,7 +83,7 @@ class SquadMembershipIntegrationTest {
     }
 
     private static SquadDto.SquadPlayer player(long apiId, int number) {
-        return new SquadDto.SquadPlayer(apiId, "Player " + apiId, 18, number, "Attacker", null);
+        return new SquadDto.SquadPlayer(apiId, "Player " + apiId, number, "Attacker", null);
     }
 
     private static List<Long> squadOf(List<PlayerCandidate> candidates, long team) {

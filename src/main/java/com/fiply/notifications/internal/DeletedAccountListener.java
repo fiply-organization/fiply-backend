@@ -17,6 +17,6 @@ class DeletedAccountListener {
     @ApplicationModuleListener
     void onUserDeleted(UserDeletedEvent event) {
         deviceTokenRepository.deleteByUserId(event.userId());
-        settingsRepository.findById(event.userId()).ifPresent(settingsRepository::delete);
+        settingsRepository.deleteById(event.userId());
     }
 }

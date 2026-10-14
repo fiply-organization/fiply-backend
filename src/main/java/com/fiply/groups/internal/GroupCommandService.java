@@ -61,20 +61,10 @@ public class GroupCommandService {
     }
 
     @Transactional
-    public void rename(UUID groupId, String name) {
-        ownedGroup(groupId).rename(requireName(name));
-    }
-
-    @Transactional
     public void update(UUID groupId, String name, List<Long> leagueApiIds) {
         Group group = ownedGroup(groupId);
         group.rename(requireName(name));
         retrackLeagues(group, leagueApiIds);
-    }
-
-    @Transactional
-    public void replaceLeagues(UUID groupId, List<Long> leagueApiIds) {
-        retrackLeagues(ownedGroup(groupId), leagueApiIds);
     }
 
     @Transactional

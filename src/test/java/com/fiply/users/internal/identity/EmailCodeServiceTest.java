@@ -17,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -288,9 +289,7 @@ class EmailCodeServiceTest {
     @Test
     void verify_tooManyAttempts_throws() {
         EmailLoginCode code = loginCode("123456");
-        for (int i = 0; i < 5; i++) {
-            code.recordFailedAttempt();
-        }
+        ReflectionTestUtils.setField(code, "attempts", 5);
         when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(EMAIL, EmailCodePurpose.LOGIN))
                 .thenReturn(Optional.of(code));
 

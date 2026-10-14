@@ -58,7 +58,7 @@ class LineupSyncWriterTest {
 
     private static LineupDto lineupDto() {
         return new LineupDto(
-                new LineupDto.Team(2001L, "Mock United", null, null),
+                new LineupDto.Team(2001L, "Mock United", null),
                 "4-3-3",
                 List.of(slot(7001L, "Garcia", 1, "G", "1:1"), slot(7002L, "Lewandowski", 9, "F", "4:2")),
                 List.of(slot(7003L, "Torres", 11, "F", null)),
