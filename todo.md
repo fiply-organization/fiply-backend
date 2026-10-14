@@ -1,7 +1,7 @@
 # TODO — co zostało do zrobienia
 
 > **Jedyne miejsce ze statusami.** `CLAUDE.md` mówi **jak** budujemy (architektura, decyzje,
-> pułapki), `api-widoki.md` i `api-widoki-profil.md` — **czego oczekuje front**, ekran po ekranie.
+> pułapki), `BACKEND-NEEDS.md` w `fiply-app` — **czego oczekuje front**, ekran po ekranie.
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
@@ -143,7 +143,7 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
 - [ ] **Front: wygenerować klienta z `/v3/api-docs`.** Sam schemat jest już **zabezpieczony testem**
   (`OpenApiContractTest`): katalog bez kłódki, `me/*` i `groups` z kłódką, ciała jako
   `application/json`, nie `*/*`. Zostaje to, czego my nie sprawdzimy — czy wygenerowany klient
-  faktycznie odwzorowuje kontrakty ekranów z `api-widoki*.md`. Do naniesienia po drodze:
+  faktycznie odwzorowuje kontrakty ekranów z `BACKEND-NEEDS.md` aplikacji. Do naniesienia po drodze:
   `PUT /api/me/notification-settings` wymaga teraz **trzeciego** pola `achievements`, a ekran
   „Odznaki" (`GET /api/me/achievements`) nie ma jeszcze makiety. Punktacji grupy **nie ma** od
   2026-09-28: `/api/groups/{id}/scoring-rules` i `pointsPerGroup` zniknęły, a zasady aplikacja czyta
@@ -289,5 +289,5 @@ z zerem zdarzeń w danym dniu.
 Etapy 0–7 zamknięte (decyzje, szlif kontraktu, fundament danych, pionowe ekranu meczu, warstwa
 społeczna i leaderboardy, rynki sezonowe, powiadomienia i CRUD grup, profil), po nich pełny przegląd
 kodu w dziewięciu warstwach i zakres produktowy z 2026-08-29. Dług przedprodukcyjny z `review.md`
-również. Reguły, które z tego zostały, żyją w `CLAUDE.md`, kontrakty ekranów w `api-widoki.md`
-i `api-widoki-profil.md`. **`review.md` i `architektura-przeglad.md` są archiwalne.**
+również. Reguły, które z tego zostały, żyją w `CLAUDE.md`, kontrakty ekranów w `BACKEND-NEEDS.md`
+aplikacji. **`review.md` i `architektura-przeglad.md` są archiwalne.**

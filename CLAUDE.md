@@ -30,13 +30,10 @@ Pozostałe źródła prawdy:
 | Co trzeba naprawić przed pierwszym wdrożeniem (ma pierwszeństwo) | `prod-readiness.md` |
 | Co człowiek musi ustawić sam: zmienne, reset bazy, zmiany w aplikacji, czekające decyzje | `DO-USTAWIENIA.md` |
 | Jak działa auth, jakie decyzje za nim stoją | `auth-plan.md` |
-| Czego oczekuje front w zakładce „Typy" | `api-widoki.md` + `widoki.pdf` (makiety) |
-| Czego front oczekuje w zakładce „Profil" | `api-widoki-profil.md` + `api-widoki-profil.pdf` |
+| Czego oczekuje front | `BACKEND-NEEDS.md` w repo aplikacji (`fiply-app`) |
 | Przegląd architektury: hub, duplikaty, linie cięcia | `architektura-przeglad.md` (archiwalny) |
-| Co jest zaimplementowane | **kod**; requesty ręczne w `http/auth.http`, `http/typing.http` |
-| Kolekcja Postmana | `postman/` — **generowana** z kontraktu: `./gradlew test`, potem `python postman/generate_collection.py`; nie edytuj JSON-a ręcznie |
-
-Przy rozbieżności `typowanie_opis_techniczny.md` vs `widoki.pdf` wygrywa makieta — ale dopytaj.
+| Co jest zaimplementowane | **kod** |
+| Kolekcja Postmana (requesty ręczne) | `postman/` — **generowana** z kontraktu: `./gradlew test`, potem `python postman/generate_collection.py`; nie edytuj JSON-a ręcznie |
 
 ---
 
@@ -120,7 +117,7 @@ Streszczenie — uzasadnienia i wyjątki w plikach z mapy.
 - Wartownik kolejności zdarzeń (porównanie znacznika + zapis) w **jednej instrukcji** (SQL / Lua).
 
 **Bezpieczeństwo (§7, §8)**
-- Nowy endpoint = adnotacje springdoc + reguła w `SecurityConfig` + test w `SecurityRulesTest` + request w `http/`.
+- Nowy endpoint = adnotacje springdoc + reguła w `SecurityConfig` + test w `SecurityRulesTest`.
   **Pułapka `*`**: łapie dokładnie jeden segment, także literalne rodzeństwo `{id}` (stąd `/api/me/fixtures/days`).
 - Reguły ról stawiaj w `SecurityConfig`, nie `@PreAuthorize`. ADMIN nadawany wyłącznie ręcznie w bazie.
 - Refresh: rotacja + reuse-detection; **nie zdejmuj** `noRollbackFor` na `rotate` ani `PESSIMISTIC_WRITE` na `findByTokenHash`.
@@ -154,7 +151,7 @@ Streszczenie — uzasadnienia i wyjątki w plikach z mapy.
 - Zmiana schematu → **dopisz do istniejącej migracji** (§6) + `docker compose down -v`.
 - Każda zmiana w modelu pieniędzy/kursów → sprawdź, czy to `BigDecimal`/`NUMERIC`.
 - **Nowy endpoint = adnotacje springdoc + reguła w `SecurityConfig` + wpis
-  w `SecurityRulesTest` + request w `http/`.**
+  w `SecurityRulesTest`.** Request ręczny daje generowana kolekcja Postmana.
 - Po zmianach `./gradlew test` — pilnuje też granic modułów. Liczbę przejść czytaj
   z `build/test-results/test/*.xml`: Gradle drukuje podsumowanie **tylko przy porażce**, więc
   „BUILD SUCCESSFUL" nie mówi, ile testów faktycznie się wykonało.

@@ -117,7 +117,7 @@ kontekst wstaje). Auth endpointy chwilowo NIE istnieją — odbudowa w Fazach 1�
   Prod: ustawić `MAIL_HOST`/`MAIL_USERNAME`/`MAIL_PASSWORD` na Amazon SES SMTP + `MAIL_SMTP_AUTH/STARTTLS=true`.
 
 - **Faza 9 ✅** — `CLAUDE.md` §2/§3/§7/§7a/§8/§9/§10/§10b przepisane pod passwordless;
-  `todo.md` pogodzone (B1/D1 oznaczone nieaktualne). `http/auth.http` (magic-link/social/refresh/logout).
+  `todo.md` pogodzone (B1/D1 oznaczone nieaktualne).
 - **CORS ✅** — `SecurityConfig.corsConfigurationSource` (whitelist `app.cors.allowed-origins`,
   `CORS_ALLOWED_ORIGINS`), test preflightu w `SecurityRulesTest`.
 

@@ -15,7 +15,7 @@ Obowiązuje całe `CLAUDE.md`. Przy tych zadaniach najczęściej wypadają z pam
 - **Zero komentarzy w kodzie.** Logi, komunikaty wyjątków i nazwy testów piszemy po angielsku, prozę po polsku (§12).
 - **Migracje edytujemy w miejscu, ale tylko do pierwszego deployu** (§6). Zmiana schematu wymaga `docker compose down -v` lokalnie.
   Zadanie O-5 niżej zamyka ten tryb. Po wdrożeniu każda zmiana schematu to **nowy plik `V9+`**.
-- **Nowy endpoint** wymaga czterech rzeczy: adnotacji springdoc, reguły w `SecurityConfig`, wpisu w `SecurityRulesTest` i requestu w `http/`.
+- **Nowy endpoint** wymaga trzech rzeczy: adnotacji springdoc, reguły w `SecurityConfig` i wpisu w `SecurityRulesTest`.
 - **Granice modułów** (§2): nie dokładaj zależności „dla wygody”. `ModularityTests` łapie typy, ale **nie łapie cykli beanów**
   (§11, 2026-09-07). Po zmianie wiązań wymagane jest `contextLoads` z Dockerem.
 - **Testy:** `./gradlew test` potrzebuje Dockera. Liczbę przejść czytaj z `build/test-results/test/*.xml`.

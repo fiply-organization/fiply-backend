@@ -137,7 +137,7 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
       - `https://fiply.app`, `/privacy`, `/delete-account` — landing jak wcześniej.
       - `curl https://dev-api.fiply.app/api/scoring-rules` — JSON; `https://dev-api.fiply.app/actuator/health` — 404;
         `curl https://fiply.app/.well-known/apple-app-site-association` — `UQWKFNH6ZB.com.fiply.app`.
-      - Kod logowania na własny adres (`http/auth.http`) przychodzi z `noreply@fiply.app`.
+      - Kod logowania na własny adres (Postman, folder auth) przychodzi z `noreply@fiply.app`.
 - [ ] **6. Patrykowi:** adres API z `EXPO_PUBLIC_API_URL` w profilach `eas.json` — development/preview
       `https://dev-api.fiply.app`, production `https://api.fiply.app`; kontrakt `api/openapi.json` jak dotąd.
 - [ ] **Aktualizacja:** `git archive` jak w kroku 1–2 do `/srv/fiply-dev` albo `/srv/fiply-prod`, potem w tym katalogu
