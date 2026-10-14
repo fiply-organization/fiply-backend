@@ -3,7 +3,18 @@ set -euo pipefail
 
 PROJECT="${BACKUP_COMPOSE_PROJECT:-fiply-prod}"
 CONTAINER="${BACKUP_PG_CONTAINER:-$PROJECT-postgres-1}"
-APP_CONTAINER="${BACKUP_APP_CONTAINER:-$PROJECT-backend-1}"
+
+live_backend() {
+    local color
+    for color in blue green; do
+        if [[ "$(docker inspect -f '{{.State.Running}}' "$PROJECT-backend-$color" 2> /dev/null || true)" == true ]]; then
+            echo "$PROJECT-backend-$color"
+            return
+        fi
+    done
+}
+
+APP_CONTAINER="${BACKUP_APP_CONTAINER:-$(live_backend)}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/$PROJECT}"
 CHECK_DB="fiply_restore_check"
 
@@ -83,8 +94,11 @@ if [[ "$confirmed" == false ]]; then
     log "replacing the live database needs --yes as well"
     exit 1
 fi
+if [[ -z "$APP_CONTAINER" ]]; then
+    log "no running backend of $PROJECT found; set BACKUP_APP_CONTAINER"
+    exit 1
+fi
 
-REDIS_CONTAINER="${BACKUP_REDIS_CONTAINER:-$PROJECT-redis-1}"
 INCOMING_DB="fiply_restore_incoming"
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 kept_db="${live_db}_before_${stamp}"
@@ -144,24 +158,6 @@ log "signing every player out: refresh tokens issued after the dump no longer ex
 psql_in "$live_db" <<'SQL' > /dev/null
 update refresh_tokens set revoked_at = now() where revoked_at is null;
 SQL
-
-known="$(psql_in "$live_db" <<'SQL'
-select id from users where status <> 'DELETED';
-SQL
-)"
-ghosts=()
-while IFS= read -r member; do
-    [[ -z "$member" ]] && continue
-    if ! grep -qxF "$member" <<< "$known"; then
-        ghosts+=("$member")
-    fi
-done < <(docker exec "$REDIS_CONTAINER" redis-cli --raw ZRANGE leaderboard:global 0 -1 | tr -d '\r')
-if [[ ${#ghosts[@]} -gt 0 ]]; then
-    log "removing ${#ghosts[@]} ranking entries of players the dump does not have"
-    docker exec "$REDIS_CONTAINER" redis-cli ZREM leaderboard:global "${ghosts[@]}" > /dev/null
-    docker exec "$REDIS_CONTAINER" redis-cli ZREM leaderboard:global:previous "${ghosts[@]}" > /dev/null
-    docker exec "$REDIS_CONTAINER" redis-cli HDEL leaderboard:calculated-at "${ghosts[@]}" > /dev/null
-fi
 
 counts "$live_db" | awk -F'|' '{ printf "  %-18s %s\n", $1, $2 }'
 

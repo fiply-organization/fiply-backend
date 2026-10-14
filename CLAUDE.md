@@ -159,12 +159,13 @@ Streszczenie — uzasadnienia i wyjątki w plikach z mapy.
 - **CI/CD: testy lokalnie, GitHub tylko wdraża** (decyzja usera 2026-10-14, oszczędność minut Actions;
   szczegóły w `docs/agent/infra.md`). Hook `pre-push` testuje wypychany commit w czystym `git worktree`
   (backend + `npm test` mocka) i ustawia na nim status GitHuba `tests` = `success`. `deploy.yml` przy pushu
-  na `master` **wdraża dev** wyłącznie commit z tym statusem, przez `deploy/deploy.sh` (bez przestoju).
+  na `master` **wdraża dev** wyłącznie commit z tym statusem: buduje raz obraz `ghcr.io/…/fiply-backend:<sha>`,
+  a serwer go pobiera i przełącza blue/green (`deploy/deploy.sh`, bez przestoju; prod dostaje ten sam obraz).
   **Prod tylko ręcznie**: „Run workflow” → `prod` (wyłącznie z `master`, też wymaga statusu). Push bez hooka
   (`--no-verify`, UI GitHuba, agent w chmurze) nie wdroży się — wtedy ręcznie `ci.yml`, który na zielono
   ustawia status. Merge PR w UI przechodzi, gdy przetestowany head PR-a ma to samo drzewo co commit na `master`. Push samej dokumentacji (`*.md`, `docs/`, `http/`, `postman/`) nic nie odpala. GitHub łączy
   się kluczem, który na serwerze przechodzi przez `~/ci-gate.sh` (`deploy/ci-gate.sh`): wolno mu tylko
-  `receive|deploy dev|prod`. Sekrety: `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`.
+  `receive|rollback dev|prod` i `deploy dev|prod <sha>`. Sekrety: `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`.
 - **Hook `pre-push` leży w `.githooks/` i każdy klon musi go włączyć raz:**
   `git config core.hooksPath .githooks` (Git nie wersjonuje `.git/hooks`). Potrzebuje zalogowanego `gh`.
   ⚠️ **Gdy Docker nie działa, hook blokuje push** — bez Dockera wywala się ~76 testów integracyjnych (§13),

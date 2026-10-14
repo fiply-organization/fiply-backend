@@ -1,13 +1,38 @@
+x-backend-color: &backend-color
+  extends:
+    file: docker-compose.yml
+    service: backend
+  build: !reset null
+  pull_policy: never
+  profiles: ["release"]
+  ports: !reset []
+  networks:
+    default: {}
+    edge:
+      aliases:
+        - ${COMPOSE_PROJECT_NAME}-backend
+
 services:
   backend:
-    ports: !reset []
-    networks:
-      default: {}
-      edge:
-        aliases:
-          - ${COMPOSE_PROJECT_NAME}-backend
+    profiles: ["local"]
+
+  backend-blue:
+    <<: *backend-color
+    image: ${COMPOSE_PROJECT_NAME}-backend:blue
+    container_name: ${COMPOSE_PROJECT_NAME}-backend-blue
+
+  backend-green:
+    <<: *backend-color
+    image: ${COMPOSE_PROJECT_NAME}-backend:green
+    container_name: ${COMPOSE_PROJECT_NAME}-backend-green
+
+  football-mock:
+    build: !reset null
+    pull_policy: never
+    image: ${COMPOSE_PROJECT_NAME}-football-mock:current
 
   proxy:
+    depends_on: !reset {}
     environment:
       DEV_API_ADDRESS: ${DEV_API_ADDRESS:-dev-api.localhost}
       API_BACKEND_NAME: ${COMPOSE_PROJECT_NAME}-backend

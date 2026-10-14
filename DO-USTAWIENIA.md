@@ -230,10 +230,16 @@ ranking grupy z sezonów. Trzy pozycje rozstrzygnęły się inaczej, niż tu sta
 - [x] **Po wdrożeniu usunięcia rankingu punktowego** skasuj osierocone klucze w Redisie prod i dev
   (zrobione 2026-10-14: `leaderboard:global`, `leaderboard:global:previous`, `leaderboard:calculated-at`).
   Został `leaderboard:global:previous:at` — to chwila migawki dla strzałek w rankingu grupy, **nie kasuj**.
-- [ ] **Wgraj nową bramkę `~/ci-gate.sh`** po scaleniu poprawki, która kasuje na serwerze pliki usunięte
-  z repo (`docs/agent/infra.md`, „Wdrożenie z GitHuba”):
-  `ssh.exe deploy@62.238.4.89 "install -m 755 /dev/stdin ~/ci-gate.sh" < deploy/ci-gate.sh`.
-  Dopóki stara bramka jest na serwerze, kolejny PR usuwający klasę znów wywali build jak 2026-10-14.
+- [x] **Wgraj nową bramkę `~/ci-gate.sh`** (kasowanie plików usuniętych z repo) — wgrana 2026-10-14.
+- [ ] **Przejście na obrazy z GHCR i blue/green** (`docs/agent/infra.md`). Kolejność ma znaczenie, bo stara bramka
+  odrzuca `deploy <env> <sha>`, a nowa — `deploy <env>` bez sha:
+  1. tuż **przed** scaleniem PR wgraj bramkę z gałęzi PR:
+     `ssh.exe deploy@62.238.4.89 "install -m 755 /dev/stdin ~/ci-gate.sh" < deploy/ci-gate.sh`;
+  2. scal PR — dev wdroży się sam jako `fiply-dev-backend-blue`, a stary `fiply-dev-backend-25` zniknie;
+  3. „Run workflow” → `prod`: prod dostaje ten sam obraz jako `fiply-prod-backend-blue`;
+  4. pierwszy `receive` na dev skasuje stary kod źródłowy z `/srv/fiply-dev` (był w liście wdrożonych plików).
+     Na prod listy jeszcze nie było, więc stare `src/`, `docs/` itd. zostaną w `/srv/fiply-prod` — nic ich nie
+     czyta; można je usunąć ręcznie, zostawiając `.env*`, `deploy/` i `docker-compose.yml`.
 
 ## 4. Do sprawdzenia na prawdziwym API
 

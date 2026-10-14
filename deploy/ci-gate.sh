@@ -1,9 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-read -r action target extra <<< "${SSH_ORIGINAL_COMMAND:-}"
+read -r action target release extra <<< "${SSH_ORIGINAL_COMMAND:-}"
 
 if [[ -n "${extra:-}" ]]; then
+    echo "ci-gate: unexpected arguments" >&2
+    exit 2
+fi
+
+if [[ "${action:-}" == deploy ]]; then
+    if [[ ! "${release:-}" =~ ^[0-9a-f]{40}$ ]]; then
+        echo "ci-gate: deploy needs the full commit sha of the release" >&2
+        exit 2
+    fi
+elif [[ -n "${release:-}" ]]; then
     echo "ci-gate: unexpected arguments" >&2
     exit 2
 fi
@@ -41,9 +51,9 @@ case "${action:-}" in
     deploy)
         cd "$dir"
         if [[ "$target" == prod ]]; then
-            BACKUP_COMPOSE_PROJECT=fiply-prod deploy/backup-postgres.sh
+            BACKUP_COMPOSE_PROJECT=fiply-prod deploy/backup-postgres.sh < /dev/null
         fi
-        exec deploy/deploy.sh
+        exec deploy/deploy.sh deploy "$release"
         ;;
     rollback)
         cd "$dir"

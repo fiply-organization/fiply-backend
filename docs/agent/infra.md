@@ -72,14 +72,18 @@ drogi są poprawne. Groźne jest co innego: **gołe `docker compose up -d` na se
 w `.env` został `dev`** — wtedy mock i Mailpit wracają, i to bez żadnego ostrzeżenia. Dlatego na
 produkcji do `.env` wpisuje się `COMPOSE_PROFILES=proxy`; wtedy nawet komenda bez flagi jest dobra.
 
-**Wdrożenie bez przestoju: `deploy/deploy.sh`** (decyzja usera 2026-10-12). Na serwerze, w katalogu stacku
-(`/srv/fiply-dev` albo `/srv/fiply-prod`), po wysłaniu kodu `git archive` uruchamia się `deploy/deploy.sh`
-zamiast `docker compose up -d --build`. Skrypt buduje obrazy, stawia **drugi** kontener backendu obok
-działającego (`--scale backend=2 --no-recreate`), czeka, aż healthcheck (`/actuator/health/readiness`) powie
-`healthy`, i dopiero wtedy łagodnie zatrzymuje stary (`stop_grace_period`, `server.shutdown: graceful`). Gdy nowy
-nie wstanie w `DEPLOY_HEALTH_TIMEOUT` (240 s), skrypt go usuwa, a stary obsługuje ruch dalej. Przed buildem
-oznacza bieżący obraz jako `:previous`, więc `deploy/deploy.sh rollback` wraca do poprzedniej wersji tą samą
-drogą. Trzy rzeczy, bez których to nie działa:
+**Wdrożenie bez przestoju: blue/green w `deploy/deploy.sh`** (decyzja usera 2026-10-12, kolory od 2026-10-14).
+Na serwerze backend to **dwie stałe usługi**, `backend-blue` i `backend-green` (`deploy/compose.edge.yml`,
+kontenery `fiply-<env>-backend-blue|green`, bez numerów), obie w profilu `release`, więc gołe `docker compose up`
+ich nie rusza. Lokalna usługa `backend` (build z `Dockerfile`) ma na serwerze profil `local` i tam nie wstaje.
+`deploy/deploy.sh deploy <sha>` pobiera z GHCR obraz `fiply-backend:<sha>`, oznacza go kolorem, który **nie**
+obsługuje ruchu (`fiply-<env>-backend:green`), stawia ten kolor obok działającego, czeka na healthcheck
+(`/actuator/health/readiness`) i dopiero wtedy łagodnie zatrzymuje stary (`stop_grace_period`,
+`server.shutdown: graceful`). Gdy nowy nie wstanie w `DEPLOY_HEALTH_TIMEOUT` (240 s), skrypt go usuwa, a stary
+obsługuje ruch dalej. Obraz starego koloru zostaje, więc `deploy/deploy.sh rollback` po prostu stawia z powrotem
+drugi kolor, bez pobierania. Kolory są dwa celowo: trzeci dałby tylko rollback o dwie wersje wstecz, a do tego
+służy ponowne wdrożenie starszego commita z rejestru. Kontenery w starym stylu (`backend-N` ze skalowania)
+skrypt zatrzymuje przy pierwszym wdrożeniu kolorów. Trzy rzeczy, bez których to nie działa:
 - **Caddy zna backend z DNS-u, nie z jednego adresu** (`dynamic a`, odświeżanie co 1 s) i przy odmowie połączenia
   ponawia na innej kopii (`lb_try_duration 15s`). Dlatego na serwerze backend **nie ma portu hosta**
   (`ports: !reset []` w `deploy/compose.edge.yml`) — dwie kopie biłyby się o ten sam port. Lokalnie port zostaje.
@@ -117,13 +121,26 @@ PR-a ma zielony status **i to samo drzewo** (`tree`), czyli przetestowany był d
 statusem byłoby czystsze, ale darmowy plan organizacji nie ma go dla prywatnych repo. Status ustawia lokalny `gh`, więc osoba z prawem zapisu
 mogłaby go podrobić. Przy jednym backendowcu to akceptowalne.
 
-**Wdrożenie z GitHuba** (2026-10-13). `.github/workflows/deploy.yml`: sprawdzenie statusu `tests` (wyżej),
-potem `git archive HEAD | ssh deploy@… "receive <env>"` i `ssh … "deploy <env>"`, na końcu smoke test
-`/api/sports` i `/api/scoring-rules`. Push na `master` wdraża **dev**, **prod** wyłącznie ręcznie (`workflow_dispatch`).
-Rejestru obrazów nie ma celowo: prywatne paczki GHCR na darmowym planie mają 500 MB, a serwer i tak buduje w ~75 s,
-więc na serwerze nie leży żaden token GitHuba. Klucz Actions ma w `authorized_keys` `command="/home/deploy/ci-gate.sh",restrict`
+**Wdrożenie z GitHuba** (2026-10-13, obrazy z rejestru od 2026-10-14). `.github/workflows/deploy.yml`:
+1. sprawdzenie statusu `tests` (wyżej);
+2. **obraz budowany raz na commit**: `ghcr.io/fiply-organization/fiply-backend:<sha>` (i `fiply-football-mock:<sha>`
+   dla dev), z cache warstw w Actions. Gdy obraz dla tego commita już jest, krok budowania się pomija, więc
+   **prod dostaje dokładnie obraz, który chodził na dev**, a nie nowy build;
+3. `git archive HEAD docker-compose.yml deploy | ssh … "receive <env>"` — na serwer idą tylko pliki stacku,
+   **bez kodu źródłowego**;
+4. `ssh … "deploy <env> <sha>"` z tokenem `GITHUB_TOKEN` na stdin. `deploy.sh` loguje się nim do GHCR
+   w tymczasowym `DOCKER_CONFIG`, pobiera obraz i kasuje dane logowania. Token wygasa z końcem joba, więc
+   **na serwerze nie leży żaden stały token GitHuba**;
+5. smoke test `/api/sports` i `/api/scoring-rules`, a po nim sprzątanie rejestru (zostaje 20 najnowszych wersji).
+
+Obrazy są budowane bez attestation (`provenance: false`), bo inaczej rejestr dostaje wersje bez tagu, które
+sprzątanie mogłoby skasować spod indeksu. Serwer trzyma lokalnie tylko obrazy obu kolorów, resztę `deploy.sh` usuwa.
+Rejestr kontenerów GHCR jest dziś darmowy (limity 500 MB / 1 GB dotyczą innych paczek); GitHub uprzedza o zmianie
+miesiąc wcześniej. Zwykły deploy przesyła ~1,3 MB (warstwa aplikacji), zmiana zależności ~141 MB.
+Push na `master` wdraża **dev**, **prod** wyłącznie ręcznie (`workflow_dispatch`).
+Klucz Actions ma w `authorized_keys` `command="/home/deploy/ci-gate.sh",restrict`
 — bramka (kopia w `deploy/ci-gate.sh`, na serwer kopiowana ręcznie, bo `receive` nie może jej sam podmienić)
-przepuszcza wyłącznie `receive|deploy dev|prod`. **`receive` rozpakowuje archiwum na istniejący katalog**
+przepuszcza wyłącznie `receive dev|prod`, `deploy dev|prod <pełny sha>` i `rollback dev|prod`. **`receive` rozpakowuje archiwum na istniejący katalog**
 `/srv/fiply-<env>` (tam leżą `.env` i kopie), więc sam `tar -x` nie kasuje plików usuniętych z repo. 2026-10-14
 build padł na takich resztkach (klasy wołające usunięty kod). Dlatego bramka trzyma listę wdrożonych plików
 w `.deployed-files` i przed rozpakowaniem kasuje te, których nowe archiwum już nie ma. Pierwsze `receive`
@@ -139,9 +156,9 @@ Blok `dev-api` w Caddym żyje w `/srv/fiply-prod/deploy/Caddyfile.edge`, więc j
   tylko wtedy, gdy `deploy.sh` przeszedł, a API potem nie odpowiada. Gdy padnie sam `deploy.sh` (nowy kontener nie
   wstał), cofać nie ma czego: stary obsługuje ruch dalej. Rollback wraca do obrazu, schematu **nie** cofa — dlatego
   migracje muszą być zgodne wstecz (wyżej). Job i tak kończy się na czerwono, a podsumowanie mówi, czy API wróciło.
-- **`:latest` nie zostaje na zepsutym obrazie** — gdy nowy kontener nie wstanie, `deploy.sh` przestawia `:latest`
-  z powrotem na działający obraz (zepsuty dostaje `:failed`). Inaczej następne wdrożenie oznaczyłoby zepsuty build
-  jako `:previous` i rollback wracałby właśnie do niego, a gołe `docker compose up` postawiłoby go na produkcji.
+- **Zepsuty obraz nigdy nie zostaje „żywym” kolorem** — gdy nowy kolor nie wstanie, `deploy.sh` usuwa jego kontener,
+  a ruch dalej obsługuje stary kolor. Rollback zawsze stawia ten kolor, który akurat nie działa, więc wraca do
+  ostatniej wersji, która przeszła healthcheck i obsługiwała ruch.
 
 **Profil `prod` odmawia startu z konfiguracją deweloperską** (2026-09-24). Wzorem `.env` na serwer jest
 **`.env.production.example`**, nie `.env.example` — ten drugi ma `AUTH_COOKIE_SECURE=false`
