@@ -65,13 +65,12 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
                         from rank_days r
                         where r.sport = :sport and r.season_key = :seasonKey and r.day < :today""";
 
-    String PREVIOUS_PAGE = """
+    String PREVIOUS_DAYS = """
                         order by r.user_id, r.day desc
                     ) latest
                     where latest.tier_index between :minTier and :maxTier
                 ) d
-            ) p
-            where p.user_id in (:pageUsers)""";
+            ) p""";
 
     interface LadderRow {
         String getUserId();
@@ -136,14 +135,6 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
                 : sizeOfCircle(sport, seasonKey, circle, minTier, maxTier);
     }
 
-    default List<PreviousPosition> previousPositions(String sport, String seasonKey, LocalDate today,
-                                                     Collection<UUID> circle, int minTier, int maxTier,
-                                                     Collection<UUID> pageUsers) {
-        return circle == null
-                ? previousPositionsOfEveryone(sport, seasonKey, today, minTier, maxTier, pageUsers)
-                : previousPositionsInCircle(sport, seasonKey, today, circle, minTier, maxTier, pageUsers);
-    }
-
     @Query(value = LADDER_SELECT + SEASON + LADDER_PAGE, nativeQuery = true)
     List<LadderRow> ladderOfEveryone(@Param("sport") String sport, @Param("seasonKey") String seasonKey,
                                      @Param("minTier") int minTier, @Param("maxTier") int maxTier,
@@ -175,14 +166,14 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
                             @Param("players") Collection<UUID> players,
                             @Param("minTier") int minTier, @Param("maxTier") int maxTier);
 
-    @Query(value = PREVIOUS_SELECT + PREVIOUS_PAGE, nativeQuery = true)
+    @Query(value = PREVIOUS_SELECT + PREVIOUS_DAYS, nativeQuery = true)
     List<PreviousPosition> previousPositionsOfEveryone(@Param("sport") String sport,
                                                        @Param("seasonKey") String seasonKey,
                                                        @Param("today") LocalDate today,
-                                                       @Param("minTier") int minTier, @Param("maxTier") int maxTier,
-                                                       @Param("pageUsers") Collection<UUID> pageUsers);
+                                                       @Param("minTier") int minTier, @Param("maxTier") int maxTier);
 
-    @Query(value = PREVIOUS_SELECT + " and r.user_id in (:players) " + PREVIOUS_PAGE, nativeQuery = true)
+    @Query(value = PREVIOUS_SELECT + " and r.user_id in (:players) " + PREVIOUS_DAYS
+            + " where p.user_id in (:pageUsers)", nativeQuery = true)
     List<PreviousPosition> previousPositionsInCircle(@Param("sport") String sport,
                                                      @Param("seasonKey") String seasonKey,
                                                      @Param("today") LocalDate today,

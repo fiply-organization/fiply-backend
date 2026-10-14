@@ -27,6 +27,7 @@ class RankLadderService implements RankLadderApi {
     private final PlayerRankSeasonRepository playerSeasons;
     private final RankCalendar calendar;
     private final RankEngine engine;
+    private final PreviousPositions previousPositions;
 
     @Override
     @Transactional(readOnly = true)
@@ -71,15 +72,23 @@ class RankLadderService implements RankLadderApi {
             return List.of();
         }
         List<UUID> pageUsers = entries.stream().map(LadderEntry::userId).toList();
-        Map<UUID, Integer> previous = new HashMap<>();
-        for (PlayerRankSeasonRepository.PreviousPosition row : playerSeasons.previousPositions(sport, seasonKey,
-                today, players, bounds.min(), bounds.max(), pageUsers)) {
-            previous.put(UUID.fromString(row.getUserId()), row.getPosition().intValue());
-        }
+        Map<UUID, Integer> previous = players == null
+                ? previousPositions.ofEveryone(sport, seasonKey, today, bounds.min(), bounds.max(), pageUsers)
+                : previousInCircle(sport, seasonKey, today, players, bounds, pageUsers);
         return entries.stream()
                 .map(entry -> new LadderEntry(entry.userId(), entry.tier(), entry.progress(), entry.progressTarget(),
                         entry.accuracy(), entry.position(), entry.placeInTier(), previous.get(entry.userId())))
                 .toList();
+    }
+
+    private Map<UUID, Integer> previousInCircle(String sport, String seasonKey, LocalDate today, List<UUID> players,
+                                                Bounds bounds, List<UUID> pageUsers) {
+        Map<UUID, Integer> previous = new HashMap<>();
+        for (PlayerRankSeasonRepository.PreviousPosition row : playerSeasons.previousPositionsInCircle(sport,
+                seasonKey, today, players, bounds.min(), bounds.max(), pageUsers)) {
+            previous.put(UUID.fromString(row.getUserId()), row.getPosition().intValue());
+        }
+        return previous;
     }
 
     private LadderEntry entry(PlayerRankSeasonRepository.LadderRow row) {
