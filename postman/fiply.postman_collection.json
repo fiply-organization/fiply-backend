@@ -1360,7 +1360,7 @@
                 }
               ]
             },
-            "description": "Places or changes the user's bets for the fixture. All four bets are independent, so a scorer without a score is a valid save. A bet left out of the body stays as it was: a bet can be changed until kickoff but never withdrawn. The two score fields travel together and at least one bet has to be present.\n\nResponses:\n- **200** OK\n- **400** Half a score, no bet at all, or a value out of range\n- **404** Fixture not found\n- **409** Fixture is locked, kickoff passed or it is not upcoming (reason PREDICTION_LOCKED), or two saves raced and this one should be retried (reason CONCURRENT_UPDATE)\n- **422** Scorer/assist player is not in either team's squad",
+            "description": "Places or changes the user's bets for the fixture. All four bets are independent, so a scorer without a score is a valid save. A bet left out of the body stays as it was: a bet can be changed until kickoff but never withdrawn. The two score fields travel together and at least one bet has to be present.\n\nResponses:\n- **200** OK\n- **400** Half a score, no bet at all, or a value out of range\n- **404** Fixture not found\n- **409** Fixture is locked, kickoff passed or it is not upcoming (reason PREDICTION_LOCKED), or two saves raced and this one should be retried (reason CONCURRENT_UPDATE), or the caller has not chosen a nickname yet (reason NICKNAME_REQUIRED)\n- **422** Scorer/assist player is not in either team's squad",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"homeGoals\": 2,\n  \"awayGoals\": 1,\n  \"scorerPlayerId\": 1,\n  \"assistPlayerId\": 1,\n  \"cardsBucket\": \"NONE\"\n}",
@@ -1774,7 +1774,7 @@
                 }
               ]
             },
-            "description": "One request per competition, matching the single save button on the screen. Sending a market replaces the previous pick for it; a market left out keeps its pick, because a pick can be changed while its market is open but never withdrawn, and a closed market could not be sent at all. The whole request is rejected if any single pick is invalid, so nobody ends up with half their picks stored.\n\nResponses:\n- **200** OK\n- **400** Empty or malformed pick list\n- **404** Competition unknown or without a current season\n- **409** A market in the request is closed (reason MARKET_CLOSED), or is UPCOMING and does not take picks yet (reason MARKET_NOT_OPEN)\n- **422** A market is not offered here, repeats, or the candidate does not play this season; or, with reason CONTRADICTORY_PICKS, the picks after this save name one club in two markets that exclude each other. That is the whole list: COMPETITION_WINNER with RUNNER_UP, COMPETITION_WINNER with WORST_RELEGATED, and LEAGUE_PHASE_WINNER with LEAGUE_PHASE_LAST (RUNNER_UP and WORST_RELEGATED are never offered together). A champion may also win the league phase, and player markets exclude nothing: one player can be picked for all four. The check covers the picks already saved, not only the request. Send only the markets the GET above listed",
+            "description": "One request per competition, matching the single save button on the screen. Sending a market replaces the previous pick for it; a market left out keeps its pick, because a pick can be changed while its market is open but never withdrawn, and a closed market could not be sent at all. The whole request is rejected if any single pick is invalid, so nobody ends up with half their picks stored.\n\nResponses:\n- **200** OK\n- **400** Empty or malformed pick list\n- **404** Competition unknown or without a current season\n- **409** A market in the request is closed (reason MARKET_CLOSED), or is UPCOMING and does not take picks yet (reason MARKET_NOT_OPEN), or the caller has not chosen a nickname yet (reason NICKNAME_REQUIRED)\n- **422** A market is not offered here, repeats, or the candidate does not play this season; or, with reason CONTRADICTORY_PICKS, the picks after this save name one club in two markets that exclude each other. That is the whole list: COMPETITION_WINNER with RUNNER_UP, COMPETITION_WINNER with WORST_RELEGATED, and LEAGUE_PHASE_WINNER with LEAGUE_PHASE_LAST (RUNNER_UP and WORST_RELEGATED are never offered together). A champion may also win the league phase, and player markets exclude nothing: one player can be picked for all four. The check covers the picks already saved, not only the request. Send only the markets the GET above listed",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"picks\": [\n    {\n      \"type\": \"COMPETITION_WINNER\",\n      \"teamApiId\": 1,\n      \"playerApiId\": 1\n    }\n  ]\n}",
@@ -2792,7 +2792,7 @@
                 }
               ]
             },
-            "description": "Any player can be invited, from a group, from the ranking or anywhere else. With no relation yet this sends an invitation and a push; when the other player has already invited the caller, it accepts and they become friends. Calling it again changes nothing.\n\nResponses:\n- **200** OK\n- **404** No such player\n- **422** The player invited is the caller"
+            "description": "Any player can be invited, from a group, from the ranking or anywhere else. With no relation yet this sends an invitation and a push; when the other player has already invited the caller, it accepts and they become friends. Calling it again changes nothing.\n\nResponses:\n- **200** OK\n- **404** No such player\n- **409** The caller has not chosen a nickname yet; \"reason\" is NICKNAME_REQUIRED\n- **422** The player invited is the caller"
           },
           "response": []
         },
@@ -2818,7 +2818,7 @@
                 "by-link"
               ]
             },
-            "description": "Makes the signed-in player and the link's owner friends straight away, and tells the owner by push. Opening it again changes nothing.\n\nResponses:\n- **200** OK\n- **404** No player answers to that code\n- **422** The link is the caller's own",
+            "description": "Makes the signed-in player and the link's owner friends straight away, and tells the owner by push. Opening it again changes nothing.\n\nResponses:\n- **200** OK\n- **404** No player answers to that code\n- **409** The caller has not chosen a nickname yet; \"reason\" is NICKNAME_REQUIRED\n- **422** The link is the caller's own",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"code\": \"7X3K9QMF\"\n}",

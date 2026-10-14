@@ -65,7 +65,8 @@ class SeasonMarketController {
     @ApiResponses({
             @ApiResponse(responseCode = "404", description = "Competition unknown or without a current season"),
             @ApiResponse(responseCode = "409", description = "A market in the request is closed (reason "
-                    + "MARKET_CLOSED), or is UPCOMING and does not take picks yet (reason MARKET_NOT_OPEN)"),
+                    + "MARKET_CLOSED), or is UPCOMING and does not take picks yet (reason MARKET_NOT_OPEN), or the "
+                    + "caller has not chosen a nickname yet (reason NICKNAME_REQUIRED)"),
             @ApiResponse(responseCode = "422", description = "A market is not offered here, repeats, or the "
                     + "candidate does not play this season; or, with reason CONTRADICTORY_PICKS, the picks after "
                     + "this save name one club in two markets that exclude each other. That is the whole list: "

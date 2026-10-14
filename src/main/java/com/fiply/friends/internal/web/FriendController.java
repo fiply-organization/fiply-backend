@@ -72,6 +72,8 @@ class FriendController {
                     + "owner by push. Opening it again changes nothing.")
     @ApiResponses({
             @ApiResponse(responseCode = "404", description = "No player answers to that code"),
+            @ApiResponse(responseCode = "409", description = "The caller has not chosen a nickname yet; "
+                    + "\"reason\" is NICKNAME_REQUIRED"),
             @ApiResponse(responseCode = "422", description = "The link is the caller's own")
     })
     @PostMapping("/by-link")
@@ -96,6 +98,8 @@ class FriendController {
                     + "invited the caller, it accepts and they become friends. Calling it again changes nothing.")
     @ApiResponses({
             @ApiResponse(responseCode = "404", description = "No such player"),
+            @ApiResponse(responseCode = "409", description = "The caller has not chosen a nickname yet; "
+                    + "\"reason\" is NICKNAME_REQUIRED"),
             @ApiResponse(responseCode = "422", description = "The player invited is the caller")
     })
     @PutMapping("/{userId}")
