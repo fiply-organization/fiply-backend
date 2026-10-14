@@ -9,13 +9,6 @@ public final class ConflictRetry {
     private ConflictRetry() {
     }
 
-    public static void run(Runnable action) {
-        call(() -> {
-            action.run();
-            return null;
-        });
-    }
-
     public static <T> T call(Supplier<T> action) {
         try {
             return action.get();
