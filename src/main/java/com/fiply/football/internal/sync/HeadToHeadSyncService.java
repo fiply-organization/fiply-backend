@@ -28,7 +28,7 @@ import java.util.Set;
 @Slf4j
 public class HeadToHeadSyncService {
 
-    static final Duration LOOKAHEAD = Duration.ofHours(48);
+    static final Duration LOOKAHEAD = Duration.ofDays(7);
     static final Duration REFRESH_AFTER = Duration.ofDays(7);
     static final int PROVIDER_LAST = 10;
     private static final Set<FixtureStatus> PENDING_STATUSES = Set.of(FixtureStatus.UPCOMING);

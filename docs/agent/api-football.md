@@ -39,7 +39,8 @@ Reguły DTO (pod pułapki API i scoring §5/§6):
   formy. „Potencjał" (`fixture_predictions`) i tak jest przedmeczowy, bo dostawca liczy go per mecz.
   **Wyjątek: mecze bezpośrednie sięgają poza naszą bazę** (decyzja usera 2026-10-14). Z samych `fixtures`
   para miała w październiku 0–1 mecz, bo trzymamy tylko bieżący sezon. `HeadToHeadSyncService` co 30 min
-  bierze mecze `UPCOMING` w ciągu 48 h i dla każdej **pary** (A–B = B–A) woła
+  bierze mecze `UPCOMING` w ciągu 7 dni (od 2026-10-14; było 48 h, ale mecz da się typować wcześniej, a H2H
+było puste) i dla każdej **pary** (A–B = B–A) woła
   `/fixtures/headtohead?h2h=A-B&last=10`: jedno zapytanie na parę, ponownie najwcześniej po 7 dniach.
   Zapisuje tylko mecze zakończone i **bez sparingów** (nazwa rozgrywek z „Friendl…”; `h2h` z `/predictions`
   odpada, bo ma najwyżej 5 meczów razem ze sparingami i duplikatami). Odczyt łączy nasze mecze z zapisanymi,
