@@ -206,7 +206,7 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
   6. ✅ **Backup serwera w Hetznerze włączony** (sprawdzone 2026-10-12): codziennie ok. 14:50 UTC, 7 dni wstecz, +20% ceny.
      To kopia całego dysku z działającą bazą (crash-consistent), u tego samego dostawcy — punkty 1–5 nadal potrzebne
      przed pierwszymi prawdziwymi użytkownikami.
-- [#43](https://github.com/fiply-organization/fiply-backend/issues/43) **Sekrety w menedżerze haseł** (decyzja 2026-10-14, `docs/agent/bezpieczenstwo.md` §8). Źródłem prawdy
+- [x] [#43](https://github.com/fiply-organization/fiply-backend/issues/43) **Sekrety w menedżerze haseł** (zrobione 2026-10-15; decyzja 2026-10-14, `docs/agent/bezpieczenstwo.md` §8). Źródłem prawdy
   jest menedżer haseł, `.env` na serwerze to kopia robocza. Jednorazowo:
   1. pobierz oba pliki na swój komputer (polecenie nic nie wypisuje):
      `scp deploy@62.238.4.89:/srv/fiply-prod/.env fiply-prod.env` i to samo dla `fiply-dev`;

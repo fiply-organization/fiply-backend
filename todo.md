@@ -53,7 +53,7 @@ Zrobione 2026-10-14 (szczegóły w PR #20–#27 i commitach):
       C5–C7 w `docs/obciazenie-2026-10.md`.
 - [#35](https://github.com/fiply-organization/fiply-backend/issues/35), [#36](https://github.com/fiply-organization/fiply-backend/issues/36) **Serwer:** kopia bazy poza Hetznerem (`DO-USTAWIENIA.md` §2, punkty 1–5) — najważniejsze przed użytkownikami;
       potem monitoring/alerty i podstawy systemu (łatki, firewall, fail2ban — najpierw sprawdzić stan).
-- [#43](https://github.com/fiply-organization/fiply-backend/issues/43) **Sekrety w menedżerze haseł** — user przenosi `.env` dev i prod (polecany Bitwarden), `DO-USTAWIENIA.md` §2.
+- [x] [#43](https://github.com/fiply-organization/fiply-backend/issues/43) **Sekrety w menedżerze haseł** (zrobione 2026-10-15) — user przenosi `.env` dev i prod (polecany Bitwarden), `DO-USTAWIENIA.md` §2.
 - [#52](https://github.com/fiply-organization/fiply-backend/issues/52) Zmierzyć czas wdrożenia dev z cache przy pierwszym pushu zmieniającym `src` (pierwszy build bez cache: 461 s).
 
 - [x] **CI/CD krok 3 (bezpieczniki):** automatyczny `deploy/deploy.sh rollback`, gdy smoke test w `deploy.yml` padnie;
