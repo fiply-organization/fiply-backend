@@ -1,5 +1,7 @@
 # Do ustawienia — czego kod nie zrobi sam
 
+> **Statusy otwartych zadań żyją od 2026-10-15 w [projekcie Fiply na GitHubie](https://github.com/orgs/fiply-organization/projects/1).** Punkt z linkiem do ticketu zamyka się w tickecie (`Fixes #nr` w PR), nie tutaj; tutaj zostaje kontekst.
+
 Stan na 2026-10-05. Lista dla człowieka: konfiguracja, reset bazy, zmiany po stronie aplikacji
 i decyzje, na które czeka praca. Po wykonaniu punktu odhacz go albo usuń.
 
@@ -23,10 +25,10 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
       więc bez publicznego adresu). Potem aplikacje przechodzą na konta spółki.
 - [x] **Logo nadawcy w Gmailu** (2026-10-11): konto Google na `noreply@fiply.app` ze zdjęciem = logo, widoczność
       „Każdy”. Działa tylko w Gmailu; hasło i 2FA w menedżerze haseł.
-- [ ] **Po starcie: DMARC `p=quarantine`, potem BIMI** — logo nadawcy we wszystkich skrzynkach. Wymaga logo w SVG Tiny PS,
+- [#53](https://github.com/fiply-organization/fiply-backend/issues/53) **Po starcie: DMARC `p=quarantine`, potem BIMI** — logo nadawcy we wszystkich skrzynkach. Wymaga logo w SVG Tiny PS,
       rekordu `default._bimi.fiply.app` i certyfikatu VMC (znak towarowy) albo CMC (logo w użyciu od roku). Sprawa dla spółki.
 - [x] **Konta osobiste na Patryka** (2026-10-11) — jego nazwisko jest wydawcą w sklepach.
-- [ ] **Administrator danych w `/privacy`:** dziś Karol Wojnar, wydawca to Patryk — ustalić: Karol, Patryk albo
+- [#46](https://github.com/fiply-organization/fiply-backend/issues/46) **Administrator danych w `/privacy`:** dziś Karol Wojnar, wydawca to Patryk — ustalić: Karol, Patryk albo
       obaj jako współadministratorzy (art. 26 RODO), i poprawić stronę.
       Login kont: `contact@fiply.app` (e-mail nie zmienia właściciela; Apple i Google weryfikują osobę dokumentem).
       Drugą osobę dodać jako członka zespołu (App Store Connect / użytkownicy Play Console), nie dzielić hasła.
@@ -38,9 +40,9 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
       TestFlight i zamknięte testy Google (12 testerów przez 14 dni to i tak warunek publikacji z konta osobistego —
       zbierać chętnych od razu). W sklepach: polityka `https://fiply.app/privacy`, usuwanie konta
       `https://fiply.app/delete-account`, kontakt `support@fiply.app`.
-- [ ] **Od Patryka:** client ID Google i Apple (`GOOGLE_CLIENT_IDS`, `APPLE_CLIENT_IDS`), service account Firebase
+- [#38](https://github.com/fiply-organization/fiply-backend/issues/38) **Od Patryka:** client ID Google i Apple (`GOOGLE_CLIENT_IDS`, `APPLE_CLIENT_IDS`), service account Firebase
       (`FCM_CREDENTIALS_B64`), `APPLE_TEAM_ID` i `ANDROID_CERT_SHA256` (linki zaproszeń).
-- [ ] **Przeczytać `/privacy`** i potwierdzić: administrator = właściciel kont, wiek 16+, ścieżka w aplikacji
+- [#46](https://github.com/fiply-organization/fiply-backend/issues/46) **Przeczytać `/privacy`** i potwierdzić: administrator = właściciel kont, wiek 16+, ścieżka w aplikacji
       Ustawienia → Konto → Eksportuj dane / Usuń konto (potwierdzić z Patrykiem).
 - [ ] **Później, przy zakładaniu spółki:** umowa wspólników, sp. z o.o. przez S24, przeniesienie praw do kodu
       i domeny na spółkę, D-U-N-S, konta organizacji, transfer aplikacji, `/privacy` na spółkę.
@@ -54,9 +56,9 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
 - [ ] **API-Football Pro** — kupić dopiero przed testami zamkniętymi (płatne co miesiąc).
 - [x] **Prod na prawdziwym API** (2026-10-12): `/srv/fiply-prod` pod `https://api.fiply.app`, plan Pro (O-1), klucz
       wpisany ręcznie w `.env`, nowy `AUTH_RSA_PRIVATE_KEY` i hasło bazy, SES skopiowany z deva.
-- [ ] **Po pierwszej nocy na prod:** checklista P2-1 (`prod-readiness.md`) — terminarz sezonu, statystyki zawodników
+- [#37](https://github.com/fiply-organization/fiply-backend/issues/37) **Po pierwszej nocy na prod:** checklista P2-1 (`prod-readiness.md`) — terminarz sezonu, statystyki zawodników
       i poprzednie sezony schodzą dopiero o 04:15–04:50. Potem backupy (O-3), monitoring (O-4), zamrożenie migracji (O-5).
-- [ ] **`GOOGLE_CLIENT_IDS` puste na prod i dev** — logowanie przez Google nie zadziała, dopóki Patryk nie poda identyfikatorów.
+- [#38](https://github.com/fiply-organization/fiply-backend/issues/38) **`GOOGLE_CLIENT_IDS` puste na prod i dev** — logowanie przez Google nie zadziała, dopóki Patryk nie poda identyfikatorów.
 
 ## 1. Lokalnie, na komputerze deweloperskim
 
@@ -153,7 +155,7 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
       `COMPOSE_FILE=docker-compose.yml:deploy/compose.edge.yml`; dev ma `COMPOSE_PROFILES=mock` (bez `proxy`), ligi
       mocka `1001,1002,1003,1004` i `KNOCKOUT_LEAGUE_IDS=2,3,848,1004`. Stary `.env` deva: `.env.before-edge`.
 
-- [ ] **`APPLE_TEAM_ID` i `ANDROID_CERT_SHA256`** w `.env` serwera, gdy Patryk je poda (K32). Bez nich
+- [#38](https://github.com/fiply-organization/fiply-backend/issues/38) **`APPLE_TEAM_ID` i `ANDROID_CERT_SHA256`** w `.env` serwera, gdy Patryk je poda (K32). Bez nich
       linki `https://<domena>/join/KOD` i `/friend/KOD` otworzą się w przeglądarce, a nie w aplikacji.
       `APP_BUNDLE_ID` ma domyślnie `com.fiply.app`. Sprawdzenie po wdrożeniu:
       `curl https://<domena>/.well-known/apple-app-site-association`.
@@ -164,7 +166,7 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
 - [ ] Plik `.env` na serwer twórz ze wzoru **`.env.production.example`**, nie z `.env.example`.
       Pozostałe wymagane zmienne są we wzorze, a walidator przy starcie wypisze, czego brakuje.
 - [ ] Przed deployem: sekcja **O** w `prod-readiness.md`.
-- [ ] **Kopie zapasowe bazy (O-3)** — skrypty `deploy/backup-postgres.sh` i `deploy/restore-postgres.sh`.
+- [#35](https://github.com/fiply-organization/fiply-backend/issues/35) **Kopie zapasowe bazy (O-3)** — skrypty `deploy/backup-postgres.sh` i `deploy/restore-postgres.sh`.
       **Stan 2026-10-12:** na prod działa cron użytkownika `deploy` (`crontab -l`): kopia codziennie 03:30 UTC do
       `/var/backups/fiply-prod` (14 dni), próba odtworzenia w poniedziałki 06:00 UTC, log `/var/log/fiply-backup.log`.
       Pierwsza kopia i próba odtworzenia przeszły (do pierwszego konta próba kończy się „the restored database has no
@@ -204,7 +206,7 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
   6. ✅ **Backup serwera w Hetznerze włączony** (sprawdzone 2026-10-12): codziennie ok. 14:50 UTC, 7 dni wstecz, +20% ceny.
      To kopia całego dysku z działającą bazą (crash-consistent), u tego samego dostawcy — punkty 1–5 nadal potrzebne
      przed pierwszymi prawdziwymi użytkownikami.
-- [ ] **Sekrety w menedżerze haseł** (decyzja 2026-10-14, `docs/agent/bezpieczenstwo.md` §8). Źródłem prawdy
+- [#43](https://github.com/fiply-organization/fiply-backend/issues/43) **Sekrety w menedżerze haseł** (decyzja 2026-10-14, `docs/agent/bezpieczenstwo.md` §8). Źródłem prawdy
   jest menedżer haseł, `.env` na serwerze to kopia robocza. Jednorazowo:
   1. pobierz oba pliki na swój komputer (polecenie nic nie wypisuje):
      `scp deploy@62.238.4.89:/srv/fiply-prod/.env fiply-prod.env` i to samo dla `fiply-dev`;
@@ -247,11 +249,11 @@ ranking grupy z sezonów. Trzy pozycje rozstrzygnęły się inaczej, niż tu sta
 
 Uzupełnienie listy „Dry-run” z `prod-readiness.md`:
 
-- [ ] **Opisy baraży o utrzymanie w tabeli** (`standings.description`). Rynek spadkowicza zakłada,
+- [#37](https://github.com/fiply-organization/fiply-backend/issues/37) **Opisy baraży o utrzymanie w tabeli** (`standings.description`). Rynek spadkowicza zakłada,
       że baraż jest opisany inaczej niż bezpośredni spadek (spadkowcami są wiersze z tym samym
       opisem co ostatnie miejsce). Jeśli dostawca opisuje je tak samo, barażowicz dostanie
       punkty. Sprawdź przy pierwszym sezonie z barażem (np. Bundesliga, 16. miejsce).
-- [ ] **Nazwy rund w Lidze Mistrzów** (`fixtures.round`): kod zakłada „League Stage - N”,
+- [#37](https://github.com/fiply-organization/fiply-backend/issues/37) **Nazwy rund w Lidze Mistrzów** (`fixtures.round`): kod zakłada „League Stage - N”,
       „Knockout Round Play-offs” i „Round of 16”. Od nich zależy, kiedy zamykają się rynki fazy ligowej
       i kiedy otwierają się rynki finału. Sprawdź przy pierwszym sezonie europejskim na prawdziwym API.
 
@@ -263,11 +265,11 @@ Rozstrzygnięte 2026-09-28: K8 (typy przełożonego meczu gracz ustawia od nowa)
 i grupa znika), K74 (przełącznik razem ze swoim pushem), K66 (do znajomych można zaprosić każdego: linkiem,
 z grupy albo z rankingu), push o odznace zostaje ze swoim przełącznikiem, push o otwarciu rynku wypada.
 Rozstrzygnięte 2026-09-29: model rangi (K43, K44, K45, K46, K23, K77) zaprojektował agent-analityk na polecenie usera i jest wdrożony bez zmian. Liczby siedzą w `app.rank.*` w `application.yaml` (zmienne `RANK_*`), więc da się je stroić bez nowego kodu.
-- [ ] **Otwarte po stronie aplikacji:** K15, K17, K18 (liczby przy kandydatach), K29, K30 (limity),
+- [app#11](https://github.com/fiply-organization/fiply-app/issues/11), [#45](https://github.com/fiply-organization/fiply-backend/issues/45) **Otwarte po stronie aplikacji:** K15, K17, K18 (liczby przy kandydatach), K29, K30 (limity),
       K33, K34 (zgłoszenia).
 - [ ] ~~**Brak źródła danych:** ranking FIFA i UEFA (K19, K52), liczby zawodników turnieju
       z sezonu klubowego (K20).~~ Zamknięte decyzją aplikacji 22: rankingi niepotrzebne, liczby z poprzedniej edycji.
 - [x] ~~Czyste konta z poprzedniego sezonu~~, ~~K79~~, ~~K82~~ — rozstrzygnięte i zrobione 2026-10-05.
       Dociąganie składów kosztuje jednorazowo ~380 zapytań na ligę, po 300 dziennie (`FOOTBALL_SYNC_CLEAN_SHEET_BACKFILL_BATCH`);
       na planie darmowym (100/dobę) ustaw mniej albo `0`, żeby wyłączyć.
-- [ ] **Push o kartce** (K74) czeka na P2-1 z `prod-readiness.md`; **push B** (zaproszenie do grupy) na potrzebę 192.
+- [#48](https://github.com/fiply-organization/fiply-backend/issues/48), [#49](https://github.com/fiply-organization/fiply-backend/issues/49) **Push o kartce** (K74) czeka na P2-1 z `prod-readiness.md`; **push B** (zaproszenie do grupy) na potrzebę 192.
