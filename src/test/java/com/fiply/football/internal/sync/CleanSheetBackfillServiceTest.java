@@ -20,6 +20,7 @@ import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -89,6 +90,22 @@ class CleanSheetBackfillServiceTest {
 
         verify(writer).count(11L, lineups);
         verify(writer).count(12L, List.of());
+    }
+
+    @Test
+    void aMatchAnsweredWithoutItsLineupsBlockIsNeitherCountedNorFailed() {
+        remaining(7000);
+        CleanSheetBacklogEntry entry = mock(CleanSheetBacklogEntry.class);
+        when(entry.getFixtureApiId()).thenReturn(9001L);
+        when(backlogRepository.findByCountedAtIsNullOrderById(any())).thenReturn(List.of(entry));
+        when(fixtureApiClient.fixturesKeyedById(List.of(9001L))).thenReturn(Map.of(9001L,
+                new FixtureDto(new FixtureDto.Fixture(9001L, null, null), null, null, null, null, List.of(),
+                        null, List.of())));
+
+        service().countPreviousSeasonCleanSheets();
+
+        verify(writer, never()).count(anyLong(), any());
+        verify(writer, never()).failed(anyLong(), any());
     }
 
     private static CleanSheetBacklogEntry entry(long id, long fixtureApiId) {

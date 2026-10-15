@@ -81,8 +81,14 @@ public class MatchDetailsBackfillService {
                 continue;
             }
             for (MissingFixtureDetails missing : chunk) {
+                FixtureDto fixture = fixtures.get(missing.fixtureApiId());
+                if (blockMissing(missing, fixture)) {
+                    log.warn("Match details backfill got fixture apiId={} without its statistics or lineups block, "
+                            + "leaving it for the next run", missing.fixtureApiId());
+                    continue;
+                }
                 try {
-                    backfill(missing, fixtures.get(missing.fixtureApiId()));
+                    backfill(missing, fixture);
                     fixtureRepository.markDetailsBackfilled(missing.fixtureApiId(), now);
                     done++;
                 } catch (OptimisticLockingFailureException e) {
@@ -106,6 +112,12 @@ public class MatchDetailsBackfillService {
         if (missing.lineups() && hasAny(fixture.lineups())) {
             lineupWriter.upsertLineups(apiId, fixture.lineups());
         }
+    }
+
+    private static boolean blockMissing(MissingFixtureDetails missing, FixtureDto fixture) {
+        return fixture != null
+                && ((missing.statistics() && fixture.statistics() == null)
+                || (missing.lineups() && fixture.lineups() == null));
     }
 
     private static boolean hasAny(List<?> items) {

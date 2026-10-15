@@ -129,6 +129,19 @@ class MatchDetailsBackfillServiceTest {
     }
 
     @Test
+    void aMatchAnsweredWithoutTheBlockItNeedsIsLeftUnmarkedForTheNextRun() {
+        remaining(7000);
+        pending(new MissingFixtureDetails(1L, true, false), new MissingFixtureDetails(2L, false, true));
+        when(fixtureApiClient.fixturesKeyedById(List.of(1L, 2L))).thenReturn(Map.of(
+                1L, withDetails(1L, List.of(), null),
+                2L, withDetails(2L, null, List.of())));
+
+        service().backfillMatchDetails();
+
+        verify(fixtureRepository, never()).markDetailsBackfilled(anyLong(), any());
+    }
+
+    @Test
     void oneRequestAboveTheReserveCoversTwentyMatches() {
         remaining(5003);
         pending();

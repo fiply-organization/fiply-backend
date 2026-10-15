@@ -330,7 +330,9 @@ najwyżej `match-details-backfill-batch` (300), licząc jedno zapytanie `ids` na
 tylko brakującą część. **Każda udana próba ustawia `fixtures.details_backfilled_at`, także gdy dostawca zwrócił pustą listę** —
 niższe ligi mimo `covers_*` = true potrafią nie mieć statystyk danego meczu, a bez znacznika zadanie pytałoby o nie
 co 6 h na zawsze, zawsze na czele kolejki (od najnowszych). Błąd dostawcy znacznika nie ustawia, mecz wraca w
-następnym przebiegu.
+następnym przebiegu. **Pusta lista ≠ brak bloku:** mecz w odpowiedzi `ids` bez potrzebnego bloku (`lineups`/`statistics`
+= `null`) to zmiana kształtu po stronie dostawcy, nie „brak danych" — WARN, bez znacznika; tak samo czyste konta
+nie liczą wtedy próby. Inaczej jedna zmiana w API oznaczyłaby całą kolejkę jako sprawdzoną bez danych.
 
 Pusta odpowiedź dostawcy (tabela, statystyki, terminarz) **nie zamyka** pobierania poprzedniego sezonu:
 przebieg kończy się WARN-em i wraca następnego dnia, bo `history_synced_at` jest jednorazowe. Etap drużyny

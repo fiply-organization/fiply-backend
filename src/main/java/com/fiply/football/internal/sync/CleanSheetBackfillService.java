@@ -69,7 +69,13 @@ public class CleanSheetBackfillService {
                 continue;
             }
             for (CleanSheetBacklogEntry entry : chunk) {
-                writer.count(entry.getId(), lineupsOf(fixtures.get(entry.getFixtureApiId())));
+                FixtureDto fixture = fixtures.get(entry.getFixtureApiId());
+                if (fixture != null && fixture.lineups() == null) {
+                    log.warn("Clean sheet backfill got fixture apiId={} without its lineups block, leaving it for tomorrow",
+                            entry.getFixtureApiId());
+                    continue;
+                }
+                writer.count(entry.getId(), lineupsOf(fixture));
                 counted++;
             }
         }
