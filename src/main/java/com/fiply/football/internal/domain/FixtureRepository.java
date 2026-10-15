@@ -3,8 +3,10 @@ package com.fiply.football.internal.domain;
 import com.fiply.football.FixtureStatus;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.Collection;
@@ -316,6 +318,32 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
     List<Fixture> findFinishedNeverAnnounced(@Param("finished") FixtureStatus finished,
                                              @Param("before") OffsetDateTime before,
                                              Limit limit);
+
+    @Query("""
+            select new com.fiply.football.internal.domain.MissingFixtureDetails(f.apiId,
+                case when s.coversFixtureStatistics = true
+                      and not exists (select 1 from FixtureStatistic st where st.fixture = f) then true else false end,
+                case when s.coversLineups = true
+                      and not exists (select 1 from FixtureLineup l where l.fixture = f) then true else false end)
+            from Fixture f
+            join f.season s
+            where f.status = :finished
+              and f.detailsBackfilledAt is null
+              and f.kickoffAt < :before
+              and ((s.coversFixtureStatistics = true
+                    and not exists (select 1 from FixtureStatistic st where st.fixture = f))
+                or (s.coversLineups = true
+                    and not exists (select 1 from FixtureLineup l where l.fixture = f)))
+            order by f.kickoffAt desc
+            """)
+    List<MissingFixtureDetails> findFinishedMissingDetails(@Param("finished") FixtureStatus finished,
+                                                           @Param("before") OffsetDateTime before,
+                                                           Limit limit);
+
+    @Modifying
+    @Transactional
+    @Query("update Fixture f set f.detailsBackfilledAt = :at where f.apiId = :apiId")
+    void markDetailsBackfilled(@Param("apiId") long apiId, @Param("at") OffsetDateTime at);
 
     @Query("""
             select f from Fixture f

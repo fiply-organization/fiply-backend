@@ -305,7 +305,16 @@ z tą samą rezerwą puli co czyste konta. Status dociąga po 20 `ids` naraz, po
 **Domyka z datą kickoffu, nie „teraz"** — `finished_announced_at` z bieżącą datą wrzuciłby setki starych meczów
 w okna statystyk, korekt, tabel i „lig w grze" i wypalił pulę. Rozliczenie idzie normalnie (idempotentne; przy
 przerwie backendu to ono rozlicza typy). Mecz, który u dostawcy nie jest już `FT`, wychodzi z kolejki przez
-`applyCancelled`/`upsertSchedule`. Składów i statystyk takich meczów to **nie** dociąga.
+`applyCancelled`/`upsertSchedule`. Składów i statystyk takich meczów to **nie** dociąga — robi to osobne zadanie niżej.
+
+**Statystyki i składy starych meczów dociąga `MatchDetailsBackfillService`** (2026-10-15, ta sama przyczyna:
+`syncStatistics` patrzy tylko na mecz trwający i świeżo domknięty, `backfillMissedLineups` 3 dni wstecz).
+Co 6 h bierze mecze `FINISHED` starsze niż 2 dni, którym brakuje statystyk albo składu **objętego** `covers_*`,
+najwyżej `match-details-backfill-batch` (300), licząc 2 zapytania na mecz ponad rezerwę puli, i pyta tylko o brakującą
+część. **Każda udana próba ustawia `fixtures.details_backfilled_at`, także gdy dostawca zwrócił pustą listę** —
+niższe ligi mimo `covers_*` = true potrafią nie mieć statystyk danego meczu, a bez znacznika zadanie pytałoby o nie
+co 6 h na zawsze, zawsze na czele kolejki (od najnowszych). Błąd dostawcy znacznika nie ustawia, mecz wraca w
+następnym przebiegu.
 
 Pusta odpowiedź dostawcy (tabela, statystyki, terminarz) **nie zamyka** pobierania poprzedniego sezonu:
 przebieg kończy się WARN-em i wraca następnego dnia, bo `history_synced_at` jest jednorazowe. Etap drużyny
