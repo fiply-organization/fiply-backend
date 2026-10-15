@@ -308,6 +308,17 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
 
     @Query("""
             select f from Fixture f
+            where f.status = :finished
+              and f.finishedAnnouncedAt is null
+              and f.kickoffAt < :before
+            order by f.kickoffAt desc
+            """)
+    List<Fixture> findFinishedNeverAnnounced(@Param("finished") FixtureStatus finished,
+                                             @Param("before") OffsetDateTime before,
+                                             Limit limit);
+
+    @Query("""
+            select f from Fixture f
             join fetch f.homeTeam
             join fetch f.awayTeam
             join fetch f.season s

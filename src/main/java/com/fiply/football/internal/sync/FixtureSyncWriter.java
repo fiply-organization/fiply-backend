@@ -155,7 +155,7 @@ class FixtureSyncWriter {
     }
 
     @Transactional
-    public void applyFinished(FixtureDto dto, List<FixtureEventDto> eventDtos, OffsetDateTime now) {
+    public void applyFinished(FixtureDto dto, List<FixtureEventDto> eventDtos, OffsetDateTime announcedAt) {
         Optional<Fixture> resolved = resolveFixture(dto);
         if (resolved.isEmpty()) {
             return;
@@ -174,7 +174,7 @@ class FixtureSyncWriter {
         String signature = signatureCalculator.compute(goalsHome, goalsAway, events);
 
         if (!fixture.finishAnnounced()) {
-            fixture.announceFinished(signature, now);
+            fixture.announceFinished(signature, announcedAt);
             eventPublisher.publishEvent(new FixtureFinishedEvent(fixture.getApiId(), Instant.now(clock)));
             log.info("Fixture apiId={} finished, result announced", fixture.getApiId());
         } else if (!signature.equals(fixture.getResultSignature())) {
