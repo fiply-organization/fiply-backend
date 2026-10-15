@@ -294,6 +294,19 @@ straciła gola. Cztery rzeczy trzymają to w ryzach:
 - Starter bez wiersza statystyk w tej drużynie (transfer w trakcie sezonu) traci to czyste konto — logujemy
   to na INFO, bo innego źródła nie ma.
 
+**Mecz zakończony poza oknem nie zostaje bez przebiegu** (2026-10-15). Zdarzenia meczu i domknięcie
+(`finished_announced_at` + `FixtureFinishedEvent`) daje tylko `applyFinished`, a woła je polling na żywo i okno
+(`WINDOW_DAYS_BACK` = 1 dzień). Terminarz sezonu (`upsertSchedule`) ustawia status i wynik, ale zdarzeń nie
+pobiera — więc mecz skończony przed startem bazy albo w czasie dłuższej przerwy backendu miał `FINISHED`, wynik
+i zero zdarzeń (na prodzie 978 meczów sprzed 2026-10-12, karta „Przebieg meczu" pusta).
+`UnannouncedResultBackfillService` (`result-backfill-interval`, co 6 h) bierze mecze `FINISHED` bez
+`finished_announced_at` starsze niż 2 dni (młodsze to sprawa okna), najwyżej `result-backfill-batch` (300),
+z tą samą rezerwą puli co czyste konta. Status dociąga po 20 `ids` naraz, potem zdarzenia po jednym zapytaniu na mecz.
+**Domyka z datą kickoffu, nie „teraz"** — `finished_announced_at` z bieżącą datą wrzuciłby setki starych meczów
+w okna statystyk, korekt, tabel i „lig w grze" i wypalił pulę. Rozliczenie idzie normalnie (idempotentne; przy
+przerwie backendu to ono rozlicza typy). Mecz, który u dostawcy nie jest już `FT`, wychodzi z kolejki przez
+`applyCancelled`/`upsertSchedule`. Składów i statystyk takich meczów to **nie** dociąga.
+
 Pusta odpowiedź dostawcy (tabela, statystyki, terminarz) **nie zamyka** pobierania poprzedniego sezonu:
 przebieg kończy się WARN-em i wraca następnego dnia, bo `history_synced_at` jest jednorazowe. Etap drużyny
 liczymy od daty: runda pucharowa rozegrana przed pierwszym meczem fazy tabeli to `QUALIFYING`, a finał
