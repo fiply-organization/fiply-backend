@@ -19,7 +19,7 @@ public record CompetitionLeaders(
     public record PlayerLeader(
             @Schema(description = "Player apiId") long apiId,
             String name,
-            String photo,
+            @Schema(description = "Always null for now: Fiply shows no photos of real people, for licensing reasons") String photo,
             @Schema(description = "Club the player is shown under: the one he did more of it at")
             TeamInfo team,
             @Schema(description = "Goals, assists or clean sheets, depending on the board") int value

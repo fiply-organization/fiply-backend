@@ -43,15 +43,14 @@ public record FixtureLineups(
     }
 
     @Schema(description = "Team coach.")
-    public record Coach(Long apiId, String name, String photo) {
+    public record Coach(Long apiId, String name, @Schema(description = "Always null for now: Fiply shows no photos of real people, for licensing reasons, and draws the shirt instead. The field stays so it can come back without a contract change") String photo) {
     }
 
     @Schema(description = "A player slot in the line-up, with his season numbers for the roster row.")
     public record LineupPlayer(
             @Schema(description = "Player apiId") long apiId,
             String name,
-            @Schema(description = "Player photo; null when we know nothing of the player or the provider "
-                    + "never sent one") String photo,
+            @Schema(description = "Player photo. Always null for now: Fiply shows no photos of real people, for licensing reasons, and draws the shirt instead. The field stays so it can come back without a contract change") String photo,
             Integer shirtNumber,
             @Schema(description = "Line-up position code: G/D/M/F", example = "F") String position,
             @Schema(description = "Pitch coordinates as row:column", example = "3:2") String grid,

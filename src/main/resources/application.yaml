@@ -134,6 +134,7 @@ app:
     fixture-list-ttl: ${APP_CACHE_FIXTURE_LIST_TTL:15s}
   football:
     knockout-league-ids: ${KNOCKOUT_LEAGUE_IDS:2,3,848}
+    person-photos: ${FOOTBALL_PERSON_PHOTOS:false}
     allow-mock: ${FOOTBALL_ALLOW_MOCK:false}
   mail:
     from-name: ${MAIL_FROM_NAME:Fiply}

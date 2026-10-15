@@ -36,7 +36,7 @@ public record MyPrediction(
     public record PickedPlayer(
             @Schema(description = "Player apiId") long id,
             @Schema(description = "Null only when the player is unknown to us altogether") String name,
-            @Schema(description = "Null when the provider never sent a photo") String photo
+            @Schema(description = "Always null for now: Fiply shows no photos of real people, for licensing reasons") String photo
     ) {
     }
 
