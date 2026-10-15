@@ -81,7 +81,7 @@ apifootball:
   base-url: ${API_FOOTBALL_BASE_URL:https://v3.football.api-sports.io}
   connect-timeout: 5s
   read-timeout: 15s
-  max-pages: ${API_FOOTBALL_MAX_PAGES:60}
+  max-pages: ${API_FOOTBALL_MAX_PAGES:200}
   min-request-interval: ${API_FOOTBALL_MIN_REQUEST_INTERVAL:250ms}
 
 football:

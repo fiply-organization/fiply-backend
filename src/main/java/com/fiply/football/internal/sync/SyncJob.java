@@ -7,11 +7,11 @@ import java.util.Optional;
 public enum SyncJob {
 
     REFERENCE("reference", "football.reference", Duration.ofHours(1), false,
-            "Competitions, seasons, teams and the squad of every team"),
+            "Competitions, seasons, teams and the squads of teams with a match still to play"),
     SEASON_SCHEDULE("season-schedule", "football.season-schedule", Duration.ofHours(1), false,
-            "The whole fixture list of every current season"),
+            "The whole fixture list of every current season that is not over"),
     PLAYER_STATISTICS("player-statistics", "football.player-statistics", Duration.ofHours(1), false,
-            "Season statistics of every player, goals and assists included"),
+            "Season statistics of every player, goals and assists included, skipping seasons already over and stored"),
     PREVIOUS_SEASONS("previous-seasons", "football.previous-seasons", Duration.ofHours(1), false,
             "Last season of every competition: its teams, and its matches queued for clean sheets"),
     FIXTURE_WINDOW("fixture-window", "football.fixture-window", Duration.ofMinutes(10), false,
