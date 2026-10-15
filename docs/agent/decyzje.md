@@ -13,6 +13,19 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
 **zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
 
+### Rozstrzygnięte 2026-10-15 (decyzja usera) — nie podważaj
+
+- **Bez zdjęć prawdziwych ludzi w aplikacji.** Zdjęcia zawodników i trenerów są u dostawcy cudzą własnością
+  (fotograf albo agencja), a wizerunek piłkarza w grze z reklamami wymaga zgody (art. 81 pr. aut.); sklepy
+  (Apple 5.2.1, Google Play) odrzucają za to aplikacje. Zamiast zdjęcia aplikacja rysuje **koszulkę z numerem
+  w barwach z meczu** (`TeamLineup.kit`, `shirtNumber`).
+- **Link zostaje w bazie, nie wychodzi z API.** `players.photo` i `fixture_lineups.coach_photo` dalej się
+  zapisują (przychodzą w tych samych odpowiedziach, zero zapytań), bo trzymanie adresu nie jest
+  rozpowszechnianiem. Wszystkie pola zdjęć osób (`photo` w składach, kandydatach, liderach, `PickedPlayer`,
+  `imageUrl` kandydata-zawodnika) są `null`, dopóki `app.football.person-photos` = `false` (domyślnie).
+  Pola zostają w kontrakcie, żeby po licencji wróciły bez zmiany aplikacji.
+- **Herby i logo lig zostają** — użycie informacyjne (herb przy nazwie drużyny), ryzyko niskie.
+
 ### Rozstrzygnięte 2026-08-22 — nie podważaj
 
 - **Zakres „Grupy"**: CRUD grup **wszedł i jest kompletny** — tworzenie, edycja, wejście po kodzie,

@@ -14,7 +14,19 @@ public record LineupDto(
 ) {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Team(Long id, String name, String logo) {
+    public record Team(Long id, String name, String logo, Colors colors) {
+
+        public Team(Long id, String name, String logo) {
+            this(id, name, logo, null);
+        }
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Colors(Kit player, Kit goalkeeper) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Kit(String primary, String number, String border) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

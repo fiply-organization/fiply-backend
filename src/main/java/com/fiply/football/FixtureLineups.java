@@ -20,22 +20,37 @@ public record FixtureLineups(
     public record TeamLineup(
             TeamInfo team,
             @Schema(example = "4-3-3") String formation,
+            @Schema(description = "Colours the team wore in this match, so the away side usually shows its away "
+                    + "kit; null when the provider sent none") Kit kit,
             Coach coach,
             List<LineupPlayer> startingXi,
             List<LineupPlayer> substitutes
     ) {
     }
 
+    @Schema(description = "Kit colours of one match: outfield players and the goalkeeper wear different shirts, "
+            + "so a client picks the set by the player's position G. Either set is null when the provider sent "
+            + "none or sent it incomplete.")
+    public record Kit(KitColors outfield, KitColors goalkeeper) {
+    }
+
+    @Schema(description = "One kit as #RRGGBB colours, always complete.")
+    public record KitColors(
+            @Schema(example = "#DA291C") String shirt,
+            @Schema(description = "Colour of the shirt number", example = "#FFFFFF") String number,
+            @Schema(example = "#DA291C") String border
+    ) {
+    }
+
     @Schema(description = "Team coach.")
-    public record Coach(Long apiId, String name, String photo) {
+    public record Coach(Long apiId, String name, @Schema(description = "Always null for now: Fiply shows no photos of real people, for licensing reasons, and draws the shirt instead. The field stays so it can come back without a contract change") String photo) {
     }
 
     @Schema(description = "A player slot in the line-up, with his season numbers for the roster row.")
     public record LineupPlayer(
             @Schema(description = "Player apiId") long apiId,
             String name,
-            @Schema(description = "Player photo; null when we know nothing of the player or the provider "
-                    + "never sent one") String photo,
+            @Schema(description = "Player photo. Always null for now: Fiply shows no photos of real people, for licensing reasons, and draws the shirt instead. The field stays so it can come back without a contract change") String photo,
             Integer shirtNumber,
             @Schema(description = "Line-up position code: G/D/M/F", example = "F") String position,
             @Schema(description = "Pitch coordinates as row:column", example = "3:2") String grid,

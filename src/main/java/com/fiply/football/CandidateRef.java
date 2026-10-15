@@ -6,7 +6,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record CandidateRef(
         @Schema(description = "Team or player apiId") long apiId,
         String name,
-        @Schema(description = "Team logo or player photo, null when the provider never sent one")
+        @Schema(description = "Team logo, null when the provider never sent one. Always null for a player: "
+                + "Fiply shows no photos of real people, for licensing reasons")
         String imageUrl
 ) {
 }

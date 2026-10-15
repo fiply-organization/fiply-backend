@@ -8,7 +8,7 @@ public record PlayerCandidate(
         String name,
         @Schema(description = "Position, e.g. Attacker/Midfielder/Defender/Goalkeeper") String position,
         Integer shirtNumber,
-        String photo,
+        @Schema(description = "Always null for now: Fiply shows no photos of real people, for licensing reasons") String photo,
         @Schema(description = "apiId of the player's team") long teamApiId,
         @Schema(description = "Goals scored this season; null when the provider reported nothing for "
                 + "this player, which is not the same as zero") Integer seasonGoals,

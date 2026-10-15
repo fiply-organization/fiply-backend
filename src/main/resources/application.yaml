@@ -112,6 +112,9 @@ football:
     match-details-backfill-interval: ${FOOTBALL_SYNC_MATCH_DETAILS_BACKFILL_INTERVAL:PT6H}
     match-details-backfill-batch: ${FOOTBALL_SYNC_MATCH_DETAILS_BACKFILL_BATCH:300}
     match-details-backfill-reserve: ${FOOTBALL_SYNC_MATCH_DETAILS_BACKFILL_RESERVE:5000}
+    kit-backfill-interval: ${FOOTBALL_SYNC_KIT_BACKFILL_INTERVAL:PT6H}
+    kit-backfill-batch: ${FOOTBALL_SYNC_KIT_BACKFILL_BATCH:2000}
+    kit-backfill-reserve: ${FOOTBALL_SYNC_KIT_BACKFILL_RESERVE:5000}
 
 app:
   display-zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}
@@ -131,6 +134,7 @@ app:
     fixture-list-ttl: ${APP_CACHE_FIXTURE_LIST_TTL:15s}
   football:
     knockout-league-ids: ${KNOCKOUT_LEAGUE_IDS:2,3,848}
+    person-photos: ${FOOTBALL_PERSON_PHOTOS:false}
     allow-mock: ${FOOTBALL_ALLOW_MOCK:false}
   mail:
     from-name: ${MAIL_FROM_NAME:Fiply}

@@ -150,7 +150,8 @@ class SeasonMarketIntegrationTest {
                         + "logo up again for a pick made a month ago")
                 .isEqualTo("https://media.example/teams/910001.png");
         assertThat(marketOf(summary, SeasonMarketType.TOP_SCORER).myPick().imageUrl())
-                .isEqualTo("https://media.example/players/910001.png");
+                .as("photos of real people stay off until they are licensed, though the stored link is kept")
+                .isNull();
     }
 
     @Test

@@ -30,6 +30,7 @@ import com.fiply.football.internal.domain.SearchText;
 import com.fiply.football.internal.domain.FixtureEvent;
 import com.fiply.football.internal.domain.FixtureEventRepository;
 import com.fiply.football.internal.domain.FixtureLineup;
+import com.fiply.football.internal.domain.KitColors;
 import com.fiply.football.internal.domain.FixtureLineupPlayer;
 import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
@@ -120,6 +121,7 @@ public class FootballApiImpl implements FootballApi {
     private final Clock clock;
     private final ZoneId displayZone;
     private final Set<Long> knockoutLeagueApiIds;
+    private final boolean personPhotos;
 
     public FootballApiImpl(LeagueRepository leagueRepository,
                            SeasonRepository seasonRepository,
@@ -136,8 +138,10 @@ public class FootballApiImpl implements FootballApi {
                            PickerHistory pickerHistory,
                            Clock clock,
                            @Value("${app.display-zone:Europe/Warsaw}") String displayZone,
-                           @Value("${app.football.knockout-league-ids:}") Set<Long> knockoutLeagueApiIds) {
+                           @Value("${app.football.knockout-league-ids:}") Set<Long> knockoutLeagueApiIds,
+                           @Value("${app.football.person-photos:false}") boolean personPhotos) {
         this.knockoutLeagueApiIds = Set.copyOf(knockoutLeagueApiIds);
+        this.personPhotos = personPhotos;
         this.leagueRepository = leagueRepository;
         this.seasonRepository = seasonRepository;
         this.fixtureRepository = fixtureRepository;
@@ -250,7 +254,7 @@ public class FootballApiImpl implements FootballApi {
                 .toList();
     }
 
-    private static PlayerCandidate toSquadCandidate(SquadMember member, Map<Long, Long> goals,
+    private PlayerCandidate toSquadCandidate(SquadMember member, Map<Long, Long> goals,
                                                     Map<Long, Long> assists, Map<Long, Integer> cleanSheets,
                                                     String seasonLabel) {
         Player player = member.getPlayer();
@@ -259,7 +263,7 @@ public class FootballApiImpl implements FootballApi {
                 player.getName(),
                 player.getPosition(),
                 member.getShirtNumber(),
-                player.getPhoto(),
+                personPhoto(player.getPhoto()),
                 member.getTeam().getApiId(),
                 goals.getOrDefault(player.getApiId(), 0L).intValue(),
                 assists.getOrDefault(player.getApiId(), 0L).intValue(),
@@ -802,7 +806,7 @@ public class FootballApiImpl implements FootballApi {
         return playerRepository.findByApiIdIn(playerApiIds).stream()
                 .collect(Collectors.toMap(
                         Player::getApiId,
-                        player -> new CandidateRef(player.getApiId(), player.getName(), player.getPhoto()),
+                        player -> new CandidateRef(player.getApiId(), player.getName(), personPhoto(player.getPhoto())),
                         (first, second) -> first));
     }
 
@@ -922,7 +926,7 @@ public class FootballApiImpl implements FootballApi {
         return new TeamInfo(team.getApiId(), team.getName(), team.getCode(), team.getLogo(), team.getNational());
     }
 
-    private static PlayerCandidate toCandidate(List<PlayerStatistic> rows, String previousLabel,
+    private PlayerCandidate toCandidate(List<PlayerStatistic> rows, String previousLabel,
                                                PlayerCandidate.PastFigures previous) {
         PlayerStatistic primary = primaryRow(rows, row -> known(row.getGoals()) + known(row.getAssists()));
         if (primary == null) {
@@ -934,7 +938,7 @@ public class FootballApiImpl implements FootballApi {
                 player.getName(),
                 primary.getPosition() != null ? primary.getPosition() : player.getPosition(),
                 player.getShirtNumber(),
-                player.getPhoto(),
+                personPhoto(player.getPhoto()),
                 primary.getTeam().getApiId(),
                 totalOrNull(rows, PlayerStatistic::getGoals),
                 totalOrNull(rows, PlayerStatistic::getAssists),
@@ -944,7 +948,7 @@ public class FootballApiImpl implements FootballApi {
                 previous);
     }
 
-    private static List<CompetitionLeaders.PlayerLeader> board(List<PlayerSeasonTotal> totals,
+    private List<CompetitionLeaders.PlayerLeader> board(List<PlayerSeasonTotal> totals,
                                                                Map<Long, List<PlayerStatistic>> rowsByPlayer,
                                                                Function<PlayerStatistic, Integer> metric) {
         return totals.stream()
@@ -953,14 +957,14 @@ public class FootballApiImpl implements FootballApi {
                 .toList();
     }
 
-    private static CompetitionLeaders.PlayerLeader toLeader(PlayerSeasonTotal total, PlayerStatistic primary) {
+    private CompetitionLeaders.PlayerLeader toLeader(PlayerSeasonTotal total, PlayerStatistic primary) {
         if (primary == null) {
             return null;
         }
         return new CompetitionLeaders.PlayerLeader(
                 primary.getPlayer().getApiId(),
                 primary.getPlayer().getName(),
-                primary.getPlayer().getPhoto(),
+                personPhoto(primary.getPlayer().getPhoto()),
                 toTeamInfo(primary.getTeam()),
                 total.total().intValue());
     }
@@ -1007,17 +1011,33 @@ public class FootballApiImpl implements FootballApi {
                 row.getPassesAccurate());
     }
 
-    private static FixtureLineups.TeamLineup toTeamLineup(Team team, FixtureLineup lineup,
+    private FixtureLineups.TeamLineup toTeamLineup(Team team, FixtureLineup lineup,
                                                          Map<Long, PlayerCandidate> seasonNumbers) {
         if (lineup == null) {
-            return new FixtureLineups.TeamLineup(toTeamInfo(team), null, null, List.of(), List.of());
+            return new FixtureLineups.TeamLineup(toTeamInfo(team), null, null, null, List.of(), List.of());
         }
         return new FixtureLineups.TeamLineup(
                 toTeamInfo(team),
                 lineup.getFormation(),
-                new FixtureLineups.Coach(lineup.getCoachApiId(), lineup.getCoachName(), lineup.getCoachPhoto()),
+                toKit(lineup),
+                new FixtureLineups.Coach(lineup.getCoachApiId(), lineup.getCoachName(),
+                        personPhoto(lineup.getCoachPhoto())),
                 toLineupPlayers(lineup, true, seasonNumbers),
                 toLineupPlayers(lineup, false, seasonNumbers));
+    }
+
+    private String personPhoto(String url) {
+        return personPhotos ? url : null;
+    }
+
+    private static FixtureLineups.Kit toKit(FixtureLineup lineup) {
+        FixtureLineups.KitColors outfield = toKitColors(lineup.outfieldKit());
+        FixtureLineups.KitColors goalkeeper = toKitColors(lineup.goalkeeperKit());
+        return outfield == null && goalkeeper == null ? null : new FixtureLineups.Kit(outfield, goalkeeper);
+    }
+
+    private static FixtureLineups.KitColors toKitColors(KitColors colors) {
+        return colors == null ? null : new FixtureLineups.KitColors(colors.shirt(), colors.number(), colors.border());
     }
 
     private static List<FixtureLineups.LineupPlayer> toLineupPlayers(FixtureLineup lineup, boolean starter,

@@ -49,6 +49,27 @@ public class FixtureLineup {
     @Column(name = "coach_photo")
     private String coachPhoto;
 
+    @Column(name = "outfield_shirt_color")
+    private String outfieldShirtColor;
+
+    @Column(name = "outfield_number_color")
+    private String outfieldNumberColor;
+
+    @Column(name = "outfield_border_color")
+    private String outfieldBorderColor;
+
+    @Column(name = "goalkeeper_shirt_color")
+    private String goalkeeperShirtColor;
+
+    @Column(name = "goalkeeper_number_color")
+    private String goalkeeperNumberColor;
+
+    @Column(name = "goalkeeper_border_color")
+    private String goalkeeperBorderColor;
+
+    @Column(name = "kit_checked_at")
+    private OffsetDateTime kitCheckedAt;
+
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
@@ -70,6 +91,26 @@ public class FixtureLineup {
         this.coachApiId = coachApiId;
         this.coachName = coachName;
         this.coachPhoto = coachPhoto;
+    }
+
+    public void recordKit(KitColors outfield, KitColors goalkeeper, OffsetDateTime checkedAt) {
+        this.outfieldShirtColor = outfield == null ? null : outfield.shirt();
+        this.outfieldNumberColor = outfield == null ? null : outfield.number();
+        this.outfieldBorderColor = outfield == null ? null : outfield.border();
+        this.goalkeeperShirtColor = goalkeeper == null ? null : goalkeeper.shirt();
+        this.goalkeeperNumberColor = goalkeeper == null ? null : goalkeeper.number();
+        this.goalkeeperBorderColor = goalkeeper == null ? null : goalkeeper.border();
+        this.kitCheckedAt = checkedAt;
+    }
+
+    public KitColors outfieldKit() {
+        return outfieldShirtColor == null ? null
+                : new KitColors(outfieldShirtColor, outfieldNumberColor, outfieldBorderColor);
+    }
+
+    public KitColors goalkeeperKit() {
+        return goalkeeperShirtColor == null ? null
+                : new KitColors(goalkeeperShirtColor, goalkeeperNumberColor, goalkeeperBorderColor);
     }
 
     public void replacePlayers(List<FixtureLineupPlayer> replacements) {

@@ -57,8 +57,9 @@ public record SeasonMarketView(
             @Schema(description = "Team or player apiId, depending on the market") long id,
             @Schema(description = "Name resolved at read time, null when the candidate is no longer known")
             String name,
-            @Schema(description = "Team logo or player photo, so a saved pick renders without asking the "
-                    + "picker again. Null when the candidate is no longer known or carries no image")
+            @Schema(description = "Team logo, so a saved pick renders without asking the picker again. Null "
+                    + "when the candidate is no longer known or carries no image, and always null for a player: "
+                    + "Fiply shows no photos of real people, for licensing reasons")
             String imageUrl,
             @Schema(description = "Only on myPick of a PLAYER market, null everywhere else: the previous "
                     + "season or edition of this competition, as PlayerCandidate.previousSeasonLabel. Null "
