@@ -11,13 +11,18 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
 public class FixtureApiClient {
+
+    public static final int MAX_IDS_PER_REQUEST = 20;
 
     private static final ParameterizedTypeReference<ApiResponse<List<FixtureDto>>> FIXTURES_TYPE =
             new ParameterizedTypeReference<>() {
@@ -51,6 +56,20 @@ public class FixtureApiClient {
         MultiValueMap<String, String> query = new LinkedMultiValueMap<>();
         query.add("ids", fixtureApiIds.stream().map(String::valueOf).collect(Collectors.joining("-")));
         return client.getAllPages("/fixtures", query, FIXTURES_TYPE);
+    }
+
+    public Map<Long, FixtureDto> fixturesKeyedById(Collection<Long> fixtureApiIds) {
+        return fixturesByIds(fixtureApiIds).stream()
+                .filter(dto -> dto.fixture() != null && dto.fixture().id() != null)
+                .collect(Collectors.toMap(dto -> dto.fixture().id(), Function.identity(), (first, second) -> first));
+    }
+
+    public static <T> List<List<T>> inBatches(List<T> items) {
+        List<List<T>> batches = new ArrayList<>();
+        for (int from = 0; from < items.size(); from += MAX_IDS_PER_REQUEST) {
+            batches.add(items.subList(from, Math.min(from + MAX_IDS_PER_REQUEST, items.size())));
+        }
+        return batches;
     }
 
     public List<FixtureEventDto> eventsByFixture(long fixtureApiId) {

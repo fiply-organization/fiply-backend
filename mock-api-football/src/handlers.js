@@ -266,6 +266,15 @@ function fixtureFromParam(get, params, nowMs) {
   return { match: match(parsed.league, parsed.w) };
 }
 
+function fixtureWithDetailsJson(m, nowMs) {
+  return {
+    ...fixtureJson(m, nowMs),
+    events: eventsJson(m, nowMs),
+    lineups: lineupsPublishedAt(m.league, m.w, nowMs) ? lineupsJson(m) : [],
+    statistics: statisticsJson(m, nowMs)
+  };
+}
+
 function playersWithStatistics(players, params, nowMs, league) {
   const season = params.season ? int(params.season) : currentSeason(nowMs);
   return players.map(player => ({
@@ -605,11 +614,11 @@ export const routes = {
       return failure('fixtures', params, { required: 'At least one parameter is required.' });
     }
     const matches = applyFixtureFilters(selectFixtureMatches(params, nowMs), params, nowMs);
-    const withEvents = Boolean(params.id || params.ids);
+    const withDetails = Boolean(params.id || params.ids);
     return envelope(
       'fixtures',
       params,
-      matches.map(m => (withEvents ? { ...fixtureJson(m, nowMs), events: eventsJson(m, nowMs) } : fixtureJson(m, nowMs)))
+      matches.map(m => (withDetails ? fixtureWithDetailsJson(m, nowMs) : fixtureJson(m, nowMs)))
     );
   },
 

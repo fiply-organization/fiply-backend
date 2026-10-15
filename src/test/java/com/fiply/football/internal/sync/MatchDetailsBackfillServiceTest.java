@@ -2,14 +2,14 @@ package com.fiply.football.internal.sync;
 
 import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.client.config.ApiFootballQuota;
+import com.fiply.football.internal.client.dto.fixture.FixtureDto;
 import com.fiply.football.internal.client.dto.fixture.FixtureStatisticsDto;
 import com.fiply.football.internal.client.dto.fixture.LineupDto;
 import com.fiply.football.internal.client.exception.ApiFootballException;
 import com.fiply.football.internal.client.exception.ApiFootballRateLimitException;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.domain.MissingFixtureDetails;
-import com.fiply.football.internal.gateway.FixtureStatisticsApiClient;
-import com.fiply.football.internal.gateway.LineupApiClient;
+import com.fiply.football.internal.gateway.FixtureApiClient;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -22,13 +22,17 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.LongStream;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -42,13 +46,10 @@ class MatchDetailsBackfillServiceTest {
     FixtureRepository fixtureRepository;
 
     @Mock
-    FixtureStatisticsApiClient statisticsApiClient;
+    FixtureApiClient fixtureApiClient;
 
     @Mock
     FixtureStatisticsSyncWriter statisticsWriter;
-
-    @Mock
-    LineupApiClient lineupApiClient;
 
     @Mock
     LineupSyncWriter lineupWriter;
@@ -59,7 +60,7 @@ class MatchDetailsBackfillServiceTest {
     private MatchDetailsBackfillService service() {
         MatchDetailsBackfillService service = new MatchDetailsBackfillService(
                 new FootballSyncProperties(true, List.of(), null, null, null, null),
-                fixtureRepository, statisticsApiClient, statisticsWriter, lineupApiClient, lineupWriter, quota,
+                fixtureRepository, fixtureApiClient, statisticsWriter, lineupWriter, quota,
                 Clock.fixed(NOW, ZoneOffset.UTC));
         ReflectionTestUtils.setField(service, "batch", 300);
         ReflectionTestUtils.setField(service, "reserve", 5000);
@@ -76,14 +77,18 @@ class MatchDetailsBackfillServiceTest {
                 .thenReturn(List.of(missing));
     }
 
+    private static FixtureDto withDetails(long apiId, List<LineupDto> lineups, List<FixtureStatisticsDto> statistics) {
+        return new FixtureDto(new FixtureDto.Fixture(apiId, null, null), null, null, null, null, List.of(),
+                lineups, statistics);
+    }
+
     @Test
-    void bothMissingPartsAreFetchedAndTheMatchIsMarked() {
+    void bothMissingPartsComeFromOneRequestAndTheMatchIsMarked() {
         remaining(7000);
         pending(new MissingFixtureDetails(1L, true, true));
         List<FixtureStatisticsDto> statistics = List.of(mock(FixtureStatisticsDto.class));
         List<LineupDto> lineups = List.of(mock(LineupDto.class));
-        when(statisticsApiClient.statisticsByFixture(1L)).thenReturn(statistics);
-        when(lineupApiClient.lineupsByFixture(1L)).thenReturn(lineups);
+        when(fixtureApiClient.fixturesKeyedById(List.of(1L))).thenReturn(Map.of(1L, withDetails(1L, lineups, statistics)));
 
         service().backfillMatchDetails();
 
@@ -95,32 +100,50 @@ class MatchDetailsBackfillServiceTest {
     }
 
     @Test
-    void onlyTheMissingPartIsAskedFor() {
+    void onlyTheMissingPartIsWritten() {
         remaining(7000);
         pending(new MissingFixtureDetails(1L, true, false));
-        when(statisticsApiClient.statisticsByFixture(1L)).thenReturn(List.of());
+        List<FixtureStatisticsDto> statistics = List.of(mock(FixtureStatisticsDto.class));
+        when(fixtureApiClient.fixturesKeyedById(List.of(1L)))
+                .thenReturn(Map.of(1L, withDetails(1L, List.of(mock(LineupDto.class)), statistics)));
 
         service().backfillMatchDetails();
 
-        verify(lineupApiClient, never()).lineupsByFixture(anyLong());
-        verify(statisticsWriter, never()).upsertStatistics(anyLong(), any());
+        verify(statisticsWriter).upsertStatistics(1L, statistics);
+        verify(lineupWriter, never()).upsertLineups(anyLong(), any());
     }
 
     @Test
-    void anEmptyAnswerStillMarksTheMatchSoItIsNotAskedForAgain() {
+    void aMatchTheProviderSentNothingForIsStillMarkedSoItIsNotAskedForAgain() {
         remaining(7000);
-        pending(new MissingFixtureDetails(1L, true, true));
-        when(statisticsApiClient.statisticsByFixture(1L)).thenReturn(List.of());
-        when(lineupApiClient.lineupsByFixture(1L)).thenReturn(List.of());
+        pending(new MissingFixtureDetails(1L, true, true), new MissingFixtureDetails(2L, true, true));
+        when(fixtureApiClient.fixturesKeyedById(List.of(1L, 2L)))
+                .thenReturn(Map.of(1L, withDetails(1L, List.of(), List.of())));
 
         service().backfillMatchDetails();
 
+        verify(statisticsWriter, never()).upsertStatistics(anyLong(), any());
+        verify(lineupWriter, never()).upsertLineups(anyLong(), any());
         verify(fixtureRepository).markDetailsBackfilled(1L, NOW_UTC);
+        verify(fixtureRepository).markDetailsBackfilled(2L, NOW_UTC);
     }
 
     @Test
-    void theBatchCountsTwoRequestsPerMatchAboveTheReserve() {
-        remaining(5120);
+    void aMatchAnsweredWithoutTheBlockItNeedsIsLeftUnmarkedForTheNextRun() {
+        remaining(7000);
+        pending(new MissingFixtureDetails(1L, true, false), new MissingFixtureDetails(2L, false, true));
+        when(fixtureApiClient.fixturesKeyedById(List.of(1L, 2L))).thenReturn(Map.of(
+                1L, withDetails(1L, List.of(), null),
+                2L, withDetails(2L, null, List.of())));
+
+        service().backfillMatchDetails();
+
+        verify(fixtureRepository, never()).markDetailsBackfilled(anyLong(), any());
+    }
+
+    @Test
+    void oneRequestAboveTheReserveCoversTwentyMatches() {
+        remaining(5003);
         pending();
 
         service().backfillMatchDetails();
@@ -138,17 +161,18 @@ class MatchDetailsBackfillServiceTest {
     }
 
     @Test
-    void aFailedMatchStaysUnmarkedAndABackoffStopsTheRun() {
+    void aFailedRequestLeavesItsMatchesUnmarkedAndABackoffStopsTheRun() {
         remaining(7000);
-        pending(new MissingFixtureDetails(1L, true, false),
-                new MissingFixtureDetails(2L, true, false),
-                new MissingFixtureDetails(3L, true, false));
-        when(statisticsApiClient.statisticsByFixture(1L)).thenThrow(new ApiFootballException("boom"));
-        when(statisticsApiClient.statisticsByFixture(2L)).thenThrow(new ApiFootballRateLimitException("daily limit"));
+        pending(LongStream.rangeClosed(1, 41)
+                .mapToObj(apiId -> new MissingFixtureDetails(apiId, true, false))
+                .toArray(MissingFixtureDetails[]::new));
+        when(fixtureApiClient.fixturesKeyedById(anyCollection()))
+                .thenThrow(new ApiFootballException("boom"))
+                .thenThrow(new ApiFootballRateLimitException("daily limit"));
 
         service().backfillMatchDetails();
 
-        verify(statisticsApiClient, never()).statisticsByFixture(3L);
+        verify(fixtureApiClient, times(2)).fixturesKeyedById(anyCollection());
         verify(fixtureRepository, never()).markDetailsBackfilled(anyLong(), any());
     }
 }

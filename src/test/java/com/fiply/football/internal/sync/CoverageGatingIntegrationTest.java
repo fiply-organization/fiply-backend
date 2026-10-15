@@ -62,8 +62,8 @@ class CoverageGatingIntegrationTest {
     private List<Long> statisticsCandidates() {
         OffsetDateTime now = OffsetDateTime.now();
         OffsetDateTime revisit = now.minus(FixtureStatisticsSyncService.REVISIT_AFTER);
-        return fixtureRepository.findStatisticsCandidates(FixtureStatus.LIVE, FixtureStatus.FINISHED,
-                now.minusHours(6), now.minus(FixtureStatisticsSyncService.JUST_FINISHED),
+        return fixtureRepository.findStatisticsCandidates(FixtureStatus.FINISHED,
+                now.minus(FixtureStatisticsSyncService.JUST_FINISHED),
                 revisit.minus(FixtureStatisticsSyncService.JUST_FINISHED), revisit);
     }
 
@@ -77,6 +77,11 @@ class CoverageGatingIntegrationTest {
 
     @Test
     void aFinishedMatchHasItsStatisticsReadRightAfterTheWhistleAndOnceMoreAnHourLater() {
+        kickoff("- interval '30 minutes'", FixtureStatus.LIVE);
+        assertThat(statisticsCandidates())
+                .as("a match in play gets its statistics from the live poll's own answer")
+                .doesNotContain(FIXTURE_API_ID);
+
         announcedFinished("2 minutes");
         assertThat(statisticsCandidates()).contains(FIXTURE_API_ID);
 
@@ -114,7 +119,7 @@ class CoverageGatingIntegrationTest {
 
     @Test
     void statisticsCandidatesDropASeasonTheProviderDoesNotCover() {
-        kickoff("- interval '30 minutes'", FixtureStatus.LIVE);
+        announcedFinished("2 minutes");
         assertThat(statisticsCandidates()).contains(FIXTURE_API_ID);
 
         jdbcTemplate.update("update seasons set covers_fixture_statistics = false where id = ?", SEASON_ID);

@@ -5,6 +5,7 @@ import com.fiply.football.internal.client.dto.fixture.FixtureDto;
 import com.fiply.football.internal.client.exception.ApiFootballException;
 import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
 import com.fiply.football.internal.domain.Fixture;
+import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.gateway.FixtureApiClient;
 import lombok.RequiredArgsConstructor;
@@ -19,20 +20,24 @@ import org.springframework.web.client.RestClientException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class LiveFixtureSyncService {
 
-    private static final int IDS_BATCH_SIZE = 20;
     private static final Duration ABANDONED_GRACE = Duration.ofDays(3);
 
     private final FootballSyncProperties properties;
     private final FixtureApiClient fixtureApiClient;
     private final FixtureRepository fixtureRepository;
     private final FixtureSyncWriter writer;
+    private final FixtureLineupRepository lineupRepository;
+    private final LineupSyncWriter lineupWriter;
+    private final FixtureStatisticsSyncWriter statisticsWriter;
     private final Clock clock;
 
     @Scheduled(fixedDelayString = "PT60S", initialDelayString = "PT20S",
@@ -56,7 +61,7 @@ public class LiveFixtureSyncService {
         OffsetDateTime now = OffsetDateTime.now(clock);
         voidLongAbandoned(now);
         List<Fixture> stale = fixtureRepository.findStaleUnsettled(FixtureStatus.LIVE, FixtureStatus.UPCOMING,
-                now.minus(properties.livePollWindow()), Limit.of(IDS_BATCH_SIZE));
+                now.minus(properties.livePollWindow()), Limit.of(FixtureApiClient.MAX_IDS_PER_REQUEST));
         if (stale.isEmpty()) {
             return;
         }
@@ -83,20 +88,20 @@ public class LiveFixtureSyncService {
         if (candidateApiIds.isEmpty()) {
             return;
         }
-        for (int start = 0; start < candidateApiIds.size(); start += IDS_BATCH_SIZE) {
-            List<Long> batch = candidateApiIds.subList(start, Math.min(start + IDS_BATCH_SIZE, candidateApiIds.size()));
+        for (List<Long> batch : FixtureApiClient.inBatches(candidateApiIds)) {
             try {
-                applyBatch(fixtureApiClient.fixturesByIds(batch), now);
+                Set<Long> withLineups = new HashSet<>(lineupRepository.findSyncedFixtureApiIds(batch));
+                applyBatch(fixtureApiClient.fixturesByIds(batch), withLineups, now);
             } catch (ApiFootballBackoffException e) {
                 log.warn("Live fixture sync aborted: {}", e.getMessage());
                 return;
             } catch (ApiFootballException | RestClientException e) {
-                log.error("Live fixture sync failed for batch starting at index {}", start, e);
+                log.error("Live fixture sync failed for fixtures {}", batch, e);
             }
         }
     }
 
-    private void applyBatch(List<FixtureDto> dtos, OffsetDateTime now) {
+    private void applyBatch(List<FixtureDto> dtos, Set<Long> withLineups, OffsetDateTime now) {
         for (FixtureDto dto : dtos) {
             if (dto.fixture() == null || dto.fixture().id() == null
                     || dto.fixture().status() == null || dto.fixture().status().shortStatus() == null) {
@@ -110,6 +115,9 @@ public class LiveFixtureSyncService {
                     case CANCELLED -> writer.applyCancelled(dto);
                     default -> writer.upsertFixture(dto);
                 }
+                if (status != FixtureStatus.CANCELLED) {
+                    applyDetails(apiId, dto, withLineups.contains(apiId));
+                }
             } catch (OptimisticLockingFailureException e) {
                 log.warn("Live fixture apply hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
             } catch (ApiFootballBackoffException e) {
@@ -117,6 +125,15 @@ public class LiveFixtureSyncService {
             } catch (ApiFootballException | RestClientException e) {
                 log.error("Live fixture apply failed for fixture apiId={}", apiId, e);
             }
+        }
+    }
+
+    private void applyDetails(long apiId, FixtureDto dto, boolean lineupsStored) {
+        if (!lineupsStored && dto.lineups() != null && !dto.lineups().isEmpty()) {
+            lineupWriter.upsertLineups(apiId, dto.lineups());
+        }
+        if (dto.statistics() != null && !dto.statistics().isEmpty()) {
+            statisticsWriter.upsertStatistics(apiId, dto.statistics());
         }
     }
 }

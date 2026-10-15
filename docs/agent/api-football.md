@@ -174,6 +174,21 @@ się od zapisanych, i tylko do ogłoszenia wyniku. Przy `FINISHED` `applyFinishe
 w trakcie meczu. Wcześniej zdarzenia pojawiały się dopiero po gwizdku i karta „Przebieg meczu” była
 w trakcie gry pusta (Lens – Sporting, 2026-10-13). Mock oddaje `events` przy `id`/`ids` tak samo.
 
+**Składy i statystyki meczu też bierzemy z `/fixtures?ids=`, nie z `/fixtures/lineups` i `/fixtures/statistics`**
+(2026-10-15). Od 3.9.2 `ids` niesie przy każdym meczu bloki `events`, `lineups`, `statistics` i `players`, do
+20 meczów w jednym zapytaniu. Dotąd oba zasoby szły osobnym zapytaniem **na mecz**: statystyki na żywo co 5 minut
+(~24 na mecz), składy co 5 minut w oknie ±1 h (~13 na mecz), a backfille po jednym albo dwa na mecz. Dziś:
+- **Polling na żywo** zapisuje statystyki z odpowiedzi, którą i tak pobiera co minutę, a skład — gdy meczu nie ma
+  jeszcze w `fixture_lineups`. Na żywo statystyki kosztują **zero** i są świeższe (co minutę, nie co 5).
+  Polling nie jest bramkowany `covers_*`: dostawca bez danych oddaje puste listy, a puste nic nie zapisują.
+- `findStatisticsCandidates` bierze już tylko dwa spojrzenia po gwizdku — mecz trwający obsługuje polling.
+- `LineupSyncService`, `FixtureStatisticsSyncService`, `MatchDetailsBackfillService` i `CleanSheetBackfillService`
+  pytają paczkami po 20 (`FixtureApiClient.inBatches`, `MAX_IDS_PER_REQUEST`), czyli jedno zapytanie zamiast do 20
+  (albo 40 przy backfillu obu części). Mecz, którego w odpowiedzi brak, traktujemy jak pustą listę.
+- Gatewaye `LineupApiClient` i `FixtureStatisticsApiClient` skasowane (bez wywołującego, §10). DTO zostały,
+  bo są polami `FixtureDto`. Listy po lidze i dacie tych bloków nie mają, więc pola są tam `null` — jak `events`.
+Mock oddaje `lineups` i `statistics` przy `id`/`ids` tymi samymi funkcjami co osobne endpointy.
+
 ⚠️ **Dławik jest na kliencie, nie na jobie** — nie dokładaj `Thread.sleep` do pętli syncu, bo
 opóźnienia się zsumują. Test sprawdza odstęp i arytmetykę granicy minuty
 (`ApiFootballRateLimitInterceptorTest`), bez Dockera.
@@ -210,8 +225,8 @@ zapytań dla rozgrywki, o której dostawca sam mówi, że danych nie prowadzi:
 
 | flaga | kto czyta | ile oszczędza |
 |---|---|---|
-| `covers_lineups` | `LineupSyncService` (oba przebiegi) | ~13 zapytań na mecz + całe dociąganie wstecz |
-| `covers_fixture_statistics` | `findStatisticsCandidates` | **~28 zapytań na mecz** (24 na żywo + 4 po gwizdku) |
+| `covers_lineups` | `LineupSyncService` (oba przebiegi) | ~13 zapytań na paczkę do 20 meczów + dociąganie wstecz |
+| `covers_fixture_statistics` | `findStatisticsCandidates` | 2 spojrzenia po gwizdku na paczkę do 20 meczów (na żywo statystyki niesie polling) |
 | `covers_standings` | `StandingSyncService` | ~48 na ligę na dobę |
 | `covers_players` | `PlayerStatisticsSyncService` | ~30 na ligę na dobę |
 | `covers_predictions` | `findPredictionCandidates` | 1 na mecz |
@@ -252,13 +267,13 @@ z puli za nic:
   i tak łapie nocny `SeasonScheduleSyncService`.
 - **Statystyki meczu po gwizdku** szły co 5 minut przez 2 h (~24 zapytania na mecz). Dziś dwa spojrzenia:
   w 10 minut po ogłoszeniu wyniku i w 10-minutowym oknie godzinę później (`FixtureStatisticsSyncService`,
-  ~4 zapytania na mecz). Na żywo bez zmian.
+  ~4 zapytania na mecz, od 2026-10-15 paczkami po 20). Na żywo statystyki niesie polling (`/fixtures?ids=`).
 
 **Składy mają dociąganie wstecz i to nie jest luksus** (2026-09-13). `syncLineups` pyta wyłącznie
 o okno **±1 h wokół gwizdka**, więc restart aplikacji w złej minucie albo skład opublikowany późno
 zostawiał mecz **na zawsze** bez składu — a czyste konta liczymy właśnie z `fixture_lineup_players`,
 czyli rynki `MOST_CLEAN_SHEETS_GK`/`_DEF` (po 10 pkt) dostawały trwałą dziurę, o której nic nie
-krzyczało. `/fixtures/lineups` **zostaje dostępne po meczu**, więc `backfillMissedLineups` co 6 h
+krzyczało. Skład **zostaje dostępny po meczu** (blok `lineups` w `/fixtures?ids=`), więc `backfillMissedLineups` co 6 h
 bierze mecze FINISHED bez ani jednego wiersza składu z ostatnich `lineup-backfill-window` (3 dni),
 najwyżej `lineup-backfill-batch` (20) na przebieg. Trzy rzeczy trzymają koszt w ryzach:
 okno jest krótkie, paczka mała, a kandydatów zawęża `covers_lineups` — bez tej flagi rozgrywka,
@@ -283,7 +298,8 @@ nie sezony: liga wdrożona w lutym ma składy od lutego, a sierpień–styczeń 
 pokazywałby pół sezonu jako cały. `CleanSheetBackfillService` (`clean-sheet-backfill-cron`, 04:50) bierze
 co dzień najwyżej `clean-sheet-backfill-batch` (300) meczów, **ale nigdy nie schodzi poniżej
 `clean-sheet-backfill-reserve` (5000) zapytań zostałych w dziennej puli** (`ApiFootballQuota`), żeby nie
-zostawić pollingu na żywo bez zapytań. Pobiera składy i dopisuje +1 wyjściowej jedenastce drużyny, która nie
+zostawić pollingu na żywo bez zapytań. Pobiera składy paczkami po 20 meczów (`/fixtures?ids=`, jedno zapytanie
+na paczkę; błąd dostawcy liczy nieudaną próbę każdemu meczowi paczki) i dopisuje +1 wyjściowej jedenastce drużyny, która nie
 straciła gola. Cztery rzeczy trzymają to w ryzach:
 
 - Mecz liczy się w jednej transakcji ze znacznikiem `counted_at`, więc powtórka niczego nie dubluje.
@@ -310,11 +326,13 @@ przerwie backendu to ono rozlicza typy). Mecz, który u dostawcy nie jest już `
 **Statystyki i składy starych meczów dociąga `MatchDetailsBackfillService`** (2026-10-15, ta sama przyczyna:
 `syncStatistics` patrzy tylko na mecz trwający i świeżo domknięty, `backfillMissedLineups` 3 dni wstecz).
 Co 6 h bierze mecze `FINISHED` starsze niż 2 dni, którym brakuje statystyk albo składu **objętego** `covers_*`,
-najwyżej `match-details-backfill-batch` (300), licząc 2 zapytania na mecz ponad rezerwę puli, i pyta tylko o brakującą
-część. **Każda udana próba ustawia `fixtures.details_backfilled_at`, także gdy dostawca zwrócił pustą listę** —
+najwyżej `match-details-backfill-batch` (300), licząc jedno zapytanie `ids` na 20 meczów ponad rezerwę puli, i zapisuje
+tylko brakującą część. **Każda udana próba ustawia `fixtures.details_backfilled_at`, także gdy dostawca zwrócił pustą listę** —
 niższe ligi mimo `covers_*` = true potrafią nie mieć statystyk danego meczu, a bez znacznika zadanie pytałoby o nie
 co 6 h na zawsze, zawsze na czele kolejki (od najnowszych). Błąd dostawcy znacznika nie ustawia, mecz wraca w
-następnym przebiegu.
+następnym przebiegu. **Pusta lista ≠ brak bloku:** mecz w odpowiedzi `ids` bez potrzebnego bloku (`lineups`/`statistics`
+= `null`) to zmiana kształtu po stronie dostawcy, nie „brak danych" — WARN, bez znacznika; tak samo czyste konta
+nie liczą wtedy próby. Inaczej jedna zmiana w API oznaczyłaby całą kolejkę jako sprawdzoną bez danych.
 
 Pusta odpowiedź dostawcy (tabela, statystyki, terminarz) **nie zamyka** pobierania poprzedniego sezonu:
 przebieg kończy się WARN-em i wraca następnego dnia, bo `history_synced_at` jest jednorazowe. Etap drużyny

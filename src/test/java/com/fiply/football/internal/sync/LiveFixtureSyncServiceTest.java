@@ -5,8 +5,11 @@ import com.fiply.football.internal.client.dto.common.GoalsDto;
 import com.fiply.football.internal.client.dto.common.LeagueRef;
 import com.fiply.football.internal.client.dto.common.ScoreDto;
 import com.fiply.football.internal.client.dto.fixture.FixtureDto;
+import com.fiply.football.internal.client.dto.fixture.FixtureStatisticsDto;
+import com.fiply.football.internal.client.dto.fixture.LineupDto;
 import com.fiply.football.internal.client.exception.ApiFootballRateLimitException;
 import com.fiply.football.internal.domain.Fixture;
+import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.domain.League;
 import com.fiply.football.internal.domain.Season;
@@ -27,8 +30,10 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -48,9 +53,18 @@ class LiveFixtureSyncServiceTest {
     @Mock
     FixtureSyncWriter writer;
 
+    @Mock
+    FixtureLineupRepository lineupRepository;
+
+    @Mock
+    LineupSyncWriter lineupWriter;
+
+    @Mock
+    FixtureStatisticsSyncWriter statisticsWriter;
+
     private LiveFixtureSyncService service() {
         return new LiveFixtureSyncService(properties, fixtureApiClient, fixtureRepository, writer,
-                Clock.systemUTC());
+                lineupRepository, lineupWriter, statisticsWriter, Clock.systemUTC());
     }
 
     private static Fixture fixture(long apiId) {
@@ -159,6 +173,57 @@ class LiveFixtureSyncServiceTest {
         service().sweepStaleFixtures();
 
         verify(fixtureApiClient, never()).fixturesByIds(anyCollection());
+    }
+
+    private static FixtureDto withDetails(FixtureDto dto, List<LineupDto> lineups, List<FixtureStatisticsDto> statistics) {
+        return new FixtureDto(dto.fixture(), dto.league(), dto.teams(), dto.goals(), dto.score(), List.of(),
+                lineups, statistics);
+    }
+
+    private void polling(FixtureDto... answer) {
+        when(properties.isEnabled()).thenReturn(true);
+        when(properties.livePollWindow()).thenReturn(Duration.ofHours(6));
+        when(fixtureRepository.findLivePollCandidates(any(FixtureStatus.class), any(FixtureStatus.class), any(), any()))
+                .thenReturn(List.of(fixture(9001L)));
+        when(fixtureApiClient.fixturesByIds(anyCollection())).thenReturn(List.of(answer));
+    }
+
+    @Test
+    void syncLiveFixtures_storesTheStatisticsAndLineUpsTheSameAnswerCarries() {
+        List<LineupDto> lineups = List.of(mock(LineupDto.class));
+        List<FixtureStatisticsDto> statistics = List.of(mock(FixtureStatisticsDto.class));
+        polling(withDetails(liveDto(9001L), lineups, statistics));
+
+        service().syncLiveFixtures();
+
+        verify(lineupWriter).upsertLineups(9001L, lineups);
+        verify(statisticsWriter).upsertStatistics(9001L, statistics);
+    }
+
+    @Test
+    void syncLiveFixtures_leavesAlreadyStoredLineUpsAloneButKeepsTheStatisticsCurrent() {
+        List<FixtureStatisticsDto> statistics = List.of(mock(FixtureStatisticsDto.class));
+        polling(withDetails(liveDto(9001L), List.of(mock(LineupDto.class)), statistics));
+        when(lineupRepository.findSyncedFixtureApiIds(List.of(9001L))).thenReturn(List.of(9001L));
+
+        service().syncLiveFixtures();
+
+        verify(lineupWriter, never()).upsertLineups(anyLong(), any());
+        verify(statisticsWriter).upsertStatistics(9001L, statistics);
+    }
+
+    @Test
+    void syncLiveFixtures_finalWhistleStillStoresTheLastStatistics() {
+        List<FixtureStatisticsDto> statistics = List.of(mock(FixtureStatisticsDto.class));
+        FixtureDto finished = withDetails(finishedDto(9001L), List.of(), statistics);
+        polling(finished);
+        when(fixtureApiClient.eventsByFixture(9001L)).thenReturn(List.of());
+
+        service().syncLiveFixtures();
+
+        verify(writer).applyFinished(eq(finished), eq(List.of()), any(OffsetDateTime.class));
+        verify(statisticsWriter).upsertStatistics(9001L, statistics);
+        verify(lineupWriter, never()).upsertLineups(anyLong(), any());
     }
 
     @Test

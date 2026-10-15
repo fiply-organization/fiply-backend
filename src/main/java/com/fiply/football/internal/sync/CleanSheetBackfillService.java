@@ -1,12 +1,13 @@
 package com.fiply.football.internal.sync;
 
 import com.fiply.football.internal.client.config.ApiFootballQuota;
+import com.fiply.football.internal.client.dto.fixture.FixtureDto;
 import com.fiply.football.internal.client.dto.fixture.LineupDto;
 import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
 import com.fiply.football.internal.client.exception.ApiFootballException;
 import com.fiply.football.internal.domain.CleanSheetBacklogEntry;
 import com.fiply.football.internal.domain.CleanSheetBacklogRepository;
-import com.fiply.football.internal.gateway.LineupApiClient;
+import com.fiply.football.internal.gateway.FixtureApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 
 import java.util.List;
+import java.util.Map;
 
 @Component
 @RequiredArgsConstructor
@@ -25,7 +27,7 @@ public class CleanSheetBackfillService {
 
     private final FootballSyncProperties properties;
     private final CleanSheetBacklogRepository backlogRepository;
-    private final LineupApiClient lineupApiClient;
+    private final FixtureApiClient fixtureApiClient;
     private final CleanSheetBackfillWriter writer;
     private final ApiFootballQuota quota;
 
@@ -41,7 +43,7 @@ public class CleanSheetBackfillService {
         if (!properties.isEnabled() || batch < 1) {
             return;
         }
-        int budget = Math.min(batch, spareRequests());
+        int budget = Math.min(batch, spareRequests() * FixtureApiClient.MAX_IDS_PER_REQUEST);
         if (budget < 1) {
             log.info("Clean sheet backfill skipped: the day's quota is down to the {} requests kept for live play",
                     reserve);
@@ -49,26 +51,41 @@ public class CleanSheetBackfillService {
         }
         List<CleanSheetBacklogEntry> pending = backlogRepository.findByCountedAtIsNullOrderById(Limit.of(budget));
         int counted = 0;
-        for (CleanSheetBacklogEntry entry : pending) {
+        for (List<CleanSheetBacklogEntry> chunk : FixtureApiClient.inBatches(pending)) {
             if (spareRequests() < 1) {
                 log.info("Clean sheet backfill stopped at the quota reserve after {} matches", counted);
                 break;
             }
+            Map<Long, FixtureDto> fixtures;
             try {
-                List<LineupDto> lineups = lineupApiClient.lineupsByFixture(entry.getFixtureApiId());
-                writer.count(entry.getId(), lineups);
-                counted++;
+                fixtures = fixtureApiClient.fixturesKeyedById(
+                        chunk.stream().map(CleanSheetBacklogEntry::getFixtureApiId).toList());
             } catch (ApiFootballBackoffException e) {
                 log.warn("Clean sheet backfill stopped after {} matches: {}", counted, e.getMessage());
                 break;
             } catch (ApiFootballException | RestClientException e) {
-                log.warn("Clean sheet backfill failed for fixture apiId={}: {}", entry.getFixtureApiId(), e.getMessage());
-                writer.failed(entry.getId(), e.getMessage());
+                log.warn("Clean sheet backfill failed for {} matches: {}", chunk.size(), e.getMessage());
+                chunk.forEach(entry -> writer.failed(entry.getId(), e.getMessage()));
+                continue;
+            }
+            for (CleanSheetBacklogEntry entry : chunk) {
+                FixtureDto fixture = fixtures.get(entry.getFixtureApiId());
+                if (fixture != null && fixture.lineups() == null) {
+                    log.warn("Clean sheet backfill got fixture apiId={} without its lineups block, leaving it for tomorrow",
+                            entry.getFixtureApiId());
+                    continue;
+                }
+                writer.count(entry.getId(), lineupsOf(fixture));
+                counted++;
             }
         }
         if (!pending.isEmpty()) {
             log.info("Clean sheet backfill processed {} of {} queued matches", counted, pending.size());
         }
+    }
+
+    private static List<LineupDto> lineupsOf(FixtureDto fixture) {
+        return fixture == null || fixture.lineups() == null ? List.of() : fixture.lineups();
     }
 
     private int spareRequests() {
