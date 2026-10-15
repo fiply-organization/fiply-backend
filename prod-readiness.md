@@ -416,25 +416,27 @@ Claude Code tego nie zrobi, co najwyżej przygotuje skrypt albo opis.
       The domain is authenticated with DKIM, a custom MAIL FROM domain (mail.fiply.app) and DMARC.
       ```
       Po kilku tygodniach bez problemów: DMARC na `p=quarantine`.
-- [ ] **O-3 Kopie zapasowe Postgresa:** `pg_dump` z cronem na zewnętrzny storage plus snapshoty wolumenu i **jedna próba odtworzenia**.
+- [#35](https://github.com/fiply-organization/fiply-backend/issues/35) **O-3 Kopie zapasowe Postgresa:** `pg_dump` z cronem na zewnętrzny storage plus snapshoty wolumenu i **jedna próba odtworzenia**.
       Skrypty są w `deploy/` (2026-10-05, przetestowane na kontenerze Postgresa 16); zostaje konfiguracja na serwerze
       — kroki w `DO-USTAWIENIA.md` §2. Redisa kopiować nie trzeba: ranking odbudowuje nocne uzgadnianie punktów,
       a reszta (limity, linki eksportu) jest ulotna z założenia.
-- [ ] **O-4 Monitoring:** uptime, alert na ERROR (np. Sentry) i alert na stan puli API-Football (`ApiFootballHealthIndicator` już go zna).
+- [#36](https://github.com/fiply-organization/fiply-backend/issues/36) **O-4 Monitoring:** uptime, alert na ERROR (np. Sentry) i alert na stan puli API-Football (`ApiFootballHealthIndicator` już go zna).
 - [ ] **O-5 Zamrożenie migracji w dniu deployu.** Zaktualizuj `CLAUDE.md` §6: od teraz „nowy schemat = nowa wersja”.
       Wykreśl z instrukcji `docker compose down -v` dla serwera — tam kasuje bazę.
 - [ ] **O-6 CI przed deployem:** `gh workflow run ci.yml` (§12) i zielony wynik z liczbą testów.
 
 ## Dry-run na prawdziwym API (po P0-1, przed startem)
 
+Status prowadzi [#37](https://github.com/fiply-organization/fiply-backend/issues/37); lista niżej to opis, co sprawdzić.
+
 Staging z prawdziwym kluczem przez **jeden pełny dzień meczowy**. Sprawdź w logach i w bazie:
 
-- [ ] `ApiFootballAccountProbe` loguje plan, `active=true` i zużycie doby.
-- [ ] `leagues` i `seasons` mają `current` i sensowne flagi `covers_*` dla każdej ligi z `FOOTBALL_SYNC_LEAGUES`.
-- [ ] `fixtures` pokrywa okno −1/+7 dni, a harmonogram sezonu zawiera przyszłe rundy.
-- [ ] Mecz przechodzi `NS → 1H → HT → 2H → FT`, jest ogłoszony, rozliczony, a punkty są w `users`, w Redisie i w `player_rank_seasons`.
-- [ ] `/players` zbiera wszystkie strony, bez WARN-a o obcięciu.
-- [ ] Nie ma odpowiedzi z `errors`, które trafiły w gołe `ApiFootballException`. Każdy nowy klucz błędu dopisz do klasyfikacji (§10).
-- [ ] Dzienne zużycie zgadza się z szacunkiem i mieści w planie.
-- [ ] Przy pierwszym finale po karnych albo pierwszym meczu fazy ligowej LM: brzmienie `comments` (`"Penalty Shootout"`) i opisów tabeli
+- `ApiFootballAccountProbe` loguje plan, `active=true` i zużycie doby.
+- `leagues` i `seasons` mają `current` i sensowne flagi `covers_*` dla każdej ligi z `FOOTBALL_SYNC_LEAGUES`.
+- `fixtures` pokrywa okno −1/+7 dni, a harmonogram sezonu zawiera przyszłe rundy.
+- Mecz przechodzi `NS → 1H → HT → 2H → FT`, jest ogłoszony, rozliczony, a punkty są w `users`, w Redisie i w `player_rank_seasons`.
+- `/players` zbiera wszystkie strony, bez WARN-a o obcięciu.
+- Nie ma odpowiedzi z `errors`, które trafiły w gołe `ApiFootballException`. Każdy nowy klucz błędu dopisz do klasyfikacji (§10).
+- Dzienne zużycie zgadza się z szacunkiem i mieści w planie.
+- Przy pierwszym finale po karnych albo pierwszym meczu fazy ligowej LM: brzmienie `comments` (`"Penalty Shootout"`) i opisów tabeli
       (§5, `todo.md` §2) jest takie, jak zakłada kod.

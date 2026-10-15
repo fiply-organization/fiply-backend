@@ -26,7 +26,7 @@ Pozostałe źródła prawdy:
 
 | Pytanie | Plik |
 |---|---|
-| Co zostało do zbudowania i w jakiej kolejności | `todo.md` |
+| Co zostało do zbudowania: status zadań | [projekt Fiply na GitHubie](https://github.com/orgs/fiply-organization/projects/1) (`gh issue list`); kontekst w `todo.md` |
 | Co trzeba naprawić przed pierwszym wdrożeniem (ma pierwszeństwo) | `prod-readiness.md` |
 | Co człowiek musi ustawić sam: zmienne, reset bazy, zmiany w aplikacji, czekające decyzje | `DO-USTAWIENIA.md` |
 | Jak działa auth, jakie decyzje za nim stoją | `auth-plan.md` |
@@ -178,7 +178,7 @@ Streszczenie — uzasadnienia i wyjątki w plikach z mapy.
 - **Seedy `@Sql` w testach są współdzielone i nie resetują się same** (`ON CONFLICT DO NOTHING`).
   Test, który modyfikuje zaseedowany wiersz, sprząta po sobie w `@AfterEach` — inaczej wywraca
   **inne** testy w tej samej klasie, i to takie, które z jego zmianą nie mają nic wspólnego.
-- Po domkniętej pozycji odhacz ją w `todo.md`. **Nie dopisuj tu kroniki „co zrobione"** —
+- Po domkniętej pozycji zamknij jej ticket (`Fixes #nr` w PR); punkt bez ticketu odhacz w `todo.md`. **Nie dopisuj tu kroniki „co zrobione"** —
   ten plik ma zostać krótki, żeby dało się go czytać w całości przed pracą.
 
 ---

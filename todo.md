@@ -1,6 +1,8 @@
 # TODO — co zostało do zrobienia
 
-> **Jedyne miejsce ze statusami.** `CLAUDE.md` mówi **jak** budujemy (architektura, decyzje,
+> **Statusy otwartych zadań żyją od 2026-10-15 w [projekcie Fiply na GitHubie](https://github.com/orgs/fiply-organization/projects/1).** Punkt z linkiem do ticketu zamyka się w tickecie (`Fixes #nr` w PR), nie tutaj; tutaj zostaje kontekst.
+
+> **Poza ticketami jedyne miejsce ze statusami.** `CLAUDE.md` mówi **jak** budujemy (architektura, decyzje,
 > pułapki), `BACKEND-NEEDS.md` w `fiply-app` — **czego oczekuje front**, ekran po ekranie.
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
@@ -43,29 +45,29 @@ Zrobione 2026-10-14 (szczegóły w PR #20–#27 i commitach):
 - wdrożenia: obraz budowany raz w Actions → GHCR, na serwer idą tylko `docker-compose.yml` + `deploy/`, stałe nazwy
   `backend-blue|green`, bramka sprząta pliki i katalogi usunięte z repo; sekrety: źródłem prawdy menedżer haseł.
 
-- [ ] **Odpowiedź do Patryka** po jego odpowiedziach z 2026-10-14 — wysłać nowe `openapi.json` i kolekcję Postmana
+- [app#9](https://github.com/fiply-organization/fiply-app/issues/9) **Odpowiedź do Patryka** po jego odpowiedziach z 2026-10-14 — wysłać nowe `openapi.json` i kolekcję Postmana
       (stare z 18:00 mają jeszcze usunięte endpointy).
-- [ ] **B1 (wymagalność pól w OpenAPI)** — Patryk się zgodził, osobnym krokiem i z zapowiedzią, bo zmienia wiele typów.
-- [ ] **Pushe** — osobny krok z Patrykiem (rejestracja urządzenia, 18 kluczy tekstów).
-- [ ] **Następne z obciążenia:** dwa pozostałe zapytania drabinki (strona i pozycja oglądającego, ~74 s ze 175 s);
+- [#40](https://github.com/fiply-organization/fiply-backend/issues/40) **B1 (wymagalność pól w OpenAPI)** — Patryk się zgodził, osobnym krokiem i z zapowiedzią, bo zmienia wiele typów.
+- [#39](https://github.com/fiply-organization/fiply-backend/issues/39) **Pushe** — osobny krok z Patrykiem (rejestracja urządzenia, 18 kluczy tekstów).
+- [#42](https://github.com/fiply-organization/fiply-backend/issues/42) **Następne z obciążenia:** dwa pozostałe zapytania drabinki (strona i pozycja oglądającego, ~74 s ze 175 s);
       C5–C7 w `docs/obciazenie-2026-10.md`.
-- [ ] **Serwer:** kopia bazy poza Hetznerem (`DO-USTAWIENIA.md` §2, punkty 1–5) — najważniejsze przed użytkownikami;
+- [#35](https://github.com/fiply-organization/fiply-backend/issues/35), [#36](https://github.com/fiply-organization/fiply-backend/issues/36) **Serwer:** kopia bazy poza Hetznerem (`DO-USTAWIENIA.md` §2, punkty 1–5) — najważniejsze przed użytkownikami;
       potem monitoring/alerty i podstawy systemu (łatki, firewall, fail2ban — najpierw sprawdzić stan).
-- [ ] **Sekrety w menedżerze haseł** — user przenosi `.env` dev i prod (polecany Bitwarden), `DO-USTAWIENIA.md` §2.
-- [ ] Zmierzyć czas wdrożenia dev z cache przy pierwszym pushu zmieniającym `src` (pierwszy build bez cache: 461 s).
+- [x] [#43](https://github.com/fiply-organization/fiply-backend/issues/43) **Sekrety w menedżerze haseł** (zrobione 2026-10-15) — user przenosi `.env` dev i prod (polecany Bitwarden), `DO-USTAWIENIA.md` §2.
+- [#52](https://github.com/fiply-organization/fiply-backend/issues/52) Zmierzyć czas wdrożenia dev z cache przy pierwszym pushu zmieniającym `src` (pierwszy build bez cache: 461 s).
 
 - [x] **CI/CD krok 3 (bezpieczniki):** automatyczny `deploy/deploy.sh rollback`, gdy smoke test w `deploy.yml` padnie;
       kopia bazy (`deploy/backup-postgres.sh`) przed każdym wdrożeniem **prod**, zanim wejdą migracje.
-- [ ] **Po 2026-10-19 sprawdzić pierwszy przebieg `Deploy`** — `ubuntu-latest` przechodzi na Ubuntu 26 (adnotacja GitHuba).
+- [#44](https://github.com/fiply-organization/fiply-backend/issues/44) **Po 2026-10-19 sprawdzić pierwszy przebieg `Deploy`** — `ubuntu-latest` przechodzi na Ubuntu 26 (adnotacja GitHuba).
 - [x] **Zdjęcia piłkarzy z DiceBear na dev** — wchodzą przy nocnym syncu 04:30; sprawdzić, że `players.photo` się podmieniło
       (herby i logo rozgrywek są już nowe).
 - [x] **Rozliczenie dzisiejszych typów na dev** (mecz `2488662` Meteor Star – Obsidian Club, konta Karol i Essa) — czy dostały
       punkty i czy aplikacja je pokazuje.
 - [x] **Wiadomość do Patryka** (wysłana 2026-10-13): zgłoszenia `POST /api/users/{userId}/report`, `RankView.longestPointsStreak`,
       `bets`/`viewerBets` w historii, `?started=true`, `GET /api/me/compare/{userId}/fixtures`, `LineupPlayer.photo` (zdjęcia w składach — `lineupRows` w `typy/[matchId].tsx` musi je przekazać do `PlayerSummary`); odświeżyć `api/openapi.json` (na dev docs są wyłączone — eksport z testów: `build/openapi.json`).
-- [ ] **K33/K34** z Patrykiem: kto obsługuje zgłoszenia i jakie są kary; dziś zgłoszenia widać tylko w `GET /api/admin/reports`
+- [#45](https://github.com/fiply-organization/fiply-backend/issues/45) **K33/K34** z Patrykiem: kto obsługuje zgłoszenia i jakie są kary; dziś zgłoszenia widać tylko w `GET /api/admin/reports`
       (rolę ADMIN nadać sobie ręcznie w bazie).
-- [ ] **Expo Go na iPhonie** — nie wiadomo, czy aplikacja w nim wstała; logowanie Apple tam nie zadziała. Dev build na telefon
+- [app#10](https://github.com/fiply-organization/fiply-app/issues/10) **Expo Go na iPhonie** — nie wiadomo, czy aplikacja w nim wstała; logowanie Apple tam nie zadziała. Dev build na telefon
       dopiero po zatwierdzeniu konta Apple Developer.
 - [x] Stałe nazwy `backend-blue`/`backend-green` zamiast numerów kontenerów — zrobione 2026-10-14.
 
@@ -156,10 +158,10 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
 
 ## 2. Czeka na urządzenie albo na front
 
-- [ ] **Weryfikacja pusha na prawdziwym telefonie.** Potwierdzone jest tylko uwierzytelnienie w FCM
+- [#39](https://github.com/fiply-organization/fiply-backend/issues/39) **Weryfikacja pusha na prawdziwym telefonie.** Potwierdzone jest tylko uwierzytelnienie w FCM
   (400 na zły token, nie 401/403). Dostarczenie i kasowanie tokenów po `UNREGISTERED` wymaga
   urządzenia. Przy okazji: klucz `push.settled.void.*` musi mieć napis w aplikacji.
-- [ ] **Front: wygenerować klienta z `/v3/api-docs`.** Sam schemat jest już **zabezpieczony testem**
+- [app#9](https://github.com/fiply-organization/fiply-app/issues/9) **Front: wygenerować klienta z `/v3/api-docs`.** Sam schemat jest już **zabezpieczony testem**
   (`OpenApiContractTest`): katalog bez kłódki, `me/*` i `groups` z kłódką, ciała jako
   `application/json`, nie `*/*`. Zostaje to, czego my nie sprawdzimy — czy wygenerowany klient
   faktycznie odwzorowuje kontrakty ekranów z `BACKEND-NEEDS.md` aplikacji. Do naniesienia po drodze:
@@ -168,7 +170,7 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
   2026-09-28: `/api/groups/{id}/scoring-rules` i `pointsPerGroup` zniknęły, a zasady aplikacja czyta
   z publicznego `GET /api/scoring-rules`. Przy „Przerwij" na kroku nazwy aplikacja woła
   `DELETE /api/me/account/sign-up` (konto kasowane twardo, `CLAUDE.md` §7e).
-- [ ] **Typ na rynku, który znika z oferty, zostaje `PENDING` na zawsze.** Kształt sezonu przed
+- [#47](https://github.com/fiply-organization/fiply-backend/issues/47) **Typ na rynku, który znika z oferty, zostaje `PENDING` na zawsze.** Kształt sezonu przed
   pierwszą kolejką bierze się z typu rozgrywki u dostawcy, a `standings` koryguje go później
   (`CLAUDE.md` §11, „Rozstrzygnięte 2026-09-03"). Liga Mistrzów, LE i LK **tego już nie mają**
   (2026-09-29): spadkowicza nie dostaje żadna rozgrywka z `decidedByFinal`, bo to wiemy z konfiguracji
@@ -197,7 +199,7 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
   §11, 2026-09-07). Pozycja bierze się z **punktów globalnych**, tak samo jak
   `GET /api/leaderboard?groupId=` — czyli liczy się **cały dorobek gracza, także sprzed dołączenia
   do grupy** (decyzja usera 2026-09-13, `CLAUDE.md` §11).
-- [ ] **Strzelec, asysta i kartki nie liczą się do `livePoints`** (2026-09-05). Nie jest to dług
+- [#50](https://github.com/fiply-organization/fiply-backend/issues/50) **Strzelec, asysta i kartki nie liczą się do `livePoints`** (2026-09-05). Nie jest to dług
   w kodzie, tylko konsekwencja limitu dostawcy: `fixture_events` dociągamy przy `FINISHED`, bo na
   żywo kosztowałyby zapytania z puli 100/dzień (`CLAUDE.md` §7c). Gdyby kiedyś wszedł płatny plan
   albo webhook, te trzy rynki dołączą do `livePoints` **bez zmiany kontraktu** — pole już jest.
@@ -215,7 +217,7 @@ zaproszenia bez myślnika (K60), typowane odpowiedzi tworzenia i dołączania do
 minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylogowuje inne urządzenia
 (K71), okres gry i seria karnych na osi czasu (luka 65), forma sprzed meczu (K11).
 
-- [ ] **Zdecydowane 2026-09-24 (druga tura, `CLAUDE.md` §11), do zrobienia — duże:** z rangi nic.
+- [#48](https://github.com/fiply-organization/fiply-backend/issues/48), [#49](https://github.com/fiply-organization/fiply-backend/issues/49) **Zdecydowane 2026-09-24 (druga tura, `CLAUDE.md` §11), do zrobienia — duże:** z rangi nic.
   **Zrobione 2026-09-29:** ranga z paska skuteczności w sezonach rang, per sport, model analityka przyjęty
   bez zmian (K43, K44–K46, K23, K68, K77, luki 48, 50, 52, 53, 61 i sezony z luki 49; `CLAUDE.md` §11
   „Rozstrzygnięte 2026-09-29”), tabela graczy według rangi (`/api/leaderboard/ladder`, luki 57–59)
@@ -254,11 +256,11 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
   Pusha o otwarciu rynku nie będzie (decyzja usera 2026-09-28).
 - [ ] **Brak źródła danych:** ranking FIFA i UEFA (K19, K52), liczby zawodników turnieju z sezonu
   klubowego (K20), liczby z poprzedniego sezonu przy kandydatach (K13–K18).
-- [ ] **Prośby frontu z 2026-10-12, otwarte** (zrobione tego dnia: rozbite przerwy `LivePeriod`, minuta w
+- [#41](https://github.com/fiply-organization/fiply-backend/issues/41), [#51](https://github.com/fiply-organization/fiply-backend/issues/51) **Prośby frontu z 2026-10-12, otwarte** (zrobione tego dnia: rozbite przerwy `LivePeriod`, minuta w
   `BracketLeg`, pełna lista sprzecznych typów, liczby z poprzedniego sezonu w `myPick`, znacznik `national`,
   strefy w grupach turniejów sprawdzone na mundialach 2022/2026 i Euro 2024, `logo` reprezentacji to flaga,
   wartości VAR zebrane z obu mundiali):
-  - **Poprzednie sezony tabeli, drabinki i liderów (need 244).** Duże: sync poprzedniego sezonu pobiera mecze,
+  - [#41](https://github.com/fiply-organization/fiply-backend/issues/41) **Poprzednie sezony tabeli, drabinki i liderów (need 244).** Duże: sync poprzedniego sezonu pobiera mecze,
     ale ich nie zapisuje (`PreviousSeasonSyncService` liczy z nich tylko wyniki drużyn), więc drabinki z bazy
     nie zbudujesz. Zapis przez zwykły `FixtureSyncWriter` odpaliłby zdarzenia rozliczeń dla starych meczów —
     najpierw projekt. Do tego lista sezonów z etykietą i parametr sezonu (klucz cache katalogu!).
@@ -278,7 +280,7 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
     — wszystkie zakończone mecze rozgrywek i sezonu (od najnowszych, kursor), także bez typów, z `bets` drugiej osoby
     i `viewerBets` pytającego; mecze bierze z `football` (`finishedFixtures`), więc sezon jest tylko taki, jaki zsynchronizowaliśmy,
     póki był bieżący (stare sprzed startu — razem z need 244).
-  - **Polskie nazwy rund (stage `OTHER`, rundy pucharów krajowych).** Tekst to sprawa klienta; serwer nie ma
+  - [#51](https://github.com/fiply-organization/fiply-backend/issues/51) **Polskie nazwy rund (stage `OTHER`, rundy pucharów krajowych).** Tekst to sprawa klienta; serwer nie ma
     lepszego źródła niż słownik aplikacji. Ewentualnie numer rundy — do decyzji.
 - [x] ~~H2H z historii dostawcy~~ — **zrobione 2026-10-14** (wariant A; decyzje usera: sparingi pomijamy,
   5 meczów, forma drużyny bez zmian). `HeadToHeadSyncService` + `V14__football_head_to_head.sql`, opis w
