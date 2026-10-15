@@ -52,7 +52,7 @@ wywędrowałoby gdzie indziej. **Dane i reguła zostają w jednym module.**
 
 Kto czym włada w URL-ach:
 `football` → `/api/sports/**`, `/api/competitions/{id}/{standings,leaders,players,teams}`,
-`/api/fixtures/{id}/**` (katalog: detal, `players`, `lineups`, `stats`, `form`, `events`), `/api/admin/sync/squads` (ręczne odświeżenie kadr, tylko `ROLE_ADMIN`);
+`/api/fixtures/{id}/**` (katalog: detal, `players`, `lineups`, `stats`, `form`, `events`), `/api/admin/sync/**` (pula API-Football, lista jobów syncu i ich ręczne odpalenie, odświeżenie kadr; tylko `ROLE_ADMIN`);
 `predictions` → `/api/fixtures/{id}/{prediction*,predictions/**,ranking}`,
 `/api/competitions/{id}/{fixtures,season-markets,season-predictions}`, `/api/competitions/counts`,
 `/api/me/{fixtures/days,season-markets,compare/{userId},compare/{userId}/fixtures}`, `/api/users/{userId}/{predictions,stats/**}`

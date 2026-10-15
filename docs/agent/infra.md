@@ -175,6 +175,15 @@ rzeczy kończyła się po cichu: WARN i tymczasowy klucz, kody logowania wysyła
 wymusi. Dlatego walidator sprawdza **wartości efektywne**, a nie ufa plikowi. Dokładając zmienną, bez
 której produkcja działa „prawie", dopisz ją do walidatora i do wzoru.
 
+**Kontener backendu dostaje każdą zmienną, którą czyta `application.yaml`** (2026-10-15). Compose przekazuje
+do kontenera wyłącznie zmienne wypisane w `environment:` usługi `backend` — zmienna z `.env`, której tam
+nie ma, nie dociera nigdzie, choć `${ZMIENNA:domyślna}` w YAML-u sugeruje co innego (tak było z rezerwami
+backfilli). Nowe wpisy są **gołe** (`NAZWA:` bez wartości): ustawiona w `.env` przechodzi, nieustawiona nie
+trafia do kontenera wcale, więc obowiązuje domyślna z `application.yaml` i nie trzeba jej dublować w compose.
+Pilnuje tego `ComposeEnvironmentTest` (`docker-compose.yml` jest wejściem zadania `test`, inaczej Gradle
+uznałby test za aktualny po samej zmianie compose). Zmiana w `.env` wymaga restartu kontenera — jednorazowy
+przebieg z innymi limitami daje `POST /api/admin/sync/jobs/{job}/runs` (`api-football.md`).
+
 **Etap testowy: produkcja z mockiem API-Football** (2026-10-11). Zanim aplikacja zacznie gadać z API
 i opłaci się plan Pro, serwer chodzi z profilem `prod` i prawdziwym SES-em, ale dane piłkarskie bierze
 z mocka. Walidator przepuszcza mocka **tylko** przy jawnym `FOOTBALL_ALLOW_MOCK=true` i wtedy pomija

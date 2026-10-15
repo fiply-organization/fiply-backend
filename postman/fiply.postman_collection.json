@@ -2961,6 +2961,92 @@
           "response": []
         },
         {
+          "name": "Football sync jobs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/sync/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "sync",
+                "jobs"
+              ]
+            },
+            "description": "Every scheduled football job an admin can start by hand, whether it is running now (on any instance) and when it last started, nightly or by hand. Backfills also show the batch and reserve they run with when nobody overrides them.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
+          "name": "Start a football sync job now",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/sync/jobs/:job/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "sync",
+                "jobs",
+                ":job",
+                "runs"
+              ],
+              "variable": [
+                {
+                  "key": "job",
+                  "value": "{{job}}",
+                  "description": "Job key from GET /jobs"
+                }
+              ]
+            },
+            "description": "Runs the job in the background under the same lock as its schedule, so it never runs twice at once, here or on another instance. The answer comes once the lock is taken and says only that the job started; its outcome is in the logs and in GET /jobs. A backfill takes an optional `batch` and `reserve` for this run alone, e.g. a lower reserve to spend the day's spare requests now; other jobs take neither. The schedule is not moved.\n\nResponses:\n- **202** Job started in the background\n- **400** Limits out of range, or limits for a job that takes none\n- **403** The caller is not an admin\n- **404** No such job\n- **409** The job is already running",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"batch\": 2000,\n  \"reserve\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-Football request quota",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/sync/quota",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "sync",
+                "quota"
+              ]
+            },
+            "description": "What the provider said about the plan's limits in the last answer this instance got. The backfills keep `reserve` requests of the day for live play, so a backfill runs only while dayRemaining is above its reserve. Every field is null until the instance has asked the provider anything since it started. The day resets at 00:00 UTC.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
           "name": "Refresh every squad now",
           "request": {
             "method": "POST",

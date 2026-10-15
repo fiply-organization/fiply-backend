@@ -210,6 +210,25 @@ Mock oddaje `lineups` i `statistics` przy `id`/`ids` tymi samymi funkcjami co os
   podmienia zawodników: `replacePlayers` na istniejącym składzie wpadłby w pułapkę „INSERT przed DELETE”
   (§13) na `uq_fixture_lineup_players`.
 
+**Joby syncu da się odpalić ręcznie** (2026-10-15, `AdminSyncController`, tylko `ROLE_ADMIN`):
+`GET /api/admin/sync/quota` (pula z ostatniej odpowiedzi dostawcy, którą dostała **ta** instancja; wszystko
+`null` przed pierwszym zapytaniem), `GET /api/admin/sync/jobs` (każdy job: `running`, `lastStartedAt`,
+domyślne limity backfilli) i `POST /api/admin/sync/jobs/{job}/runs` → 202 albo 409, gdy job już chodzi.
+- **Ręczny przebieg bierze tę samą blokadę ShedLock co harmonogram** (`SyncJob` trzyma nazwę i `lockAtMostFor`),
+  więc nie zdubluje się z nocnym ani z drugą instancją. `SyncJobRunner` zajmuje blokadę przez
+  `LockingTaskExecutor` i dopiero pod nią woła metodę z `@SchedulerLock` — ShedLock rozpoznaje, że wątek już
+  ją trzyma, i wykonuje zamiast pominąć (`SyncJobRunnerIntegrationTest`). Ręczne `lockProvider.lock()` tego
+  nie daje: zagnieżdżone wywołanie po cichu by się pominęło. `SyncJobTest` sprawdza, że każdy `@Scheduled`
+  w `football` (poza pollingiem live) ma swój `SyncJob` z identyczną blokadą.
+- **Odpowiedź przychodzi po zajęciu blokady**, nie po końcu joba — wynik jest w logach (`Sync job … started by
+  an admin finished`) i w `lastStartedAt`/`running`. Przebiegi chodzą na wirtualnych wątkach własnego
+  executora, nie na puli listenerów (`AsyncConfig`), bo godzinny backfill zablokowałby zdarzenia.
+- **Backfille biorą `batch` i `reserve` na ten jeden przebieg** (`BackfillLimits`); harmonogram i `.env` się
+  nie zmieniają. Przykład: `{"reserve": 1000}` dla `kit-backfill`, gdy pula stoi nisko, a zapasu jest dość.
+  Inny job z limitami → 400.
+- `lastStartedAt` i `running` to wiersz z tabeli `shedlock` (czas bazy w UTC, `usingDbTime`); `running`
+  znaczy `lock_until` w przyszłości, czyli także blokadę po padniętej instancji, aż minie `lockAtMostFor`.
+
 ⚠️ **Dławik jest na kliencie, nie na jobie** — nie dokładaj `Thread.sleep` do pętli syncu, bo
 opóźnienia się zsumują. Test sprawdza odstęp i arytmetykę granicy minuty
 (`ApiFootballRateLimitInterceptorTest`), bez Dockera.

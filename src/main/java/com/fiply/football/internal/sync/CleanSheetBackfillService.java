@@ -40,19 +40,27 @@ public class CleanSheetBackfillService {
     @Scheduled(cron = "${football.sync.clean-sheet-backfill-cron:0 50 4 * * *}")
     @SchedulerLock(name = "football.clean-sheet-backfill", lockAtMostFor = "PT1H")
     public void countPreviousSeasonCleanSheets() {
-        if (!properties.isEnabled() || batch < 1) {
+        countPreviousSeasonCleanSheets(defaultLimits());
+    }
+
+    public BackfillLimits defaultLimits() {
+        return new BackfillLimits(batch, reserve);
+    }
+
+    public void countPreviousSeasonCleanSheets(BackfillLimits limits) {
+        if (!properties.isEnabled() || limits.batch() < 1) {
             return;
         }
-        int budget = Math.min(batch, spareRequests() * FixtureApiClient.MAX_IDS_PER_REQUEST);
+        int budget = Math.min(limits.batch(), spareRequests(limits) * FixtureApiClient.MAX_IDS_PER_REQUEST);
         if (budget < 1) {
             log.info("Clean sheet backfill skipped: the day's quota is down to the {} requests kept for live play",
-                    reserve);
+                    limits.reserve());
             return;
         }
         List<CleanSheetBacklogEntry> pending = backlogRepository.findByCountedAtIsNullOrderById(Limit.of(budget));
         int counted = 0;
         for (List<CleanSheetBacklogEntry> chunk : FixtureApiClient.inBatches(pending)) {
-            if (spareRequests() < 1) {
+            if (spareRequests(limits) < 1) {
                 log.info("Clean sheet backfill stopped at the quota reserve after {} matches", counted);
                 break;
             }
@@ -88,10 +96,10 @@ public class CleanSheetBackfillService {
         return fixture == null || fixture.lineups() == null ? List.of() : fixture.lineups();
     }
 
-    private int spareRequests() {
+    private int spareRequests(BackfillLimits limits) {
         return quota.latest()
                 .map(ApiFootballQuota.Snapshot::dayRemaining)
-                .map(remaining -> remaining - reserve)
-                .orElse(batch);
+                .map(remaining -> remaining - limits.reserve())
+                .orElse(limits.batch());
     }
 }

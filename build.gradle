@@ -70,4 +70,5 @@ dependencyManagement {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	inputs.file('docker-compose.yml').withPathSensitivity(PathSensitivity.RELATIVE)
 }

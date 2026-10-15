@@ -50,12 +50,20 @@ public class UnannouncedResultBackfillService {
     @Scheduled(fixedDelayString = "${football.sync.result-backfill-interval:PT6H}", initialDelayString = "PT10M")
     @SchedulerLock(name = "football.result-backfill", lockAtMostFor = "PT1H")
     public void backfillUnannouncedResults() {
-        if (!properties.isEnabled() || batch < 1) {
+        backfillUnannouncedResults(defaultLimits());
+    }
+
+    public BackfillLimits defaultLimits() {
+        return new BackfillLimits(batch, reserve);
+    }
+
+    public void backfillUnannouncedResults(BackfillLimits limits) {
+        if (!properties.isEnabled() || limits.batch() < 1) {
             return;
         }
-        int budget = Math.min(batch, spareRequests());
+        int budget = Math.min(limits.batch(), spareRequests(limits));
         if (budget < 1) {
-            log.info("Result backfill skipped: the day's quota is down to the {} requests kept for live play", reserve);
+            log.info("Result backfill skipped: the day's quota is down to the {} requests kept for live play", limits.reserve());
             return;
         }
         List<Fixture> pending = fixtureRepository.findFinishedNeverAnnounced(
@@ -69,7 +77,7 @@ public class UnannouncedResultBackfillService {
                 List<Fixture> chunk = pending.subList(from, Math.min(from + IDS_PER_REQUEST, pending.size()));
                 Map<Long, FixtureDto> fetched = fetch(chunk);
                 for (Fixture fixture : chunk) {
-                    if (spareRequests() < 1) {
+                    if (spareRequests(limits) < 1) {
                         log.info("Result backfill stopped at the quota reserve after {} matches", done);
                         return;
                     }
@@ -125,10 +133,10 @@ public class UnannouncedResultBackfillService {
                 || dto.fixture().status() == null || dto.fixture().status().shortStatus() == null;
     }
 
-    private int spareRequests() {
+    private int spareRequests(BackfillLimits limits) {
         return quota.latest()
                 .map(ApiFootballQuota.Snapshot::dayRemaining)
-                .map(remaining -> remaining - reserve)
-                .orElse(batch);
+                .map(remaining -> remaining - limits.reserve())
+                .orElse(limits.batch());
     }
 }
