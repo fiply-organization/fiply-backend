@@ -16,11 +16,18 @@ public record FixtureDto(
         Teams teams,
         GoalsDto goals,
         ScoreDto score,
-        List<FixtureEventDto> events
+        List<FixtureEventDto> events,
+        List<LineupDto> lineups,
+        List<FixtureStatisticsDto> statistics
 ) {
 
     public FixtureDto(Fixture fixture, LeagueRef league, Teams teams, GoalsDto goals, ScoreDto score) {
         this(fixture, league, teams, goals, score, null);
+    }
+
+    public FixtureDto(Fixture fixture, LeagueRef league, Teams teams, GoalsDto goals, ScoreDto score,
+                      List<FixtureEventDto> events) {
+        this(fixture, league, teams, goals, score, events, null, null);
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

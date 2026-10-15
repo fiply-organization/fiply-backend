@@ -1,8 +1,11 @@
 package com.fiply.football.internal.sync;
 
 import com.fiply.football.internal.client.config.ApiFootballQuota;
+import com.fiply.football.internal.client.dto.fixture.FixtureDto;
+import com.fiply.football.internal.client.dto.fixture.LineupDto;
+import com.fiply.football.internal.domain.CleanSheetBacklogEntry;
 import com.fiply.football.internal.domain.CleanSheetBacklogRepository;
-import com.fiply.football.internal.gateway.LineupApiClient;
+import com.fiply.football.internal.gateway.FixtureApiClient;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -12,10 +15,12 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -27,7 +32,7 @@ class CleanSheetBackfillServiceTest {
     CleanSheetBacklogRepository backlogRepository;
 
     @Mock
-    LineupApiClient lineupApiClient;
+    FixtureApiClient fixtureApiClient;
 
     @Mock
     CleanSheetBackfillWriter writer;
@@ -38,7 +43,7 @@ class CleanSheetBackfillServiceTest {
     private CleanSheetBackfillService service() {
         CleanSheetBackfillService service = new CleanSheetBackfillService(
                 new FootballSyncProperties(true, List.of(), null, null, null, null),
-                backlogRepository, lineupApiClient, writer, quota);
+                backlogRepository, fixtureApiClient, writer, quota);
         ReflectionTestUtils.setField(service, "batch", 300);
         ReflectionTestUtils.setField(service, "reserve", 5000);
         return service;
@@ -51,12 +56,12 @@ class CleanSheetBackfillServiceTest {
 
     @Test
     void theBatchShrinksToWhatTheDayCanSpareAboveTheReserve() {
-        remaining(5120);
+        remaining(5003);
         when(backlogRepository.findByCountedAtIsNullOrderById(any())).thenReturn(List.of());
 
         service().countPreviousSeasonCleanSheets();
 
-        verify(backlogRepository).findByCountedAtIsNullOrderById(Limit.of(120));
+        verify(backlogRepository).findByCountedAtIsNullOrderById(Limit.of(60));
     }
 
     @Test
@@ -66,6 +71,30 @@ class CleanSheetBackfillServiceTest {
         service().countPreviousSeasonCleanSheets();
 
         verify(backlogRepository, never()).findByCountedAtIsNullOrderById(any());
-        verify(lineupApiClient, never()).lineupsByFixture(anyLong());
+        verify(fixtureApiClient, never()).fixturesKeyedById(anyCollection());
+    }
+
+    @Test
+    void oneRequestCountsSeveralMatchesAndAMatchMissingFromTheAnswerCountsAsNoLineups() {
+        remaining(7000);
+        CleanSheetBacklogEntry first = entry(11L, 9001L);
+        CleanSheetBacklogEntry second = entry(12L, 9002L);
+        when(backlogRepository.findByCountedAtIsNullOrderById(any())).thenReturn(List.of(first, second));
+        List<LineupDto> lineups = List.of(mock(LineupDto.class));
+        when(fixtureApiClient.fixturesKeyedById(List.of(9001L, 9002L))).thenReturn(Map.of(9001L,
+                new FixtureDto(new FixtureDto.Fixture(9001L, null, null), null, null, null, null, List.of(),
+                        lineups, List.of())));
+
+        service().countPreviousSeasonCleanSheets();
+
+        verify(writer).count(11L, lineups);
+        verify(writer).count(12L, List.of());
+    }
+
+    private static CleanSheetBacklogEntry entry(long id, long fixtureApiId) {
+        CleanSheetBacklogEntry entry = mock(CleanSheetBacklogEntry.class);
+        when(entry.getId()).thenReturn(id);
+        when(entry.getFixtureApiId()).thenReturn(fixtureApiId);
+        return entry;
     }
 }

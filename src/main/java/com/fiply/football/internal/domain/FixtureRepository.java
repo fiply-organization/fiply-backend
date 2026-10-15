@@ -250,14 +250,11 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
     @Query("""
             select f.apiId from Fixture f
             where f.season.coversFixtureStatistics = true
-              and ((f.status = :live and f.kickoffAt >= :notBefore)
-                or (f.status = :finished and f.finishedAnnouncedAt >= :justFinished)
-                or (f.status = :finished and f.finishedAnnouncedAt >= :revisitFrom
-                    and f.finishedAnnouncedAt < :revisitTo))
+              and f.status = :finished
+              and (f.finishedAnnouncedAt >= :justFinished
+                or (f.finishedAnnouncedAt >= :revisitFrom and f.finishedAnnouncedAt < :revisitTo))
             """)
-    List<Long> findStatisticsCandidates(@Param("live") FixtureStatus live,
-                                        @Param("finished") FixtureStatus finished,
-                                        @Param("notBefore") OffsetDateTime notBefore,
+    List<Long> findStatisticsCandidates(@Param("finished") FixtureStatus finished,
                                         @Param("justFinished") OffsetDateTime justFinished,
                                         @Param("revisitFrom") OffsetDateTime revisitFrom,
                                         @Param("revisitTo") OffsetDateTime revisitTo);

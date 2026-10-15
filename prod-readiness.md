@@ -332,7 +332,10 @@ Maskowanie z §8 obowiązuje, bo komunikat Postgresa cytuje wartości. Dodaj tes
 ### P2-1 · ⚖️ Korzystaj z tego, co `/fixtures?ids=` i tak zwraca
 
 - [x] decyzja: tak, ale dopiero po dry-runie na prawdziwym API (2026-09-24)
-- [ ] zrobione
+- [ ] zrobione — zdarzenia na żywo od 2026-10-13; składy i statystyki z `ids` w kodzie od 2026-10-15
+      (gałąź `football/fixture-details-from-ids`, opis w `docs/agent/api-football.md`). Przed wdrożeniem: jedno
+      zapytanie `/fixtures?ids=` na prawdziwym kluczu o mecz zakończony i sprawdzenie, że `lineups[].startXI[].player.grid`
+      i `statistics[].statistics[].type` mają ten sam kształt co osobne endpointy. Inny kształt = **ciche** puste składy.
 
 **Dlaczego:**
 - Odpowiedź na `/fixtures?ids=` (do 20 meczów) niesie przy każdym meczu także `events`, `lineups`, `statistics` i `players`.

@@ -1,12 +1,12 @@
 package com.fiply.football.internal.sync;
 
 import com.fiply.football.FixtureStatus;
-import com.fiply.football.internal.client.dto.fixture.LineupDto;
+import com.fiply.football.internal.client.dto.fixture.FixtureDto;
 import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
 import com.fiply.football.internal.client.exception.ApiFootballException;
 import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
-import com.fiply.football.internal.gateway.LineupApiClient;
+import com.fiply.football.internal.gateway.FixtureApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
@@ -35,7 +35,7 @@ public class LineupSyncService {
     private final FootballSyncProperties properties;
     private final FixtureRepository fixtureRepository;
     private final FixtureLineupRepository lineupRepository;
-    private final LineupApiClient lineupApiClient;
+    private final FixtureApiClient fixtureApiClient;
     private final LineupSyncWriter writer;
     private final Clock clock;
 
@@ -73,26 +73,31 @@ public class LineupSyncService {
     }
 
     private void sync(List<Long> fixtureApiIds) {
-        for (Long fixtureApiId : fixtureApiIds) {
+        for (List<Long> batch : FixtureApiClient.inBatches(fixtureApiIds)) {
+            List<FixtureDto> fixtures;
             try {
-                syncFixture(fixtureApiId);
+                fixtures = fixtureApiClient.fixturesByIds(batch);
             } catch (ApiFootballBackoffException e) {
-                log.warn("Lineup sync aborted at fixture apiId={}: {}", fixtureApiId, e.getMessage());
+                log.warn("Lineup sync aborted at fixtures {}: {}", batch, e.getMessage());
                 return;
-            } catch (OptimisticLockingFailureException e) {
-                log.warn("Lineup sync hit a concurrent update for fixture apiId={}, retrying on the next run", fixtureApiId);
             } catch (ApiFootballException | RestClientException e) {
-                log.error("Lineup sync failed for fixture apiId={}", fixtureApiId, e);
+                log.error("Lineup sync failed for fixtures {}", batch, e);
+                continue;
             }
+            fixtures.forEach(this::syncFixture);
         }
     }
 
-    private void syncFixture(long fixtureApiId) {
-        List<LineupDto> lineups = lineupApiClient.lineupsByFixture(fixtureApiId);
-        if (lineups.isEmpty()) {
+    private void syncFixture(FixtureDto dto) {
+        if (dto.fixture() == null || dto.fixture().id() == null || dto.lineups() == null || dto.lineups().isEmpty()) {
             return;
         }
-        writer.upsertLineups(fixtureApiId, lineups);
-        log.info("Lineup sync completed for fixture apiId={} teams={}", fixtureApiId, lineups.size());
+        long fixtureApiId = dto.fixture().id();
+        try {
+            writer.upsertLineups(fixtureApiId, dto.lineups());
+            log.info("Lineup sync completed for fixture apiId={} teams={}", fixtureApiId, dto.lineups().size());
+        } catch (OptimisticLockingFailureException e) {
+            log.warn("Lineup sync hit a concurrent update for fixture apiId={}, retrying on the next run", fixtureApiId);
+        }
     }
 }
