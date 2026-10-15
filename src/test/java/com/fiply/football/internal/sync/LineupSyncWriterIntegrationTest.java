@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @IntegrationTest
 class LineupSyncWriterIntegrationTest {
 
-    private static final long FIXTURE = 950001L;
+    private static final long FIXTURE = 966001L;
 
     @Autowired
     LineupSyncWriter lineupWriter;
@@ -28,23 +28,23 @@ class LineupSyncWriterIntegrationTest {
     void seed() {
         jdbcTemplate.update("""
                 insert into leagues (id, api_id, name, type, country_name)
-                overriding system value values (950001, 950001, 'Twice League', 'League', 'Testland')
+                overriding system value values (966001, 966001, 'Twice League', 'League', 'Testland')
                 on conflict (id) do nothing
                 """);
         jdbcTemplate.update("""
                 insert into seasons (id, league_id, year, start_date, end_date, current)
-                overriding system value values (950001, 950001, 2026, date '2026-07-01', date '2027-05-31', true)
+                overriding system value values (966001, 966001, 2026, date '2026-07-01', date '2027-05-31', true)
                 on conflict (id) do nothing
                 """);
         jdbcTemplate.update("""
                 insert into teams (id, api_id, name, code)
-                overriding system value values (950001, 950001, 'Mike FC', 'MIK'), (950002, 950002, 'November FC', 'NOV')
+                overriding system value values (966001, 966001, 'Mike FC', 'MIK'), (966002, 966002, 'November FC', 'NOV')
                 on conflict (id) do nothing
                 """);
         jdbcTemplate.update("""
                 insert into fixtures (id, api_id, season_id, home_team_id, away_team_id, kickoff_at, api_status, status,
                                       round, created_at, updated_at)
-                overriding system value values (?, ?, 950001, 950001, 950002, timestamptz '2026-08-27 19:00:00+00',
+                overriding system value values (?, ?, 966001, 966001, 966002, timestamptz '2026-08-27 19:00:00+00',
                                                 'FT', 'FINISHED', 'Regular Season - 1', now(), now())
                 on conflict (id) do nothing
                 """, FIXTURE, FIXTURE);
@@ -58,9 +58,9 @@ class LineupSyncWriterIntegrationTest {
                 """, FIXTURE);
         jdbcTemplate.update("delete from fixture_lineups where fixture_id = ?", FIXTURE);
         jdbcTemplate.update("delete from fixtures where id = ?", FIXTURE);
-        jdbcTemplate.update("delete from seasons where id = 950001");
-        jdbcTemplate.update("delete from leagues where id = 950001");
-        jdbcTemplate.update("delete from teams where id in (950001, 950002)");
+        jdbcTemplate.update("delete from seasons where id = 966001");
+        jdbcTemplate.update("delete from leagues where id = 966001");
+        jdbcTemplate.update("delete from teams where id in (966001, 966002)");
     }
 
     private static LineupDto.PlayerSlot slot(long id, String name, int number, String pos) {
@@ -69,7 +69,7 @@ class LineupSyncWriterIntegrationTest {
 
     @Test
     void aPlayerTheProviderListsTwiceIsStoredOnceAsAStarter() {
-        LineupDto lineup = new LineupDto(new LineupDto.Team(950001L, "Mike FC", null),
+        LineupDto lineup = new LineupDto(new LineupDto.Team(966001L, "Mike FC", null),
                 "4-4-2",
                 List.of(slot(57224L, "D. Twice", 8, "M"), slot(57225L, "K. Keeper", 1, "G")),
                 List.of(slot(57224L, "D. Twice", 8, "M"), slot(57226L, "S. Sub", 14, "F")),
