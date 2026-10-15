@@ -6,6 +6,7 @@ import com.fiply.football.internal.domain.FixtureLineup;
 import com.fiply.football.internal.domain.FixtureLineupPlayer;
 import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
+import com.fiply.football.internal.domain.KitColors;
 import com.fiply.football.internal.domain.League;
 import com.fiply.football.internal.domain.Season;
 import com.fiply.football.internal.domain.Team;
@@ -16,7 +17,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +35,7 @@ import static org.mockito.Mockito.when;
 class LineupSyncWriterTest {
 
     private static final long FIXTURE_API_ID = 9001L;
+    private static final Instant NOW = Instant.parse("2026-10-15T10:00:00Z");
 
     @Mock
     FixtureLineupRepository lineupRepository;
@@ -47,7 +52,8 @@ class LineupSyncWriterTest {
 
     @BeforeEach
     void setUp() {
-        writer = new LineupSyncWriter(lineupRepository, fixtureRepository, teamRepository);
+        writer = new LineupSyncWriter(lineupRepository, fixtureRepository, teamRepository,
+                Clock.fixed(NOW, ZoneOffset.UTC));
         League league = League.fromApi(1001L, "Mock League", "League", null, "Mockland", "MK", null);
         Season season = Season.fromApi(league, 2026, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"), true);
         home = Team.fromApi(2001L, "Mock United", "MUN", null, null);
@@ -56,9 +62,17 @@ class LineupSyncWriterTest {
                 OffsetDateTime.parse("2026-07-05T14:00:00+00:00"), "Regular Season - 5");
     }
 
+    private static final LineupDto.Colors COLORS = new LineupDto.Colors(
+            new LineupDto.Kit("da291c", "ffffff", "DA291C"),
+            new LineupDto.Kit("1a1a1a", "ffffff", "1a1a1a"));
+
     private static LineupDto lineupDto() {
+        return lineupDto(COLORS);
+    }
+
+    private static LineupDto lineupDto(LineupDto.Colors colors) {
         return new LineupDto(
-                new LineupDto.Team(2001L, "Mock United", null),
+                new LineupDto.Team(2001L, "Mock United", null, colors),
                 "4-3-3",
                 List.of(slot(7001L, "Garcia", 1, "G", "1:1"), slot(7002L, "Lewandowski", 9, "F", "4:2")),
                 List.of(slot(7003L, "Torres", 11, "F", null)),
@@ -86,6 +100,62 @@ class LineupSyncWriterTest {
         assertThat(created.getPlayers()).filteredOn(player -> !player.isStarter())
                 .singleElement()
                 .extracting(FixtureLineupPlayer::getPlayerName).isEqualTo("Torres");
+    }
+
+    @Test
+    void upsertLineups_storesBothKitsAsHashPrefixedUpperCaseHex() {
+        when(fixtureRepository.findDetailedByApiId(FIXTURE_API_ID)).thenReturn(Optional.of(fixture));
+        when(teamRepository.findByApiId(2001L)).thenReturn(Optional.of(home));
+        FixtureLineup created = FixtureLineup.fromApi(fixture, home);
+        when(lineupRepository.findByFixtureAndTeam(fixture, home)).thenReturn(Optional.empty());
+        when(lineupRepository.save(any(FixtureLineup.class))).thenReturn(created);
+
+        writer.upsertLineups(FIXTURE_API_ID, List.of(lineupDto()));
+
+        assertThat(created.outfieldKit()).isEqualTo(new KitColors("#DA291C", "#FFFFFF", "#DA291C"));
+        assertThat(created.goalkeeperKit()).isEqualTo(new KitColors("#1A1A1A", "#FFFFFF", "#1A1A1A"));
+        assertThat(created.getKitCheckedAt()).isEqualTo(OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC));
+    }
+
+    @Test
+    void upsertLineups_withoutColoursStillMarksTheKitAsChecked() {
+        when(fixtureRepository.findDetailedByApiId(FIXTURE_API_ID)).thenReturn(Optional.of(fixture));
+        when(teamRepository.findByApiId(2001L)).thenReturn(Optional.of(home));
+        FixtureLineup created = FixtureLineup.fromApi(fixture, home);
+        when(lineupRepository.findByFixtureAndTeam(fixture, home)).thenReturn(Optional.empty());
+        when(lineupRepository.save(any(FixtureLineup.class))).thenReturn(created);
+
+        writer.upsertLineups(FIXTURE_API_ID, List.of(lineupDto(null)));
+
+        assertThat(created.outfieldKit()).isNull();
+        assertThat(created.goalkeeperKit()).isNull();
+        assertThat(created.getKitCheckedAt())
+                .as("a line-up the provider sent without colours must not be asked for again by the backfill")
+                .isNotNull();
+    }
+
+    @Test
+    void recordKits_fillsTheColoursOfAStoredLineUpWithoutTouchingItsPlayers() {
+        FixtureLineup stored = FixtureLineup.fromApi(fixture, home);
+        stored.replacePlayers(List.of(FixtureLineupPlayer.fromApi(stored, 7001L, "Garcia", 1, "G", "1:1", true)));
+        when(lineupRepository.findByFixtureApiId(FIXTURE_API_ID)).thenReturn(List.of(stored));
+
+        writer.recordKits(FIXTURE_API_ID, List.of(lineupDto()));
+
+        assertThat(stored.outfieldKit()).isEqualTo(new KitColors("#DA291C", "#FFFFFF", "#DA291C"));
+        assertThat(stored.getPlayers()).singleElement()
+                .extracting(FixtureLineupPlayer::getPlayerName).isEqualTo("Garcia");
+    }
+
+    @Test
+    void recordKits_marksALineUpTheAnswerLeftOutSoItIsNotAskedForForever() {
+        FixtureLineup stored = FixtureLineup.fromApi(fixture, home);
+        when(lineupRepository.findByFixtureApiId(FIXTURE_API_ID)).thenReturn(List.of(stored));
+
+        writer.recordKits(FIXTURE_API_ID, List.of());
+
+        assertThat(stored.outfieldKit()).isNull();
+        assertThat(stored.getKitCheckedAt()).isNotNull();
     }
 
     @Test

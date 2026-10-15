@@ -91,11 +91,12 @@ class CatalogCacheTest {
                 new FixtureLineups.TeamLineup(
                         new TeamInfo(2001L, "FC Barcelona", "FCB", "logo", null),
                         "4-3-3",
+                        new FixtureLineups.Kit(new FixtureLineups.KitColors("#A50044", "#FFFFFF", "#004D98"), null),
                         new FixtureLineups.Coach(3001L, "H. Flick", "photo"),
                         List.of(new FixtureLineups.LineupPlayer(7001L, "R. Lewandowski", null, 9, "F", "3:2", 26, 7, 0)),
                         List.of()),
                 new FixtureLineups.TeamLineup(
-                        new TeamInfo(2002L, "Levante", "LEV", "logo", null), null, null, List.of(), List.of()));
+                        new TeamInfo(2002L, "Levante", "LEV", "logo", null), null, null, null, List.of(), List.of()));
 
         assertThat(roundTrip("catalog-fixture-lineups", lineups))
                 .as("kickoff timestamps have to come back as the same moment, offset included")

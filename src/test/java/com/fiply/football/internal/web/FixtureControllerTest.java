@@ -116,13 +116,16 @@ class FixtureControllerTest {
                 new FixtureLineups.TeamLineup(
                         new TeamInfo(10L, "Home", "HOM", "homeLogo", null),
                         "4-3-3",
+                        new FixtureLineups.Kit(
+                                new FixtureLineups.KitColors("#A50044", "#FFFFFF", "#004D98"),
+                                new FixtureLineups.KitColors("#1A1A1A", "#FFFFFF", "#1A1A1A")),
                         new FixtureLineups.Coach(5001L, "Hansi Flick", "coach.png"),
                         List.of(new FixtureLineups.LineupPlayer(7002L, "Lewandowski", "https://img.test/7002.png", 9, "F", "4:2", 26, 3, 0),
                                 new FixtureLineups.LineupPlayer(7004L, "Szczesny", null, 1, "G", "1:1", 0, 0, 12)),
                         List.of(new FixtureLineups.LineupPlayer(7003L, "Torres", null, 11, "F", null, 10, 1, 0))),
                 new FixtureLineups.TeamLineup(
                         new TeamInfo(20L, "Away", "AWY", "awayLogo", null),
-                        null, null, List.of(), List.of()))));
+                        null, null, null, List.of(), List.of()))));
 
         mockMvc.perform(get("/api/fixtures/555/lineups"))
                 .andExpect(status().isOk())
@@ -130,6 +133,9 @@ class FixtureControllerTest {
                 .andExpect(jsonPath("$.availableFrom").value("2026-07-06T17:00:00Z"))
                 .andExpect(jsonPath("$.home.formation").value("4-3-3"))
                 .andExpect(jsonPath("$.home.coach.name").value("Hansi Flick"))
+                .andExpect(jsonPath("$.home.kit.outfield.shirt").value("#A50044"))
+                .andExpect(jsonPath("$.home.kit.goalkeeper.number").value("#FFFFFF"))
+                .andExpect(jsonPath("$.away.kit").doesNotExist())
                 .andExpect(jsonPath("$.home.startingXi[0].photo").value("https://img.test/7002.png"))
                 .andExpect(jsonPath("$.home.startingXi[0].seasonGoals").value(26))
                 .andExpect(jsonPath("$.home.substitutes[0].name").value("Torres"))

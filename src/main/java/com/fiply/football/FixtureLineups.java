@@ -20,9 +20,25 @@ public record FixtureLineups(
     public record TeamLineup(
             TeamInfo team,
             @Schema(example = "4-3-3") String formation,
+            @Schema(description = "Colours the team wore in this match, so the away side usually shows its away "
+                    + "kit; null when the provider sent none") Kit kit,
             Coach coach,
             List<LineupPlayer> startingXi,
             List<LineupPlayer> substitutes
+    ) {
+    }
+
+    @Schema(description = "Kit colours of one match: outfield players and the goalkeeper wear different shirts, "
+            + "so a client picks the set by the player's position G. Either set is null when the provider sent "
+            + "none or sent it incomplete.")
+    public record Kit(KitColors outfield, KitColors goalkeeper) {
+    }
+
+    @Schema(description = "One kit as #RRGGBB colours, always complete.")
+    public record KitColors(
+            @Schema(example = "#DA291C") String shirt,
+            @Schema(description = "Colour of the shirt number", example = "#FFFFFF") String number,
+            @Schema(example = "#DA291C") String border
     ) {
     }
 

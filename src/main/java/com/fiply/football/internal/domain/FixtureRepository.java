@@ -337,6 +337,13 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
                                                            @Param("before") OffsetDateTime before,
                                                            Limit limit);
 
+    @Query("""
+            select f.apiId from Fixture f
+            where exists (select 1 from FixtureLineup l where l.fixture = f and l.kitCheckedAt is null)
+            order by f.kickoffAt desc
+            """)
+    List<Long> findWithUncheckedKits(Limit limit);
+
     @Modifying
     @Transactional
     @Query("update Fixture f set f.detailsBackfilledAt = :at where f.apiId = :apiId")

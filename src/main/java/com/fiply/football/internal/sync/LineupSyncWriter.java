@@ -6,6 +6,7 @@ import com.fiply.football.internal.domain.FixtureLineup;
 import com.fiply.football.internal.domain.FixtureLineupPlayer;
 import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
+import com.fiply.football.internal.domain.KitColors;
 import com.fiply.football.internal.domain.Team;
 import com.fiply.football.internal.domain.TeamRepository;
 import lombok.RequiredArgsConstructor;
@@ -13,9 +14,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -25,6 +31,7 @@ class LineupSyncWriter {
     private final FixtureLineupRepository lineupRepository;
     private final FixtureRepository fixtureRepository;
     private final TeamRepository teamRepository;
+    private final Clock clock;
 
     @Transactional
     public void upsertLineups(long fixtureApiId, List<LineupDto> dtos) {
@@ -36,6 +43,27 @@ class LineupSyncWriter {
         for (LineupDto dto : dtos) {
             upsertTeamLineup(fixture.get(), dto);
         }
+    }
+
+    @Transactional
+    public void recordKits(long fixtureApiId, List<LineupDto> dtos) {
+        Map<Long, LineupDto> byTeam = dtos.stream()
+                .filter(dto -> dto.team() != null && dto.team().id() != null)
+                .collect(Collectors.toMap(dto -> dto.team().id(), Function.identity(), (first, second) -> first));
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        for (FixtureLineup lineup : lineupRepository.findByFixtureApiId(fixtureApiId)) {
+            LineupDto dto = byTeam.get(lineup.getTeam().getApiId());
+            recordKit(lineup, dto == null ? null : dto.team().colors(), now);
+        }
+    }
+
+    private static void recordKit(FixtureLineup lineup, LineupDto.Colors colors, OffsetDateTime now) {
+        lineup.recordKit(colors == null ? null : kitOf(colors.player()),
+                colors == null ? null : kitOf(colors.goalkeeper()), now);
+    }
+
+    private static KitColors kitOf(LineupDto.Kit kit) {
+        return kit == null ? null : KitColors.fromProvider(kit.primary(), kit.number(), kit.border());
     }
 
     private void upsertTeamLineup(Fixture fixture, LineupDto dto) {
@@ -54,6 +82,7 @@ class LineupSyncWriter {
                 dto.coach() == null ? null : dto.coach().id(),
                 dto.coach() == null ? null : dto.coach().name(),
                 dto.coach() == null ? null : dto.coach().photo());
+        recordKit(lineup, dto.team().colors(), OffsetDateTime.now(clock));
 
         List<FixtureLineupPlayer> players = new ArrayList<>();
         players.addAll(toPlayers(lineup, dto.startXI(), true));

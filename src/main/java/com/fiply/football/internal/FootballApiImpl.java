@@ -30,6 +30,7 @@ import com.fiply.football.internal.domain.SearchText;
 import com.fiply.football.internal.domain.FixtureEvent;
 import com.fiply.football.internal.domain.FixtureEventRepository;
 import com.fiply.football.internal.domain.FixtureLineup;
+import com.fiply.football.internal.domain.KitColors;
 import com.fiply.football.internal.domain.FixtureLineupPlayer;
 import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
@@ -1010,14 +1011,25 @@ public class FootballApiImpl implements FootballApi {
     private static FixtureLineups.TeamLineup toTeamLineup(Team team, FixtureLineup lineup,
                                                          Map<Long, PlayerCandidate> seasonNumbers) {
         if (lineup == null) {
-            return new FixtureLineups.TeamLineup(toTeamInfo(team), null, null, List.of(), List.of());
+            return new FixtureLineups.TeamLineup(toTeamInfo(team), null, null, null, List.of(), List.of());
         }
         return new FixtureLineups.TeamLineup(
                 toTeamInfo(team),
                 lineup.getFormation(),
+                toKit(lineup),
                 new FixtureLineups.Coach(lineup.getCoachApiId(), lineup.getCoachName(), lineup.getCoachPhoto()),
                 toLineupPlayers(lineup, true, seasonNumbers),
                 toLineupPlayers(lineup, false, seasonNumbers));
+    }
+
+    private static FixtureLineups.Kit toKit(FixtureLineup lineup) {
+        FixtureLineups.KitColors outfield = toKitColors(lineup.outfieldKit());
+        FixtureLineups.KitColors goalkeeper = toKitColors(lineup.goalkeeperKit());
+        return outfield == null && goalkeeper == null ? null : new FixtureLineups.Kit(outfield, goalkeeper);
+    }
+
+    private static FixtureLineups.KitColors toKitColors(KitColors colors) {
+        return colors == null ? null : new FixtureLineups.KitColors(colors.shirt(), colors.number(), colors.border());
     }
 
     private static List<FixtureLineups.LineupPlayer> toLineupPlayers(FixtureLineup lineup, boolean starter,

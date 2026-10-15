@@ -189,6 +189,22 @@ w trakcie gry pusta (Lens – Sporting, 2026-10-13). Mock oddaje `events` przy `
   bo są polami `FixtureDto`. Listy po lidze i dacie tych bloków nie mają, więc pola są tam `null` — jak `events`.
 Mock oddaje `lineups` i `statistics` przy `id`/`ids` tymi samymi funkcjami co osobne endpointy.
 
+**Kolory strojów zapisujemy ze składu** (2026-10-15). Blok `team.colors` w składzie niesie dwa zestawy —
+`player` i `goalkeeper` — każdy z kolorem koszulki (`primary`), numeru i obwódki, jako hex bez `#`. Do tej pory
+`LineupDto.Team` go nie czytał i `ignoreUnknown` cicho go wyrzucał. Dziś `fixture_lineups` ma sześć kolumn
+`*_color` (`#RRGGBB`) i `kit_checked_at`; API oddaje je jako `TeamLineup.kit` (`outfield`, `goalkeeper`).
+- **To strój z danego meczu**, nie barwy klubu: gość zwykle gra w wyjazdowym. `/teams` kolorów nie ma wcale.
+- **Zestaw zapisujemy tylko kompletny** (`KitColors.fromProvider`): brak albo zły format choć jednego z trzech
+  kolorów zeruje cały zestaw, żeby aplikacja nie dostawała połówek.
+- **`kit_checked_at` stawiamy przy każdym zapisie składu, także bez kolorów** — inaczej dociąganie pytałoby
+  w kółko o mecze, dla których dostawca kolorów nie prowadzi.
+- **Historia: `LineupKitBackfillService`** (`kit-backfill-interval`, co 6 h) bierze mecze ze składem
+  bez `kit_checked_at`, od najnowszych, najwyżej `kit-backfill-batch` (2000, czyli 100 zapytań `ids` — cała
+  historia sezonu mieści się w jednym przebiegu), z tą samą rezerwą puli co pozostałe backfille. Pierwszy przebieg
+  rusza 5 minut po starcie, więc historia dociąga się zaraz po wdrożeniu. Zapisuje **wyłącznie kolory** (`LineupSyncWriter.recordKits`), nie
+  podmienia zawodników: `replacePlayers` na istniejącym składzie wpadłby w pułapkę „INSERT przed DELETE”
+  (§13) na `uq_fixture_lineup_players`.
+
 ⚠️ **Dławik jest na kliencie, nie na jobie** — nie dokładaj `Thread.sleep` do pętli syncu, bo
 opóźnienia się zsumują. Test sprawdza odstęp i arytmetykę granicy minuty
 (`ApiFootballRateLimitInterceptorTest`), bez Dockera.
