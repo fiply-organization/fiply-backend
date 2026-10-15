@@ -198,6 +198,11 @@ Mock oddaje `lineups` i `statistics` przy `id`/`ids` tymi samymi funkcjami co os
   kolorów zeruje cały zestaw, żeby aplikacja nie dostawała połówek.
 - **`kit_checked_at` stawiamy przy każdym zapisie składu, także bez kolorów** — inaczej dociąganie pytałoby
   w kółko o mecze, dla których dostawca kolorów nie prowadzi.
+- **Znanych kolorów nie zerujemy.** Odpowiedź bez kolorów (albo z niekompletnym zestawem) zostawia zestaw, który
+  już mamy; zmienia go tylko nowy kompletny zestaw.
+- **Mecz w odpowiedzi bez bloku `lineups` (`null`) zostaje na następny przebieg** z WARN-em, jak w pozostałych
+  backfillach (184bc97): to brak danych, a nie odpowiedź „bez kolorów”. Mecz w ogóle nieobecny w odpowiedzi
+  oznaczamy jako sprawdzony.
 - **Historia: `LineupKitBackfillService`** (`kit-backfill-interval`, co 6 h) bierze mecze ze składem
   bez `kit_checked_at`, od najnowszych, najwyżej `kit-backfill-batch` (2000, czyli 100 zapytań `ids` — cała
   historia sezonu mieści się w jednym przebiegu), z tą samą rezerwą puli co pozostałe backfille. Pierwszy przebieg

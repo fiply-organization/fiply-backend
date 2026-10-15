@@ -148,6 +148,17 @@ class LineupSyncWriterTest {
     }
 
     @Test
+    void recordKits_anAnswerWithoutColoursKeepsTheColoursAlreadyKnown() {
+        FixtureLineup stored = FixtureLineup.fromApi(fixture, home);
+        stored.recordKit(new KitColors("#DA291C", "#FFFFFF", "#DA291C"), null, OffsetDateTime.now());
+        when(lineupRepository.findByFixtureApiId(FIXTURE_API_ID)).thenReturn(List.of(stored));
+
+        writer.recordKits(FIXTURE_API_ID, List.of(lineupDto(null)));
+
+        assertThat(stored.outfieldKit()).isEqualTo(new KitColors("#DA291C", "#FFFFFF", "#DA291C"));
+    }
+
+    @Test
     void recordKits_marksALineUpTheAnswerLeftOutSoItIsNotAskedForForever() {
         FixtureLineup stored = FixtureLineup.fromApi(fixture, home);
         when(lineupRepository.findByFixtureApiId(FIXTURE_API_ID)).thenReturn(List.of(stored));

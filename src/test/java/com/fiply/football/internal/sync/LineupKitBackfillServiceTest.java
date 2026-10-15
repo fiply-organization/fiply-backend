@@ -75,6 +75,19 @@ class LineupKitBackfillServiceTest {
     }
 
     @Test
+    void aMatchAnsweredWithoutItsLineupsBlockIsLeftForTheNextRun() {
+        remaining(7000);
+        when(fixtureRepository.findWithUncheckedKits(Limit.of(600))).thenReturn(List.of(1L));
+        when(fixtureApiClient.fixturesKeyedById(List.of(1L))).thenReturn(Map.of(1L,
+                new FixtureDto(new FixtureDto.Fixture(1L, null, null), null, null, null, null, List.of(),
+                        null, List.of())));
+
+        service().backfillKits();
+
+        verify(lineupWriter, never()).recordKits(anyLong(), any());
+    }
+
+    @Test
     void theBatchShrinksToTwentyMatchesPerRequestAboveTheReserve() {
         remaining(5003);
         when(fixtureRepository.findWithUncheckedKits(any())).thenReturn(List.of());

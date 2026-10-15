@@ -58,8 +58,10 @@ class LineupSyncWriter {
     }
 
     private static void recordKit(FixtureLineup lineup, LineupDto.Colors colors, OffsetDateTime now) {
-        lineup.recordKit(colors == null ? null : kitOf(colors.player()),
-                colors == null ? null : kitOf(colors.goalkeeper()), now);
+        KitColors outfield = colors == null ? null : kitOf(colors.player());
+        KitColors goalkeeper = colors == null ? null : kitOf(colors.goalkeeper());
+        lineup.recordKit(outfield != null ? outfield : lineup.outfieldKit(),
+                goalkeeper != null ? goalkeeper : lineup.goalkeeperKit(), now);
     }
 
     private static KitColors kitOf(LineupDto.Kit kit) {

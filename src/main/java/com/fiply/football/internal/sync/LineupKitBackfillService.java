@@ -10,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -69,14 +68,13 @@ public class LineupKitBackfillService {
             }
             for (Long fixtureApiId : chunk) {
                 FixtureDto fixture = fixtures.get(fixtureApiId);
-                try {
-                    lineupWriter.recordKits(fixtureApiId,
-                            fixture == null || fixture.lineups() == null ? List.of() : fixture.lineups());
-                    done++;
-                } catch (OptimisticLockingFailureException e) {
-                    log.warn("Kit backfill hit a concurrent update for fixture apiId={}, retrying on the next run",
+                if (fixture != null && fixture.lineups() == null) {
+                    log.warn("Kit backfill got fixture apiId={} without its lineups block, leaving it for the next run",
                             fixtureApiId);
+                    continue;
                 }
+                lineupWriter.recordKits(fixtureApiId, fixture == null ? List.of() : fixture.lineups());
+                done++;
             }
         }
         log.info("Kit backfill looked up {} of {} matches whose line-ups had no kit colours yet", done, pending.size());
