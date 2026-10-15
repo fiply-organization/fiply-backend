@@ -210,6 +210,13 @@ Mock oddaje `lineups` i `statistics` przy `id`/`ids` tymi samymi funkcjami co os
   podmienia zawodników: `replacePlayers` na istniejącym składzie wpadłby w pułapkę „INSERT przed DELETE”
   (§13) na `uq_fixture_lineup_players`.
 
+**Dostawca potrafi wpisać zawodnika do składu dwa razy** (2026-10-15, `player_api_id` 57224 w meczu z 27.08),
+np. w `startXI` i w `substitutes`. Unikat `uq_fixture_lineup_players` odrzucał wtedy cały skład, a że
+backfill szczegółów idzie od najnowszych i padał na pierwszym wyjątku, każdy przebieg kończył się na tym
+samym meczu i 665 pozostałych nigdy nie przyszła kolej. Dziś `LineupSyncWriter` zostawia pierwsze wystąpienie
+(z podstawowego składu) z WARN-em, a `MatchDetailsBackfillService` łapie `DataAccessException` per mecz:
+mecz zostaje na następny przebieg (bez znacznika), reszta idzie dalej.
+
 **Joby syncu da się odpalić ręcznie** (2026-10-15, `AdminSyncController`, tylko `ROLE_ADMIN`):
 `GET /api/admin/sync/quota` (pula z ostatniej odpowiedzi dostawcy, którą dostała **ta** instancja; wszystko
 `null` przed pierwszym zapytaniem), `GET /api/admin/sync/jobs` (każdy job: `running`, `lastStartedAt`,

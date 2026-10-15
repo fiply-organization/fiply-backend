@@ -17,9 +17,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -89,7 +91,22 @@ class LineupSyncWriter {
         List<FixtureLineupPlayer> players = new ArrayList<>();
         players.addAll(toPlayers(lineup, dto.startXI(), true));
         players.addAll(toPlayers(lineup, dto.substitutes(), false));
-        lineup.replacePlayers(players);
+        lineup.replacePlayers(oncePerPlayer(fixture, dto.team().id(), players));
+    }
+
+    private static List<FixtureLineupPlayer> oncePerPlayer(Fixture fixture, long teamApiId,
+                                                           List<FixtureLineupPlayer> players) {
+        Set<Long> seen = new HashSet<>();
+        List<FixtureLineupPlayer> unique = new ArrayList<>();
+        for (FixtureLineupPlayer player : players) {
+            if (seen.add(player.getPlayerApiId())) {
+                unique.add(player);
+            } else {
+                log.warn("Lineup of fixture apiId={} team apiId={} lists player apiId={} twice, keeping the first",
+                        fixture.getApiId(), teamApiId, player.getPlayerApiId());
+            }
+        }
+        return unique;
     }
 
     private List<FixtureLineupPlayer> toPlayers(FixtureLineup lineup, List<LineupDto.PlayerSlot> slots, boolean starter) {
