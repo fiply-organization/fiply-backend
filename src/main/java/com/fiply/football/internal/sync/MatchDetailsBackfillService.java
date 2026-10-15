@@ -48,13 +48,21 @@ public class MatchDetailsBackfillService {
     @Scheduled(fixedDelayString = "${football.sync.match-details-backfill-interval:PT6H}", initialDelayString = "PT20M")
     @SchedulerLock(name = "football.match-details-backfill", lockAtMostFor = "PT1H")
     public void backfillMatchDetails() {
-        if (!properties.isEnabled() || batch < 1) {
+        backfillMatchDetails(defaultLimits());
+    }
+
+    public BackfillLimits defaultLimits() {
+        return new BackfillLimits(batch, reserve);
+    }
+
+    public void backfillMatchDetails(BackfillLimits limits) {
+        if (!properties.isEnabled() || limits.batch() < 1) {
             return;
         }
-        int budget = Math.min(batch, spareRequests() * FixtureApiClient.MAX_IDS_PER_REQUEST);
+        int budget = Math.min(limits.batch(), spareRequests(limits) * FixtureApiClient.MAX_IDS_PER_REQUEST);
         if (budget < 1) {
             log.info("Match details backfill skipped: the day's quota is down to the {} requests kept for live play",
-                    reserve);
+                    limits.reserve());
             return;
         }
         OffsetDateTime now = OffsetDateTime.now(clock);
@@ -65,7 +73,7 @@ public class MatchDetailsBackfillService {
         }
         int done = 0;
         for (List<MissingFixtureDetails> chunk : FixtureApiClient.inBatches(pending)) {
-            if (spareRequests() < 1) {
+            if (spareRequests(limits) < 1) {
                 log.info("Match details backfill stopped at the quota reserve after {} matches", done);
                 return;
             }
@@ -124,10 +132,10 @@ public class MatchDetailsBackfillService {
         return items != null && !items.isEmpty();
     }
 
-    private int spareRequests() {
+    private int spareRequests(BackfillLimits limits) {
         return quota.latest()
                 .map(ApiFootballQuota.Snapshot::dayRemaining)
-                .map(remaining -> remaining - reserve)
-                .orElse(batch);
+                .map(remaining -> remaining - limits.reserve())
+                .orElse(limits.batch());
     }
 }

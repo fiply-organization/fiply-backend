@@ -38,12 +38,20 @@ public class LineupKitBackfillService {
     @Scheduled(fixedDelayString = "${football.sync.kit-backfill-interval:PT6H}", initialDelayString = "PT5M")
     @SchedulerLock(name = "football.kit-backfill", lockAtMostFor = "PT1H")
     public void backfillKits() {
-        if (!properties.isEnabled() || batch < 1) {
+        backfillKits(defaultLimits());
+    }
+
+    public BackfillLimits defaultLimits() {
+        return new BackfillLimits(batch, reserve);
+    }
+
+    public void backfillKits(BackfillLimits limits) {
+        if (!properties.isEnabled() || limits.batch() < 1) {
             return;
         }
-        int budget = Math.min(batch, spareRequests() * FixtureApiClient.MAX_IDS_PER_REQUEST);
+        int budget = Math.min(limits.batch(), spareRequests(limits) * FixtureApiClient.MAX_IDS_PER_REQUEST);
         if (budget < 1) {
-            log.info("Kit backfill skipped: the day's quota is down to the {} requests kept for live play", reserve);
+            log.info("Kit backfill skipped: the day's quota is down to the {} requests kept for live play", limits.reserve());
             return;
         }
         List<Long> pending = fixtureRepository.findWithUncheckedKits(Limit.of(budget));
@@ -52,7 +60,7 @@ public class LineupKitBackfillService {
         }
         int done = 0;
         for (List<Long> chunk : FixtureApiClient.inBatches(pending)) {
-            if (spareRequests() < 1) {
+            if (spareRequests(limits) < 1) {
                 log.info("Kit backfill stopped at the quota reserve after {} matches", done);
                 return;
             }
@@ -80,10 +88,10 @@ public class LineupKitBackfillService {
         log.info("Kit backfill looked up {} of {} matches whose line-ups had no kit colours yet", done, pending.size());
     }
 
-    private int spareRequests() {
+    private int spareRequests(BackfillLimits limits) {
         return quota.latest()
                 .map(ApiFootballQuota.Snapshot::dayRemaining)
-                .map(remaining -> remaining - reserve)
-                .orElse(batch);
+                .map(remaining -> remaining - limits.reserve())
+                .orElse(limits.batch());
     }
 }

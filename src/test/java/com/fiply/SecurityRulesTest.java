@@ -151,6 +151,9 @@ class SecurityRulesTest {
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/admin/reports")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/admin/sync/squads")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/sync/quota")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/sync/jobs")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/admin/sync/jobs/kit-backfill/runs")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/friends/invitations")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/friends/link")).andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/me/friends/00000000-0000-0000-0000-000000000002"))
@@ -189,6 +192,24 @@ class SecurityRulesTest {
         mockMvc.perform(post("/api/admin/sync/squads")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isAccepted());
+        mockMvc.perform(get("/api/admin/sync/quota")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/sync/quota")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/admin/sync/jobs")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/sync/jobs")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/admin/sync/jobs/kit-backfill/runs")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/admin/sync/jobs/no-such-job/runs")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isNotFound());
     }
 
     @Test
