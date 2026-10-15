@@ -109,6 +109,9 @@ football:
     result-backfill-interval: ${FOOTBALL_SYNC_RESULT_BACKFILL_INTERVAL:PT6H}
     result-backfill-batch: ${FOOTBALL_SYNC_RESULT_BACKFILL_BATCH:300}
     result-backfill-reserve: ${FOOTBALL_SYNC_RESULT_BACKFILL_RESERVE:5000}
+    match-details-backfill-interval: ${FOOTBALL_SYNC_MATCH_DETAILS_BACKFILL_INTERVAL:PT6H}
+    match-details-backfill-batch: ${FOOTBALL_SYNC_MATCH_DETAILS_BACKFILL_BATCH:300}
+    match-details-backfill-reserve: ${FOOTBALL_SYNC_MATCH_DETAILS_BACKFILL_RESERVE:5000}
 
 app:
   display-zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}

@@ -95,6 +95,9 @@ public class Fixture {
     @Column(name = "finished_announced_at")
     private OffsetDateTime finishedAnnouncedAt;
 
+    @Column(name = "details_backfilled_at")
+    private OffsetDateTime detailsBackfilledAt;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
