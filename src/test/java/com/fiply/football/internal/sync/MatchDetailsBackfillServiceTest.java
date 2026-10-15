@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Limit;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -30,6 +31,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -139,6 +141,24 @@ class MatchDetailsBackfillServiceTest {
         service().backfillMatchDetails();
 
         verify(fixtureRepository, never()).markDetailsBackfilled(anyLong(), any());
+    }
+
+    @Test
+    void aMatchThatCannotBeSavedIsLeftForTheNextRunWithoutStoppingTheOthers() {
+        remaining(7000);
+        pending(new MissingFixtureDetails(1L, false, true), new MissingFixtureDetails(2L, false, true));
+        List<LineupDto> broken = List.of(mock(LineupDto.class));
+        List<LineupDto> fine = List.of(mock(LineupDto.class));
+        when(fixtureApiClient.fixturesKeyedById(List.of(1L, 2L))).thenReturn(Map.of(
+                1L, withDetails(1L, broken, List.of()),
+                2L, withDetails(2L, fine, List.of())));
+        doThrow(new DataIntegrityViolationException("duplicate key")).when(lineupWriter).upsertLineups(1L, broken);
+
+        service().backfillMatchDetails();
+
+        verify(lineupWriter).upsertLineups(2L, fine);
+        verify(fixtureRepository, never()).markDetailsBackfilled(eq(1L), any());
+        verify(fixtureRepository).markDetailsBackfilled(2L, NOW_UTC);
     }
 
     @Test
