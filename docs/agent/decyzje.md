@@ -570,8 +570,15 @@ w `ranks` (`RankEngine`, `RankCalendar`, `RankService`), a każda liczba jest w 
   Zamknięte sezony z wynikiem gracza oddaje `/seasons`.
 - **Cudzą rangę, profil i statystyki widzi każdy zalogowany** (decyzja aplikacji 46, K80, przyjęta 2026-10-05;
   zastępuje „tylko współczłonek grupy”): otwiera się je z rankingu globalnego. 404 dostaje wyłącznie konto
-  nieistniejące albo usunięte (`UsersApi.isActive`). **Rozliczone typy innego gracza i porównanie zostają
-  przy wspólnej grupie** (decyzja 79). Parametr `sport` przyjmuje dziś tylko `football`
+  nieistniejące albo usunięte (`UsersApi.isActive`). **Typy innego gracza i porównanie zostają
+  przy wspólnej grupie** (decyzja 79).
+- **Cudze typy meczowe widać od rozpoczęcia meczu, nie dopiero po rozliczeniu** (decyzja aplikacji 140, K116,
+  przyjęta 2026-10-16; zmienia 79). Typowanie zamyka się przy rozpoczęciu, więc niczego nie da się już
+  skopiować. „Rozpoczęty” to status `LIVE`, `FINISHED` albo `ABANDONED` (przełożony i odwołany przed startem
+  się nie liczą); do rozliczenia zakład idzie jako `PENDING` z `outcome` i `points` równymi `null`.
+  Dotyczy `/api/me/compare/{userId}/fixtures` i `/api/users/{userId}/fixtures{,/days}` (dzień porównania:
+  mecze grupy, które obstawił choć jeden z nas). Cudzy wybór sezonowy widać dopiero po zamknięciu jego rynku,
+  bez `distribution` (K118); na razie tylko sezony bieżące. Parametr `sport` przyjmuje dziś tylko `football`
   (inny to 400); w bazie kolumna `sport` jest od początku, bo sezony rang mają być osobne per sport.
 
 Endpointy: `GET /api/me/rank` (karta), `/history` (zmiany progu, najnowsze pierwsze), `/form` (7 dni do

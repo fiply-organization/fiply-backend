@@ -212,10 +212,10 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
-    public List<FixtureInfo> finishedFixtures(long leagueApiId, int seasonYear, OffsetDateTime beforeKickoff,
+    public List<FixtureInfo> startedFixtures(long leagueApiId, int seasonYear, OffsetDateTime beforeKickoff,
                                               Long beforeApiId, int limit) {
         boolean fromStart = beforeKickoff == null;
-        return fixtureRepository.findFinishedPage(leagueApiId, seasonYear, fromStart,
+        return fixtureRepository.findStartedPage(leagueApiId, seasonYear, fromStart,
                         fromStart ? NO_CURSOR_KICKOFF : beforeKickoff, fromStart ? 0L : beforeApiId, Limit.of(limit))
                 .stream()
                 .map(this::toFixtureInfo)
@@ -223,8 +223,8 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
-    public long countFinishedFixtures(long leagueApiId, int seasonYear) {
-        return fixtureRepository.countFinished(leagueApiId, seasonYear);
+    public long countStartedFixtures(long leagueApiId, int seasonYear) {
+        return fixtureRepository.countStarted(leagueApiId, seasonYear);
     }
 
     @Override

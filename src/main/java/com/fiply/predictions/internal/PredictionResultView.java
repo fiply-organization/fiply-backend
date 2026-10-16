@@ -32,9 +32,10 @@ public record PredictionResultView(
             @Schema(description = "Bet type: EXACT_SCORE/SCORER/ASSIST/CARDS") String type,
             @Schema(description = "The user's pick, ready to display", example = "3:1") String predicted,
             @Schema(description = "Picked player for SCORER/ASSIST bets, null for the other types") PlayerRef player,
-            @Schema(description = "Granular outcome: EXACT_HIT/WINNER_HIT/HIT/MISS/VOID") PredictionOutcome outcome,
+            @Schema(description = "Granular outcome: EXACT_HIT/WINNER_HIT/HIT/MISS/VOID, null until settled")
+            PredictionOutcome outcome,
             @Schema(description = "WON / LOST / VOID (match cancelled) / PENDING") PredictionResult result,
-            @Schema(description = "Points from the scoring rules") int points
+            @Schema(description = "Points from the scoring rules, null until settled") Integer points
     ) {
     }
 

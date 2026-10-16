@@ -38,12 +38,15 @@ class PlayerComparisonController {
     }
 
     @Operation(summary = "Compare bets match by match in one competition season",
-            description = "Every finished match of the competition season, newest kickoff first, whether or not "
+            description = "Every match of the competition season that has kicked off (live, finished or "
+                    + "abandoned), newest kickoff first, whether or not "
                     + "either of you bet on it, so the sheet needs neither dates nor a call per match. Each row "
                     + "is the usual match card: prediction and bets are the other player's, viewerBets are "
-                    + "yours, and a side that did not bet has an empty list. Works for past seasons as long as "
+                    + "yours, and a side that did not bet has an empty list. Betting closes at kickoff, so "
+                    + "nothing can be copied any more; until a match is settled its bets read PENDING with "
+                    + "outcome and points null. Works for past seasons as long as "
                     + "their matches were synced while current. Only somebody you share a group with can be "
-                    + "compared; anybody else answers 404. total counts the finished matches, and the cursor "
+                    + "compared; anybody else answers 404. total counts the matches that have kicked off, and the cursor "
                     + "is opaque: pass back what the previous page returned, with the same filters.")
     @ApiResponses({
             @ApiResponse(responseCode = "404", description = "Not somebody you share a group with"),

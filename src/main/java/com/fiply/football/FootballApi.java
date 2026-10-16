@@ -68,8 +68,8 @@ public interface FootballApi {
 
     List<FixtureInfo> fixtures(Collection<Long> apiIds);
 
-    List<FixtureInfo> finishedFixtures(long leagueApiId, int seasonYear, OffsetDateTime beforeKickoff,
+    List<FixtureInfo> startedFixtures(long leagueApiId, int seasonYear, OffsetDateTime beforeKickoff,
                                        Long beforeApiId, int limit);
 
-    long countFinishedFixtures(long leagueApiId, int seasonYear);
+    long countStartedFixtures(long leagueApiId, int seasonYear);
 }

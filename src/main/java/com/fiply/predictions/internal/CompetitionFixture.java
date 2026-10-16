@@ -32,14 +32,16 @@ public record CompetitionFixture(
         Summary prediction,
         @Schema(description = "The player's bets on this match, one per market, with "
                 + "the same per-market outcome as /api/fixtures/{fixtureId}/prediction/result: while a bet is "
-                + "PENDING its outcome is null and its points 0. Filled only in a prediction history "
+                + "PENDING its outcome and points are null. Filled only in a prediction history "
                 + "(/api/me/predictions), where it is the history owner's bets, "
-                + "and in /api/me/compare/{userId}/fixtures, where it is the other player's; empty when that "
+                + "and in /api/me/compare/{userId}/fixtures and /api/users/{userId}/fixtures, where it is the "
+                + "other player's; empty when that "
                 + "player did not bet on the match; null in every other list")
         List<PredictionResultView.BetResult> bets,
         @Schema(description = "The caller's own bets on the same match, for comparing "
                 + "side by side, shaped like bets; empty when the caller did not bet on it. Filled only in "
-                + "/api/me/compare/{userId}/fixtures; null everywhere else, my own history included")
+                + "/api/me/compare/{userId}/fixtures and /api/users/{userId}/fixtures; null everywhere else, "
+                + "my own history included")
         List<PredictionResultView.BetResult> viewerBets
 ) {
 

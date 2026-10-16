@@ -289,6 +289,11 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
     — wszystkie zakończone mecze rozgrywek i sezonu (od najnowszych, kursor), także bez typów, z `bets` drugiej osoby
     i `viewerBets` pytającego; mecze bierze z `football` (`finishedFixtures`), więc sezon jest tylko taki, jaki zsynchronizowaliśmy,
     póki był bieżący (stare sprzed startu — razem z need 244).
+  - [x] ~~Typy członka grupy od rozpoczęcia, po dniach i sezonowe (potrzeby 251–253, K116–K118)~~ — **zrobione 2026-10-16**:
+    porównanie sezonu bierze mecze rozpoczęte (`startedFixtures`), `BetResult.points` jest `null` do rozliczenia;
+    `GET /api/users/{userId}/fixtures?date=&groupId=` i `/fixtures/days?month=&groupId=` (mecze grupy, które obstawił
+    choć jeden z nas, `viewerBets` wypełnione), `GET /api/users/{userId}/season-markets?groupId=` i
+    `/api/competitions/{id}/users/{userId}/season-markets?groupId=` (wybór po zamknięciu rynku, tylko sezony bieżące).
   - [#51](https://github.com/fiply-organization/fiply-backend/issues/51) **Polskie nazwy rund (stage `OTHER`, rundy pucharów krajowych).** Tekst to sprawa klienta; serwer nie ma
     lepszego źródła niż słownik aplikacji. Ewentualnie numer rundy — do decyzji.
 - [x] ~~H2H z historii dostawcy~~ — **zrobione 2026-10-14** (wariant A; decyzje usera: sparingi pomijamy,
