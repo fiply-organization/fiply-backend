@@ -44,9 +44,20 @@ public class SeasonMarketService {
 
     @Transactional(readOnly = true)
     public SeasonMarketView.Summary markets(long leagueApiId) {
+        return marketsOf(currentUserPort.currentUserId(), leagueApiId, true);
+    }
+
+    @Transactional(readOnly = true)
+    public SeasonMarketView.Summary memberMarkets(long leagueApiId, UUID memberId, UUID groupId) {
+        if (!sharedGroupLeagues(memberId, groupId).contains(leagueApiId)) {
+            throw new CompetitionNotFoundException(leagueApiId);
+        }
+        return marketsOf(memberId, leagueApiId, false);
+    }
+
+    private SeasonMarketView.Summary marketsOf(UUID userId, long leagueApiId, boolean own) {
         CompetitionPort.SeasonView season = competitionPort.currentSeason(leagueApiId)
                 .orElseThrow(() -> new CompetitionNotFoundException(leagueApiId));
-        UUID userId = currentUserPort.currentUserId();
 
         List<SeasonMarketType> offered = SeasonMarketAvailability.offeredFor(season);
         Map<SeasonMarketType, UserPrediction> picks = picksOf(userId, leagueApiId, season.year());
@@ -54,13 +65,21 @@ public class SeasonMarketService {
         Set<SeasonMarketType> resolved = results.keySet();
         boolean anyClosed = offered.stream()
                 .anyMatch(type -> picksAreOver(statusOf(type, season, resolved)));
-        Map<SeasonMarketType, MarketPicks> tallies = anyClosed ? tallyPicks(leagueApiId, season.year()) : Map.of();
+        Map<SeasonMarketType, MarketPicks> tallies = own && anyClosed
+                ? tallyPicks(leagueApiId, season.year())
+                : Map.of();
+        Map<SeasonMarketType, UserPrediction> shown = new EnumMap<>(SeasonMarketType.class);
+        picks.forEach((type, pick) -> {
+            if (own || picksAreOver(statusOf(type, season, resolved))) {
+                shown.put(type, pick);
+            }
+        });
 
-        Refs refs = resolveRefs(leagueApiId, offered, picks, results, tallies);
+        Refs refs = resolveRefs(leagueApiId, offered, shown, results, tallies);
         List<SeasonMarketView> markets = new ArrayList<>(offered.size());
         for (SeasonMarketType type : offered) {
             SeasonMarketView.Status status = statusOf(type, season, resolved);
-            markets.add(toView(leagueApiId, season, type, status, picks.get(type),
+            markets.add(toView(leagueApiId, season, type, status, shown.get(type),
                     results.getOrDefault(type, List.of()),
                     picksAreOver(status) ? tallies.get(type) : null, refs));
         }
@@ -77,13 +96,33 @@ public class SeasonMarketService {
 
     @Transactional(readOnly = true)
     public List<SeasonMarketRow> myCompetitions() {
-        UUID userId = currentUserPort.currentUserId();
+        return competitionsOf(currentUserPort.currentUserId(), competitionPort.currentSeasons());
+    }
+
+    @Transactional(readOnly = true)
+    public List<SeasonMarketRow> memberCompetitions(UUID memberId, UUID groupId) {
+        Set<Long> tracked = sharedGroupLeagues(memberId, groupId);
+        return competitionsOf(memberId, competitionPort.currentSeasons().stream()
+                .filter(competition -> tracked.contains(competition.leagueApiId()))
+                .toList());
+    }
+
+    private Set<Long> sharedGroupLeagues(UUID memberId, UUID groupId) {
+        Set<Long> tracked = groupContextPort.leaguesTrackedByGroup(currentUserPort.currentUserId(), groupId)
+                .orElseThrow(() -> new UnknownGroupException(groupId));
+        if (!groupContextPort.isMember(memberId, groupId)) {
+            throw new UserNotVisibleException(memberId);
+        }
+        return tracked;
+    }
+
+    private List<SeasonMarketRow> competitionsOf(UUID userId,
+                                                 List<CompetitionPort.CompetitionSeasonView> competitions) {
         Map<String, Map<SeasonMarketType, UserPrediction>> placed = new HashMap<>();
         predictionRepository.findSeasonPicksByUser(userId).forEach(prediction -> placed
                 .computeIfAbsent(key(prediction.getLeagueApiId(), prediction.getSeasonYear()),
                         competition -> new EnumMap<>(SeasonMarketType.class))
                 .put(prediction.getMarketType(), prediction));
-        List<CompetitionPort.CompetitionSeasonView> competitions = competitionPort.currentSeasons();
         Map<String, Set<SeasonMarketType>> resolved = resolvedTypesOf(competitions);
         return competitions.stream()
                 .map(entry -> {

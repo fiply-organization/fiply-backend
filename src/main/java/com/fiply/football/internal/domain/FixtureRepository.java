@@ -59,12 +59,13 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
             join fetch f.season s
             join fetch s.league l
             where l.apiId = :leagueApiId and s.year = :seasonYear
-              and f.status = com.fiply.football.FixtureStatus.FINISHED
+              and f.status in (com.fiply.football.FixtureStatus.LIVE, com.fiply.football.FixtureStatus.FINISHED,
+                               com.fiply.football.FixtureStatus.ABANDONED)
               and (:fromStart = true or f.kickoffAt < :before
                    or (f.kickoffAt = :before and f.apiId < :beforeApiId))
             order by f.kickoffAt desc, f.apiId desc
             """)
-    List<Fixture> findFinishedPage(@Param("leagueApiId") Long leagueApiId,
+    List<Fixture> findStartedPage(@Param("leagueApiId") Long leagueApiId,
                                    @Param("seasonYear") Integer seasonYear,
                                    @Param("fromStart") boolean fromStart,
                                    @Param("before") OffsetDateTime before,
@@ -74,9 +75,10 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
     @Query("""
             select count(f) from Fixture f
             where f.season.league.apiId = :leagueApiId and f.season.year = :seasonYear
-              and f.status = com.fiply.football.FixtureStatus.FINISHED
+              and f.status in (com.fiply.football.FixtureStatus.LIVE, com.fiply.football.FixtureStatus.FINISHED,
+                               com.fiply.football.FixtureStatus.ABANDONED)
             """)
-    long countFinished(@Param("leagueApiId") Long leagueApiId, @Param("seasonYear") Integer seasonYear);
+    long countStarted(@Param("leagueApiId") Long leagueApiId, @Param("seasonYear") Integer seasonYear);
 
     @Query("select min(f.kickoffAt) from Fixture f where f.season = :season")
     Optional<OffsetDateTime> findEarliestKickoff(@Param("season") Season season);

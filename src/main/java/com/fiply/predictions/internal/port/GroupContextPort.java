@@ -18,6 +18,8 @@ public interface GroupContextPort {
 
     Set<UUID> groupPeers(UUID userId);
 
+    boolean isMember(UUID userId, UUID groupId);
+
     int seasonMarketPoints(SeasonMarketType type, boolean decidedByFinal);
 
     RulesetPoints defaultRuleset();

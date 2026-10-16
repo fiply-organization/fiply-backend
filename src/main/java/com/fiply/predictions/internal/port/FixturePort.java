@@ -26,10 +26,10 @@ public interface FixturePort {
 
     List<FixtureListItem> listFixtures(Collection<Long> apiIds);
 
-    List<FixtureListItem> listFinishedFixtures(long leagueApiId, int seasonYear, OffsetDateTime beforeKickoff,
-                                               Long beforeApiId, int limit);
+    List<FixtureListItem> listStartedFixtures(long leagueApiId, int seasonYear, OffsetDateTime beforeKickoff,
+                                              Long beforeApiId, int limit);
 
-    long countFinishedFixtures(long leagueApiId, int seasonYear);
+    long countStartedFixtures(long leagueApiId, int seasonYear);
 
     Optional<FixtureOutcome> fixtureOutcome(long fixtureApiId);
 

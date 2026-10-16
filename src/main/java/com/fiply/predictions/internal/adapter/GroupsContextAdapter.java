@@ -32,6 +32,11 @@ class GroupsContextAdapter implements GroupContextPort {
     }
 
     @Override
+    public boolean isMember(UUID userId, UUID groupId) {
+        return groupsApi.isMember(userId, groupId);
+    }
+
+    @Override
     public int seasonMarketPoints(SeasonMarketType type, boolean decidedByFinal) {
         return SeasonMarketScoring.pointsFor(type, decidedByFinal);
     }

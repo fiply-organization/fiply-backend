@@ -5,7 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
 @Schema(description = "Match cards, newest kickoff first: the matches the player has bet on in a prediction "
-        + "history, or every finished match of the competition season in /api/me/compare/{userId}/fixtures. "
+        + "history, or every match of the competition season that has kicked off in /api/me/compare/{userId}/fixtures. "
         + "Rows are the same match cards the competition list uses, so the client renders both with one "
         + "component.")
 public record PredictionHistory(

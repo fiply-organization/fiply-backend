@@ -99,14 +99,14 @@ class FootballFixtureAdapter implements FixturePort {
     }
 
     @Override
-    public List<FixtureListItem> listFinishedFixtures(long leagueApiId, int seasonYear, OffsetDateTime beforeKickoff,
-                                                      Long beforeApiId, int limit) {
-        return toListItems(footballApi.finishedFixtures(leagueApiId, seasonYear, beforeKickoff, beforeApiId, limit));
+    public List<FixtureListItem> listStartedFixtures(long leagueApiId, int seasonYear, OffsetDateTime beforeKickoff,
+                                                     Long beforeApiId, int limit) {
+        return toListItems(footballApi.startedFixtures(leagueApiId, seasonYear, beforeKickoff, beforeApiId, limit));
     }
 
     @Override
-    public long countFinishedFixtures(long leagueApiId, int seasonYear) {
-        return footballApi.countFinishedFixtures(leagueApiId, seasonYear);
+    public long countStartedFixtures(long leagueApiId, int seasonYear) {
+        return footballApi.countStartedFixtures(leagueApiId, seasonYear);
     }
 
     private List<FixtureListItem> toListItems(List<FixtureInfo> fixtures) {

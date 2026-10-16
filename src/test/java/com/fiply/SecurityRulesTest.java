@@ -108,6 +108,18 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/me/rank/history")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/rank/form")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/rank/seasons")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/users/00000000-0000-0000-0000-000000000001/fixtures")
+                        .param("date", "2026-08-01").param("groupId", "00000000-0000-0000-0000-000000000002"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/users/00000000-0000-0000-0000-000000000001/fixtures/days")
+                        .param("month", "2026-08").param("groupId", "00000000-0000-0000-0000-000000000002"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/users/00000000-0000-0000-0000-000000000001/season-markets")
+                        .param("groupId", "00000000-0000-0000-0000-000000000002"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/competitions/555/users/00000000-0000-0000-0000-000000000001/season-markets")
+                        .param("groupId", "00000000-0000-0000-0000-000000000002"))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/00000000-0000-0000-0000-000000000001/rank"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/00000000-0000-0000-0000-000000000001/rank/history"))

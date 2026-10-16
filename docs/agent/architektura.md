@@ -55,8 +55,11 @@ Kto czym włada w URL-ach:
 `/api/fixtures/{id}/**` (katalog: detal, `players`, `lineups`, `stats`, `form`, `events`), `/api/admin/sync/**` (pula API-Football, lista jobów syncu i ich ręczne odpalenie, odświeżenie kadr; tylko `ROLE_ADMIN`);
 `predictions` → `/api/fixtures/{id}/{prediction*,predictions/**,ranking}`,
 `/api/competitions/{id}/{fixtures,season-markets,season-predictions}`, `/api/competitions/counts`,
-`/api/me/{fixtures/days,season-markets,compare/{userId},compare/{userId}/fixtures}`, `/api/users/{userId}/{predictions,stats/**}`
-(rozliczone typy i statystyki współczłonka grupy — ta sama reguła widoczności co porównanie, obcy dostaje 404);
+`/api/competitions/{id}/users/{userId}/season-markets`,
+`/api/me/{fixtures/days,season-markets,compare/{userId},compare/{userId}/fixtures}`,
+`/api/users/{userId}/{fixtures,fixtures/days,season-markets,stats/**}`
+(typy współczłonka grupy od rozpoczęcia meczu i jego wybory sezonowe po zamknięciu rynku — wspólna grupa,
+obcy dostaje 404; statystyki widzi każdy zalogowany, decyzja aplikacji 46);
 `groups` → `/api/groups/**`, `/api/me/groups`;
 `notifications` → `/api/me/devices` (`DeviceController`)
 i `/api/me/notification-settings` (`NotificationSettingsController`) — **osobne kontrolery celowo**,

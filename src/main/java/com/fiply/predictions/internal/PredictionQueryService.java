@@ -21,6 +21,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +35,9 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class PredictionQueryService {
+
+    private static final Set<FixturePort.FixtureState> STARTED = EnumSet.of(FixturePort.FixtureState.LIVE,
+            FixturePort.FixtureState.FINISHED, FixturePort.FixtureState.ABANDONED);
 
     private final UserPredictionRepository repository;
     private final FixturePort fixturePort;
@@ -110,9 +114,9 @@ public class PredictionQueryService {
         requireVisible(viewerId, playerId);
         int pageSize = Pagination.pageSize(limit);
         HistoryCursor position = HistoryCursor.parse(cursor);
-        List<FixturePort.FixtureListItem> items = fixturePort.listFinishedFixtures(leagueApiId, seasonYear,
+        List<FixturePort.FixtureListItem> items = fixturePort.listStartedFixtures(leagueApiId, seasonYear,
                 position.kickoffAt(), position.fixtureApiId(), pageSize + 1);
-        long total = fixturePort.countFinishedFixtures(leagueApiId, seasonYear);
+        long total = fixturePort.countStartedFixtures(leagueApiId, seasonYear);
         if (items.isEmpty()) {
             return new PredictionHistory(List.of(), total, null);
         }
@@ -134,6 +138,72 @@ public class PredictionQueryService {
         FixturePort.FixtureListItem last = page.getLast();
         return new PredictionHistory(cards, total,
                 more ? HistoryCursor.of(new HistoryEntry(last.apiId(), last.kickoffAt())) : null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CompetitionFixture> comparedDay(UUID playerId, LocalDate date, UUID groupId, Long leagueApiId,
+                                                ZoneId zone) {
+        UUID viewerId = currentUserPort.currentUserId();
+        Set<Long> tracked = sharedGroupLeagues(viewerId, playerId, groupId, leagueApiId);
+        List<FixturePort.FixtureListItem> fixtures = startedIn(fixturePort.listFixtures(date, zone), tracked);
+        if (fixtures.isEmpty()) {
+            return List.of();
+        }
+        List<Long> fixtureIds = apiIdsOf(fixtures);
+        Map<Long, List<UserPrediction>> theirs = predictionsByFixture(playerId, fixtureIds);
+        Map<Long, List<UserPrediction>> mine = predictionsByFixture(viewerId, fixtureIds);
+        Set<Long> pickedPlayers = new HashSet<>(pickedPlayerIds(flatten(theirs)));
+        pickedPlayers.addAll(pickedPlayerIds(flatten(mine)));
+        Map<Long, String> playerNames = fixturePort.playerNames(fixtureIds, pickedPlayers);
+        return fixtures.stream()
+                .filter(item -> theirs.containsKey(item.apiId()) || mine.containsKey(item.apiId()))
+                .sorted(Comparator.comparing(FixturePort.FixtureListItem::kickoffAt)
+                        .thenComparingLong(FixturePort.FixtureListItem::apiId))
+                .map(item -> toCard(item.leagueApiId(), item, summarize(theirs.get(item.apiId())),
+                        betResults(theirs.get(item.apiId()), playerNames),
+                        betResults(mine.get(item.apiId()), playerNames)))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public FixtureDays comparedDays(UUID playerId, YearMonth month, UUID groupId, Long leagueApiId, ZoneId zone) {
+        UUID viewerId = currentUserPort.currentUserId();
+        Set<Long> tracked = sharedGroupLeagues(viewerId, playerId, groupId, leagueApiId);
+        List<FixturePort.FixtureListItem> fixtures = startedIn(fixturePort.listFixtures(month, zone), tracked);
+        if (fixtures.isEmpty()) {
+            return new FixtureDays(month.toString(), List.of(), List.of());
+        }
+        List<Long> fixtureIds = apiIdsOf(fixtures);
+        Set<Long> betOn = new HashSet<>(predictionsByFixture(playerId, fixtureIds).keySet());
+        betOn.addAll(predictionsByFixture(viewerId, fixtureIds).keySet());
+        List<LocalDate> days = fixtures.stream()
+                .filter(item -> betOn.contains(item.apiId()))
+                .map(FixturePort.FixtureListItem::matchDay)
+                .distinct()
+                .sorted()
+                .toList();
+        return new FixtureDays(month.toString(), days, days.stream()
+                .map(day -> new FixtureDays.DayMarker(day, true, false))
+                .toList());
+    }
+
+    private Set<Long> sharedGroupLeagues(UUID viewerId, UUID playerId, UUID groupId, Long leagueApiId) {
+        Set<Long> tracked = trackedLeaguesOf(viewerId, groupId);
+        if (!groupContextPort.isMember(playerId, groupId)) {
+            throw new UserNotVisibleException(playerId);
+        }
+        if (leagueApiId == null) {
+            return tracked;
+        }
+        return tracked.contains(leagueApiId) ? Set.of(leagueApiId) : Set.of();
+    }
+
+    private static List<FixturePort.FixtureListItem> startedIn(List<FixturePort.FixtureListItem> fixtures,
+                                                                Set<Long> leagues) {
+        return fixtures.stream()
+                .filter(item -> leagues.contains(item.leagueApiId()))
+                .filter(item -> STARTED.contains(item.state()))
+                .toList();
     }
 
     private void requireVisible(UUID viewerId, UUID playerId) {
@@ -272,7 +342,7 @@ public class PredictionQueryService {
                 player,
                 prediction.getOutcome(),
                 prediction.getResult(),
-                prediction.getGlobalPoints());
+                prediction.getResult() == PredictionResult.PENDING ? null : prediction.getGlobalPoints());
     }
 
     private PredictionResultView.PlayerRef toPlayerRef(UserPrediction prediction, Map<Long, String> playerNames) {

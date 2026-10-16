@@ -1283,6 +1283,49 @@
       "description": "Placing and reading match predictions: exact score plus scorer/assist/cards bonuses.",
       "item": [
         {
+          "name": "Another player's season markets of a competition",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/competitions/:competitionId/users/:userId/season-markets?groupId={{groupId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "competitions",
+                ":competitionId",
+                "users",
+                ":userId",
+                "season-markets"
+              ],
+              "query": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "The group the sheet was opened from. You and the other player must both be in it, and only the competitions it tracks are shown",
+                  "disabled": false
+                }
+              ],
+              "variable": [
+                {
+                  "key": "competitionId",
+                  "value": "{{competitionId}}",
+                  "description": "Competition apiId"
+                },
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The other player"
+                }
+              ]
+            },
+            "description": "GET /api/competitions/{competitionId}/season-markets as the other player sees it, with myPick being their pick. A pick is shown only once its market has closed, so nothing can be copied: an OPEN or UPCOMING market comes without myPick even when they picked it, while betsPlaced still counts it. distribution is always null here. Anybody you do not share the group with answers 404, and so does a competition the group does not track.\n\nResponses:\n- **200** OK\n- **404** Not a group of yours, the other player is not in it, or the group does not track this competition or it has no current season"
+          },
+          "response": []
+        },
+        {
           "name": "My prediction for a fixture",
           "request": {
             "method": "GET",
@@ -1497,7 +1540,152 @@
                 }
               ]
             },
-            "description": "Every finished match of the competition season, newest kickoff first, whether or not either of you bet on it, so the sheet needs neither dates nor a call per match. Each row is the usual match card: prediction and bets are the other player's, viewerBets are yours, and a side that did not bet has an empty list. Works for past seasons as long as their matches were synced while current. Only somebody you share a group with can be compared; anybody else answers 404. total counts the finished matches, and the cursor is opaque: pass back what the previous page returned, with the same filters.\n\nResponses:\n- **200** OK\n- **400** Cursor is not one this endpoint issued\n- **404** Not somebody you share a group with"
+            "description": "Every match of the competition season that has kicked off (live, finished or abandoned), newest kickoff first, whether or not either of you bet on it, so the sheet needs neither dates nor a call per match. Each row is the usual match card: prediction and bets are the other player's, viewerBets are yours, and a side that did not bet has an empty list. Betting closes at kickoff, so nothing can be copied any more; until a match is settled its bets read PENDING with outcome and points null. Works for past seasons as long as their matches were synced while current. Only somebody you share a group with can be compared; anybody else answers 404. total counts the matches that have kicked off, and the cursor is opaque: pass back what the previous page returned, with the same filters.\n\nResponses:\n- **200** OK\n- **400** Cursor is not one this endpoint issued\n- **404** Not somebody you share a group with"
+          },
+          "response": []
+        },
+        {
+          "name": "Compare bets with another player on one day",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/:userId/fixtures?date=2026-07-06&groupId={{groupId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":userId",
+                "fixtures"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2026-07-06",
+                  "description": "Calendar day, ISO-8601 (yyyy-MM-dd)",
+                  "disabled": false
+                },
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "The group the sheet was opened from. You and the other player must both be in it, and only the competitions it tracks are shown",
+                  "disabled": false
+                },
+                {
+                  "key": "leagueApiId",
+                  "value": "{{competitionId}}",
+                  "description": "Narrow to one competition the group tracks, the group ranking's filter. A competition the group does not track gives an empty answer",
+                  "disabled": true
+                },
+                {
+                  "key": "zone",
+                  "value": "Europe/Warsaw",
+                  "description": "IANA time zone of the player's phone, which decides where a calendar day starts and ends. Leave it out to count days in the server's zone (Europe/Warsaw); an unknown zone is a 400",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The other player"
+                }
+              ]
+            },
+            "description": "The day's matches in the group's competitions that have kicked off and that at least one of you bet on, ordered by kickoff and then by fixture id; group them by competitionId. Each row is the usual match card: prediction and bets are the other player's, viewerBets are yours, and a side that did not bet has an empty list. A match shows up from kickoff, when betting has closed and nothing can be copied: until it is settled its bets read PENDING with outcome and points null. A match that has not kicked off never shows up, so today lists only what is already under way. Anybody you do not share the group with answers 404.\n\nResponses:\n- **200** OK\n- **404** Not a group of yours, or the other player is not in it"
+          },
+          "response": []
+        },
+        {
+          "name": "Days of a month worth comparing with another player",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/:userId/fixtures/days?month=2026-08&groupId={{groupId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":userId",
+                "fixtures",
+                "days"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "2026-08",
+                  "description": "Month, ISO-8601 (yyyy-MM)",
+                  "disabled": false
+                },
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "The group the sheet was opened from. You and the other player must both be in it, and only the competitions it tracks are shown",
+                  "disabled": false
+                },
+                {
+                  "key": "leagueApiId",
+                  "value": "{{competitionId}}",
+                  "description": "Narrow to one competition the group tracks, the group ranking's filter. A competition the group does not track gives an empty answer",
+                  "disabled": true
+                },
+                {
+                  "key": "zone",
+                  "value": "Europe/Warsaw",
+                  "description": "IANA time zone of the player's phone, which decides where a calendar day starts and ends. Leave it out to count days in the server's zone (Europe/Warsaw); an unknown zone is a 400",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The other player"
+                }
+              ]
+            },
+            "description": "The days of the month that the day comparison above would list anything for, for the day strip and its calendar: a match of the group's competitions that has kicked off and that at least one of you bet on. Every marker has inMyGroups true and elsewhere false, because only the group's competitions count. Anybody you do not share the group with answers 404.\n\nResponses:\n- **200** OK\n- **404** Not a group of yours, or the other player is not in it"
+          },
+          "response": []
+        },
+        {
+          "name": "Another player's season-long tab",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/:userId/season-markets?groupId={{groupId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":userId",
+                "season-markets"
+              ],
+              "query": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "The group the sheet was opened from. You and the other player must both be in it, and only the competitions it tracks are shown",
+                  "disabled": false
+                }
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The other player"
+                }
+              ]
+            },
+            "description": "The rows of GET /api/me/season-markets for the other player, one per competition the group tracks that has a current season: how many markets they picked and, once markets settle, their hits and points. Anybody you do not share the group with answers 404.\n\nResponses:\n- **200** OK\n- **404** Not a group of yours, or the other player is not in it"
           },
           "response": []
         }
