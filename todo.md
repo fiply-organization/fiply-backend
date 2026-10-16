@@ -32,18 +32,27 @@ historii), `user_predictions.fixture_league_api_id`, `users.language`,
 
 ---
 
-## Na następną sesję (zapisane 2026-10-14 wieczorem)
+## Na następną sesję (zapisane 2026-10-16)
 
-Stan: `master` = `c4e19b4`, wszystko na **dev i prod**, 976 testów zielonych. Dev chodzi na `fiply-dev-backend-green`,
-prod na `fiply-prod-backend-blue` (obraz `ghcr.io/fiply-organization/fiply-backend:<sha>`, blue/green).
-Zrobione 2026-10-14 (szczegóły w PR #20–#27 i commitach):
-- wydajność: C1, C3, C4 (cache listy meczów 15 s), plan zapytań drabinki z wartościami, C2 („wczorajsze pozycje”
-  raz na dobę w Redisie) — pomiar w `docs/obciazenie-2026-10.md`;
-- odpowiedź Patryka na B3: usunięte `GET /api/leaderboard` bez `groupId` (z globalnym rankingiem w Redisie), ranking
-  meczu, `/api/users/{userId}/predictions`, `…/predictions/compare/{userId}`, `/mute`, `DELETE /api/me/account/sign-up`;
-  nowe `RankView.firstRankThreshold`; `/rank/history` zostaje;
-- wdrożenia: obraz budowany raz w Actions → GHCR, na serwer idą tylko `docker-compose.yml` + `deploy/`, stałe nazwy
-  `backend-blue|green`, bramka sprząta pliki i katalogi usunięte z repo; sekrety: źródłem prawdy menedżer haseł.
+Stan: `master` = `9e752d9`, wszystko na **dev i prod**, 1043 testy zielone. Blue/green z obrazu
+`ghcr.io/fiply-organization/fiply-backend:<sha>`; prod wdraża user ręcznie („Run workflow” → `prod`).
+Zrobione 2026-10-15/16 (szczegóły w PR #32–#34, #54, #55, #57):
+- kolory strojów ze składów (`TeamLineup.kit`), zdjęcia osób wyłączone flagą `FOOTBALL_PERSON_PHOTOS`;
+- **API admina do jobów syncu** (`/api/admin/sync/quota`, `/jobs`, `POST /jobs/{job}/runs` z `batch`/`reserve` tylko
+  dla backfilli — inny job z body → 400) i wszystkie zmienne `application.yaml` w `docker-compose.yml`;
+- backfill szczegółów nie staje na zdublowanym zawodniku w składzie; prod: 1058/1058 zakończonych meczów ma przebieg,
+  statystyki i skład, 968 ma kolory (90 bez kolorów to brak u dostawcy, sprawdzone);
+- **koszt API-Football** policzony (`docs/agent/api-football.md`, akapit „Dzienny koszt”): sobota ~2 500–2 800
+  z 7 500; `max-pages` 200 (puchary były ucinane na 60 stronach: LK 1 200 → 1 917 zawodników, LM 1 276 → 1 789),
+  nocne składy tylko drużyn z meczem do rozegrania, zakończone sezony (Mundial 2026, Euro 2024) nie są odpytywane.
+
+Do sprawdzenia od razu:
+- [ ] Wieczorem 2026-10-16 i po nocy: `GET /api/admin/sync/quota` na prodzie — zużycie dnia = 7 500 − `dayRemaining`;
+      porównać z szacunkiem. Po nocnym bloku 04:00–04:50 `~/fiply-api-koszt.sql` (u usera w katalogu domowym):
+      LK/LM nie mogą wrócić do 1 200, Mundial/Euro bez zmian.
+- [ ] Logowanie kodem w Postmanie (prod) — user dostawał 401 „Invalid or expired code”; przyczyna po stronie
+      środowiska/zmiennej `code`, nie serwera. Jeśli wróci po wybraniu środowiska fiply-prod i wpisaniu kodu wprost
+      w body, sprawdzić logi `EmailCodeService`.
 
 - [app#9](https://github.com/fiply-organization/fiply-app/issues/9) **Odpowiedź do Patryka** po jego odpowiedziach z 2026-10-14 — wysłać nowe `openapi.json` i kolekcję Postmana
       (stare z 18:00 mają jeszcze usunięte endpointy).
