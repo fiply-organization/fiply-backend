@@ -358,4 +358,16 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
             where f.apiId in :apiIds
             """)
     List<Fixture> findDetailedByApiIds(@Param("apiIds") Collection<Long> apiIds);
+
+    boolean existsBySeasonAndStatusIn(Season season, Collection<FixtureStatus> statuses);
+
+    @Query("""
+            select t.apiId from Team t
+            where exists (select 1 from Fixture f
+                          where f.season = :season
+                            and f.status in :statuses
+                            and (f.homeTeam = t or f.awayTeam = t))
+            """)
+    Set<Long> findTeamApiIdsWithFixtureIn(@Param("season") Season season,
+                                          @Param("statuses") Collection<FixtureStatus> statuses);
 }

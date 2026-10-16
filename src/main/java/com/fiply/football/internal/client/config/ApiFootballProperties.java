@@ -25,7 +25,7 @@ public record ApiFootballProperties(
             readTimeout = Duration.ofSeconds(15);
         }
         if (maxPages == null || maxPages < 1) {
-            maxPages = 60;
+            maxPages = 200;
         }
         if (minRequestInterval == null || minRequestInterval.isNegative()) {
             minRequestInterval = Duration.ofMillis(250);

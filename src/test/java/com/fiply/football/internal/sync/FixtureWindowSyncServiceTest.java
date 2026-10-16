@@ -61,9 +61,12 @@ class FixtureWindowSyncServiceTest {
     @Mock
     FixtureSyncWriter writer;
 
+    @Mock
+    SeasonProgress seasonProgress;
+
     private FixtureWindowSyncService service() {
         return new FixtureWindowSyncService(properties, fixtureApiClient, seasonRepository, fixtureRepository, writer,
-                Clock.systemUTC());
+                seasonProgress, Clock.systemUTC());
     }
 
     private static Season season() {
@@ -122,6 +125,19 @@ class FixtureWindowSyncServiceTest {
     void aLeagueWithoutACurrentSeasonIsSkippedWithoutCallingTheProvider() {
         enabledFor(LEAGUE);
         when(seasonRepository.findByLeague_ApiIdAndCurrentTrue(LEAGUE)).thenReturn(Optional.empty());
+        noCorrectionCandidates();
+
+        service().syncWindow();
+
+        verify(fixtureApiClient, never()).fixturesByLeagueSeasonRange(anyLong(), anyInt(), any(), any());
+    }
+
+    @Test
+    void aLeagueWhoseSeasonIsOverIsSkippedWithoutCallingTheProvider() {
+        enabledFor(LEAGUE);
+        Season over = season();
+        when(seasonRepository.findByLeague_ApiIdAndCurrentTrue(LEAGUE)).thenReturn(Optional.of(over));
+        when(seasonProgress.concluded(over)).thenReturn(true);
         noCorrectionCandidates();
 
         service().syncWindow();

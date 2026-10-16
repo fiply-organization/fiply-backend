@@ -10,6 +10,8 @@ class ApiFootballPropertiesTest {
 
     private static final int PLAYERS_PAGE_SIZE = 20;
     private static final int PLAYERS_PER_REAL_LEAGUE = 550;
+    private static final int CLUBS_IN_A_CONFERENCE_LEAGUE_SEASON = 165;
+    private static final int PLAYERS_PER_CUP_CLUB = 18;
     private static final int PRO_PLAN_REQUESTS_PER_MINUTE = 300;
 
     private ApiFootballProperties defaults() {
@@ -19,6 +21,14 @@ class ApiFootballPropertiesTest {
     @Test
     void maxPages_coversAFullSeasonOfPlayersInARealLeague() {
         int pagesNeeded = (PLAYERS_PER_REAL_LEAGUE + PLAYERS_PAGE_SIZE - 1) / PLAYERS_PAGE_SIZE;
+
+        assertThat(defaults().maxPages()).isGreaterThanOrEqualTo(pagesNeeded);
+    }
+
+    @Test
+    void maxPages_coversACupSeasonWithItsQualifiers() {
+        int pagesNeeded = (CLUBS_IN_A_CONFERENCE_LEAGUE_SEASON * PLAYERS_PER_CUP_CLUB + PLAYERS_PAGE_SIZE - 1)
+                / PLAYERS_PAGE_SIZE;
 
         assertThat(defaults().maxPages()).isGreaterThanOrEqualTo(pagesNeeded);
     }

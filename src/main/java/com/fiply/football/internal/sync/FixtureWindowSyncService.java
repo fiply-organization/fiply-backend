@@ -47,6 +47,7 @@ public class FixtureWindowSyncService {
     private final SeasonRepository seasonRepository;
     private final FixtureRepository fixtureRepository;
     private final FixtureSyncWriter writer;
+    private final SeasonProgress seasonProgress;
     private final Clock clock;
     private final Map<Long, OffsetDateTime> lastFetched = new HashMap<>();
     private OffsetDateTime previousSweep;
@@ -92,6 +93,10 @@ public class FixtureWindowSyncService {
         Optional<Season> season = seasonRepository.findByLeague_ApiIdAndCurrentTrue(leagueApiId);
         if (season.isEmpty()) {
             log.warn("No current season for league apiId={}, skipping fixture window", leagueApiId);
+            return Map.of();
+        }
+        if (seasonProgress.concluded(season.get())) {
+            log.debug("League apiId={} season {} is over, skipping fixture window", leagueApiId, season.get().getYear());
             return Map.of();
         }
         LocalDate from = now.toLocalDate().minusDays(WINDOW_DAYS_BACK);

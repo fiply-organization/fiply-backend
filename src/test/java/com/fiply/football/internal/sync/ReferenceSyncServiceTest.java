@@ -6,17 +6,24 @@ import com.fiply.football.internal.client.dto.player.SquadDto;
 import com.fiply.football.internal.client.dto.team.TeamDto;
 import com.fiply.football.internal.client.exception.ApiFootballException;
 import com.fiply.football.internal.client.exception.ApiFootballRateLimitException;
+import com.fiply.football.internal.domain.League;
+import com.fiply.football.internal.domain.Season;
+import com.fiply.football.internal.domain.SeasonRepository;
 import com.fiply.football.internal.domain.SquadMemberRepository;
 import com.fiply.football.internal.gateway.LeagueApiClient;
 import com.fiply.football.internal.gateway.SquadApiClient;
 import com.fiply.football.internal.gateway.TeamApiClient;
+import net.javacrumbs.shedlock.core.LockProvider;
+import net.javacrumbs.shedlock.core.SimpleLock;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -50,9 +57,21 @@ class ReferenceSyncServiceTest {
     @Mock
     ReferenceSyncWriter writer;
 
+    @Mock
+    SeasonRepository seasonRepository;
+
+    @Mock
+    SeasonProgress seasonProgress;
+
+    @Mock
+    LockProvider lockProvider;
+
+    @Mock
+    SimpleLock lock;
+
     private ReferenceSyncService service() {
         return new ReferenceSyncService(properties, leagueApiClient, teamApiClient, squadApiClient,
-                squadMemberRepository, writer, null, null);
+                squadMemberRepository, seasonRepository, seasonProgress, writer, null, null);
     }
 
     private static LeagueDto league(List<SeasonDto> seasons) {
@@ -120,16 +139,55 @@ class ReferenceSyncServiceTest {
         verify(squadApiClient).squadByTeam(2002L);
     }
 
+    private Season currentSeason() {
+        Season current = Season.fromApi(League.fromApi(LEAGUE, "Mock League", "League", null, "Mockland", null, null),
+                2026, null, null, true);
+        when(seasonRepository.findByLeague_ApiIdAndYear(LEAGUE, 2026)).thenReturn(Optional.of(current));
+        return current;
+    }
+
     @Test
-    void theDailySyncRefreshesSquadsEvenWhenWeAlreadyHaveThem() {
+    void theDailySyncRefreshesTheSquadsOfTeamsThatStillHaveAMatchToPlay() {
         leagueWithTwoTeams();
-        when(squadApiClient.squadByTeam(anyLong())).thenReturn(Optional.empty());
+        Season current = currentSeason();
+        when(seasonProgress.teamsStillToPlay(current)).thenReturn(Set.of(2001L));
+        when(squadMemberRepository.existsByTeam_ApiId(2002L)).thenReturn(true);
+        when(squadApiClient.squadByTeam(2001L)).thenReturn(Optional.empty());
 
         service().syncAll();
 
         verify(squadApiClient).squadByTeam(2001L);
+        verify(squadApiClient, never()).squadByTeam(2002L);
+    }
+
+    @Test
+    void theDailySyncStillFetchesASquadWeNeverHadForATeamWithNothingLeftToPlay() {
+        leagueWithTwoTeams();
+        Season current = currentSeason();
+        when(seasonProgress.teamsStillToPlay(current)).thenReturn(Set.of());
+        when(squadMemberRepository.existsByTeam_ApiId(2001L)).thenReturn(true);
+        when(squadMemberRepository.existsByTeam_ApiId(2002L)).thenReturn(false);
+        when(squadApiClient.squadByTeam(2002L)).thenReturn(Optional.empty());
+
+        service().syncAll();
+
+        verify(squadApiClient, never()).squadByTeam(2001L);
         verify(squadApiClient).squadByTeam(2002L);
-        verify(squadMemberRepository, never()).existsByTeam_ApiId(anyLong());
+    }
+
+    @Test
+    void anAdminRefreshReloadsEverySquadWhetherTheTeamStillPlaysOrNot() {
+        leagueWithTwoTeams();
+        when(lockProvider.lock(any())).thenReturn(Optional.of(lock));
+        when(squadApiClient.squadByTeam(anyLong())).thenReturn(Optional.empty());
+
+        new ReferenceSyncService(properties, leagueApiClient, teamApiClient, squadApiClient, squadMemberRepository,
+                seasonRepository, seasonProgress, writer, lockProvider, Clock.systemUTC()).refreshSquadsNow();
+
+        verify(squadApiClient).squadByTeam(2001L);
+        verify(squadApiClient).squadByTeam(2002L);
+        verify(seasonProgress, never()).teamsStillToPlay(any());
+        verify(lock).unlock();
     }
 
     @Test

@@ -3,6 +3,8 @@ package com.fiply.football.internal.sync;
 import com.fiply.football.internal.client.dto.league.LeagueDto;
 import com.fiply.football.internal.client.dto.league.SeasonDto;
 import com.fiply.football.internal.client.dto.team.TeamDto;
+import com.fiply.football.internal.domain.Season;
+import com.fiply.football.internal.domain.SeasonRepository;
 import com.fiply.football.internal.domain.SquadMemberRepository;
 import com.fiply.football.internal.gateway.LeagueApiClient;
 import com.fiply.football.internal.gateway.SquadApiClient;
@@ -25,6 +27,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 @Component
 @RequiredArgsConstructor
@@ -38,6 +41,8 @@ public class ReferenceSyncService {
     private final TeamApiClient teamApiClient;
     private final SquadApiClient squadApiClient;
     private final SquadMemberRepository squadMemberRepository;
+    private final SeasonRepository seasonRepository;
+    private final SeasonProgress seasonProgress;
     private final ReferenceSyncWriter writer;
     private final LockProvider lockProvider;
     private final Clock clock;
@@ -45,7 +50,7 @@ public class ReferenceSyncService {
     @Async
     @EventListener(ApplicationReadyEvent.class)
     public void onApplicationReady() {
-        syncLeagues(false);
+        syncLeagues(SquadRefresh.MISSING);
     }
 
     @Scheduled(cron = "${football.sync.reference-cron:0 0 4 * * *}")
@@ -55,7 +60,7 @@ public class ReferenceSyncService {
     }
 
     public void syncAll() {
-        syncLeagues(true);
+        syncLeagues(SquadRefresh.STILL_PLAYING);
     }
 
     @Async
@@ -68,17 +73,17 @@ public class ReferenceSyncService {
         }
         try {
             log.info("Squad refresh requested by an admin");
-            syncAll();
+            syncLeagues(SquadRefresh.ALL);
         } finally {
             lock.get().unlock();
         }
     }
 
-    private void syncLeagues(boolean refreshKnownSquads) {
-        LeagueSweep.run(properties, "Reference sync", leagueApiId -> syncLeague(leagueApiId, refreshKnownSquads));
+    private void syncLeagues(SquadRefresh refresh) {
+        LeagueSweep.run(properties, "Reference sync", leagueApiId -> syncLeague(leagueApiId, refresh));
     }
 
-    private void syncLeague(long leagueApiId, boolean refreshKnownSquads) {
+    private void syncLeague(long leagueApiId, SquadRefresh refresh) {
         Optional<LeagueDto> leagueDto = leagueApiClient.leagueById(leagueApiId);
         if (leagueDto.isEmpty()) {
             log.warn("League apiId={} not found in API-Football", leagueApiId);
@@ -92,19 +97,32 @@ public class ReferenceSyncService {
         }
         List<TeamDto> teams = teamApiClient.teamsByLeagueSeason(leagueApiId, seasonYear.get());
         writer.upsertTeams(teams);
+        Predicate<Long> refreshKnown = knownSquadsToRefresh(leagueApiId, seasonYear.get(), refresh);
         int squadsFetched = 0;
         for (TeamDto team : teams) {
             if (team.team() == null || team.team().id() == null) {
                 continue;
             }
-            if (!refreshKnownSquads && squadMemberRepository.existsByTeam_ApiId(team.team().id())) {
+            long teamApiId = team.team().id();
+            if (!refreshKnown.test(teamApiId) && squadMemberRepository.existsByTeam_ApiId(teamApiId)) {
                 continue;
             }
-            squadApiClient.squadByTeam(team.team().id()).ifPresent(writer::upsertSquad);
+            squadApiClient.squadByTeam(teamApiId).ifPresent(writer::upsertSquad);
             squadsFetched++;
         }
         log.info("Reference sync completed for league apiId={} season={} squads={}",
                 leagueApiId, seasonYear.get(), squadsFetched);
+    }
+
+    private Predicate<Long> knownSquadsToRefresh(long leagueApiId, int seasonYear, SquadRefresh refresh) {
+        if (refresh == SquadRefresh.MISSING) {
+            return teamApiId -> false;
+        }
+        Optional<Season> season = seasonRepository.findByLeague_ApiIdAndYear(leagueApiId, seasonYear);
+        if (refresh == SquadRefresh.ALL || season.isEmpty()) {
+            return teamApiId -> true;
+        }
+        return seasonProgress.teamsStillToPlay(season.get())::contains;
     }
 
     private Optional<Integer> currentSeasonYear(LeagueDto dto) {
@@ -115,5 +133,11 @@ public class ReferenceSyncService {
                 .filter(Objects::nonNull)
                 .findFirst()
                 .or(() -> seasons.stream().map(SeasonDto::year).filter(Objects::nonNull).max(Comparator.naturalOrder()));
+    }
+
+    private enum SquadRefresh {
+        MISSING,
+        STILL_PLAYING,
+        ALL
     }
 }

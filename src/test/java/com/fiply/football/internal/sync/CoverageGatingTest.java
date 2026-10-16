@@ -2,6 +2,7 @@ package com.fiply.football.internal.sync;
 
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.domain.League;
+import com.fiply.football.internal.domain.PlayerStatisticRepository;
 import com.fiply.football.internal.domain.Season;
 import com.fiply.football.internal.domain.SeasonRepository;
 import com.fiply.football.internal.gateway.PlayerStatisticsApiClient;
@@ -47,6 +48,12 @@ class CoverageGatingTest {
     @Mock
     PlayerStatisticsSyncWriter playerStatisticsWriter;
 
+    @Mock
+    PlayerStatisticRepository playerStatisticRepository;
+
+    @Mock
+    SeasonProgress seasonProgress;
+
     private static FootballSyncProperties properties() {
         return new FootballSyncProperties(true, List.of(LEAGUE_API_ID),
                 Duration.ofHours(2), Duration.ofHours(6), Duration.ofDays(3), 20);
@@ -70,7 +77,7 @@ class CoverageGatingTest {
 
     private PlayerStatisticsSyncService playerStatistics() {
         return new PlayerStatisticsSyncService(properties(), seasonRepository,
-                playerStatisticsApiClient, playerStatisticsWriter);
+                playerStatisticsApiClient, playerStatisticsWriter, playerStatisticRepository, seasonProgress);
     }
 
     @Test
@@ -120,6 +127,31 @@ class CoverageGatingTest {
     @Test
     void playerStatisticsAreStillRequestedWhenTheProviderCoversThem() {
         givenSeason(season(true, true));
+        when(playerStatisticsApiClient.playersByLeagueSeason(LEAGUE_API_ID, 2026)).thenReturn(List.of());
+
+        playerStatistics().syncPlayerStatistics();
+
+        verify(playerStatisticsApiClient).playersByLeagueSeason(LEAGUE_API_ID, 2026);
+    }
+
+    @Test
+    void playerStatisticsOfAFinishedSeasonWeAlreadyHaveAreNotPagedThroughAgain() {
+        Season season = season(true, true);
+        givenSeason(season);
+        when(seasonProgress.concluded(season)).thenReturn(true);
+        when(playerStatisticRepository.existsBySeason(season)).thenReturn(true);
+
+        playerStatistics().syncPlayerStatistics();
+
+        verify(playerStatisticsApiClient, never()).playersByLeagueSeason(anyLong(), anyInt());
+    }
+
+    @Test
+    void playerStatisticsOfAFinishedSeasonWeNeverStoredAreStillFetchedOnce() {
+        Season season = season(true, true);
+        givenSeason(season);
+        when(seasonProgress.concluded(season)).thenReturn(true);
+        when(playerStatisticRepository.existsBySeason(season)).thenReturn(false);
         when(playerStatisticsApiClient.playersByLeagueSeason(LEAGUE_API_ID, 2026)).thenReturn(List.of());
 
         playerStatistics().syncPlayerStatistics();

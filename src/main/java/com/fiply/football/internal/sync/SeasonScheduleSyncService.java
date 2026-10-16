@@ -23,6 +23,7 @@ public class SeasonScheduleSyncService {
     private final FixtureApiClient fixtureApiClient;
     private final SeasonRepository seasonRepository;
     private final FixtureSyncWriter writer;
+    private final SeasonProgress seasonProgress;
 
     @Scheduled(cron = "${football.sync.season-schedule-cron:0 15 4 * * *}")
     @SchedulerLock(name = "football.season-schedule", lockAtMostFor = "PT1H")
@@ -34,6 +35,10 @@ public class SeasonScheduleSyncService {
         Optional<Season> season = seasonRepository.findByLeague_ApiIdAndCurrentTrue(leagueApiId);
         if (season.isEmpty()) {
             log.warn("No current season for league apiId={}, skipping season schedule", leagueApiId);
+            return;
+        }
+        if (seasonProgress.concluded(season.get())) {
+            log.debug("League apiId={} season {} is over, skipping season schedule", leagueApiId, season.get().getYear());
             return;
         }
         List<FixtureDto> fixtures = fixtureApiClient.fixturesByLeagueSeason(leagueApiId, season.get().getYear());

@@ -71,6 +71,22 @@ sync brał 400 z 550 i **cicho gubił resztę** — a `/players` nie deklaruje �
 król strzelców potrafił siedzieć na stronie 27. Rozstrzygało to rynki `TOP_SCORER` i `TOP_ASSIST`
 (20 i 10 pkt) **na złym zawodniku**, a `/leaders` pokazywało niepełną ligę. WARN o obcięciu leciał
 od początku i nikt go nie czytał — dlatego limit ma być z zapasem, a nie „w sam raz".
+**Od 2026-10-15 default to 200**: puchary z eliminacjami są kilka razy większe niż liga. Liga Konferencji
+2026 ma 165 klubów, a na prodzie miała w bazie równo 1 200 zawodników, czyli 60 × 20 — limit uciął resztę
+tak samo jak kiedyś w lidze (Liga Mistrzów: 1 260, bo kolejne noce dopisywały różne kawałki).
+
+**Zakończonego sezonu nie odpytujemy co noc** (2026-10-15). `SeasonProgress.concluded`: `end_date` od dostawcy
+minął ponad 7 dni temu **i** w bazie nie ma meczu `UPCOMING`, `LIVE` ani `PST` (sam koniec według dostawcy nie
+wystarcza — przełożony finał trzyma sezon otwarty). Taki sezon pomija terminarz, okno meczów i statystyki
+zawodników, gdy już je mamy. Mundial 2026 i Euro 2024 zostają w `FOOTBALL_SYNC_LEAGUES` (rynki i historia)
+i kosztowały ~180 zapytań dziennie za dane, które się już nie zmienią. Nowa edycja dostaje flagę `current`
+z `/leagues` (to zapytanie zostaje), a sezon bez `end_date` nigdy nie uchodzi za zakończony.
+
+**Dzienny koszt przy 11 ligach (szacunek 2026-10-15, plan PRO 7 500/dobę):** ~700 w nocnym bloku (składy
+~220 po zmianach wyżej, `/players` ~430 przy limicie 200 stron, terminarz, ligi), okno meczów ~550–800,
+polling na żywo ~1 na minutę z meczem (2, gdy gra naraz ponad 20), plus ~5 na mecz (zdarzenia, korekta,
+prognoza, H2H, składy i statystyki paczkami). Najcięższa sobota (~40 meczów od 12:30 do 22:45) to ~2 500–2 800,
+czyli poniżej 40% puli. Pierwsze źródło do sprawdzenia przy zmianie: `GET /api/admin/sync/quota` wieczorem.
 
 **Limit planu darmowego to 100 requestów/dzień.** Dlatego statystyki zawodników chodzą
 **cronem dziennym**, nie fixed-delay (~30 requestów na ligę na przebieg).
@@ -87,7 +103,12 @@ a fail-closed gubiłby tu realne wiersze.
 przy `ApplicationReadyEvent` **i** cronem, a squady to ~20 z ~22 zapytań na ligę — czyli każdy deploy
 kosztował tyle, co cała dobowa synchronizacja referencyjna. Przy starcie pomijamy drużynę, która ma
 już jakiegokolwiek zawodnika (`existsByTeam_ApiId`); świeże wdrożenie z pustą bazą pobiera wszystko
-normalnie, a transfery i tak dociąga **codzienny** przebieg, który squady odświeża zawsze.
+normalnie, a transfery i tak dociąga **codzienny** przebieg.
+**Codzienny przebieg odświeża składy tylko drużyn, którym został mecz** (2026-10-15): mecz `UPCOMING`, `LIVE` albo
+`PST` w tym sezonie (`SeasonProgress.teamsStillToPlay`). Drużyna bez składu w bazie dostaje go zawsze. Puchary
+i zakończone turnieje miały ponad 300 drużyn, które już nie grają (165 klubów Ligi Konferencji razem
+z eliminacjami, 72 reprezentacje z Mundialu i Euro), i każdej codziennie pobieraliśmy skład. Ręczne
+`POST /api/admin/sync/squads` odświeża wszystkie, bez tego filtra.
 Cron jest konfigurowalny jak jego rodzeństwo (`football.sync.reference-cron`) i musi zostać
 **przed** 04:15/04:30, bo to on odświeża `covers_*` czytane przez późniejsze joby.
 
