@@ -66,10 +66,10 @@ class CompetitionControllerTest {
     void leaders_returnsTopScorersAndAssists() throws Exception {
         TeamInfo barcelona = new TeamInfo(2001L, "FC Barcelona", "FCB", "logo", null);
         when(footballApi.competitionLeaders(1001L)).thenReturn(new CompetitionLeaders(
-                List.of(new CompetitionLeaders.PlayerLeader(7001L, "R. Lewandowski", "photo", barcelona, 26)),
-                List.of(new CompetitionLeaders.PlayerLeader(7002L, "Pedri", "photo", barcelona, 13)),
-                List.of(new CompetitionLeaders.PlayerLeader(7003L, "Joan Garcia", "photo", barcelona, 12)),
-                List.of(new CompetitionLeaders.PlayerLeader(7004L, "Pau Cubarsi", "photo", barcelona, 10))));
+                List.of(new CompetitionLeaders.PlayerLeader(7001L, "R. Lewandowski", "photo", barcelona, 26, null)),
+                List.of(new CompetitionLeaders.PlayerLeader(7002L, "Pedri", "photo", barcelona, 13, null)),
+                List.of(new CompetitionLeaders.PlayerLeader(7003L, "Joan Garcia", "photo", barcelona, 12, null)),
+                List.of(new CompetitionLeaders.PlayerLeader(7004L, "Pau Cubarsi", "photo", barcelona, 10, null))));
 
         mockMvc.perform(get("/api/competitions/1001/leaders"))
                 .andExpect(status().isOk())
@@ -86,7 +86,7 @@ class CompetitionControllerTest {
     @Test
     void players_passesSearchThroughAndReturnsCandidates() throws Exception {
         when(footballApi.competitionPlayers(1001L, "lew", null)).thenReturn(List.of(
-                new PlayerCandidate(7001L, "R. Lewandowski", "Attacker", 9, "photo", 2001L, 26, 7, 0, "26/27", null, null)));
+                new PlayerCandidate(7001L, "R. Lewandowski", "Attacker", 9, "photo", 2001L, 26, 7, 0, "26/27", null, null, null)));
 
         mockMvc.perform(get("/api/competitions/1001/players").param("search", "lew"))
                 .andExpect(status().isOk())
@@ -108,7 +108,7 @@ class CompetitionControllerTest {
     void players_forACleanSheetMarket_asksForThatMarketsCandidates() throws Exception {
         when(footballApi.competitionPlayers(1001L, null, SeasonMarketType.MOST_CLEAN_SHEETS_GK))
                 .thenReturn(List.of(new PlayerCandidate(
-                        8001L, "M. ter Stegen", "Goalkeeper", 1, "photo", 2001L, null, null, 12, "26/27", null, null)));
+                        8001L, "M. ter Stegen", "Goalkeeper", 1, "photo", 2001L, null, null, 12, "26/27", null, null, null)));
 
         mockMvc.perform(get("/api/competitions/1001/players").param("market", "MOST_CLEAN_SHEETS_GK"))
                 .andExpect(status().isOk())

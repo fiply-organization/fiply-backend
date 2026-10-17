@@ -199,6 +199,6 @@ class FixtureControllerTest {
     }
 
     private static PlayerCandidate candidate(long id, String name, String position, Integer number, int goals, int assists) {
-        return new PlayerCandidate(id, name, position, number, "photo" + id, 10L, goals, assists, 0, "26/27", null, null);
+        return new PlayerCandidate(id, name, position, number, "photo" + id, 10L, goals, assists, 0, "26/27", null, null, null);
     }
 }

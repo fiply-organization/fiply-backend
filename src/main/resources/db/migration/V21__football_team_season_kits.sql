@@ -1,0 +1,23 @@
+CREATE TABLE team_season_kits (
+    id                         BIGINT GENERATED ALWAYS AS IDENTITY,
+    team_id                    BIGINT      NOT NULL,
+    season_year                INTEGER     NOT NULL,
+    kit                        VARCHAR(8)  NOT NULL,
+    outfield_primary_color     VARCHAR(6),
+    outfield_secondary_color   VARCHAR(6),
+    outfield_number_color      VARCHAR(6),
+    goalkeeper_primary_color   VARCHAR(6),
+    goalkeeper_secondary_color VARCHAR(6),
+    goalkeeper_number_color    VARCHAR(6),
+    updated_at                 TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT pk_team_season_kits PRIMARY KEY (id),
+    CONSTRAINT fk_team_season_kits_team FOREIGN KEY (team_id) REFERENCES teams (id),
+    CONSTRAINT uq_team_season_kits UNIQUE (team_id, season_year, kit),
+    CONSTRAINT ck_team_season_kits_kit CHECK (kit IN ('HOME', 'AWAY')),
+    CONSTRAINT ck_team_season_kits_outfield_primary CHECK (outfield_primary_color ~ '^[0-9a-f]{6}$'),
+    CONSTRAINT ck_team_season_kits_outfield_secondary CHECK (outfield_secondary_color ~ '^[0-9a-f]{6}$'),
+    CONSTRAINT ck_team_season_kits_outfield_number CHECK (outfield_number_color ~ '^[0-9a-f]{6}$'),
+    CONSTRAINT ck_team_season_kits_goalkeeper_primary CHECK (goalkeeper_primary_color ~ '^[0-9a-f]{6}$'),
+    CONSTRAINT ck_team_season_kits_goalkeeper_secondary CHECK (goalkeeper_secondary_color ~ '^[0-9a-f]{6}$'),
+    CONSTRAINT ck_team_season_kits_goalkeeper_number CHECK (goalkeeper_number_color ~ '^[0-9a-f]{6}$')
+);

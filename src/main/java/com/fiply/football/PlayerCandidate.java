@@ -25,7 +25,11 @@ public record PlayerCandidate(
         @Schema(description = "This player's numbers in the previous season or edition of this competition, the "
                 + "season-market picker's line. Null while previousSeasonLabel is set means the player did not "
                 + "play in it (\"Nowy w lidze\", \"Nie występował w 2022\"). Always null on a match's squad")
-        PastFigures previousSeason
+        PastFigures previousSeason,
+        @Schema(description = "Kit of the player's team, the same shape as TeamLineup.kit. On a match's squad it "
+                + "is the kit of this match, home or away, so it matches the line-ups; in a competition's "
+                + "picker it is the team's default home kit. Null when we know no colours for the team")
+        FixtureLineups.Kit kit
 ) {
 
     @Schema(name = "PlayerPastFigures", description = "A player's numbers in the previous season or edition.")

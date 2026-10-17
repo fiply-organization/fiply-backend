@@ -342,7 +342,7 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
     @Query("""
             select f.apiId from Fixture f
             where exists (select 1 from FixtureLineup l where l.fixture = f and (l.kitCheckedAt is null
-                    or (f.status = :finished and l.outfieldShirtColor is null and l.kitCheckedAt < f.kickoffAt + 3 hour)))
+                    or (f.status = :finished and l.outfieldShirtColor is null and l.kitCheckedAt < f.kickoffAt + 4 day)))
             order by f.kickoffAt desc
             """)
     List<Long> findWithUncheckedKits(@Param("finished") FixtureStatus finished, Limit limit);

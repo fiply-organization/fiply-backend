@@ -21,23 +21,27 @@ public record FixtureLineups(
             TeamInfo team,
             @Schema(example = "4-3-3") String formation,
             @Schema(description = "Colours the team wore in this match, so the away side usually shows its away "
-                    + "kit; null when the provider sent none") Kit kit,
+                    + "kit. Where the provider sent none, or not all of them, the team's default kit for this side "
+                    + "(home or away) fills the gaps, also before the line-ups are out; null only when we know "
+                    + "neither") Kit kit,
             Coach coach,
             List<LineupPlayer> startingXi,
             List<LineupPlayer> substitutes
     ) {
     }
 
-    @Schema(description = "Kit colours of one match: outfield players and the goalkeeper wear different shirts, "
-            + "so a client picks the set by the player's position G. Either set is null when the provider sent "
-            + "none or sent it incomplete.")
+    @Schema(description = "Kit colours: outfield players and the goalkeeper wear different shirts, so a client "
+            + "picks the set by the player's position G. A set is null when no source has it.")
     public record Kit(KitColors outfield, KitColors goalkeeper) {
     }
 
-    @Schema(description = "One kit as #RRGGBB colours, always complete.")
+    @Schema(description = "One kit as #RRGGBB colours. Shirt and border are null on their own when no source "
+            + "has them, and the others still apply.")
     public record KitColors(
             @Schema(example = "#DA291C") String shirt,
-            @Schema(description = "Colour of the shirt number", example = "#FFFFFF") String number,
+            @Schema(description = "Colour of the shirt number. When no source has it, #0D0D0F or #FAFAFA, whichever "
+                    + "contrasts more with the shirt; null only when the shirt colour is unknown too",
+                    example = "#FFFFFF") String number,
             @Schema(example = "#DA291C") String border
     ) {
     }

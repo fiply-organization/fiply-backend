@@ -5,7 +5,7 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 ## 4. Model domeny
 
 Pełny docelowy model w `db-uml.txt`. **Poniżej to, co realnie istnieje w bazie** —
-migracje `V1`–`V18`, 35 tabel (33 aplikacyjne + `event_publication` Modulitha + `shedlock`):
+migracje `V1`–`V21`, 36 tabel (34 aplikacyjne + `event_publication` Modulitha + `shedlock`):
 
 **Jeden plik migracji na moduł, w kolejności zależności** (uporządkowane 2026-08-02):
 
@@ -44,7 +44,8 @@ migracje `V1`–`V18`, 35 tabel (33 aplikacyjne + `event_publication` Modulitha 
 - **`V12` (football)** — `squad_members`: przynależność piłkarza do kadry, z numerem w tej kadrze. Piłkarz bywa
   naraz w klubie i w reprezentacji (z innym numerem), a `players.team_id` mieści jedną drużynę — nocny sync kadr
   nadpisywał ją tą, którą przerobił ostatnią, i w przerwie na kadry Yamal „wyprowadził się” z Barcelony do Hiszpanii
-  (2026-10-13). Kadra meczu (`fixtureSquads`) czyta wyłącznie `squad_members`; `players.team_id` zostaje tylko
+  (2026-10-13). Kadra meczu (`fixtureSquads`) czyta wyłącznie `squad_members`, a picker rozgrywek
+  (`competitionPlayers`) numer z kadry drużyny, w której gra w tych rozgrywkach (klub albo reprezentacja; 2026-10-17); `players.team_id` zostaje tylko
   dla zgodności wstecz przy wdrożeniu. Sync kadry usuwa z niej graczy, których dostawca już nie podaje, ale pusta
   odpowiedź niczego nie kasuje (brak danych ≠ drużyna bez piłkarzy).
 - **`V13` (football)** — wyrównanie starych wierszy `fixture_statistics` do `countOf`: `null` w licznikach
@@ -74,6 +75,23 @@ migracje `V1`–`V18`, 35 tabel (33 aplikacyjne + `event_publication` Modulitha 
   `idx_fixture_statistics_fixture`, `idx_group_members_group`, `idx_group_leagues_group`). Zapytania obsługuje
   unikat zaczynający się od tej samej kolumny. Trzech dużych indeksów `user_predictions`/`player_rank_seasons` bez
   użycia na pomiarze audytu **nie** usunięto: produkcja ma za mało danych, żeby `idx_scan` coś mówił (2026-10-14).
+- **`V19` (football)** — `fixtures.details_backfilled_at` (dociąganie szczegółów zakończonych meczów, §10).
+- **`V20` (football)** — kolory stroju z meczu w `fixture_lineups` (`*_color` jako `#RRGGBB`, `kit_checked_at`, §10).
+- **`V21` (football)** — `team_season_kits`: domyślne stroje drużyny w sezonie, wiersz na `(team_id, season_year, kit)`,
+  `kit` = `HOME`/`AWAY`, po trzy kolory (`primary`, `secondary`, `number`) dla zawodnika z pola i bramkarza.
+  Hex **w formacie API-Football**: 6 znaków, małe litery, bez `#` (decyzja usera 2026-10-17), pilnowany przez `CHECK`;
+  każdy kolor może być `null` osobno. Wypełnia go `data/team-kits/load-team-kits.sh` z `team-season-kits.csv`.
+  Źródła (kolumna `source`): najpierw składy z API-Football (`export-team-kits.sql`: na drużynę, sezon i stronę
+  najczęstszy zestaw, remis — najnowszy), potem **Wikipedia** (`research-wikipedia.py`) dla stroju brakującego
+  i dla wyjazdowego identycznego z domowym — API podaje strój faktycznie noszony, a na wyjeździe wiele drużyn gra
+  w domowym. Z infoboksu klubu (`body`/`leftarm` 1 = dom, 2 = wyjazd, sezon 2026–27, w razie braku artykuł
+  sezonu): `primary` = `body`, `secondary` = `leftarm`; gdy infoboks ma tylko obrazek wzoru, kolor to najczęstszy
+  piksel pliku `Kit body…png` z Commons (`(kit image)` w `source`). Wikipedia nie podaje numeru ani bramkarza:
+  numer to `0d0d0f` albo `fafafa` (kolory z #67), co da większy kontrast z `primary`, a bramkarz z API albo pusty. Złe dopasowania artykułów
+  poprawia `wikipedia-overrides.json`. **Czyta `TeamKits`** (#67): kolory meczu z `fixture_lineups` wygrywają, a brakujące
+  pola uzupełnia strój domyślny strony meczu (gospodarz `HOME`, gość `AWAY`; strona bez wiersza bierze drugą),
+  z sezonu meczu, a bez niego z najnowszego; numer bez źródła serwer dobiera tak samo (`#0D0D0F`/`#FAFAFA`). Trafia do `TeamLineup.kit` (też przed składami),
+  `PlayerCandidate.kit` (kadra meczu: strój tego meczu; picker rozgrywek: domowy) i `PlayerLeader.kit` (domowy).
 
 ⚠️ **Produkcja działa od 2026-10-12, więc każda zmiana schematu to nowy plik na końcu** (`V12` i dalej) —
 Flyway sprawdza sumy kontrolne i edycja wdrożonej migracji wywraca start backendu na prod. Nazwa pliku

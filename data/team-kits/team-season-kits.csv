@@ -1,0 +1,761 @@
+team_api_id,team_name,season_year,kit,outfield_primary,outfield_secondary,outfield_number,goalkeeper_primary,goalkeeper_secondary,goalkeeper_number,outfield_matches,goalkeeper_matches,source
+192,1. FC Köln,2026,home,ffffff,ffffff,ff0000,709fee,709fee,fbf9f9,3,2,api-football
+192,1. FC Köln,2026,away,ff0000,ff0000,0d0d0f,709fee,709fee,fbf9f9,1,2,wikipedia:1. FC Köln
+167,1899 Hoffenheim,2026,home,0063cc,0063cc,fafafa,b0946d,b0946d,ffffff,2,3,api-football
+167,1899 Hoffenheim,2026,away,ffffff,ffffff,373eee,b0946d,b0946d,ffffff,1,1,api-football
+489,AC Milan,2026,home,ff0000,ff0000,f8f6f6,f38135,f38135,171717,3,3,api-football
+489,AC Milan,2026,away,ffffff,ffffff,0d0d0f,f38135,f38135,171717,3,3,wikipedia:AC Milan (kit image)
+575,AEK Athens FC,2026,home,f9d801,f9d801,000000,427ed8,427ed8,ffffff,2,1,api-football
+575,AEK Athens FC,2026,away,000000,ffffff,fafafa,aee5f3,aee5f3,ffffff,1,1,wikipedia:AEK Athens F.C. (kit image)
+614,AEK Larnaca,2026,home,bedd4c,bedd4c,225a28,fe6102,fe6102,000000,1,1,api-football
+614,AEK Larnaca,2026,away,8acdad,8acdad,000000,fe6102,fe6102,000000,1,1,api-football
+20406,AF Elbasani,2026,home,ffff00,ffff00,0d0d0f,,,,0,0,wikipedia:AF Elbasani
+20406,AF Elbasani,2026,away,ffffff,ffffff,0d0d0f,,,,0,0,wikipedia:AF Elbasani
+497,AS Roma,2026,home,990000,990000,f0a400,5aed6f,5aed6f,000000,3,3,api-football
+497,AS Roma,2026,away,ece3da,ece3da,0d0d0f,5aed6f,5aed6f,000000,2,4,wikipedia:AS Roma
+201,AZ Alkmaar,2026,home,ff0000,ff0000,0d0d0f,,,,0,0,wikipedia:AZ Alkmaar
+201,AZ Alkmaar,2026,away,d83638,d83638,ffffff,60d68b,60d68b,fafafa,1,1,api-football
+406,Aarhus,2026,home,ffffff,ffffff,003366,050505,050505,ffffff,3,2,api-football
+406,Aarhus,2026,away,191c51,191c51,fafafa,050505,050505,ffffff,4,3,wikipedia:Aarhus Gymnastikforening
+194,Ajax,2026,home,eb2b3b,eb2b3b,ffffff,883aee,883aee,ffffff,3,3,api-football
+194,Ajax,2026,away,0f0f0f,0f0f0f,fbc493,883aee,883aee,ffffff,2,3,api-football
+582,Alashkert,2026,home,ffffff,ffffff,dd0000,23cb5a,23cb5a,000000,1,1,api-football
+582,Alashkert,2026,away,0000ff,0000ff,fafafa,23cb5a,23cb5a,000000,1,1,wikipedia:FC Alashkert
+542,Alaves,2026,home,1159a5,1159a5,125294,dcfa0c,dcfa0c,fafafa,5,3,api-football
+542,Alaves,2026,away,ffffff,ffffff,0d0d0f,dcfa0c,dcfa0c,fafafa,3,2,wikipedia:Deportivo Alavés
+1532,Algeria,2026,home,ffffff,ffffff,4faf95,ffff00,ffff00,ffffff,1,1,api-football
+1532,Algeria,2026,away,1b4531,1b4531,fafafa,ffff00,ffff00,ffffff,2,2,wikipedia:Algeria national football team
+4358,Aluminij,2026,home,ff0000,ff0000,ffffff,181a1a,181a1a,ffffff,2,2,api-football
+4358,Aluminij,2026,away,bfbfbf,ffffff,0d0d0f,181a1a,181a1a,ffffff,1,2,wikipedia:NK Aluminij (kit image)
+554,Anderlecht,2026,home,452763,452763,ffffff,070707,070707,faf9f9,3,2,api-football
+554,Anderlecht,2026,away,f9f9ef,f9f9ef,0d0d0f,070707,070707,faf9f9,2,3,wikipedia:RSC Anderlecht
+77,Angers,2026,home,ebeef0,ebeef0,ffffff,7cdac0,7cdac0,ffffff,3,3,api-football
+77,Angers,2026,away,ffffff,ffffff,0d0d0f,7cdac0,7cdac0,ffffff,3,2,wikipedia:Angers SCO
+602,Apollon Limassol,2026,home,012ff2,012ff2,ffffff,8bd59a,8bd59a,000000,2,2,api-football
+602,Apollon Limassol,2026,away,ffffff,ffffff,000000,8bd59a,8bd59a,000000,2,2,api-football
+3683,Ararat-Armenia,2026,home,cc0000,cc0000,ffffff,00ff00,00ff00,dd0000,5,5,api-football
+3683,Ararat-Armenia,2026,away,000000,000000,fafafa,00ff00,00ff00,dd0000,2,4,wikipedia:FC Ararat-Armenia
+26,Argentina,2026,home,ffffff,ffffff,000000,309497,309497,272891,5,3,api-football
+26,Argentina,2026,away,000000,ffffff,fafafa,309497,309497,272891,1,2,wikipedia:Argentina national football team (kit image)
+42,Arsenal,2026,home,e10000,e10000,ffffff,e859f6,e859f6,040404,4,3,api-football
+42,Arsenal,2026,away,0d1b5c,0d1b5c,fafafa,e859f6,e859f6,040404,3,3,wikipedia:Arsenal F.C.
+66,Aston Villa,2026,home,88002d,88002d,ffffff,61f361,61f361,121212,2,2,api-football
+66,Aston Villa,2026,away,000000,000000,fafafa,61f361,61f361,121212,3,3,wikipedia:Aston Villa F.C.
+499,Atalanta,2026,home,0054a8,0054a8,ffffff,81b112,81b112,f7f3f3,4,3,api-football
+499,Atalanta,2026,away,ffffff,ffffff,0d0d0f,df9b56,df9b56,f7f3f3,2,2,wikipedia:Atalanta BC
+15847,Atert Bissen,2026,home,f0ea05,f0ea05,000000,fafb00,fafb00,000000,2,2,api-football
+15847,Atert Bissen,2026,away,000000,000000,ffffff,00ff00,00ff00,000000,2,2,api-football
+531,Athletic Club,2026,home,ff0000,ff0000,0d0d0d,30c008,30c008,fafafa,4,3,api-football
+531,Athletic Club,2026,away,000000,000000,fafafa,46368d,46368d,f7f7f7,1,2,wikipedia:Athletic Bilbao
+530,Atletico Madrid,2026,home,ffffff,ffffff,3b60c0,216e3d,216e3d,ffffff,5,3,api-football
+530,Atletico Madrid,2026,away,202427,202427,e6df0a,216e3d,216e3d,ffffff,2,4,api-football
+3345,Atlètic Club d'Escaldes,2026,home,dc143c,dc143c,000000,fafb00,fafb00,000000,1,1,api-football
+3345,Atlètic Club d'Escaldes,2026,away,4682b4,4682b4,ffffff,00ff00,00ff00,000000,2,2,api-football
+4135,Auda,2026,home,40a36d,40a36d,ffffff,fafb00,fafb00,000000,2,2,api-football
+4135,Auda,2026,away,ffffff,ffffff,0d0d0f,fafb00,fafb00,000000,1,1,wikipedia:FK Auda
+20,Australia,2026,home,f0bd49,f0bd49,008c80,213c45,213c45,ffffff,2,1,api-football
+20,Australia,2026,away,20666c,20666c,a6d6ca,563594,563594,ffffff,2,2,api-football
+775,Austria,2026,home,ff0000,ff0000,ffffff,8ec0f5,8ec0f5,0c0606,1,1,api-football
+775,Austria,2026,away,e3eaeb,e3eaeb,000000,8ec0f5,8ec0f5,0c0606,2,2,api-football
+601,Austria Vienna,2026,home,49317e,49317e,ffffff,ffae00,ffae00,000000,3,3,api-football
+601,Austria Vienna,2026,away,ffffff,ffffff,000000,ffae00,ffae00,000000,2,3,api-football
+108,Auxerre,2026,home,ffffff,ffffff,2654d7,e3ec34,e3ec34,2c3793,3,3,api-football
+108,Auxerre,2026,away,000000,ffffff,fafafa,e3ec34,e3ec34,2c3793,2,3,wikipedia:AJ Auxerre (kit image)
+12733,Ballkani,2026,home,c43813,c43813,f9f5f5,88de4f,88de4f,ffffff,2,2,api-football
+12733,Ballkani,2026,away,ffffff,ffffff,403f40,88de4f,88de4f,ffffff,1,1,api-football
+529,Barcelona,2026,home,282e60,282e60,efc006,e46c3b,e46c3b,050505,5,5,api-football
+529,Barcelona,2026,away,000000,000000,fafafa,e46c3b,e46c3b,050505,3,5,wikipedia:FC Barcelona
+388,Bate Borisov,2026,home,ffea4d,ffea4d,0000e3,03e7b4,03e7b4,ffffff,1,1,api-football
+388,Bate Borisov,2026,away,0663ef,0663ef,ffdd00,03e7b4,03e7b4,ffffff,1,1,api-football
+168,Bayer Leverkusen,2026,home,3b373c,3b373c,ffffff,f5903a,f5903a,f5f9fa,3,3,api-football
+168,Bayer Leverkusen,2026,away,d8e6e5,d8e6e5,0d0d0f,f5903a,f5903a,f5f9fa,2,3,wikipedia:Bayer 04 Leverkusen
+157,Bayern München,2026,home,f23a3a,f23a3a,ffffff,69d68d,69d68d,000000,2,2,api-football
+157,Bayern München,2026,away,ffffff,ffffff,0d0d0f,69d68d,69d68d,000000,3,4,wikipedia:FC Bayern Munich
+564,Başakşehir,2026,home,f26522,f26522,122056,d4f588,d4f588,000000,1,1,api-football
+564,Başakşehir,2026,away,000060,ffffff,fafafa,d4f588,d4f588,000000,1,1,wikipedia:İstanbul Başakşehir F.K. (kit image)
+657,Beitar Jerusalem,2026,home,000000,000000,ffff00,000000,000000,ffffff,2,2,api-football
+657,Beitar Jerusalem,2026,away,17161c,17161c,ffff00,000000,000000,ffffff,2,2,api-football
+1,Belgium,2026,home,d42838,d42838,f6cb4f,4095d7,4095d7,fafafa,3,2,api-football
+1,Belgium,2026,away,b5d0e9,b5d0e9,1b1a21,f1eb8a,f1eb8a,6971d0,3,2,api-football
+211,Benfica,2026,home,ff0000,ff0000,ffffff,0f98e0,0f98e0,ffffff,3,3,api-football
+211,Benfica,2026,away,ffffff,ffffff,0d0d0f,0f98e0,0f98e0,ffffff,2,2,wikipedia:S.L. Benfica
+549,Beşiktaş,2026,home,ffffff,ffffff,000000,39df32,39df32,ffffff,2,2,api-football
+549,Beşiktaş,2026,away,ffffff,ffffff,0d0d0f,39df32,39df32,ffffff,2,3,wikipedia:Beşiktaş J.K. (kit image)
+327,Bodo/Glimt,2026,home,fde001,fde001,000000,f6f4f3,f6f4f3,f0efef,2,2,api-football
+327,Bodo/Glimt,2026,away,00093b,00093b,fafafa,f6f4f3,f6f4f3,f0efef,3,3,wikipedia:FK Bodø/Glimt
+3840,Bohemians,2026,home,990000,990000,0d0d0d,33f01e,33f01e,222226,2,2,api-football
+3840,Bohemians,2026,away,d4cdd1,d4cdd1,f8f6f6,ea461e,ea461e,222226,2,2,api-football
+500,Bologna,2026,home,00376f,00376f,ffffff,c8e435,c8e435,ffffff,3,2,api-football
+500,Bologna,2026,away,ffffff,ffffff,003163,d9fd71,d9fd71,a63830,2,1,api-football
+3364,Borac Banja Luka,2026,home,e7001e,e7001e,ffffff,912ff1,912ff1,050505,4,4,api-football
+3364,Borac Banja Luka,2026,away,ffffff,ffffff,050505,912ff1,912ff1,050505,4,5,api-football
+165,Borussia Dortmund,2026,home,ffda27,ffda27,000000,4525ff,4525ff,ffbe00,4,2,api-football
+165,Borussia Dortmund,2026,away,000000,161618,000000,4525ff,4525ff,ffbe00,1,2,api-football
+163,Borussia Mönchengladbach,2026,home,ffffff,ffffff,050505,ff8e04,ff8e04,0d0d0d,2,2,api-football
+163,Borussia Mönchengladbach,2026,away,000000,000000,ffffff,ff8e04,ff8e04,0d0d0d,2,2,api-football
+1113,Bosnia & Herzegovina,2026,home,1752a7,1752a7,fcff2d,000000,000000,ffffff,1,1,api-football
+1113,Bosnia & Herzegovina,2026,away,ffffff,ffffff,104b98,000000,000000,ffffff,2,2,api-football
+35,Bournemouth,2026,home,ff0000,ff0000,fcfcfc,4fa7be,4fa7be,f9fafb,3,2,api-football
+35,Bournemouth,2026,away,d0ff14,d0ff14,0d0d0f,4fa7be,4fa7be,f9fafb,2,2,wikipedia:Bournemouth F.C.
+319,Brann,2026,home,df0000,df0000,ffffff,080808,080808,fdf9f9,4,3,api-football
+319,Brann,2026,away,055dcd,055dcd,f5f5f5,080808,080808,fdf9f9,2,2,api-football
+4359,Bravo,2026,home,ffea00,ffea00,2f457c,8a1e1e,8a1e1e,ffffff,1,1,api-football
+4359,Bravo,2026,away,21416e,21416e,ffffff,8a1e1e,8a1e1e,ffffff,1,1,api-football
+6,Brazil,2026,home,eae380,eae380,1edb80,47484d,47484d,c8d77c,3,3,api-football
+6,Brazil,2026,away,313a97,313a97,f8df40,47484d,47484d,c8d77c,1,1,api-football
+55,Brentford,2026,home,ff0000,ff0000,000000,c597c6,c597c6,080808,3,2,api-football
+55,Brentford,2026,away,f9fd1c,f9fd1c,0d0d0d,c597c6,c597c6,080808,1,2,api-football
+51,Brighton,2026,home,20429d,20429d,fcfcfc,fff200,fff200,faf4f4,5,3,api-football
+51,Brighton,2026,away,ffffff,ffffff,0d0d0f,fff200,fff200,faf4f4,3,2,wikipedia:Brighton & Hove Albion F.C.
+2246,CFR 1907 Cluj,2026,home,b6122a,b6122a,ffffff,eef148,eef148,ffffff,2,2,api-football
+2246,CFR 1907 Cluj,2026,away,ffffff,ffffff,0d0d0f,eef148,eef148,ffffff,1,2,wikipedia:CFR Cluj
+1426,CSKA 1948,2026,home,db2232,db2232,ffffff,c2bcbe,c2bcbe,f5f0f0,2,2,api-football
+1426,CSKA 1948,2026,away,ffffff,ffffff,d00e1e,c2bcbe,c2bcbe,f5f0f0,2,2,api-football
+853,CSKA Sofia,2026,home,bd0f21,bd0f21,ffffff,b2fd12,b2fd12,ffffff,4,4,api-football
+853,CSKA Sofia,2026,away,fdfcfc,fdfcfc,b8343d,b2fd12,b2fd12,ffffff,3,4,api-football
+356,Caernarfon Town,2026,home,ffff00,ffff00,0d0d0f,,,,0,0,wikipedia:Caernarfon Town F.C.
+356,Caernarfon Town,2026,away,800000,800000,88a7e0,00ff00,00ff00,000000,1,1,api-football
+490,Cagliari,2026,home,002454,002454,ffffff,a74d63,a74d63,050505,2,2,api-football
+490,Cagliari,2026,away,ffffff,ffffff,0d0d0f,a74d63,a74d63,050505,3,3,wikipedia:Cagliari Calcio
+5529,Canada,2026,home,a70115,a70115,ffffff,1b3186,1b3186,ffffff,2,2,api-football
+5529,Canada,2026,away,383838,383838,dddddd,1b3186,1b3186,ffffff,1,2,api-football
+1533,Cape Verde Islands,2026,home,0a478a,0a478a,f8f8f7,d388c8,d388c8,000033,1,1,api-football
+1533,Cape Verde Islands,2026,away,ffffff,ffffff,3f4788,d388c8,d388c8,000033,2,2,api-football
+4360,Celje,2026,home,1a2e6b,1a2e6b,ffe55b,e7ff00,e7ff00,0d0d0d,3,3,api-football
+4360,Celje,2026,away,f55824,f55824,050505,e7ff00,e7ff00,0d0d0d,3,4,api-football
+538,Celta Vigo,2026,home,b8d4f2,b8d4f2,050505,5d4897,5d4897,fdfbf7,4,2,api-football
+538,Celta Vigo,2026,away,0a2339,ffffff,fafafa,5d4897,5d4897,fdfbf7,3,4,wikipedia:RC Celta de Vigo (kit image)
+247,Celtic,2026,home,ffffff,ffffff,d1c19e,f3e444,f3e444,121111,1,1,api-football
+247,Celtic,2026,away,114b40,114b40,fafafa,f3e444,f3e444,121111,1,1,wikipedia:Celtic F.C.
+49,Chelsea,2026,home,1532c1,1532c1,f7d444,1d5160,1d5160,fcfcfc,3,2,api-football
+49,Chelsea,2026,away,000000,000000,fafafa,1d5160,1d5160,fcfcfc,2,2,wikipedia:Chelsea F.C.
+569,Club Brugge KV,2026,home,000000,000000,ffffff,fb8501,fb8501,0a0a0a,1,1,api-football
+569,Club Brugge KV,2026,away,f6ede6,f6ede6,141a35,fb8501,fb8501,0a0a0a,1,1,api-football
+669,Coleraine FC,2026,home,eeda4d,eeda4d,fcf4f4,660033,660033,ffffff,1,1,api-football
+669,Coleraine FC,2026,away,ffffff,ffffff,306eff,660033,660033,ffffff,1,1,api-football
+8,Colombia,2026,home,f0e975,f0e975,003399,7a8177,7a8177,261818,3,2,api-football
+8,Colombia,2026,away,243561,243561,fafafa,bfbfbf,bfbfbf,1e1a1a,1,1,wikipedia:Colombia national football team
+895,Como,2026,home,044aa0,044aa0,ffffff,e4e027,e4e027,f2f5f7,3,3,api-football
+895,Como,2026,away,ffffff,ffffff,0d0d0f,e4e027,e4e027,f2f5f7,3,4,wikipedia:Como 1907 (kit image)
+1508,Congo DR,2026,home,6bc7f1,6bc7f1,ffffff,34df33,34df33,ffffff,1,1,api-football
+1508,Congo DR,2026,away,ffffff,ffffff,44a6d6,34df33,34df33,ffffff,2,2,api-football
+1346,Coventry,2026,home,99ccff,99ccff,f67659,1f6650,1f6650,ffffff,2,1,api-football
+1346,Coventry,2026,away,f5f3f1,f5f3f1,0d0d0f,1f6650,1f6650,ffffff,3,2,wikipedia:Coventry City F.C.
+350,Cracovia Krakow,2026,home,fcfcfc,fcfcfc,000000,13dab7,13dab7,ffffff,5,5,api-football
+350,Cracovia Krakow,2026,away,000000,000000,fafafa,13dab7,13dab7,ffffff,4,5,wikipedia:KS Cracovia
+3,Croatia,2026,home,ffffff,ffffff,4168cb,e3d243,e3d243,0d0d0d,1,1,api-football
+3,Croatia,2026,away,274ebb,274ebb,ffffff,e3d243,e3d243,0d0d0d,3,2,api-football
+52,Crystal Palace,2026,home,e0dede,e0dede,fcfcfc,a6ce8b,a6ce8b,000400,3,2,api-football
+52,Crystal Palace,2026,away,000000,000000,fafafa,a6ce8b,a6ce8b,000400,2,2,wikipedia:Crystal Palace F.C.
+5530,Curaçao,2026,home,607bc8,607bc8,edde6d,ff8b00,ff8b00,ffffff,1,1,api-football
+5530,Curaçao,2026,away,f2e089,f2e089,1903bf,ff8b00,ff8b00,ffffff,1,2,api-football
+770,Czechia,2026,home,cc0000,cc0000,ffffff,bbe6fb,bbe6fb,000000,2,2,api-football
+770,Czechia,2026,away,fefefe,fefefe,a18045,bbe6fb,bbe6fb,000000,1,1,api-football
+2392,Debreceni VSC,2026,home,cc0000,cc0000,ffffff,ff0000,ff0000,000000,2,2,api-football
+2392,Debreceni VSC,2026,away,ffffff,ffffff,cc0000,ff0000,ff0000,000000,2,2,api-football
+544,Deportivo La Coruna,2026,home,edf0f3,edf0f3,015994,1e201f,1e201f,ffffff,4,2,api-football
+544,Deportivo La Coruna,2026,away,000000,ffffff,fafafa,1e201f,1e201f,ffffff,3,3,wikipedia:Deportivo de A Coruña (kit image)
+670,Derry City,2026,home,ffffff,ffffff,0d0d0d,000000,000000,ffffff,2,2,api-football
+670,Derry City,2026,away,009900,009900,dd0000,000000,000000,ffffff,2,2,api-football
+3745,Dečić,2026,home,2c4fb7,2c4fb7,ffffff,5d5f60,5d5f60,ffffff,1,1,api-football
+3745,Dečić,2026,away,ffffff,ffffff,0d0d0f,,,,0,0,wikipedia:FK Dečić
+3499,Dila,2026,home,990000,990000,dd0000,2fd02b,2fd02b,222226,1,1,api-football
+3499,Dila,2026,away,ffffff,ffffff,dd0000,f58825,f58825,222226,2,2,api-football
+394,Dinamo Minsk,2026,home,ffffff,ffffff,0d0d0d,0f0f0f,0f0f0f,ffffff,2,2,api-football
+394,Dinamo Minsk,2026,away,3a5ea9,3a5ea9,0d0d0d,0f0f0f,0f0f0f,ffffff,3,3,api-football
+2262,Dinamo Tbilisi,2026,home,0042ff,0042ff,ffffff,121211,121211,ffffff,1,1,api-football
+2262,Dinamo Tbilisi,2026,away,ffffff,ffffff,2a67d2,121211,121211,ffffff,1,1,api-football
+3326,Dinamo Tirana,2026,home,0033ff,0033ff,ffffff,fafb00,fafb00,000000,2,2,api-football
+3326,Dinamo Tirana,2026,away,ffffff,ffffff,0033ff,00ff00,00ff00,000000,4,4,api-football
+620,Dinamo Zagreb,2026,home,052d72,052d72,ffffff,f09e2d,f09e2d,ffffff,3,2,api-football
+620,Dinamo Zagreb,2026,away,fafafa,fafafa,2a4dbd,f09e2d,f09e2d,ffffff,2,3,api-football
+14281,Drita,2026,home,ffffff,ffffff,1a64c7,0e6ab0,0e6ab0,000000,4,4,api-football
+14281,Drita,2026,away,1158b8,1158b8,ffffff,00ff00,00ff00,000000,4,4,api-football
+14393,Dukagjini,2026,home,ffffff,000000,ffffff,00ff00,00ff00,000000,1,1,api-football
+14393,Dukagjini,2026,away,ffffff,ffffff,339933,00ff00,00ff00,000000,1,1,api-football
+2257,Dunajska Streda,2026,home,ffd500,ffd500,0008ff,ce10e9,ce10e9,ffffff,2,2,api-football
+2257,Dunajska Streda,2026,away,2d5d36,2d5d36,e76731,ce10e9,ce10e9,ffffff,2,2,api-football
+572,Dynamo Kyiv,2026,home,ffffff,ffffff,0b2d68,c3ff00,c3ff00,ffffff,2,2,api-football
+572,Dynamo Kyiv,2026,away,116acf,116acf,ffffff,c3ff00,c3ff00,ffffff,2,2,api-football
+2382,Ecuador,2026,home,ebd31e,ebd31e,0a2175,5f9c6e,5f9c6e,ffffff,2,2,api-football
+2382,Ecuador,2026,away,0d183b,0d183b,fafafa,5f9c6e,5f9c6e,ffffff,1,2,wikipedia:Ecuador national football team
+3327,Egnatia Rrogozhinë,2026,home,2f8c62,2f8c62,ffffff,f1f291,f1f291,0a0909,4,4,api-football
+3327,Egnatia Rrogozhinë,2026,away,ffffff,808080,ffffff,f1f291,f1f291,0a0909,3,4,api-football
+32,Egypt,2026,home,ff0000,ff0000,d0c190,2d6e86,2d6e86,050505,1,1,api-football
+32,Egypt,2026,away,ffffff,ffffff,0d0d0f,ceff00,ceff00,1e1919,3,2,wikipedia:Egypt national football team
+169,Eintracht Frankfurt,2026,home,f00a0a,f00a0a,f7f2f2,64e289,64e289,000000,2,2,api-football
+169,Eintracht Frankfurt,2026,away,f5f5f5,f5f5f5,121111,64e289,64e289,000000,2,2,api-football
+797,Elche,2026,home,ffffff,ffffff,08772b,06a72f,06a72f,ffffff,4,3,api-football
+797,Elche,2026,away,5f04b4,5f04b4,fafafa,06a72f,06a72f,ffffff,2,2,wikipedia:Elche CF
+10,England,2026,home,e7e7f0,e7e7f0,e01b1b,f3a53d,f3a53d,1a1619,2,2,api-football
+10,England,2026,away,ffffff,ffffff,2a2f3c,f3a53d,f3a53d,1a1619,4,3,api-football
+540,Espanyol,2026,home,1b549b,1b549b,ffffff,b4b4b4,b4b4b4,fffbfa,4,2,api-football
+540,Espanyol,2026,away,ff0000,ffffff,0d0d0f,b4b4b4,b4b4b4,fffbfa,3,3,wikipedia:RCD Espanyol (kit image)
+110,Estac Troyes,2026,home,005ebd,005ebd,ffffff,f6d63e,f6d63e,0e0e0f,2,2,api-football
+110,Estac Troyes,2026,away,eedbc7,ffffff,0d0d0f,f6d63e,f6d63e,0e0e0f,2,2,wikipedia:ES Troyes AC (kit image)
+10125,Europa,2026,home,00594f,00594f,fafafa,,,,0,0,wikipedia:Europa F.C.
+10125,Europa,2026,away,ffffff,ffffff,dd0000,000000,000000,ffffff,1,1,api-football
+45,Everton,2026,home,0237ab,0237ab,ffffff,2dd77a,2dd77a,0d0d0d,3,2,api-football
+45,Everton,2026,away,f6f6f4,f6f6f4,202a88,2dd77a,2dd77a,0d0d0d,2,2,api-football
+562,FC Astana,2026,home,ffe438,ffe438,2a34a7,e30219,e30219,ffffff,1,1,api-football
+562,FC Astana,2026,away,0000ff,0000ff,fafafa,,,,0,0,wikipedia:FC Astana
+170,FC Augsburg,2026,home,fcfcfc,fcfcfc,ff0000,522869,522869,f1f0f0,3,2,api-football
+170,FC Augsburg,2026,away,016c76,016c76,fafafa,522869,522869,f1f0f0,2,2,wikipedia:FC Augsburg
+400,FC Copenhagen,2026,home,ffffff,ffffff,3454a5,050505,050505,d5dce8,4,3,api-football
+400,FC Copenhagen,2026,away,ffffff,ffffff,3454a5,050505,050505,d5dce8,1,2,api-football
+684,FC Differdange 03,2026,home,ff0000,ff0000,0d0d0f,,,,0,0,wikipedia:FC Differdange 03
+684,FC Differdange 03,2026,away,030303,030303,ffffff,1b78d0,1b78d0,ffffff,1,1,api-football
+3502,FC Iberia 1999,2026,home,ff0000,ff0000,ffffff,11df33,11df33,222226,4,4,api-football
+3502,FC Iberia 1999,2026,away,000000,808080,ffffff,000000,808080,222226,3,3,api-football
+2273,FC Levadia Tallinn,2026,home,008c00,008c00,ffffff,66ff00,66ff00,000000,2,2,api-football
+2273,FC Levadia Tallinn,2026,away,ffffff,ffffff,008040,66ff00,66ff00,000000,1,1,api-football
+606,FC Lugano,2026,home,000000,000000,ffffff,db444b,db444b,f9f5f5,4,3,api-football
+606,FC Lugano,2026,away,ffffff,ffffff,0d0d0f,db444b,db444b,f9f5f5,2,2,wikipedia:FC Lugano (kit image)
+397,FC Midtjylland,2026,home,000000,000000,f3f1f1,f5ff42,f5ff42,030303,3,2,api-football
+397,FC Midtjylland,2026,away,ffffff,ffffff,0d0d0f,f5ff42,f5ff42,030303,3,2,wikipedia:FC Midtjylland
+3684,FC Noah,2026,home,000000,000000,dd0000,fafb00,fafb00,000000,2,2,api-football
+3684,FC Noah,2026,away,ffffff,ffffff,000000,00ff00,00ff00,000000,2,2,api-football
+398,FC Nordsjaelland,2026,home,b21911,808080,b21911,217d48,217d48,ffffff,2,3,api-football
+398,FC Nordsjaelland,2026,away,000055,000055,fafafa,217d48,217d48,ffffff,2,3,wikipedia:FC Nordsjælland
+212,FC Porto,2026,home,ffffff,ffffff,013388,def187,def187,12244d,1,1,api-football
+212,FC Porto,2026,away,41001d,41001d,fafafa,,,,0,0,wikipedia:FC Porto
+1011,FC ST. Gallen,2026,home,23845d,23845d,ffffff,fd78a7,fd78a7,050505,3,2,api-football
+1011,FC ST. Gallen,2026,away,050505,050505,ffffff,fd78a7,fd78a7,050505,2,2,api-football
+591,FC Santa Coloma,2026,home,ffffff,ffffff,ff0000,fafb00,fafb00,000000,2,2,api-football
+591,FC Santa Coloma,2026,away,ffffff,ffffff,031c61,00ff00,00ff00,000000,1,1,api-football
+174,FC Schalke 04,2026,home,082e75,082e75,ffffff,8fd38d,8fd38d,0a0a0a,2,2,api-football
+174,FC Schalke 04,2026,away,ffffff,ffffff,0d0d0f,8fd38d,8fd38d,0a0a0a,2,2,wikipedia:FC Schalke 04 (kit image)
+630,FC Sion,2026,home,d92321,d92321,ffffff,c6d200,c6d200,ffffff,2,3,api-football
+630,FC Sion,2026,away,ffffff,ffffff,e9342d,c6d200,c6d200,ffffff,2,3,api-football
+1012,FC Thun,2026,home,b7012d,b7012d,ffffff,1d1d1d,1d1d1d,ffffff,2,2,api-football
+1012,FC Thun,2026,away,ffffff,ffffff,0d0d0f,1d1d1d,1d1d1d,ffffff,2,2,wikipedia:FC Thun
+660,FC Vaduz,2026,home,ff0000,ff0000,ffffff,050505,050505,ffffff,2,1,api-football
+660,FC Vaduz,2026,away,2f2f2f,2f2f2f,ffffff,050505,050505,ffffff,2,1,api-football
+559,FCSB,2026,home,c83b3e,c83b3e,fafafa,000000,000000,ffffff,1,1,api-football
+559,FCSB,2026,away,ffffff,ffffff,0d0d0f,000000,000000,ffffff,1,1,wikipedia:FCSB
+598,FK Crvena Zvezda,2026,home,ffffff,ffffff,121111,818181,818181,ffffff,3,2,api-football
+598,FK Crvena Zvezda,2026,away,000055,ffffff,fafafa,818181,818181,ffffff,3,3,wikipedia:Red Star Belgrade (kit image)
+1122,FK Jablonec,2026,home,4a9581,4a9581,ffffff,ebde00,ebde00,000000,3,3,api-football
+1122,FK Jablonec,2026,away,333333,333333,fafafa,ebde00,ebde00,000000,2,4,wikipedia:FK Jablonec
+661,FK Liepaja,2026,home,ffffff,ffffff,dd0000,ff6600,ff6600,000000,1,1,api-football
+661,FK Liepaja,2026,away,00ff40,00ff40,000000,ff6600,ff6600,000000,2,2,api-football
+573,FK Partizan,2026,home,ffffff,ffffff,000000,bce647,bce647,0a0a0a,3,3,api-football
+573,FK Partizan,2026,away,213454,213454,ffffff,bce647,bce647,0a0a0a,2,3,api-football
+679,FK Sarajevo,2026,home,600020,600020,fafafa,,,,0,0,wikipedia:FK Sarajevo
+679,FK Sarajevo,2026,away,ffffff,ffffff,990033,000000,000000,dd0000,1,1,api-football
+2259,FK Tobol Kostanay,2026,home,ffff33,ffff33,dd0000,f26900,f26900,ffffff,2,1,api-football
+2259,FK Tobol Kostanay,2026,away,ffffff,ffffff,dd0000,f26900,f26900,ffffff,2,1,api-football
+586,FK Zalgiris Vilnius,2026,home,ffffff,ffffff,007434,d8f604,d8f604,ffffff,2,2,api-football
+586,FK Zalgiris Vilnius,2026,away,0f0f10,0f0f10,006d00,d8f604,d8f604,ffffff,2,2,api-football
+164,FSV Mainz 05,2026,home,ff0000,ff0000,ffffff,90e4e4,90e4e4,fffcfc,3,2,api-football
+164,FSV Mainz 05,2026,away,480655,480655,bfbfcc,90e4e4,90e4e4,fffcfc,1,2,api-football
+611,Fenerbahçe,2026,home,f2ea82,f2ea82,ffffff,9dd05f,9dd05f,ffffff,4,4,api-football
+611,Fenerbahçe,2026,away,ffffff,ffffff,0d0d0f,9dd05f,9dd05f,ffffff,2,3,wikipedia:Fenerbahçe S.K. (football) (kit image)
+651,Ferencvarosi TC,2026,home,ffffff,ffffff,151c33,cffb20,cffb20,ffffff,4,4,api-football
+651,Ferencvarosi TC,2026,away,000000,000000,fafafa,cffb20,cffb20,ffffff,2,3,wikipedia:Ferencvárosi TC
+209,Feyenoord,2026,home,ffffff,ff0000,0d0d0f,,,,0,0,wikipedia:Feyenoord (kit image)
+209,Feyenoord,2026,away,73c9f9,73c9f9,ffffff,8efd71,8efd71,0d0d0d,1,1,api-football
+502,Fiorentina,2026,home,693586,693586,fffdff,962dfa,962dfa,ffffff,2,3,api-football
+502,Fiorentina,2026,away,ffffff,ffffff,855ba9,962dfa,962dfa,ffffff,2,2,api-football
+687,Flora Tallinn,2026,home,249603,249603,ffffff,ff6600,ff6600,000000,3,3,api-football
+687,Flora Tallinn,2026,away,ffffff,ffffff,0a0a0a,ff6600,ff6600,000000,3,3,api-football
+4625,Floriana,2026,home,009040,009040,000000,fafb00,fafb00,000000,2,2,api-football
+4625,Floriana,2026,away,ffffff,008000,0d0d0f,fafb00,fafb00,000000,1,1,wikipedia:Floriana F.C.
+2,France,2026,home,1a55bd,1a55bd,ffffff,3bb67a,3bb67a,171515,3,3,api-football
+2,France,2026,away,d2eae7,d2eae7,0f0f10,3bb67a,3bb67a,171515,2,1,api-football
+512,Frosinone,2026,home,eeae0d,eeae0d,013aad,dd2f09,dd2f09,ffffff,3,3,api-football
+512,Frosinone,2026,away,fefef3,fefef3,0d0d0f,dd2f09,dd2f09,ffffff,3,3,wikipedia:Frosinone Calcio
+36,Fulham,2026,home,ffffff,ffffff,000000,59a5f2,59a5f2,b6dcf2,3,2,api-football
+36,Fulham,2026,away,e13637,e13637,fcfcfc,59a5f2,59a5f2,b6dcf2,1,2,api-football
+357,GAP Connah S Quay FC,2026,home,ef0000,ef0000,0d0d0f,,,,0,0,wikipedia:Connah's Quay Nomads F.C.
+357,GAP Connah S Quay FC,2026,away,333333,333333,ffff00,66ff00,66ff00,000000,1,1,api-football
+3484,GKS Katowice,2026,home,ffcc00,ffcc00,000000,1dfc8f,1dfc8f,fefefe,5,5,api-football
+3484,GKS Katowice,2026,away,00502b,00502b,fafafa,1dfc8f,1dfc8f,fefefe,4,7,wikipedia:GKS Katowice
+2170,Gais,2026,home,0a8f00,0a8f00,ffffff,e23113,e23113,ffffff,1,1,api-football
+2170,Gais,2026,away,ffffff,ffffff,121212,e23113,e23113,ffffff,1,1,api-football
+645,Galatasaray,2026,home,fc8c1a,fc8c1a,fdfcfc,b565aa,b565aa,f8fcfb,1,1,api-football
+645,Galatasaray,2026,away,fc8c1a,fc8c1a,a52b40,0c5c33,0c5c33,f8fcfb,1,1,api-football
+495,Genoa,2026,home,7b242f,7b242f,ecf23e,fad909,fad909,0c0a00,4,4,api-football
+495,Genoa,2026,away,f2e8dc,ffffff,0d0d0f,fad909,fad909,0c0a00,2,2,wikipedia:Genoa CFC (kit image)
+631,Gent,2026,home,0c468e,0c468e,ffffff,16a134,16a134,ffffff,2,3,api-football
+631,Gent,2026,away,ffffff,ffffff,0d0d0f,16a134,16a134,ffffff,1,3,wikipedia:KAA Gent
+25,Germany,2026,home,ffffff,ffffff,000000,4f9b9c,4f9b9c,ecede8,3,3,api-football
+25,Germany,2026,away,2c3d58,2c3d58,ffffff,4f9b9c,4f9b9c,ecede8,1,1,api-football
+546,Getafe,2026,home,063ba1,063ba1,ffffff,191b16,191b16,f7f7f7,5,3,api-football
+546,Getafe,2026,away,7b0018,7b0018,fafafa,191b16,191b16,f7f7f7,5,3,wikipedia:Getafe CF
+1504,Ghana,2026,home,f1d375,f1d375,0f0f0f,f65b96,f65b96,0a0a0a,1,1,api-football
+1504,Ghana,2026,away,f8cd5c,f8cd5c,0d0d0f,f65b96,f65b96,0a0a0a,3,2,wikipedia:Ghana national football team
+5352,Glentoran,2026,home,008822,008822,fafafa,,,,0,0,wikipedia:Glentoran F.C.
+5352,Glentoran,2026,away,ffffff,ffffff,000000,cccccc,cccccc,000000,1,1,api-football
+340,Gornik Zabrze,2026,home,ffffff,ffffff,b6a220,de6f29,de6f29,f2f2f2,5,6,api-football
+340,Gornik Zabrze,2026,away,000000,000000,fafafa,de6f29,de6f29,f2f2f2,6,9,wikipedia:Górnik Zabrze
+2402,Gyori ETO FC,2026,home,006666,006666,ffffff,6633cc,6633cc,cccc66,3,3,api-football
+2402,Gyori ETO FC,2026,away,ffffff,ffffff,009900,6633cc,6633cc,cccc66,3,3,api-football
+4133,HB Torshavn,2026,home,ff0000,ff0000,ffffff,fafb00,fafb00,000000,1,1,api-football
+4133,HB Torshavn,2026,away,4682b4,4682b4,ffffff,00ff00,00ff00,000000,1,1,api-football
+649,HJK Helsinki,2026,home,ffffff,ffffff,0b4eea,e83f2c,e83f2c,ffffff,2,2,api-football
+649,HJK Helsinki,2026,away,000066,000066,fafafa,e83f2c,e83f2c,ffffff,2,2,wikipedia:Helsingin Jalkapalloklubi
+608,HNK Hajduk Split,2026,home,ffffff,ffffff,c00e0d,635bc7,635bc7,ffffff,4,2,api-football
+608,HNK Hajduk Split,2026,away,2f468b,2f468b,ffffff,635bc7,635bc7,ffffff,3,2,api-football
+561,HNK Rijeka,2026,home,ffffff,ffffff,355aaa,ff5a00,ff5a00,ffffff,2,3,api-football
+561,HNK Rijeka,2026,away,0f0007,0f0007,46a8d2,ff5a00,ff5a00,ffffff,3,3,api-football
+2386,Haiti,2026,home,ffffff,ffffff,0000ff,0d0d0d,0d0d0d,ffffff,1,1,api-football
+2386,Haiti,2026,away,3300ff,3300ff,ffffff,0d0d0d,0d0d0d,ffffff,1,2,api-football
+175,Hamburger SV,2026,home,ffffff,ffffff,050505,1c1c1d,1c1c1d,fcfcfc,2,2,api-football
+175,Hamburger SV,2026,away,0059ff,0059ff,ffffff,1c1c1d,1c1c1d,fcfcfc,2,2,api-football
+363,Hammarby FF,2026,home,ffffff,ffffff,008000,287109,287109,ffffff,2,2,api-football
+363,Hammarby FF,2026,away,f7e900,f7e900,ffffff,287109,287109,ffffff,1,2,api-football
+4626,Hamrun Spartans,2026,home,d00621,d00621,ffffff,affda9,affda9,ffffff,1,1,api-football
+4626,Hamrun Spartans,2026,away,ff0000,ff0000,0d0d0f,,,,0,0,wikipedia:Hamrun Spartans F.C.
+563,Hapoel Beer Sheva,2026,home,ff0000,ff0000,ffffff,3c3b3c,3c3b3c,ffffff,4,4,api-football
+563,Hapoel Beer Sheva,2026,away,ffffff,ffffff,0d0d0f,3c3b3c,3c3b3c,ffffff,2,3,wikipedia:Hapoel Be'er Sheva F.C.
+4501,Hapoel Tel Aviv,2026,home,ff0000,808080,ffffff,000000,808080,ffffff,3,3,api-football
+4501,Hapoel Tel Aviv,2026,away,cc0000,cc0000,ffffff,000000,808080,ffffff,1,3,api-football
+254,Heart Of Midlothian,2026,home,54243a,54243a,ffffff,f7974e,f7974e,ffffff,3,2,api-football
+254,Heart Of Midlothian,2026,away,ffffff,ffffff,0d0d0f,f7974e,f7974e,ffffff,1,2,wikipedia:Heart of Midlothian F.C.
+3861,Hegelmann Litauen,2026,home,ffffff,ffffff,0d0d0f,,,,0,0,wikipedia:FC Hegelmann
+3861,Hegelmann Litauen,2026,away,ffffff,ffffff,0080ff,00ff00,00ff00,000000,1,1,api-football
+249,Hibernian,2026,home,057430,057430,ffffff,f8c2c6,f8c2c6,000000,3,2,api-football
+249,Hibernian,2026,away,f0ece5,f0ece5,0d0d0f,f8c2c6,f8c2c6,000000,2,2,wikipedia:Hibernian F.C.
+3723,Hradec Králové,2026,home,ffffff,ffffff,000000,3cd9f8,3cd9f8,ffffff,3,2,api-football
+3723,Hradec Králové,2026,away,000000,000000,fafafa,3cd9f8,3cd9f8,ffffff,1,1,wikipedia:FC Hradec Králové
+64,Hull City,2026,home,e96e24,e96e24,ffffff,203e40,203e40,f9fafa,3,2,api-football
+64,Hull City,2026,away,ffffff,ffffff,0d0d0f,203e40,203e40,f9fafa,3,2,wikipedia:Hull City A.F.C.
+366,IFK Goteborg,2026,home,e6e4e6,e6e4e6,313e6e,0df50d,0df50d,000000,2,2,api-football
+366,IFK Goteborg,2026,away,e1bc13,e1bc13,040d7f,0df50d,0df50d,000000,2,2,api-football
+1163,Ilves,2026,home,ffff00,ffff00,339900,000000,000000,ffffff,3,3,api-football
+1163,Ilves,2026,away,008030,008030,fafafa,000000,000000,ffffff,1,2,wikipedia:Ilves (football)
+505,Inter,2026,home,024ec0,024ec0,0dd6f6,fbcb4c,fbcb4c,0a0a0a,4,5,api-football
+505,Inter,2026,away,edf3f7,edf3f7,484f6a,fbcb4c,fbcb4c,0a0a0a,2,3,api-football
+3342,Inter Club d'Escaldes,2026,home,0000ff,0000ff,ffffff,fafb00,fafb00,000000,3,3,api-football
+3342,Inter Club d'Escaldes,2026,away,05bae7,05bae7,0000ff,00ff00,00ff00,000000,4,4,api-football
+1164,Inter Turku,2026,home,0067ce,0067ce,ffffff,ddff52,ddff52,ffffff,4,4,api-football
+1164,Inter Turku,2026,away,ff0000,ff0000,ffffff,ddff52,ddff52,ffffff,2,3,api-football
+57,Ipswich,2026,home,0055aa,0055aa,ffffff,63a8d1,63a8d1,ffffff,3,2,api-football
+57,Ipswich,2026,away,dbd0b3,dbd0b3,030303,63a8d1,63a8d1,ffffff,2,2,api-football
+22,Iran,2026,home,faeffe,faeffe,ff0000,cbe641,cbe641,000000,1,1,api-football
+22,Iran,2026,away,cc0000,cc0000,ffffff,cbe641,cbe641,000000,1,2,api-football
+1567,Iraq,2026,home,f5f9f7,f5f9f7,030303,f7e02b,f7e02b,050505,1,1,api-football
+1567,Iraq,2026,away,276e4c,276e4c,fafafa,f7e02b,f7e02b,050505,1,2,api-football
+1501,Ivory Coast,2026,home,ff7c0a,ff7c0a,ffffff,58d8fb,58d8fb,1d1a1a,2,2,api-football
+1501,Ivory Coast,2026,away,ffffff,ffffff,f9741e,58d8fb,58d8fb,1d1a1a,1,2,api-football
+336,Jagiellonia,2026,home,fff700,fff700,d90d0d,10f0dc,10f0dc,ff004a,6,6,api-football
+336,Jagiellonia,2026,away,fefce7,fefce7,0d0d0f,10f0dc,10f0dc,ff004a,4,6,wikipedia:Jagiellonia Białystok
+12,Japan,2026,home,233251,233251,ffffff,f3e60e,f3e60e,f6f2f2,1,1,api-football
+12,Japan,2026,away,ffffff,ffffff,0d0d0f,f3e60e,f3e60e,f6f2f2,2,3,wikipedia:Japan national football team
+1548,Jordan,2026,home,ffffff,ffffff,f10e0e,000000,000000,f8f7f7,1,2,api-football
+1548,Jordan,2026,away,ff0000,ff0000,ffffff,000000,000000,f8f7f7,1,1,api-football
+496,Juventus,2026,home,ffffff,ffffff,f0efef,6d98dd,6d98dd,000000,3,3,api-football
+496,Juventus,2026,away,ffa8c6,ffa8c6,0d0d0f,6d98dd,6d98dd,000000,1,2,wikipedia:Juventus FC
+701,KI Klaksvik,2026,home,1c41b0,1c41b0,ffffff,157a78,157a78,f9f5f5,4,4,api-football
+701,KI Klaksvik,2026,away,ffffff,ffffff,000000,157a78,157a78,f9f5f5,3,4,api-football
+664,Kairat Almaty,2026,home,000000,000000,dd0000,fa57f1,fa57f1,367aae,4,2,api-football
+664,Kairat Almaty,2026,away,ffffff,ffffff,0d0d0f,fa57f1,fa57f1,367aae,3,3,wikipedia:FC Kairat
+662,Kalju Nomme,2026,home,000000,000000,cc33cc,93fe01,93fe01,000000,1,1,api-football
+662,Kalju Nomme,2026,away,ff00ff,ff00ff,000000,93fe01,93fe01,000000,2,2,api-football
+3872,Kauno Žalgiris,2026,home,006600,006600,ffffff,000000,000000,ffffff,4,4,api-football
+3872,Kauno Žalgiris,2026,away,ffffff,ffffff,0d0d0f,000000,000000,ffffff,3,5,wikipedia:FK Kauno Žalgiris
+4374,Koper,2026,home,fff700,fff700,053e8c,97c2fa,97c2fa,ffffff,1,1,api-football
+4374,Koper,2026,away,171717,171717,e8e7e9,97c2fa,97c2fa,ffffff,1,1,api-football
+346,Korona Kielce,2026,home,ffcc11,ffcc11,0a0a0a,479ee5,479ee5,ffffff,5,5,api-football
+346,Korona Kielce,2026,away,000000,000000,fafafa,479ee5,479ee5,ffffff,3,5,wikipedia:Korona Kielce
+1165,KuPS,2026,home,ffef2f,ffef2f,cd5313,0ea6eb,0ea6eb,696c7d,5,5,api-football
+1165,KuPS,2026,away,efefef,efefef,121212,0ea6eb,0ea6eb,696c7d,3,3,api-football
+17161,LNZ Cherkasy,2026,home,5f3377,5f3377,ffffff,14fffb,14fffb,ffffff,1,1,api-football
+17161,LNZ Cherkasy,2026,away,ffffff,ffffff,000000,14fffb,14fffb,ffffff,1,1,api-football
+2249,La Fiorita,2026,home,120a8f,120a8f,fde910,ffff00,ffff00,000000,1,1,api-football
+2249,La Fiorita,2026,away,,,,,,,0,0,
+5354,Larne,2026,home,c82831,c82831,ffffff,000000,000000,ffffff,4,4,api-football
+5354,Larne,2026,away,ffffff,ffffff,e42525,000000,000000,ffffff,3,4,api-football
+1026,Lask Linz,2026,home,f5f4f6,f5f4f6,000000,e7e435,e7e435,fbf9f9,1,1,api-football
+1026,Lask Linz,2026,away,000000,000000,fafafa,3d488b,3d488b,fbf9f9,2,1,wikipedia:LASK
+487,Lazio,2026,home,ffffff,ffffff,27324f,e78e3d,e78e3d,eff2ed,2,3,api-football
+487,Lazio,2026,away,ffffff,ffffff,0d0d0f,e78e3d,e78e3d,eff2ed,3,3,wikipedia:SS Lazio
+111,Le Havre,2026,home,a4def9,a4def9,ffffff,e678dc,e678dc,ffffff,3,2,api-football
+111,Le Havre,2026,away,f0f7ef,f0f7ef,0d0d0f,e678dc,e678dc,ffffff,2,1,wikipedia:Le Havre AC
+1298,Le Mans,2026,home,ee1132,ee1132,f3f3ed,137cd9,137cd9,faf5f8,3,3,api-football
+1298,Le Mans,2026,away,ffff00,ffff00,0d0d0f,137cd9,137cd9,faf5f8,2,2,wikipedia:Le Mans FC
+867,Lecce,2026,home,fbc546,fbc546,c32728,8dae47,8dae47,050505,2,2,api-football
+867,Lecce,2026,away,ffffff,ffffff,0d0d0f,8dae47,8dae47,050505,2,3,wikipedia:US Lecce
+347,Lech Poznan,2026,home,002f8d,002f8d,ffffff,ccf03b,ccf03b,ffffff,8,8,api-football
+347,Lech Poznan,2026,away,ffffff,ffffff,0d0d0f,ccf03b,ccf03b,ffffff,5,6,wikipedia:Lech Poznań
+63,Leeds,2026,home,fdf9f9,fdf9f9,17277f,8ed797,8ed797,0d3423,3,2,api-football
+63,Leeds,2026,away,fffc00,ffffff,0d0d0f,bca4f5,bca4f5,ffffff,3,1,wikipedia:Leeds United F.C. (kit image)
+339,Legia Warszawa,2026,home,ffffff,ffffff,000000,ffb900,ffb900,ffffff,4,3,api-football
+339,Legia Warszawa,2026,away,00842c,00842c,fafafa,ffb900,ffb900,ffffff,5,3,wikipedia:Legia Warsaw
+116,Lens,2026,home,ffed29,ffed29,e9393c,49b32c,49b32c,ffffff,4,2,api-football
+116,Lens,2026,away,000000,ffffff,fafafa,bcf588,bcf588,ffffff,2,3,wikipedia:RC Lens (kit image)
+539,Levante,2026,home,21273a,21273a,ffffff,92e6db,92e6db,030000,2,1,api-football
+539,Levante,2026,away,ffffff,ffffff,0d0d0f,92e6db,92e6db,030000,4,2,wikipedia:Levante UD (kit image)
+646,Levski Sofia,2026,home,024093,024093,ffffff,88f553,88f553,ffffff,4,2,api-football
+646,Levski Sofia,2026,away,efd478,efd478,0d0d0f,88f553,88f553,ffffff,2,2,wikipedia:PFC Levski Sofia
+79,Lille,2026,home,df0000,df0000,ffffff,f3f554,f3f554,030303,3,3,api-football
+79,Lille,2026,away,f1ead7,f1ead7,5a3542,f3f554,f3f554,030303,2,3,api-football
+321,Lillestrom,2026,home,ffff00,ffff00,000000,92eea3,92eea3,ffffff,1,1,api-football
+321,Lillestrom,2026,away,ff0000,ff0000,0d0d0f,92eea3,92eea3,ffffff,1,1,wikipedia:Lillestrøm SK
+667,Lincoln Red Imps FC,2026,home,ff0000,ff0000,ffffff,18488d,18488d,f7f7f7,4,4,api-football
+667,Lincoln Red Imps FC,2026,away,ffffff,ffffff,080808,18488d,18488d,f7f7f7,4,4,api-football
+583,Linfield,2026,home,ffffff,ffffff,dd0000,ff6600,ff6600,000000,1,1,api-football
+583,Linfield,2026,away,ffffff,ffffff,0d0d0f,,,,0,0,wikipedia:Linfield F.C.
+40,Liverpool,2026,home,e41e2c,e41e2c,ffffff,338c86,338c86,d8e0d8,4,2,api-football
+40,Liverpool,2026,away,ffffff,ffffff,0d0d0f,338c86,338c86,d8e0d8,3,2,wikipedia:Liverpool F.C.
+97,Lorient,2026,home,f4521d,f4521d,ffffff,ff6ea6,ff6ea6,0d0d0d,2,2,api-football
+97,Lorient,2026,away,000000,000000,fafafa,ff6ea6,ff6ea6,0d0d0d,3,3,wikipedia:FC Lorient
+566,Ludogorets,2026,home,09582d,09582d,ffffff,d53419,d53419,ffffff,1,1,api-football
+566,Ludogorets,2026,away,ffffff,808080,ffffff,d53419,d53419,ffffff,1,1,api-football
+80,Lyon,2026,home,ffffff,ffffff,466db6,c95509,c95509,ffffff,5,3,api-football
+80,Lyon,2026,away,252d4d,252d4d,f0f0ef,e9794c,e9794c,ffffff,3,3,api-football
+7808,ML Vitebsk,2026,home,e7d835,e7d835,080808,1dc760,1dc760,000000,3,3,api-football
+7808,ML Vitebsk,2026,away,fb0090,fb0090,0a0a0a,1dc760,1dc760,000000,2,3,api-football
+604,Maccabi Tel Aviv,2026,home,ffee05,ffee05,112aa7,fff7d1,fff7d1,ffffff,3,3,api-football
+604,Maccabi Tel Aviv,2026,away,1b2c60,1b2c60,feea2e,fff7d1,fff7d1,ffffff,2,2,api-football
+535,Malaga,2026,home,ffffff,ffffff,21255a,fd8757,fd8757,ffffff,4,2,api-football
+535,Malaga,2026,away,e0706f,ffffff,0d0d0f,fd8757,fd8757,ffffff,4,2,wikipedia:Málaga CF (kit image)
+15576,Malisheva,2026,home,212882,212882,ffffff,fafb00,fafb00,000000,2,2,api-football
+15576,Malisheva,2026,away,196e83,196e83,ffffff,00ff00,00ff00,000000,1,1,api-football
+50,Manchester City,2026,home,abd1f5,abd1f5,f7f7f7,41c59b,41c59b,b1e346,3,2,api-football
+50,Manchester City,2026,away,000000,000000,fafafa,41c59b,41c59b,b1e346,3,2,wikipedia:Manchester City F.C.
+33,Manchester United,2026,home,ea0000,ea0000,ffffff,19191b,19191b,c4c3c5,4,2,api-football
+33,Manchester United,2026,away,0000f0,0000f0,fafafa,19191b,19191b,c4c3c5,2,2,wikipedia:Manchester United F.C.
+14507,Marsaxlokk,2026,home,0000ff,0000ff,fafafa,,,,0,0,wikipedia:Marsaxlokk F.C.
+14507,Marsaxlokk,2026,away,441fff,441fff,222226,1aff66,1aff66,222226,1,1,api-football
+81,Marseille,2026,home,ffffff,ffffff,0275b9,cf86eb,cf86eb,b28c3c,3,3,api-football
+81,Marseille,2026,away,2c2c3e,2c2c3e,fafafa,cf86eb,cf86eb,b28c3c,2,2,wikipedia:Olympique de Marseille
+16,Mexico,2026,home,298b77,298b77,ffffff,d54882,d54882,ebebeb,4,3,api-football
+16,Mexico,2026,away,f6f6f9,f6f6f9,000000,d54882,d54882,ebebeb,1,1,api-football
+691,Milsami Orhei,2026,home,ffffff,ffffff,ff0000,fafb00,fafb00,000000,1,1,api-football
+691,Milsami Orhei,2026,away,ffffff,ffffff,0d0d0f,,,,0,0,wikipedia:FC Milsami Orhei
+2240,Mjallby AIF,2026,home,fae567,fae567,000000,fc981f,fc981f,1b1717,4,4,api-football
+2240,Mjallby AIF,2026,away,ffffff,ffffff,0d0d0f,fc981f,fc981f,1b1717,3,3,wikipedia:Mjällby AIF
+91,Monaco,2026,home,f90643,f90643,f8f7f7,fcf84c,fcf84c,221e1f,3,3,api-football
+91,Monaco,2026,away,542d34,542d34,fafafa,fcf84c,fcf84c,221e1f,4,5,wikipedia:AS Monaco FC
+1579,Monza,2026,home,a53341,a53341,ffffff,ffffff,ffffff,d92020,1,2,api-football
+1579,Monza,2026,away,fa0000,fa0000,ffffff,ffffff,ffffff,d92020,2,3,api-football
+3740,Mornar,2026,home,3366cc,3366cc,ffffff,fafb00,fafb00,000000,1,1,api-football
+3740,Mornar,2026,away,ffffff,ffffff,0d0d0f,,,,0,0,wikipedia:FK Mornar
+31,Morocco,2026,home,f11313,f11313,f6f3f3,99bff0,99bff0,000000,1,1,api-football
+31,Morocco,2026,away,e60000,e60000,ffffff,99bff0,99bff0,000000,3,3,api-football
+256,Motherwell,2026,home,ffbb00,ffbb00,ffffff,0f0f0f,0f0f0f,afa9a5,3,2,api-football
+256,Motherwell,2026,away,861d2b,861d2b,fca33d,0f0f0f,0f0f0f,afa9a5,2,2,api-football
+14562,Motor Lublin,2026,home,ffe644,ffe644,2741a0,116a40,116a40,ffffff,4,3,api-football
+14562,Motor Lublin,2026,away,000044,000044,fafafa,116a40,116a40,ffffff,2,3,wikipedia:Motor Lublin
+413,NEC Nijmegen,2026,home,dd2b29,dd2b29,ffffff,3c93e7,3c93e7,000000,2,2,api-football
+413,NEC Nijmegen,2026,away,000000,000000,fafafa,3c93e7,3c93e7,000000,2,2,wikipedia:NEC Nijmegen
+1483,NK Varazdin,2026,home,0000cc,0000cc,ffffff,70a4ff,70a4ff,ffffff,1,1,api-football
+1483,NK Varazdin,2026,away,fefefe,fefefe,75b3f5,70a4ff,70a4ff,ffffff,1,1,api-football
+682,NSI Runavik,2026,home,ffcc00,ffcc00,222226,ff0000,ff0000,000000,2,2,api-football
+682,NSI Runavik,2026,away,008000,008000,ffffff,0080ff,0080ff,000000,3,3,api-football
+492,Napoli,2026,home,4596d9,4596d9,ffffff,e94113,e94113,fcfcfc,4,3,api-football
+492,Napoli,2026,away,ffffff,ffffff,0d0d0f,e94113,e94113,fcfcfc,2,3,wikipedia:SSC Napoli
+2270,Neftchi Baku,2026,home,ffffff,808080,000000,000000,000000,ffffff,1,1,api-football
+2270,Neftchi Baku,2026,away,ff0000,808080,ffffff,000000,000000,ffffff,1,1,api-football
+1118,Netherlands,2026,home,ff6803,ff6803,000000,5886c6,5886c6,f9f1f1,3,3,api-football
+1118,Netherlands,2026,away,ffffff,ffffff,f04228,5886c6,5886c6,f9f1f1,1,1,api-football
+4673,New Zealand,2026,home,e7e8ec,e7e8ec,000000,3c691f,3c691f,0d0d0d,2,2,api-football
+4673,New Zealand,2026,away,000000,000000,dbd9dc,3c691f,3c691f,0d0d0d,1,1,api-football
+34,Newcastle,2026,home,ffffff,000000,ffffff,fff04b,fff04b,030303,3,2,api-football
+34,Newcastle,2026,away,152640,152640,fafafa,fff04b,fff04b,030303,1,1,wikipedia:Newcastle United F.C.
+84,Nice,2026,home,ff0000,ff0000,b8a96c,ed9d21,ed9d21,000000,4,4,api-football
+84,Nice,2026,away,ffffff,ffffff,0d0d0f,ed9d21,ed9d21,000000,2,2,wikipedia:OGC Nice
+1090,Norway,2026,home,e63237,e63237,ffffff,3da509,3da509,000000,2,2,api-football
+1090,Norway,2026,away,ffffff,ffffff,0d0d0f,3da509,3da509,000000,1,2,wikipedia:Norway national football team
+65,Nottingham Forest,2026,home,e4232c,e4232c,ffffff,4ba4dc,4ba4dc,a1cdc4,3,2,api-football
+65,Nottingham Forest,2026,away,203028,203028,fafafa,4ba4dc,4ba4dc,a1cdc4,2,2,api-football
+1124,OFI,2026,home,0e0c0c,0e0c0c,cb9c6b,c8cccd,c8cccd,000000,1,1,api-football
+1124,OFI,2026,away,ffffff,ffffff,000000,c8cccd,c8cccd,000000,1,1,api-football
+553,Olympiakos Piraeus,2026,home,a81617,a81617,f7f3f3,1786c6,1786c6,e4edf9,2,2,api-football
+553,Olympiakos Piraeus,2026,away,fffbe9,fffbe9,0d0d0f,1786c6,1786c6,e4edf9,1,1,wikipedia:Olympiacos F.C.
+3402,Omonia Nicosia,2026,home,2a656d,2a656d,c2bf96,c3ed1d,c3ed1d,ffffff,3,3,api-football
+3402,Omonia Nicosia,2026,away,ffffff,ffffff,1c5651,c3ed1d,c3ed1d,ffffff,2,3,api-football
+727,Osasuna,2026,home,e7083c,e7083c,ffffff,050505,050505,ffffff,4,2,api-football
+727,Osasuna,2026,away,eae9e5,ffffff,0d0d0f,050505,050505,ffffff,3,3,wikipedia:CA Osasuna (kit image)
+619,PAOK,2026,home,19191a,19191a,ffffff,8d6ecc,8d6ecc,ffffff,3,3,api-football
+619,PAOK,2026,away,000000,000000,ffffff,8d6ecc,8d6ecc,ffffff,1,2,api-football
+197,PSV Eindhoven,2026,home,e51323,e51323,ffffff,8fdda9,8fdda9,000000,1,1,api-football
+197,PSV Eindhoven,2026,away,ffffff,ffffff,0d0d0f,8fdda9,8fdda9,000000,1,1,wikipedia:PSV Eindhoven
+3403,Pafos,2026,home,1d90dd,1d90dd,ffffff,c73627,c73627,ffffff,2,2,api-football
+3403,Pafos,2026,away,ffffff,ffffff,0d0d0f,c73627,c73627,ffffff,2,4,wikipedia:Pafos FC
+3528,Paide,2026,home,003c77,003c77,ffffff,ffff00,ffff00,000000,2,2,api-football
+3528,Paide,2026,away,ffffff,ffffff,000000,ffff00,ffff00,000000,1,1,api-football
+2390,Paks,2026,home,008000,008000,ffffff,ff0000,ff0000,ffffff,1,1,api-football
+2390,Paks,2026,away,ffffff,ffffff,000000,ff0000,ff0000,ffffff,1,1,api-football
+11,Panama,2026,home,cc252a,cc252a,ffffff,565f71,565f71,050505,2,2,api-football
+11,Panama,2026,away,ffffff,ffffff,0d0d0f,565f71,565f71,050505,1,1,wikipedia:Panama national football team
+617,Panathinaikos,2026,home,01564f,01564f,ffffff,78c26f,78c26f,ffffff,4,4,api-football
+617,Panathinaikos,2026,away,ffffff,ffffff,0d0d0f,78c26f,78c26f,ffffff,2,3,wikipedia:Panathinaikos F.C.
+3874,Panevėžys,2026,home,b20e1e,b20e1e,ffffff,ffffff,ffffff,080808,1,1,api-football
+3874,Panevėžys,2026,away,084396,084396,ffffff,ffffff,ffffff,080808,1,1,api-football
+2380,Paraguay,2026,home,ffffff,ffffff,0f00e4,cb7bca,cb7bca,ffffff,2,1,api-football
+2380,Paraguay,2026,away,0b3c74,0b3c74,ffffff,f09c3e,f09c3e,0a0a0a,2,3,api-football
+114,Paris FC,2026,home,19204b,19204b,ffffff,7c3800,7c3800,f2f2f2,2,3,api-football
+114,Paris FC,2026,away,ffffff,ffffff,0d0d0f,7c3800,7c3800,f2f2f2,2,2,wikipedia:Paris FC
+85,Paris Saint Germain,2026,home,18345e,18345e,ffffff,00ac00,00ac00,fcfcfc,3,3,api-football
+85,Paris Saint Germain,2026,away,ffffff,ffffff,0d0d0f,00ac00,00ac00,fcfcfc,3,4,wikipedia:Paris Saint-Germain FC
+523,Parma,2026,home,fcfcfc,fcfcfc,080808,ecf026,ecf026,fcfcfc,2,3,api-football
+523,Parma,2026,away,ffcf00,ffcf00,0d0d0f,ecf026,ecf026,fcfcfc,2,3,wikipedia:Parma Calcio 1913
+2191,Penybont,2026,home,0000ff,0000ff,fafafa,,,,0,0,wikipedia:Penybont F.C.
+2191,Penybont,2026,away,1d2951,1d2951,00bfff,00ff00,00ff00,000000,1,1,api-football
+2271,Petrocub,2026,home,000000,000000,ffffff,f53f38,f53f38,ffffff,2,2,api-football
+2271,Petrocub,2026,away,ffffff,ffffff,050505,f53f38,f53f38,ffffff,1,2,api-football
+3741,Petrovac,2026,home,88cffa,87cefa,0d0d0f,,,,0,0,wikipedia:OFK Petrovac
+3741,Petrovac,2026,away,ffffff,ffffff,0d0d0f,,,,0,0,wikipedia:OFK Petrovac
+349,Piast Gliwice,2026,home,5198f5,5198f5,ffffff,000000,000000,ffffff,6,6,api-football
+349,Piast Gliwice,2026,away,000000,000000,fafafa,000000,000000,ffffff,4,4,wikipedia:Piast Gliwice
+567,Plzen,2026,home,ff383d,ff383d,ffffff,b9ff00,b9ff00,ffffff,1,1,api-football
+567,Plzen,2026,away,09080e,09080e,ffffff,b9ff00,b9ff00,ffffff,1,1,api-football
+348,Pogon Szczecin,2026,home,152861,152861,a29549,38f3e9,38f3e9,000000,5,6,api-football
+348,Pogon Szczecin,2026,away,ffffff,ffffff,0d0d0f,38f3e9,38f3e9,000000,3,3,wikipedia:Pogoń Szczecin
+6496,Polessya,2026,home,000a07,000a07,ffffff,fb7b2c,fb7b2c,1e1d1d,1,1,api-football
+6496,Polessya,2026,away,f8f8f8,f8f8f8,131212,fb7b2c,fb7b2c,1e1d1d,1,1,api-football
+27,Portugal,2026,home,a81d30,a81d30,bfeae2,a2e6d0,a2e6d0,151212,3,2,api-football
+27,Portugal,2026,away,ffffff,ffffff,0d0d0f,e774a2,e774a2,3e3938,1,1,wikipedia:Portugal national football team
+709,Pyunik Yerevan,2026,home,b20016,b20016,d99349,000000,000000,ffffff,2,2,api-football
+709,Pyunik Yerevan,2026,away,eecaa1,eecaa1,a20d20,000000,000000,ffffff,1,1,api-football
+556,Qarabag,2026,home,58565a,58565a,a89070,8cfb5e,8cfb5e,ffffff,4,2,api-football
+556,Qarabag,2026,away,ffffff,ffffff,0d0c0c,8cfb5e,8cfb5e,ffffff,3,2,api-football
+1569,Qatar,2026,home,990000,990000,ffffff,eff708,eff708,0d0d0d,1,1,api-football
+1569,Qatar,2026,away,f2f1ed,f2f1ed,c81e1e,eff708,eff708,0d0d0d,2,2,api-football
+173,RB Leipzig,2026,home,ffffff,ffffff,ff0000,1976e6,1976e6,f0edeb,3,3,api-football
+173,RB Leipzig,2026,away,ca1818,ca1818,d1e958,1976e6,1976e6,f0edeb,2,3,api-football
+4665,Racing Santander,2026,home,ffffff,ffffff,13882a,dd8103,dd8103,f8f2f2,4,2,api-football
+4665,Racing Santander,2026,away,000000,000000,fafafa,d1beb4,d1beb4,f8f2f2,4,3,wikipedia:Racing de Santander
+4248,Radomiak Radom,2026,home,0f532e,0f532e,ffffff,0f61b3,0f61b3,ffffff,4,5,api-football
+4248,Radomiak Radom,2026,away,ffffff,ffffff,0d0d0f,0f61b3,0f61b3,ffffff,4,4,wikipedia:Radomiak Radom (kit image)
+3491,Raków Częstochowa,2026,home,c10722,c10722,ffffff,ee7ff3,ee7ff3,ffffff,7,5,api-football
+3491,Raków Częstochowa,2026,away,ffffff,ffffff,0d0d0f,ee7ff3,ee7ff3,ffffff,5,5,wikipedia:Raków Częstochowa
+257,Rangers,2026,home,076fdf,076fdf,ffffff,fcfcfc,fcfcfc,050505,1,1,api-football
+257,Rangers,2026,away,f4f5ef,f4f5ef,0d0d0f,fcfcfc,fcfcfc,050505,2,2,wikipedia:Rangers F.C.
+781,Rapid Vienna,2026,home,008878,008878,ffffff,e70db4,e70db4,000000,2,3,api-football
+781,Rapid Vienna,2026,away,ffffff,ffffff,000000,e70db4,e70db4,000000,2,3,api-football
+728,Rayo Vallecano,2026,home,ffffff,ffffff,d6b142,262726,262726,fafafa,3,2,api-football
+728,Rayo Vallecano,2026,away,ff0000,ff0000,0d0d0f,262726,262726,fafafa,2,2,wikipedia:Rayo Vallecano
+543,Real Betis,2026,home,ffffff,ffffff,0d0d0d,b6c0b7,b6c0b7,f9f7f6,4,2,api-football
+543,Real Betis,2026,away,005c29,005c29,fafafa,b6c0b7,b6c0b7,f9f7f6,4,3,wikipedia:Real Betis
+541,Real Madrid,2026,home,ffffff,ffffff,18484b,e75400,e75400,ffffff,5,3,api-football
+541,Real Madrid,2026,away,162e32,162e32,fafafa,e75400,e75400,ffffff,2,3,wikipedia:Real Madrid CF
+548,Real Sociedad,2026,home,ffffff,ffffff,0f4291,4cc7ce,4cc7ce,ffffff,4,3,api-football
+548,Real Sociedad,2026,away,890205,890205,fcfcfc,4cc7ce,4cc7ce,ffffff,2,2,api-football
+571,Red Bull Salzburg,2026,home,ffffff,ffffff,ff0000,ffee00,ffee00,070707,2,2,api-football
+571,Red Bull Salzburg,2026,away,900018,900018,fafafa,ffee00,ffee00,070707,1,1,wikipedia:FC Red Bull Salzburg
+94,Rennes,2026,home,ff0000,ff0000,ffffff,936af5,936af5,ffffff,4,3,api-football
+94,Rennes,2026,away,ffffff,ffffff,0d0d0f,936af5,936af5,ffffff,3,3,wikipedia:Stade Rennais FC
+10124,Riga,2026,home,0000cc,0000cc,dd0000,ff0000,ff0000,000000,5,5,api-football
+10124,Riga,2026,away,ffffff,ffffff,0099ff,ff0000,ff0000,000000,3,4,api-football
+4160,Rīgas FS,2026,home,115ba1,115ba1,ffffff,2ac200,2ac200,ffffff,3,3,api-football
+4160,Rīgas FS,2026,away,ffffff,ffffff,333333,2ac200,2ac200,ffffff,2,2,api-football
+217,SC Braga,2026,home,ff0000,ff0000,ffffff,085eb3,085eb3,ffffff,3,3,api-football
+217,SC Braga,2026,away,ffffff,ffffff,0d0d0f,085eb3,085eb3,ffffff,3,3,wikipedia:S.C. Braga
+160,SC Freiburg,2026,home,f6f4f4,f6f4f4,121212,000000,000000,ffffff,4,3,api-football
+160,SC Freiburg,2026,away,f3edec,f3edec,bd1111,000000,000000,ffffff,1,2,api-football
+185,SC Paderborn 07,2026,home,121212,121212,f2eeed,f52c4e,f52c4e,0d3d82,3,3,api-football
+185,SC Paderborn 07,2026,away,ffffff,ffffff,000000,f52c4e,f52c4e,0d3d82,1,1,api-football
+1660,SV Elversberg,2026,home,fcf7f7,fcf7f7,ffffff,f8997c,f8997c,ffffff,2,2,api-football
+1660,SV Elversberg,2026,away,000000,000000,ffffff,f8997c,f8997c,ffffff,2,3,api-football
+13976,Sabah FA,2026,home,034ea2,034ea2,222226,fafb00,fafb00,222226,5,5,api-football
+13976,Sabah FA,2026,away,141517,141517,222226,00ff00,00ff00,222226,4,5,api-football
+488,Sassuolo,2026,home,26b539,26b539,ffffff,ee440b,ee440b,ffffff,3,3,api-football
+488,Sassuolo,2026,away,ffffff,ffffff,171b1a,ee440b,ee440b,ffffff,2,3,api-football
+23,Saudi Arabia,2026,home,0b5648,0b5648,f6fbf4,5fa8ba,5fa8ba,ffffff,1,1,api-football
+23,Saudi Arabia,2026,away,f9faf9,f9faf9,cca98c,5fa8ba,5fa8ba,ffffff,2,2,api-football
+1108,Scotland,2026,home,0d2852,0d2852,f9faf5,e629c7,e629c7,0d0d0d,2,2,api-football
+1108,Scotland,2026,away,d63939,d63939,ffffff,e629c7,e629c7,0d0d0d,1,1,api-football
+13,Senegal,2026,home,dfd9d9,dfd9d9,3175b6,f0e74a,f0e74a,030303,1,1,api-football
+13,Senegal,2026,away,00924f,00924f,0d0d0f,f0e74a,f0e74a,030303,2,2,wikipedia:Senegal national football team
+536,Sevilla,2026,home,ffffff,ffffff,f01e27,da9dc7,da9dc7,e4bad2,4,2,api-football
+536,Sevilla,2026,away,e20001,e20001,fafafa,da9dc7,da9dc7,e4bad2,2,2,wikipedia:Sevilla FC
+550,Shakhtar Donetsk,2026,home,fd7d28,000000,0d0d0f,,,,0,0,wikipedia:FC Shakhtar Donetsk
+550,Shakhtar Donetsk,2026,away,fcf8ec,fcf8ec,d02c21,f5922c,f5922c,ffffff,1,1,api-football
+652,Shamrock Rovers,2026,home,ffffff,ffffff,000000,f60606,f60606,000000,4,2,api-football
+652,Shamrock Rovers,2026,away,cab0d7,cab0d7,0d0d0f,44a8da,44a8da,000000,2,2,wikipedia:Shamrock Rovers F.C.
+3854,Shelbourne,2026,home,c52d2e,c52d2e,d5bfbd,88b5b1,88b5b1,000000,2,2,api-football
+3854,Shelbourne,2026,away,1e1f24,1e1f24,d7b985,88b5b1,88b5b1,000000,2,2,api-football
+568,Sheriff Tiraspol,2026,home,080707,080707,ffffff,e9026e,e9026e,f1f7f1,3,3,api-football
+568,Sheriff Tiraspol,2026,away,f2dc00,f2dc00,000000,e9026e,e9026e,f1f7f1,2,3,api-football
+609,Shkendija,2026,home,cc0000,cc0000,ffffff,ffff33,ffff33,000000,3,3,api-football
+609,Shkendija,2026,away,000000,000000,ff0000,ffff33,ffff33,000000,2,2,api-football
+4331,Sileks,2026,home,0000ff,0000ff,ffffff,fafb00,fafb00,000000,1,1,api-football
+4331,Sileks,2026,away,ffffff,ffffff,0d0d0f,,,,0,0,wikipedia:FK Sileks
+337,Slask Wroclaw,2026,home,018a66,018a66,ffffff,ada7a9,ada7a9,000000,5,3,api-football
+337,Slask Wroclaw,2026,away,ffffff,ffffff,0d0d0f,ada7a9,ada7a9,000000,4,3,wikipedia:Śląsk Wrocław (kit image)
+560,Slavia Praha,2026,home,ffffff,ffffff,1e48a9,dad133,dad133,ffffff,1,1,api-football
+560,Slavia Praha,2026,away,000000,000000,fafafa,c1fded,c1fded,ffffff,1,1,wikipedia:SK Slavia Prague
+656,Slovan Bratislava,2026,home,709cbe,709cbe,16182d,c71818,c71818,050505,3,3,api-football
+656,Slovan Bratislava,2026,away,000000,000000,fafafa,c71818,c71818,050505,3,4,wikipedia:ŠK Slovan Bratislava
+1531,South Africa,2026,home,fdd301,fdd301,006600,f4c589,f4c589,ffffff,2,2,api-football
+1531,South Africa,2026,away,400000,400000,fafafa,f4c589,f4c589,ffffff,2,2,wikipedia:South Africa national soccer team
+17,South Korea,2026,home,f8373e,f8373e,ffffff,3da071,3da071,ffffff,1,1,api-football
+17,South Korea,2026,away,8f74cd,8f74cd,0d0d0f,3da071,3da071,ffffff,1,2,wikipedia:South Korea national football team
+9,Spain,2026,home,f94046,f94046,fddc30,edd542,edd542,2e3130,5,3,api-football
+9,Spain,2026,away,dee1d4,dee1d4,db0626,edd542,edd542,2e3130,2,2,api-football
+628,Sparta Praha,2026,home,9b3644,9b3644,ffffff,3be483,3be483,e8d664,1,1,api-football
+628,Sparta Praha,2026,away,ffffff,ffffff,0d0d0f,3be483,3be483,e8d664,2,2,wikipedia:AC Sparta Prague
+1120,Spartak Trnava,2026,home,910203,910203,ffffff,ffe474,ffe474,000000,1,1,api-football
+1120,Spartak Trnava,2026,away,ffffff,ffffff,0d0d0f,ffe474,ffe474,000000,1,1,wikipedia:FC Spartak Trnava
+228,Sporting CP,2026,home,187312,187312,ffffff,d8ff38,d8ff38,fcfcfc,1,1,api-football
+228,Sporting CP,2026,away,d3b06c,d3b06c,0d0d0f,90ff38,90ff38,fcfcfc,1,1,wikipedia:Sporting CP
+698,St Joseph S Fc,2026,home,0000ff,0000ff,ffffff,fafb00,fafb00,000000,1,1,api-football
+698,St Joseph S Fc,2026,away,ffdd00,ffdd00,0d0d0f,,,,0,0,wikipedia:St Joseph's F.C.
+735,St. Truiden,2026,home,ffea00,ffea00,121212,6ea3d4,6ea3d4,121212,2,2,api-football
+735,St. Truiden,2026,away,000000,000000,fafafa,6ea3d4,6ea3d4,121212,1,1,wikipedia:Sint-Truidense VV
+106,Stade Brestois 29,2026,home,cd1535,cd1535,ffffff,121212,121212,aff067,2,3,api-football
+106,Stade Brestois 29,2026,away,ffffff,ffffff,0d0d0f,121212,121212,aff067,3,3,wikipedia:Stade Brestois 29 (kit image)
+275,Stjarnan,2026,home,ffffff,808080,3366cc,ffff00,ffff00,000000,1,1,api-football
+275,Stjarnan,2026,away,ffffff,ffffff,0000cc,ffff00,ffff00,000000,2,2,api-football
+95,Strasbourg,2026,home,0034a5,0034a5,ffffff,d2d5d2,d2d5d2,ffffff,2,1,api-football
+95,Strasbourg,2026,away,faf7f0,faf7f0,0d0d0f,d2d5d2,d2d5d2,ffffff,3,2,wikipedia:RC Strasbourg Alsace
+637,Sturm Graz,2026,home,242126,242126,ffffff,5be201,5be201,ffffff,2,2,api-football
+637,Sturm Graz,2026,away,ffffff,ffffff,0d0d0f,5be201,5be201,ffffff,1,2,wikipedia:SK Sturm Graz
+746,Sunderland,2026,home,ffffff,ffffff,000000,244a30,244a30,050505,4,3,api-football
+746,Sunderland,2026,away,ff9fbf,ff9fbf,0d0d0f,244a30,244a30,050505,1,2,wikipedia:Sunderland A.F.C.
+673,Sutjeska,2026,home,094ca1,094ca1,ffffff,000000,000000,fff100,2,2,api-football
+673,Sutjeska,2026,away,ffffff,ffffff,094ca1,000000,000000,fff100,2,2,api-football
+5,Sweden,2026,home,f9de52,f9de52,000000,cdc9c6,cdc9c6,1d1d1d,1,1,api-football
+5,Sweden,2026,away,000040,000040,fafafa,cdc9c6,cdc9c6,1d1d1d,2,3,wikipedia:Sweden men's national football team
+15,Switzerland,2026,home,de152f,de152f,ffffff,eee191,eee191,0c0b0b,4,2,api-football
+15,Switzerland,2026,away,d6e6e5,d6e6e5,0d0d0f,eee191,eee191,0c0b0b,1,1,wikipedia:Switzerland national football team
+354,The New Saints,2026,home,ffffff,ffffff,cca105,ff3705,ff3705,ffffff,2,2,api-football
+354,The New Saints,2026,away,5c9684,5c9684,000000,ff3705,ff3705,ffffff,2,2,api-football
+503,Torino,2026,home,680b22,680b22,ffffff,7fc8b4,7fc8b4,232635,2,2,api-football
+503,Torino,2026,away,ffffff,ffffff,0d0d0f,7fc8b4,7fc8b4,232635,2,3,wikipedia:Torino FC (kit image)
+685,Torpedo Kutaisi,2026,home,ffffff,ffffff,0d0d0f,,,,0,0,wikipedia:FC Torpedo Kutaisi
+685,Torpedo Kutaisi,2026,away,000000,000000,fafafa,,,,0,0,wikipedia:FC Torpedo Kutaisi
+4799,Torreense,2026,home,,,,,,,0,0,
+4799,Torreense,2026,away,,,,,,,0,0,
+47,Tottenham,2026,home,ffffff,ffffff,e1430e,f65e8f,f65e8f,fdfcfc,3,2,api-football
+47,Tottenham,2026,away,192840,192840,f8f7f6,f65e8f,f65e8f,fdfcfc,2,2,api-football
+96,Toulouse,2026,home,47137c,47137c,ffffff,e260d1,e260d1,f5f0f0,3,3,api-football
+96,Toulouse,2026,away,ffffff,ffffff,7b64a0,e260d1,e260d1,f5f0f0,1,2,api-football
+998,Trabzonspor,2026,home,590626,590626,ffffff,b3bbb9,b3bbb9,ffffff,1,1,api-football
+998,Trabzonspor,2026,away,590626,590626,b2a973,9fcc70,9fcc70,0d0d0d,1,1,api-football
+2260,Tre Fiori,2026,home,fff000,fff000,0000ff,0080ff,0080ff,000000,2,2,api-football
+2260,Tre Fiori,2026,away,fff600,fff600,000000,00ff00,00ff00,000000,2,2,api-football
+325,Tromso,2026,home,ffffff,ffffff,000000,9323af,9323af,ffffff,3,2,api-football
+325,Tromso,2026,away,ffffff,ffffff,0d0d0f,9323af,9323af,ffffff,2,2,wikipedia:Tromsø IL
+28,Tunisia,2026,home,f1f1f1,f1f1f1,e12327,9ee1f6,9ee1f6,030303,2,2,api-football
+28,Tunisia,2026,away,de2226,de2226,efefef,9ee1f6,9ee1f6,030303,1,1,api-football
+415,Twente,2026,home,d10000,d10000,ffffff,e5f206,e5f206,ffffff,4,3,api-football
+415,Twente,2026,away,000000,000000,fafafa,e5f206,e5f206,ffffff,3,3,wikipedia:FC Twente
+777,Türkiye,2026,home,ffffff,ffffff,fa0000,648dd5,648dd5,ffffff,2,2,api-football
+777,Türkiye,2026,away,dd0232,dd0232,fafafa,648dd5,648dd5,ffffff,1,1,api-football
+2036,UNA Strassen,2026,home,ff0000,ff0000,ffffff,fafb00,fafb00,000000,1,1,api-football
+2036,UNA Strassen,2026,away,0000ff,0000ff,ffffff,00ff00,00ff00,000000,2,2,api-football
+2037,US Mondorf-les-bains,2026,home,90ee90,00a550,0d0d0f,,,,0,0,wikipedia:US Mondorf-les-Bains
+2037,US Mondorf-les-bains,2026,away,000000,000000,fafafa,,,,0,0,wikipedia:US Mondorf-les-Bains
+2384,USA,2026,home,ffffff,ffffff,00007d,faed72,faed72,1e1c16,3,2,api-football
+2384,USA,2026,away,171b2b,171b2b,ffffff,58c090,58c090,ffffff,1,1,api-football
+494,Udinese,2026,home,2d2f32,2d2f32,f3f1f1,cdfe2d,cdfe2d,f1f0e8,2,3,api-football
+494,Udinese,2026,away,ffffff,ffffff,f8d635,cdfe2d,cdfe2d,f1f0e8,1,2,api-football
+182,Union Berlin,2026,home,f50000,f50000,f8f7f7,86e5af,86e5af,121111,3,2,api-football
+182,Union Berlin,2026,away,444444,444444,fafafa,86e5af,86e5af,121111,2,2,wikipedia:1. FC Union Berlin
+1393,Union St. Gilloise,2026,home,f9d635,f9d635,0f0f0f,33c93e,33c93e,f0f0f0,1,1,api-football
+1393,Union St. Gilloise,2026,away,ffffff,ffffff,040e84,33c93e,33c93e,f0f0f0,1,1,api-football
+2599,Universitatea Cluj,2026,home,ffffff,ffffff,d0372c,f19e5d,f19e5d,ffffff,2,2,api-football
+2599,Universitatea Cluj,2026,away,000000,000000,fafafa,f19e5d,f19e5d,ffffff,1,2,wikipedia:FC Universitatea Cluj
+632,Universitatea Craiova,2026,home,ffffff,ffffff,2f6dcb,1e8501,1e8501,ffffff,2,2,api-football
+632,Universitatea Craiova,2026,away,ffffff,ffffff,ff0000,1e8501,1e8501,ffffff,2,2,api-football
+7,Uruguay,2026,home,66ccff,66ccff,000000,74e970,74e970,ffffff,2,2,api-football
+7,Uruguay,2026,away,0a0216,0a0216,fafafa,74e970,74e970,ffffff,1,1,wikipedia:Uruguay national football team
+1568,Uzbekistan,2026,home,f4f7fa,f4f7fa,0909e1,59c990,59c990,ffffff,1,1,api-football
+1568,Uzbekistan,2026,away,0000ff,0000ff,fafafa,59c990,59c990,ffffff,2,2,wikipedia:Uzbekistan national football team (kit image)
+532,Valencia,2026,home,ffffff,ffffff,040404,077dd2,077dd2,ffffff,4,2,api-football
+532,Valencia,2026,away,024560,024560,fafafa,077dd2,077dd2,ffffff,2,3,wikipedia:Valencia CF
+659,Valletta FC,2026,home,ffffff,ffffff,fc0202,273243,273243,ffffff,1,1,api-football
+659,Valletta FC,2026,away,fc0202,fc0202,ffffff,273243,273243,ffffff,1,1,api-football
+274,Valur Reykjavik,2026,home,ff0000,ff0000,ffffff,ccff00,ccff00,000000,2,2,api-football
+274,Valur Reykjavik,2026,away,b6e717,b6e717,000000,ccff00,ccff00,000000,1,2,api-football
+574,Vardar Skopje,2026,home,990033,990033,dd0000,ff9900,ff9900,ffffff,2,2,api-football
+574,Vardar Skopje,2026,away,000000,808080,dd0000,ff9900,ff9900,ffffff,1,2,api-football
+3381,Velež,2026,home,ff0000,ff0000,ffffff,fafb00,fafb00,000000,1,1,api-football
+3381,Velež,2026,away,ffffff,ffffff,ff0000,00ff00,00ff00,000000,2,2,api-football
+517,Venezia,2026,home,000000,000000,a89045,e1f32c,e1f32c,ffffff,3,3,api-football
+517,Venezia,2026,away,7c1f13,7c1f13,ffffff,e1f32c,e1f32c,ffffff,1,2,api-football
+4165,Vestri,2026,home,111749,111749,ffffff,fafb00,fafb00,000000,2,2,api-football
+4165,Vestri,2026,away,ffffff,ffffff,111749,00ff00,00ff00,000000,2,2,api-football
+172,VfB Stuttgart,2026,home,ffffff,ffffff,c90311,fb3487,fb3487,ffffff,3,3,api-football
+172,VfB Stuttgart,2026,away,ff0000,ff0000,0d0d0f,fb3487,fb3487,ffffff,2,2,wikipedia:VfB Stuttgart
+759,Viking,2026,home,080042,080042,ffffff,ffff00,ffff00,000000,2,2,api-football
+759,Viking,2026,away,ffffff,ffffff,0d0d0f,ffff00,ffff00,000000,2,2,wikipedia:Viking FK
+580,Vikingur Gota,2026,home,00ccff,00ccff,222226,172944,172944,ffffff,1,1,api-football
+580,Vikingur Gota,2026,away,000000,000000,fafafa,,,,0,0,wikipedia:Víkingur Gøta
+278,Vikingur Reykjavik,2026,home,080808,080808,ffffff,48c7b1,48c7b1,ffffff,3,2,api-football
+278,Vikingur Reykjavik,2026,away,8b0426,8b0426,f9f5f5,80127a,80127a,ffffff,4,2,api-football
+533,Villarreal,2026,home,ffff00,ffff00,0b2037,050505,050505,fbfdf8,4,3,api-football
+533,Villarreal,2026,away,cbcbcb,1880ff,0d0d0f,4473e9,4473e9,fbfdf8,5,3,wikipedia:Villarreal CF
+5308,Virtus,2026,home,121212,121212,ffffff,4bc1e2,4bc1e2,143b5a,1,1,api-football
+5308,Virtus,2026,away,ffffff,ffffff,0d0d0f,,,,0,0,wikipedia:AC Virtus
+3339,Vllaznia Shkodër,2026,home,ff1900,000d4e,0d0d0f,,,,0,0,wikipedia:KF Vllaznia
+3339,Vllaznia Shkodër,2026,away,ffffff,ffffff,000000,00ff00,00ff00,000000,1,1,api-football
+702,Vojvodina,2026,home,ffffff,ffffff,000000,ffff00,ffff00,000000,2,2,api-football
+702,Vojvodina,2026,away,324ab2,324ab2,fafafa,ffff00,ffff00,000000,1,2,wikipedia:FK Vojvodina
+162,Werder Bremen,2026,home,036848,036848,fbfefd,ecd35e,ecd35e,0f0f0f,2,2,api-football
+162,Werder Bremen,2026,away,004432,004432,fafafa,ecd35e,ecd35e,0f0f0f,2,2,wikipedia:SV Werder Bremen
+6962,Widzew Łódź,2026,home,d72637,d72637,ffffff,4d4850,4d4850,ffffff,5,5,api-football
+6962,Widzew Łódź,2026,away,ffffff,ffffff,0d0d0f,4d4850,4d4850,ffffff,3,5,wikipedia:Widzew Łódź
+17115,Wieczysta Kraków,2026,home,ffff00,ffff00,000000,000000,000000,ffff00,2,2,api-football
+17115,Wieczysta Kraków,2026,away,000000,000000,ffff00,000000,808080,ffff00,5,6,api-football
+338,Wisla Krakow,2026,home,cc0000,cc0000,ffffff,969696,969696,ffffff,5,5,api-football
+338,Wisla Krakow,2026,away,ffffff,ffffff,0d0d0f,969696,969696,ffffff,5,5,wikipedia:Wisła Kraków
+341,Wisla Plock,2026,home,003189,003189,ffffff,5ae733,5ae733,ffffff,3,3,api-football
+341,Wisla Plock,2026,away,ffffff,ffffff,0d0d0f,5ae733,5ae733,ffffff,6,6,wikipedia:Wisła Płock
+21011,Yelimay Semey,2026,home,00897b,00897b,222226,f21818,f21818,222226,1,1,api-football
+21011,Yelimay Semey,2026,away,ffffff,ffffff,0d0d0f,,,,0,0,wikipedia:FC Yelimay
+345,Zaglebie Lubin,2026,home,f7f7f7,f7f7f7,000000,000000,000000,ffffff,3,5,api-football
+345,Zaglebie Lubin,2026,away,b0b0b0,b0b0b0,0d0d0f,000000,000000,ffffff,3,5,wikipedia:Zagłębie Lubin
+4633,Zimbru,2026,home,277850,277850,ffffff,fafb00,fafb00,000000,1,1,api-football
+4633,Zimbru,2026,away,ffff00,ffff00,277850,000000,000000,ffffff,1,1,api-football
+648,Zira,2026,home,87ceeb,87ceeb,0d0d0f,,,,0,0,wikipedia:Zira FK
+648,Zira,2026,away,ef0000,ef0000,0d0d0f,,,,0,0,wikipedia:Zira FK
+588,Zrinjski,2026,home,ffffff,ffffff,ff0000,ebf800,ebf800,1f1f1f,1,1,api-football
+588,Zrinjski,2026,away,ceaf68,ceaf68,100f0f,ebf800,ebf800,1f1f1f,1,1,api-football
+12360,Železničar Pančevo,2026,home,0000aa,0000aa,ffffff,fafb00,fafb00,000000,1,1,api-football
+12360,Železničar Pančevo,2026,away,ffffff,ffffff,0000aa,00ff00,00ff00,000000,1,1,api-football
+3554,Žilina,2026,home,f8e151,f8e151,34cb06,020303,020303,ffffff,2,2,api-football
+3554,Žilina,2026,away,008000,004300,fafafa,020303,020303,ffffff,1,2,wikipedia:MŠK Žilina
+778,Albania,2024,home,b50124,b50124,ffffff,4c566f,4c566f,fcfcfc,1,1,api-football
+778,Albania,2024,away,000000,000000,e00015,4c566f,4c566f,fcfcfc,1,2,api-football
+775,Austria,2024,home,ff0000,ff0000,ffffff,3787ff,3787ff,ffffff,2,1,api-football
+775,Austria,2024,away,ffffff,ffffff,000000,ffff00,ffff00,000000,1,2,api-football
+1,Belgium,2024,home,b60e27,b60e27,e6b74f,eff300,eff300,000000,2,2,api-football
+1,Belgium,2024,away,b60e27,b60e27,e6b74f,26ac30,26ac30,ffffff,1,1,api-football
+3,Croatia,2024,home,ffffff,ffffff,091fd6,fcf940,fcf940,ffffff,2,2,api-football
+3,Croatia,2024,away,ffffff,ffffff,091fd6,fcf940,fcf940,ffffff,1,1,api-football
+770,Czechia,2024,home,cc0000,cc0000,ffffff,ffff00,ffff00,000000,1,1,api-football
+770,Czechia,2024,away,fefefe,fefefe,b30305,ffff00,ffff00,000000,2,2,api-football
+21,Denmark,2024,home,cc0000,cc0000,ffffff,007f5e,007f5e,ffffff,2,2,api-football
+21,Denmark,2024,away,cc0000,cc0000,ffffff,007f5e,007f5e,ffffff,2,2,api-football
+10,England,2024,home,ffffff,ffffff,163c7d,faff00,faff00,050505,3,2,api-football
+10,England,2024,away,ffffff,ffffff,163c7d,2ab92a,2ab92a,fdfdfd,4,2,api-football
+2,France,2024,home,e3eff2,e3eff2,0535f7,000000,000000,fcfcfc,1,1,api-football
+2,France,2024,away,e3eff2,e3eff2,0535f7,000000,000000,fcfcfc,4,2,api-football
+1104,Georgia,2024,home,d80000,d80000,ffffff,b0ff00,b0ff00,000000,2,2,api-football
+1104,Georgia,2024,away,ffffff,ffffff,ff0000,b0ff00,b0ff00,000000,2,2,api-football
+25,Germany,2024,home,ffffff,ffffff,000000,faff00,faff00,ffffff,2,3,api-football
+25,Germany,2024,away,ffffff,ffffff,000000,d5ff00,d5ff00,040500,2,1,api-football
+769,Hungary,2024,home,ffffff,ffffff,0b8f06,00fc00,00fc00,f5eaea,1,1,api-football
+769,Hungary,2024,away,ffffff,ffffff,0b8f06,00fc00,00fc00,f5eaea,2,2,api-football
+768,Italy,2024,home,0066ff,0066ff,ffffff,990b1e,990b1e,ffffff,1,1,api-football
+768,Italy,2024,away,0066ff,0066ff,ffffff,990b1e,990b1e,ffffff,2,3,api-football
+1118,Netherlands,2024,home,ff6803,ff6803,000000,0dac01,0dac01,ffffff,4,2,api-football
+1118,Netherlands,2024,away,2c3777,2c3777,ff6600,0dac01,0dac01,ffffff,1,1,api-football
+24,Poland,2024,home,ffffff,ffffff,d0021f,fbd800,fbd800,000000,2,2,api-football
+24,Poland,2024,away,af0d1a,af0d1a,ffffff,fbd800,fbd800,000000,1,1,api-football
+27,Portugal,2024,home,a81d30,a81d30,e2bf22,e9dd0e,e9dd0e,140f0f,2,2,api-football
+27,Portugal,2024,away,fcfcfc,fcfcfc,2b395d,25ff00,25ff00,140f0f,1,1,api-football
+774,Romania,2024,home,feea00,feea00,245f8f,8ef029,8ef029,0d0d0e,2,1,api-football
+774,Romania,2024,away,feea00,feea00,245f8f,94ff00,94ff00,ffffff,2,2,api-football
+1108,Scotland,2024,home,0d2852,0d2852,dde17f,f1f797,f1f797,0d0d0d,2,2,api-football
+1108,Scotland,2024,away,0d2852,0d2852,dde17f,f1f797,f1f797,0d0d0d,1,1,api-football
+14,Serbia,2024,home,9a0b29,9a0b29,ffffff,000000,000000,ffffff,1,1,api-football
+14,Serbia,2024,away,ffffff,ffffff,394a84,000000,000000,ffffff,1,2,api-football
+773,Slovakia,2024,home,0241b7,0241b7,ffffff,ff9c4a,ff9c4a,050000,2,2,api-football
+773,Slovakia,2024,away,0241b7,0241b7,ffffff,ff9c4a,ff9c4a,050000,1,2,api-football
+1091,Slovenia,2024,home,ffffff,ffffff,000000,ffff99,ffff99,000000,2,2,api-football
+1091,Slovenia,2024,away,ffffff,ffffff,000000,050505,050505,f3f3f3,1,1,api-football
+9,Spain,2024,home,f94046,f94046,fddc30,11110e,11110e,eeeeee,6,3,api-football
+9,Spain,2024,away,dfe1ba,dfe1ba,db0626,fde11c,fde11c,ff0000,1,1,api-football
+15,Switzerland,2024,home,ff0000,ff0000,ffffff,3c98ff,3c98ff,030000,2,2,api-football
+15,Switzerland,2024,away,ff0000,ff0000,ffffff,3c98ff,3c98ff,030000,2,2,api-football
+777,Türkiye,2024,home,ffffff,ffffff,fa0000,00ffd5,00ffd5,000000,1,2,api-football
+777,Türkiye,2024,away,ffffff,ffffff,fa0000,15c000,15c000,ffffff,3,2,api-football
+772,Ukraine,2024,home,ffcc00,ffcc00,0b72e0,b1f388,b1f388,0d0d0d,1,1,api-football
+772,Ukraine,2024,away,ffcc00,ffcc00,0b72e0,b1f388,b1f388,0d0d0d,1,2,api-football

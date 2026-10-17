@@ -4,3 +4,4 @@
 *.bat text eol=crlf
 *.jar binary
 /deploy/*.sh text eol=lf
+/data/**/*.sh text eol=lf

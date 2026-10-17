@@ -35,3 +35,4 @@ i ustawia status `tests`, bez którego `master` się nie wdroży (`docs/agent/in
 | `postman/` | kolekcja generowana z kontraktu OpenAPI |
 | `audit/` | skrypty pomiarów i testów obciążeniowych |
 | `dev/` | narzędzia lokalne: seed grup, strona logowania Google |
+| `data/team-kits/` | domyślne stroje drużyn: eksport z prod, CSV i skrypt ładujący do `team_season_kits` |

@@ -62,8 +62,9 @@ class CatalogCacheTest {
     @Test
     void squadsSurviveTheRoundTrip() {
         List<PlayerCandidate> squad = List.of(
-                new PlayerCandidate(7001L, "R. Lewandowski", "Attacker", 9, "photo", 2001L, 26, 7, 0, "26/27", null, null),
-                new PlayerCandidate(7002L, "Unknown Reserve", null, null, null, 2001L, null, null, 0, "26/27", null, null));
+                new PlayerCandidate(7001L, "R. Lewandowski", "Attacker", 9, "photo", 2001L, 26, 7, 0, "26/27", null, null,
+                        new FixtureLineups.Kit(new FixtureLineups.KitColors("#DA291C", null, "#DA291C"), null)),
+                new PlayerCandidate(7002L, "Unknown Reserve", null, null, null, 2001L, null, null, 0, "26/27", null, null, null));
 
         assertThat(roundTrip("catalog-fixture-squads", squad))
                 .as("a player the provider reported nothing about keeps his nulls, he does not come back as zero")
@@ -74,7 +75,7 @@ class CatalogCacheTest {
     void leaderboardsSurviveTheRoundTrip() {
         CompetitionLeaders leaders = new CompetitionLeaders(
                 List.of(new CompetitionLeaders.PlayerLeader(7001L, "R. Lewandowski", "photo",
-                        new TeamInfo(2001L, "FC Barcelona", "FCB", "logo", null), 22)),
+                        new TeamInfo(2001L, "FC Barcelona", "FCB", "logo", null), 22, null)),
                 List.of(),
                 List.of(),
                 List.of());
