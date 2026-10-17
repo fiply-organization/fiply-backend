@@ -55,7 +55,7 @@
 - **Faza 8** — testy: unit (verifiery, issuer, refresh, magic link, account linking),
   web slice, `SecurityRulesTest` (mint naszym encoderem), granice modułów,
   contextLoads (Testcontainers, `V1–V5`), E2E magic-link + social.
-- **Faza 9** — dokumentacja: przepisać `CLAUDE.md` §7/§7a/§9/§10/§10b; pogodzić `todo.md`
+- **Faza 9** — dokumentacja: przepisać `CLAUDE.md` §7/§7a/§9/§10/§10b; pogodzić `docs/todo.md`
   (B1/D1 o Keycloaku są nieaktualne); zaktualizować memory `football-auth-state.md`.
 
 ## Faza 0.5 — sprzątanie (ZROBIONE, branch `feature/passwordless-auth`)
@@ -117,7 +117,7 @@ kontekst wstaje). Auth endpointy chwilowo NIE istnieją — odbudowa w Fazach 1�
   Prod: ustawić `MAIL_HOST`/`MAIL_USERNAME`/`MAIL_PASSWORD` na Amazon SES SMTP + `MAIL_SMTP_AUTH/STARTTLS=true`.
 
 - **Faza 9 ✅** — `CLAUDE.md` §2/§3/§7/§7a/§8/§9/§10/§10b przepisane pod passwordless;
-  `todo.md` pogodzone (B1/D1 oznaczone nieaktualne).
+  `docs/todo.md` pogodzone (B1/D1 oznaczone nieaktualne).
 - **CORS ✅** — `SecurityConfig.corsConfigurationSource` (whitelist `app.cors.allowed-origins`,
   `CORS_ALLOWED_ORIGINS`), test preflightu w `SecurityRulesTest`.
 

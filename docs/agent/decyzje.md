@@ -463,7 +463,7 @@ profile i pyta Redisa o pozycje. Pytanie o jeden `boolean` nie ma prawa tego uru
 
 Odpowiedzi na `BACKEND-NEEDS.md` od autora aplikacji. **Każda z nich zastępuje wymieniony niżej starszy zapis
 w tym pliku** — dopóki nie jest zaimplementowana, kod działa jeszcze po staremu, a kolejka pracy jest
-w `todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi wyżej.
+w `docs/todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi wyżej.
 
 - **Ranking grupy liczy aktywne sezony, a zakończone są zamrożone.** Grupa śledzi sezony, nie id rozgrywek;
   trwającego nie da się usunąć, nowy dodaje właściciel. Zastępuje 2026-09-13 („tabela grupy z punktów
@@ -608,7 +608,7 @@ Cztery rzeczy, które trzeba o niej wiedzieć:
 
 ### Rozstrzygnięte 2026-09-24 (decyzja usera, przegląd przed wdrożeniem) — nie podważaj
 
-Cztery pytania z `prod-readiness.md`, wszystkie według rekomendacji:
+Cztery pytania z `docs/prod-readiness.md`, wszystkie według rekomendacji:
 
 - **`/api/auth/refresh` bez limitu per IP** — uzasadnienie w §7.
 - **Co noc pełne uzgodnienie punktów** — §5, `PointsReconciliation`.
@@ -619,7 +619,7 @@ Cztery pytania z `prod-readiness.md`, wszystkie według rekomendacji:
   wyłącznie o zapisie. Wariant „raz zablokowany mecz się nie otwiera" odpadł: zabierałby graczom
   typowanie przełożonego meczu.
 - **Zdarzenia, składy i statystyki z `/fixtures?ids=` — tak, ale po dry-runie** na prawdziwym API
-  (P2-1 w `prod-readiness.md`). Kierunek jest przyjęty; reguła „`fixture_events` dociągamy przy
+  (P2-1 w `docs/prod-readiness.md`). Kierunek jest przyjęty; reguła „`fixture_events` dociągamy przy
   `FINISHED`" (§7c, §11 2026-09-05) **obowiązuje do czasu tej implementacji**, bo kształt
   zagnieżdżonych tablic trzeba najpierw zobaczyć w prawdziwej odpowiedzi.
 
@@ -665,7 +665,7 @@ materializować (§5). Rozjazd „stawki grupy na ekranie meczu ≠ tabela grupy
 
 ### Rozstrzygnięte 2026-07-28 — nie podważaj
 
-Pełne uzasadnienia w `todo.md` §7.
+Pełne uzasadnienia w `docs/todo.md` §7.
 
 - **4 zakłady meczowe są NIEZALEŻNE** — szczegóły kontraktu w §5.
 - **Rozkład % typów: globalnie**, ale `groupId` w kontrakcie od początku (dziś ignorowany),

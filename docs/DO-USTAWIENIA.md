@@ -5,9 +5,9 @@
 Stan na 2026-10-05. Lista dla człowieka: konfiguracja, reset bazy, zmiany po stronie aplikacji
 i decyzje, na które czeka praca. Po wykonaniu punktu odhacz go albo usuń.
 
-Szczegóły techniczne są w `CLAUDE.md`, lista pracy w `todo.md`. Sprawy sprzed wdrożenia, które nie
+Szczegóły techniczne są w `CLAUDE.md`, lista pracy w `docs/todo.md`. Sprawy sprzed wdrożenia, które nie
 wynikają z ostatnich zmian (plan API-Football, SES, kopie zapasowe, monitoring, CI), są w
-`prod-readiness.md`, sekcja **O**. Tutaj ich nie powtarzam.
+`docs/prod-readiness.md`, sekcja **O**. Tutaj ich nie powtarzam.
 
 ---
 
@@ -56,7 +56,7 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
 - [ ] **API-Football Pro** — kupić dopiero przed testami zamkniętymi (płatne co miesiąc).
 - [x] **Prod na prawdziwym API** (2026-10-12): `/srv/fiply-prod` pod `https://api.fiply.app`, plan Pro (O-1), klucz
       wpisany ręcznie w `.env`, nowy `AUTH_RSA_PRIVATE_KEY` i hasło bazy, SES skopiowany z deva.
-- [#37](https://github.com/fiply-organization/fiply-backend/issues/37) **Po pierwszej nocy na prod:** checklista P2-1 (`prod-readiness.md`) — terminarz sezonu, statystyki zawodników
+- [#37](https://github.com/fiply-organization/fiply-backend/issues/37) **Po pierwszej nocy na prod:** checklista P2-1 (`docs/prod-readiness.md`) — terminarz sezonu, statystyki zawodników
       i poprzednie sezony schodzą dopiero o 04:15–04:50. Potem backupy (O-3), monitoring (O-4), zamrożenie migracji (O-5).
 - [#38](https://github.com/fiply-organization/fiply-backend/issues/38) **`GOOGLE_CLIENT_IDS` puste na prod i dev** — logowanie przez Google nie zadziała, dopóki Patryk nie poda identyfikatorów.
 
@@ -165,7 +165,7 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
       (`ProductionConfigurationCheck`), bo mail z eksportem danych niósłby martwy link.
 - [ ] Plik `.env` na serwer twórz ze wzoru **`.env.production.example`**, nie z `.env.example`.
       Pozostałe wymagane zmienne są we wzorze, a walidator przy starcie wypisze, czego brakuje.
-- [ ] Przed deployem: sekcja **O** w `prod-readiness.md`.
+- [ ] Przed deployem: sekcja **O** w `docs/prod-readiness.md`.
 - [#35](https://github.com/fiply-organization/fiply-backend/issues/35) **Kopie zapasowe bazy (O-3)** — skrypty `deploy/backup-postgres.sh` i `deploy/restore-postgres.sh`.
       **Stan 2026-10-12:** na prod działa cron użytkownika `deploy` (`crontab -l`): kopia codziennie 03:30 UTC do
       `/var/backups/fiply-prod` (14 dni), próba odtworzenia w poniedziałki 06:00 UTC, log `/var/log/fiply-backup.log`.
@@ -224,7 +224,7 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
 
 ## 3. Aplikacja mobilna — do przekazania autorowi aplikacji
 
-Stan sprawdzony raportem `docs/zgodnosc-aplikacji-2026-10.md` (aplikacja `d78a00d`, 2026-10-14). Dawna lista
+Stan sprawdzony raportem `docs/raporty/zgodnosc-aplikacji-2026-10.md` (aplikacja `d78a00d`, 2026-10-14). Dawna lista
 odpowiedzi na `BACKEND-NEEDS.md` z 2026-10-05 jest **przyjęta**: aplikacja kompiluje się z aktualnym kontraktem,
 wysyła `zone` i `market`, ma nowe pola ustawień powiadomień, tabelę rangi z kursorami i `scope=FRIENDS` oraz
 ranking grupy z sezonów. Trzy pozycje rozstrzygnęły się inaczej, niż tu stało:
@@ -243,11 +243,11 @@ ranking grupy z sezonów. Trzy pozycje rozstrzygnęły się inaczej, niż tu sta
   - nieaktualne zapisy w `BACKEND-NEEDS.md` i `DO-ZROBIENIA.md` (A5);
   - pytania o endpointy bez odbiorcy (B3): ranking punktowy globalny i znajomych, ranking meczu, historia rangi,
     wyciszanie powiadomień. **Odpowiedź przyszła 2026-10-14** — usunięte wszystkie poza historią rangi
-    (`docs/zgodnosc-aplikacji-2026-10.md`, B3). Nowe pole `RankView.firstRankThreshold` zamiast literału 15.
+    (`docs/raporty/zgodnosc-aplikacji-2026-10.md`, B3). Nowe pole `RankView.firstRankThreshold` zamiast literału 15.
 
 ## 4. Do sprawdzenia na prawdziwym API
 
-Uzupełnienie listy „Dry-run” z `prod-readiness.md`:
+Uzupełnienie listy „Dry-run” z `docs/prod-readiness.md`:
 
 - [#37](https://github.com/fiply-organization/fiply-backend/issues/37) **Opisy baraży o utrzymanie w tabeli** (`standings.description`). Rynek spadkowicza zakłada,
       że baraż jest opisany inaczej niż bezpośredni spadek (spadkowcami są wiersze z tym samym
@@ -272,4 +272,4 @@ Rozstrzygnięte 2026-09-29: model rangi (K43, K44, K45, K46, K23, K77) zaprojekt
 - [x] ~~Czyste konta z poprzedniego sezonu~~, ~~K79~~, ~~K82~~ — rozstrzygnięte i zrobione 2026-10-05.
       Dociąganie składów kosztuje jednorazowo ~380 zapytań na ligę, po 300 dziennie (`FOOTBALL_SYNC_CLEAN_SHEET_BACKFILL_BATCH`);
       na planie darmowym (100/dobę) ustaw mniej albo `0`, żeby wyłączyć.
-- [#48](https://github.com/fiply-organization/fiply-backend/issues/48), [#49](https://github.com/fiply-organization/fiply-backend/issues/49) **Push o kartce** (K74) czeka na P2-1 z `prod-readiness.md`; **push B** (zaproszenie do grupy) na potrzebę 192.
+- [#48](https://github.com/fiply-organization/fiply-backend/issues/48), [#49](https://github.com/fiply-organization/fiply-backend/issues/49) **Push o kartce** (K74) czeka na P2-1 z `docs/prod-readiness.md`; **push B** (zaproszenie do grupy) na potrzebę 192.

@@ -148,7 +148,7 @@ wiedzieć:
 - **Pushe mają własną pulę `pushExecutor`** (2 wątki, `app.push.pool-size`, 2026-10-14). Każdy listener
   `AFTER_COMMIT` wysyłający push ma `@Async("pushExecutor")`. Na wspólnej puli push „wynik meczu” stał
   w kolejce za ~8000 zadaniami przeliczeń po rozliczeniu i przychodził po 38 s
-  (`docs/obciazenie-2026-10.md`, scenariusz 2). Pilnuje tego `AfterCommitListenersTest`.
+  (`docs/raporty/obciazenie-2026-10.md`, scenariusz 2). Pilnuje tego `AfterCommitListenersTest`.
 
 ---
 

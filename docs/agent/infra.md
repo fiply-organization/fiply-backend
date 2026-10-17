@@ -190,7 +190,7 @@ z mocka. Walidator przepuszcza mocka **tylko** przy jawnym `FOOTBALL_ALLOW_MOCK=
 wyłącznie dwie kontrole źródła danych (URL i ligi `1001`/`1002`); reszta zostaje, a start loguje WARN.
 Mock ma osobny profil compose `mock` (obok `dev`), więc `COMPOSE_PROFILES=proxy,mock` podnosi mocka
 **bez** Mailpita. Przejście na prawdziwe API = `docker compose down -v` (świat mocka nie miesza się
-z prawdziwymi danymi) i dopiero potem zamrożenie migracji (O-5). Kroki: `DO-USTAWIENIA.md` §2.
+z prawdziwymi danymi) i dopiero potem zamrożenie migracji (O-5). Kroki: `docs/DO-USTAWIENIA.md` §2.
 
 **Porty hosta są konfigurowalne i domyślnie związane do `127.0.0.1`** (`DOCKER_BIND_HOST`,
 `POSTGRES_HOST_PORT` itd.). Wiązanie do pętli zwrotnej trzyma bazę poza internetem na maszynie

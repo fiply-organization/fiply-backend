@@ -321,7 +321,7 @@ z puli za nic:
   z okna (`goals`, `fulltime`, karne) **różni się od utrwalonego**, plus **raz w połowie okna** —
   to jedno spojrzenie łapie poprawki strzelców, asyst i kartek, których wynik nie zdradza. Połowę
   okna liczymy względem poprzedniego przebiegu (pole w jobie), więc przebieg opóźniony przez dławik
-  niczego nie przeskoczy; restart najwyżej powtórzy jedno spojrzenie. Po P2-1 z `prod-readiness.md`
+  niczego nie przeskoczy; restart najwyżej powtórzy jedno spojrzenie. Po P2-1 z `docs/prod-readiness.md`
   (zdarzenia z `/fixtures?ids=`) temat znika całkiem.
 - **Tabela** schodziła co 30 minut także w dni bez meczów (~48 zapytań na ligę na dobę). Dziś
   `StandingSyncService` pyta o nią, gdy w sezonie trwa mecz **albo** jakiś skończył się w ciągu

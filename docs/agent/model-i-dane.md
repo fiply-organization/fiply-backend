@@ -167,7 +167,7 @@ Kluczowe decyzje modelowe:
   wcześniej kolumny były `NOT NULL`, a sync wstawiał zera za dostawcę, więc zawodnik z pola
   raportował „0 obron" tak samo jak bramkarz, który faktycznie nie obronił nic).
   **Wyjątek: `clean_sheets` zostaje `NOT NULL DEFAULT 0`** — tej liczby nie dostajemy od dostawcy,
-  tylko liczymy ją sami ze składów (§3.10 `todo.md`), więc zero jest tu zmierzonym faktem.
+  tylko liczymy ją sami ze składów (§3.10 `docs/todo.md`), więc zero jest tu zmierzonym faktem.
   **Wyjątek: liczniki w `fixture_statistics`** (strzały, obrony, rożne, faule, spalone, kartki, podania;
   2026-10-13). Dostawca dla drużyny zawsze przysyła pełną listę typów, a dla zdarzenia, które jeszcze
   nie zaszło, wpisuje `null` zamiast `0`, i to niekonsekwentnie: żółte kartki przychodziły zawsze jako
@@ -211,7 +211,7 @@ Cztery rzeczy trzymają to przy zdrowiu:
 - **Lista meczów dnia i kalendarz miesiąca mają osobny, krótszy TTL** (2026-10-14,
   `app.cache.fixture-list-ttl`, **15 s**, cache `catalog-fixture-day` i `catalog-fixture-month`, klucz
   `dzień:strefa`). Odpowiedź jest wspólna dla wszystkich graczy w strefie, a aplikacja odpytuje ją co
-  30 s. W teście obciążeniowym była to największa pozycja czasu bazy (46%, `docs/obciazenie-2026-10.md`,
+  30 s. W teście obciążeniowym była to największa pozycja czasu bazy (46%, `docs/raporty/obciazenie-2026-10.md`,
   C4). Lista niesie wynik na żywo, więc TTL jest krótszy niż odświeżanie aplikacji; wynik i tak
   przychodzi z API-Football co minutę. To, co zależy od gracza (moje grupy, moje typy), dokłada
   `predictions` już po odczycie z cache. Krawędź tych list nie cache'uje, bo endpointy wymagają tokenu.

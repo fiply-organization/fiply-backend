@@ -75,7 +75,7 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 
 **DECYZJA (2026-07-18): Keycloak USUNIĘTY.** Logowanie i rejestracja to jeden ekran
 z trzema metodami: **Apple, Google, kod e-mail 6-cyfrowy**. Hasła nie istnieją w projekcie.
-Pełen rejestr decyzji: **`auth-plan.md`**.
+Pełen rejestr decyzji: **`docs/agent/auth-plan.md`**.
 
 Model: frontend robi natywne logowanie i posyła do NAS `id_token` (Apple/Google) albo
 email + 6-cyfrowy kod; backend weryfikuje i wydaje **własne** tokeny (access JWT RS256
@@ -152,7 +152,7 @@ wchodzi** — klucze Redisa (limit wysyłek, licznik prób) i wiersze kodów bio
 ma limit prób (5) — licznik zapisuje `EmailCodeAttempts` w **`REQUIRES_NEW`**, bo przy zmianie
 maila woła go metoda `@Transactional`, której rollback po odrzuceniu kodu **kasował licznik razem
 z odmową** i bezpiecznik nigdy nie przepalał (poprawione 2026-08-23 po przeglądzie). Trzymaj tę własność przy każdej zmianie; do domknięcia zostaje
-ujednolicenie komunikatu konfliktu (anty-enumeracja, `todo.md` §6 K1).
+ujednolicenie komunikatu konfliktu (anty-enumeracja, `docs/todo.md` §6 K1).
 
 **Maile wychodzą wyłącznie przez `users.internal.mail.MailOutbox`** (2026-10-11): HTML w barwach aplikacji
 (szablony `resources/mail/*.html`, wszystkie wstawki escapowane) plus wersja tekstowa, nadawca `MAIL_FROM_NAME`

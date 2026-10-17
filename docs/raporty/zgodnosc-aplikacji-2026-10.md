@@ -22,7 +22,7 @@ Kodu produkcyjnego żadnego z repozytoriów nie zmieniałem.
    - Użycie liczę **per schemat**. Schemat wspólny dla kilku endpointów (np. `RankView` dla `/api/me/rank` i
      `/api/users/{userId}/rank`) ma jedną listę pól czytanych.
 4. **Obsługa błędów i stref.** Porównałem kody i `reason` z kontraktu z kodem aplikacji. Sprawdziłem też zgodność
-   z `BACKEND-NEEDS.md`, `DO-ZROBIENIA.md` (aplikacja) i `DO-USTAWIENIA.md` (backend).
+   z `BACKEND-NEEDS.md`, `DO-ZROBIENIA.md` (aplikacja) i `docs/DO-USTAWIENIA.md` (backend).
 
 **FAKT** = sprawdzone w kodzie albo kontrakcie. **PRZYPUSZCZENIE** = wniosek do potwierdzenia.
 
@@ -196,7 +196,7 @@ Tabela niżej to stan sprzed decyzji.
 | `GET /api/fixtures/{fixtureId}/ranking` | aplikacja usunęła ranking meczu (`DO-ZROBIENIA.md`: `MAX_MATCH_POINTS` „nieużywane od usunięcia rankingu meczu”) | potwierdzić i usunąć `MatchRankingService` z endpointem (dotyczy też ustalenia 6.2 audytu) |
 | `GET /api/users/{userId}/predictions`, `GET /api/fixtures/{fixtureId}/predictions/compare/{userId}` | zastąpione przez `GET /api/me/compare/{userId}/fixtures` | potwierdzić i usunąć |
 | `GET /api/me/rank/history`, `GET /api/users/{userId}/rank/history` | ekran rangi bierze `/rank/form` i `/rank/seasons`; żadna potrzeba nie chce historii zmian | potwierdzić i usunąć albo zostawić pod przyszły wykres |
-| `DELETE /api/me/account/sign-up` | aplikacja świadomie nie woła (A5, decyzja 6); porzucone konta kasuje job po 30 dniach | zostawić (tani, bezpieczny) albo usunąć; **odhaczyć/poprawić `DO-USTAWIENIA.md:315`** |
+| `DELETE /api/me/account/sign-up` | aplikacja świadomie nie woła (A5, decyzja 6); porzucone konta kasuje job po 30 dniach | zostawić (tani, bezpieczny) albo usunąć; **odhaczyć/poprawić `docs/DO-USTAWIENIA.md:315`** |
 | `PUT`/`DELETE /api/me/notification-settings/mute` | wyciszanie usunięte z aplikacji (potrzeby 183, 184: „nothing on the server is to change”) | zostawić albo usunąć razem z `muted`/`mutedUntil` |
 
 Czekają na ekran, a backend jest gotowy — **nie ruszać**:
@@ -220,7 +220,7 @@ przeglądarce) i oba `/api/admin/**`.
   projekt.
 - Przy wdrożeniu: zdecydować o hoście i zwracać pełne adresy, żeby aplikacja nie składała ich sama.
 
-**B5. Zaktualizować `DO-USTAWIENIA.md` §3 („do przekazania autorowi aplikacji”)** — FAKT · S
+**B5. Zaktualizować `docs/DO-USTAWIENIA.md` §3 („do przekazania autorowi aplikacji”)** — FAKT · S
 
 Wiele pozycji jest już zrobionych po stronie aplikacji:
 

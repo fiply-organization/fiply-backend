@@ -3,8 +3,8 @@
 > Wynik przeglądu z 2026-09-24, zrobionego pod pierwsze wdrożenie. Każda pozycja ma **gdzie**, **dlaczego**,
 > **co zrobić** i **kiedy uznać za zrobione**, więc da się ją wziąć bez odtwarzania przeglądu.
 > Zamkniętą pozycję **odhacz tutaj**. Jeśli zostawia regułę wartą pamiętania, **dopisz ją do `CLAUDE.md`**
-> w odpowiednim paragrafie. Kroniki nie prowadzimy (ta sama zasada co w `todo.md`).
-> Gdy wszystko jest odhaczone, plik znika, a `todo.md` wraca do roli jedynej listy.
+> w odpowiednim paragrafie. Kroniki nie prowadzimy (ta sama zasada co w `docs/todo.md`).
+> Gdy wszystko jest odhaczone, plik znika, a `docs/todo.md` wraca do roli jedynej listy.
 
 ---
 
@@ -95,7 +95,7 @@ Obowiązuje całe `CLAUDE.md`. Przy tych zadaniach najczęściej wypadają z pam
 - `ranks/internal/RankService.recalculate`.
 
 **Dlaczego:**
-- To problem K2 z archiwalnego `review.md` i **nie jest zamknięty**. §13 załatwił wyścig *sprawdź-potem-zapisz* w listenerze,
+- To problem K2 z dawnego przeglądu kodu (`review.md`, usunięty 2026-10-17, jest w historii gita) i **nie jest zamknięty**. §13 załatwił wyścig *sprawdź-potem-zapisz* w listenerze,
   a nie *nieaktualną sumę* u źródła.
 - Mecze A i B kończą się w tej samej minucie; `@ApplicationModuleListener` jest asynchroniczny, więc oba rozliczenia biegną równolegle.
 - Każde liczy `sumGlobalPointsByUserIds` **przed commitem drugiego** (READ COMMITTED). Obie sumy nie widzą drugiego meczu.
@@ -418,7 +418,7 @@ Claude Code tego nie zrobi, co najwyżej przygotuje skrypt albo opis.
       Po kilku tygodniach bez problemów: DMARC na `p=quarantine`.
 - [#35](https://github.com/fiply-organization/fiply-backend/issues/35) **O-3 Kopie zapasowe Postgresa:** `pg_dump` z cronem na zewnętrzny storage plus snapshoty wolumenu i **jedna próba odtworzenia**.
       Skrypty są w `deploy/` (2026-10-05, przetestowane na kontenerze Postgresa 16); zostaje konfiguracja na serwerze
-      — kroki w `DO-USTAWIENIA.md` §2. Redisa kopiować nie trzeba: ranking odbudowuje nocne uzgadnianie punktów,
+      — kroki w `docs/DO-USTAWIENIA.md` §2. Redisa kopiować nie trzeba: ranking odbudowuje nocne uzgadnianie punktów,
       a reszta (limity, linki eksportu) jest ulotna z założenia.
 - [#36](https://github.com/fiply-organization/fiply-backend/issues/36) **O-4 Monitoring:** uptime, alert na ERROR (np. Sentry) i alert na stan puli API-Football (`ApiFootballHealthIndicator` już go zna).
 - [ ] **O-5 Zamrożenie migracji w dniu deployu.** Zaktualizuj `CLAUDE.md` §6: od teraz „nowy schemat = nowa wersja”.
@@ -439,4 +439,4 @@ Staging z prawdziwym kluczem przez **jeden pełny dzień meczowy**. Sprawdź w l
 - Nie ma odpowiedzi z `errors`, które trafiły w gołe `ApiFootballException`. Każdy nowy klucz błędu dopisz do klasyfikacji (§10).
 - Dzienne zużycie zgadza się z szacunkiem i mieści w planie.
 - Przy pierwszym finale po karnych albo pierwszym meczu fazy ligowej LM: brzmienie `comments` (`"Penalty Shootout"`) i opisów tabeli
-      (§5, `todo.md` §2) jest takie, jak zakłada kod.
+      (§5, `docs/todo.md` §2) jest takie, jak zakłada kod.
