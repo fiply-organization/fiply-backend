@@ -8,7 +8,7 @@
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
 **Stan na 2026-10-05:** `933 testy, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie). Serwerowa część
-`BACKEND-NEEDS.md` z 2026-10-05 jest zrobiona; co zostało po stronie człowieka i aplikacji — `DO-USTAWIENIA.md`.
+`BACKEND-NEEDS.md` z 2026-10-05 jest zrobiona; co zostało po stronie człowieka i aplikacji — `docs/DO-USTAWIENIA.md`.
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
 profilu, historia typów, rangi, eksport RODO i kody zaproszeń — zrobione. **Przegląd całego kodu
 domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co niżej.
@@ -59,10 +59,10 @@ Do sprawdzenia od razu:
 - [#40](https://github.com/fiply-organization/fiply-backend/issues/40) **B1 (wymagalność pól w OpenAPI)** — Patryk się zgodził, osobnym krokiem i z zapowiedzią, bo zmienia wiele typów.
 - [#39](https://github.com/fiply-organization/fiply-backend/issues/39) **Pushe** — osobny krok z Patrykiem (rejestracja urządzenia, 18 kluczy tekstów).
 - [#42](https://github.com/fiply-organization/fiply-backend/issues/42) **Następne z obciążenia:** dwa pozostałe zapytania drabinki (strona i pozycja oglądającego, ~74 s ze 175 s);
-      C5–C7 w `docs/obciazenie-2026-10.md`.
-- [#35](https://github.com/fiply-organization/fiply-backend/issues/35), [#36](https://github.com/fiply-organization/fiply-backend/issues/36) **Serwer:** kopia bazy poza Hetznerem (`DO-USTAWIENIA.md` §2, punkty 1–5) — najważniejsze przed użytkownikami;
+      C5–C7 w `docs/raporty/obciazenie-2026-10.md`.
+- [#35](https://github.com/fiply-organization/fiply-backend/issues/35), [#36](https://github.com/fiply-organization/fiply-backend/issues/36) **Serwer:** kopia bazy poza Hetznerem (`docs/DO-USTAWIENIA.md` §2, punkty 1–5) — najważniejsze przed użytkownikami;
       potem monitoring/alerty i podstawy systemu (łatki, firewall, fail2ban — najpierw sprawdzić stan).
-- [x] [#43](https://github.com/fiply-organization/fiply-backend/issues/43) **Sekrety w menedżerze haseł** (zrobione 2026-10-15) — user przenosi `.env` dev i prod (polecany Bitwarden), `DO-USTAWIENIA.md` §2.
+- [x] [#43](https://github.com/fiply-organization/fiply-backend/issues/43) **Sekrety w menedżerze haseł** (zrobione 2026-10-15) — user przenosi `.env` dev i prod (polecany Bitwarden), `docs/DO-USTAWIENIA.md` §2.
 - [#52](https://github.com/fiply-organization/fiply-backend/issues/52) Zmierzyć czas wdrożenia dev z cache przy pierwszym pushu zmieniającym `src` (pierwszy build bez cache: 461 s).
 
 - [x] **CI/CD krok 3 (bezpieczniki):** automatyczny `deploy/deploy.sh rollback`, gdy smoke test w `deploy.yml` padnie;
@@ -108,7 +108,7 @@ przy wyłączonym Dockerze**. W Actions (`ci.yml`) chodzą tylko na żądanie, j
    modyfikuje zaseedowany wiersz, musi po sobie posprzątać w `@AfterEach` — inaczej wywróci
    **inne** testy w tej samej klasie.
 
-⚠️ **Przed pierwszym wdrożeniem pierwszeństwo ma `prod-readiness.md`** (przegląd z 2026-09-24):
+⚠️ **Przed pierwszym wdrożeniem pierwszeństwo ma `docs/prod-readiness.md`** (przegląd z 2026-09-24):
 blokery startu, które wyszły poza mockiem — m.in. `page=1` odrzucane przez `/fixtures` prawdziwego API
 i utrata punktów przy równoległym rozliczaniu. Dopóki ma nieodhaczone pozycje, akapit niżej go nie dotyczy.
 
@@ -323,6 +323,6 @@ z zerem zdarzeń w danym dniu.
 
 Etapy 0–7 zamknięte (decyzje, szlif kontraktu, fundament danych, pionowe ekranu meczu, warstwa
 społeczna i leaderboardy, rynki sezonowe, powiadomienia i CRUD grup, profil), po nich pełny przegląd
-kodu w dziewięciu warstwach i zakres produktowy z 2026-08-29. Dług przedprodukcyjny z `review.md`
+kodu w dziewięciu warstwach i zakres produktowy z 2026-08-29. Dług przedprodukcyjny z przeglądu kodu
 również. Reguły, które z tego zostały, żyją w `CLAUDE.md`, kontrakty ekranów w `BACKEND-NEEDS.md`
-aplikacji. **`review.md` i `architektura-przeglad.md` są archiwalne.**
+aplikacji. Archiwalne `review.md` i `architektura-przeglad.md` usunięto 2026-10-17; są w historii gita.

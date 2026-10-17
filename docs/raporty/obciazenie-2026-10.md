@@ -1,6 +1,6 @@
 # Test obciążeniowy backendu — październik 2026
 
-Stan: `master` `5368581`, czyli z naprawami z audytu (tabela „Stan napraw” w `docs/audyt-2026-10.md`). Kodu
+Stan: `master` `5368581`, czyli z naprawami z audytu (tabela „Stan napraw” w `docs/raporty/audyt-2026-10.md`). Kodu
 produkcyjnego nie zmieniałem. Skrypty i wyniki są w `audit/load/`.
 
 **FAKT** = zmierzone. **PRZYPUSZCZENIE** = wniosek albo ekstrapolacja, z opisem, co by go potwierdziło.
@@ -83,7 +83,7 @@ zerowane przed każdym scenariuszem.
 (`/api/competitions/counts`, `/api/me/fixtures/days`) mniej więcej 1,7× dla dnia i 3,5× dla miesiąca. Nie zmienia
 to kolejności wąskich gardeł w scenariuszu 1 — drabinka była pierwsza — ale w 1b udział list jest zawyżony.
 
-**Sesja VU** (`saturday.js`) odtwarza wywołania aplikacji z raportu zgodności (`docs/zgodnosc-aplikacji-2026-10.md`):
+**Sesja VU** (`saturday.js`) odtwarza wywołania aplikacji z raportu zgodności (`docs/raporty/zgodnosc-aplikacji-2026-10.md`):
 
 - **Start:** konto, sporty, katalog rozgrywek, grupy.
 - **50% — Typy:** liczniki dnia, kropki miesiąca, dwie rozwinięte rozgrywki; potem 1–2 odświeżenia co 30 s,

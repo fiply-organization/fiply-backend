@@ -26,12 +26,11 @@ Pozostałe źródła prawdy:
 
 | Pytanie | Plik |
 |---|---|
-| Co zostało do zbudowania: status zadań | [projekt Fiply na GitHubie](https://github.com/orgs/fiply-organization/projects/1) (`gh issue list`); kontekst w `todo.md` |
-| Co trzeba naprawić przed pierwszym wdrożeniem (ma pierwszeństwo) | `prod-readiness.md` |
-| Co człowiek musi ustawić sam: zmienne, reset bazy, zmiany w aplikacji, czekające decyzje | `DO-USTAWIENIA.md` |
-| Jak działa auth, jakie decyzje za nim stoją | `auth-plan.md` |
+| Co zostało do zbudowania: status zadań | [projekt Fiply na GitHubie](https://github.com/orgs/fiply-organization/projects/1) (`gh issue list`); kontekst w `docs/todo.md` |
+| Co trzeba naprawić przed pierwszym wdrożeniem (ma pierwszeństwo) | `docs/prod-readiness.md` |
+| Co człowiek musi ustawić sam: zmienne, reset bazy, zmiany w aplikacji, czekające decyzje | `docs/DO-USTAWIENIA.md` |
+| Jak działa auth, jakie decyzje za nim stoją | `docs/agent/auth-plan.md` |
 | Czego oczekuje front | `BACKEND-NEEDS.md` w repo aplikacji (`fiply-app`) |
-| Przegląd architektury: hub, duplikaty, linie cięcia | `architektura-przeglad.md` (archiwalny) |
 | Co jest zaimplementowane | **kod** |
 | Kolekcja Postmana (requesty ręczne) | `postman/` — **generowana** z kontraktu: `./gradlew test`, potem `python postman/generate_collection.py`; nie edytuj JSON-a ręcznie |
 
@@ -178,7 +177,7 @@ Streszczenie — uzasadnienia i wyjątki w plikach z mapy.
 - **Seedy `@Sql` w testach są współdzielone i nie resetują się same** (`ON CONFLICT DO NOTHING`).
   Test, który modyfikuje zaseedowany wiersz, sprząta po sobie w `@AfterEach` — inaczej wywraca
   **inne** testy w tej samej klasie, i to takie, które z jego zmianą nie mają nic wspólnego.
-- Po domkniętej pozycji zamknij jej ticket (`Fixes #nr` w PR); punkt bez ticketu odhacz w `todo.md`. **Nie dopisuj tu kroniki „co zrobione"** —
+- Po domkniętej pozycji zamknij jej ticket (`Fixes #nr` w PR); punkt bez ticketu odhacz w `docs/todo.md`. **Nie dopisuj tu kroniki „co zrobione"** —
   ten plik ma zostać krótki, żeby dało się go czytać w całości przed pracą.
 
 ---
