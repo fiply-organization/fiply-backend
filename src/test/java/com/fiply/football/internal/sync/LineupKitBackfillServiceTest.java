@@ -1,5 +1,6 @@
 package com.fiply.football.internal.sync;
 
+import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.client.config.ApiFootballQuota;
 import com.fiply.football.internal.client.dto.fixture.FixtureDto;
 import com.fiply.football.internal.client.dto.fixture.LineupDto;
@@ -61,7 +62,7 @@ class LineupKitBackfillServiceTest {
     @Test
     void oneRequestCoversSeveralMatchesAndAMatchMissingFromTheAnswerIsStillRecorded() {
         remaining(7000);
-        when(fixtureRepository.findWithUncheckedKits(Limit.of(600))).thenReturn(List.of(1L, 2L));
+        when(fixtureRepository.findWithUncheckedKits(FixtureStatus.FINISHED, Limit.of(600))).thenReturn(List.of(1L, 2L));
         List<LineupDto> lineups = List.of(mock(LineupDto.class));
         when(fixtureApiClient.fixturesKeyedById(List.of(1L, 2L))).thenReturn(Map.of(1L,
                 new FixtureDto(new FixtureDto.Fixture(1L, null, null), null, null, null, null, List.of(),
@@ -77,7 +78,7 @@ class LineupKitBackfillServiceTest {
     @Test
     void aMatchAnsweredWithoutItsLineupsBlockIsLeftForTheNextRun() {
         remaining(7000);
-        when(fixtureRepository.findWithUncheckedKits(Limit.of(600))).thenReturn(List.of(1L));
+        when(fixtureRepository.findWithUncheckedKits(FixtureStatus.FINISHED, Limit.of(600))).thenReturn(List.of(1L));
         when(fixtureApiClient.fixturesKeyedById(List.of(1L))).thenReturn(Map.of(1L,
                 new FixtureDto(new FixtureDto.Fixture(1L, null, null), null, null, null, null, List.of(),
                         null, List.of())));
@@ -90,11 +91,11 @@ class LineupKitBackfillServiceTest {
     @Test
     void theBatchShrinksToTwentyMatchesPerRequestAboveTheReserve() {
         remaining(5003);
-        when(fixtureRepository.findWithUncheckedKits(any())).thenReturn(List.of());
+        when(fixtureRepository.findWithUncheckedKits(any(), any())).thenReturn(List.of());
 
         service().backfillKits();
 
-        verify(fixtureRepository).findWithUncheckedKits(Limit.of(60));
+        verify(fixtureRepository).findWithUncheckedKits(FixtureStatus.FINISHED, Limit.of(60));
     }
 
     @Test
@@ -103,13 +104,13 @@ class LineupKitBackfillServiceTest {
 
         service().backfillKits();
 
-        verify(fixtureRepository, never()).findWithUncheckedKits(any());
+        verify(fixtureRepository, never()).findWithUncheckedKits(any(), any());
     }
 
     @Test
     void aFailedRequestRecordsNothingAndABackoffStopsTheRun() {
         remaining(7000);
-        when(fixtureRepository.findWithUncheckedKits(any()))
+        when(fixtureRepository.findWithUncheckedKits(any(), any()))
                 .thenReturn(LongStream.rangeClosed(1, 41).boxed().toList());
         when(fixtureApiClient.fixturesKeyedById(anyCollection()))
                 .thenThrow(new ApiFootballException("boom"))

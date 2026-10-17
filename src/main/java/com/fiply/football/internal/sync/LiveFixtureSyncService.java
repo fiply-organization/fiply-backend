@@ -91,7 +91,8 @@ public class LiveFixtureSyncService {
         for (List<Long> batch : FixtureApiClient.inBatches(candidateApiIds)) {
             try {
                 Set<Long> withLineups = new HashSet<>(lineupRepository.findSyncedFixtureApiIds(batch));
-                applyBatch(fixtureApiClient.fixturesByIds(batch), withLineups, now);
+                Set<Long> withoutKit = new HashSet<>(lineupRepository.findFixtureApiIdsWithoutKit(batch));
+                applyBatch(fixtureApiClient.fixturesByIds(batch), withLineups, withoutKit, now);
             } catch (ApiFootballBackoffException e) {
                 log.warn("Live fixture sync aborted: {}", e.getMessage());
                 return;
@@ -101,7 +102,7 @@ public class LiveFixtureSyncService {
         }
     }
 
-    private void applyBatch(List<FixtureDto> dtos, Set<Long> withLineups, OffsetDateTime now) {
+    private void applyBatch(List<FixtureDto> dtos, Set<Long> withLineups, Set<Long> withoutKit, OffsetDateTime now) {
         for (FixtureDto dto : dtos) {
             if (dto.fixture() == null || dto.fixture().id() == null
                     || dto.fixture().status() == null || dto.fixture().status().shortStatus() == null) {
@@ -116,7 +117,7 @@ public class LiveFixtureSyncService {
                     default -> writer.upsertFixture(dto);
                 }
                 if (status != FixtureStatus.CANCELLED) {
-                    applyDetails(apiId, dto, withLineups.contains(apiId));
+                    applyDetails(apiId, dto, withLineups.contains(apiId), withoutKit.contains(apiId));
                 }
             } catch (OptimisticLockingFailureException e) {
                 log.warn("Live fixture apply hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
@@ -128,9 +129,12 @@ public class LiveFixtureSyncService {
         }
     }
 
-    private void applyDetails(long apiId, FixtureDto dto, boolean lineupsStored) {
-        if (!lineupsStored && dto.lineups() != null && !dto.lineups().isEmpty()) {
+    private void applyDetails(long apiId, FixtureDto dto, boolean lineupsStored, boolean kitMissing) {
+        boolean lineupsSent = dto.lineups() != null && !dto.lineups().isEmpty();
+        if (!lineupsStored && lineupsSent) {
             lineupWriter.upsertLineups(apiId, dto.lineups());
+        } else if (kitMissing && lineupsSent) {
+            lineupWriter.recordKits(apiId, dto.lineups());
         }
         if (dto.statistics() != null && !dto.statistics().isEmpty()) {
             statisticsWriter.upsertStatistics(apiId, dto.statistics());

@@ -1,6 +1,7 @@
 package com.fiply.football.internal.sync;
 
 import com.fiply.IntegrationTest;
+import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.client.dto.fixture.LineupDto;
 import com.fiply.football.internal.domain.FixtureRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -21,6 +22,9 @@ class LineupKitBackfillIntegrationTest {
     private static final long OLDER = 940001L;
     private static final long NEWER = 940002L;
     private static final long CHECKED = 940003L;
+    private static final long BEFORE_KICKOFF = 940004L;
+    private static final long LIVE = 940005L;
+    private static final long KIT_FOUND = 940006L;
 
     @Autowired
     FixtureRepository fixtureRepository;
@@ -55,6 +59,13 @@ class LineupKitBackfillIntegrationTest {
         lineup(NEWER, 940001, null);
         lineup(NEWER, 940002, null);
         lineup(CHECKED, 940001, "2026-10-10 00:00:00+00");
+        finished(BEFORE_KICKOFF, "2026-10-11 19:00:00+00");
+        lineup(BEFORE_KICKOFF, 940001, "2026-10-11 18:35:00+00");
+        live(LIVE, "2026-10-12 19:00:00+00");
+        lineup(LIVE, 940001, "2026-10-12 18:35:00+00");
+        finished(KIT_FOUND, "2026-10-13 19:00:00+00");
+        lineup(KIT_FOUND, 940001, "2026-10-13 18:35:00+00");
+        jdbcTemplate.update("update fixture_lineups set outfield_shirt_color = '#DA291C' where fixture_id = ?", KIT_FOUND);
         jdbcTemplate.update("""
                 insert into fixture_lineup_players (lineup_id, player_api_id, player_name, shirt_number, position, starter)
                 select id, 7001, 'Garcia', 1, 'G', true from fixture_lineups where fixture_id = ? and team_id = 940001
@@ -66,10 +77,10 @@ class LineupKitBackfillIntegrationTest {
     void cleanUp() {
         jdbcTemplate.update("""
                 delete from fixture_lineup_players
-                where lineup_id in (select id from fixture_lineups where fixture_id between 940001 and 940003)
+                where lineup_id in (select id from fixture_lineups where fixture_id between 940001 and 940006)
                 """);
-        jdbcTemplate.update("delete from fixture_lineups where fixture_id between 940001 and 940003");
-        jdbcTemplate.update("delete from fixtures where id between 940001 and 940003");
+        jdbcTemplate.update("delete from fixture_lineups where fixture_id between 940001 and 940006");
+        jdbcTemplate.update("delete from fixtures where id between 940001 and 940006");
         jdbcTemplate.update("delete from seasons where id = 940001");
         jdbcTemplate.update("delete from leagues where id = 940001");
         jdbcTemplate.update("delete from teams where id in (940001, 940002)");
@@ -85,6 +96,16 @@ class LineupKitBackfillIntegrationTest {
                 """, id, id, kickoff);
     }
 
+    private void live(long id, String kickoff) {
+        jdbcTemplate.update("""
+                insert into fixtures (id, api_id, season_id, home_team_id, away_team_id, kickoff_at, api_status, status,
+                                      round, created_at, updated_at)
+                overriding system value values (?, ?, 940001, 940001, 940002, ?::timestamptz, '2H', 'LIVE',
+                                                'Regular Season - 1', now(), now())
+                on conflict (id) do nothing
+                """, id, id, kickoff);
+    }
+
     private void lineup(long fixtureId, long teamId, String kitCheckedAt) {
         jdbcTemplate.update("""
                 insert into fixture_lineups (fixture_id, team_id, kit_checked_at, updated_at)
@@ -94,8 +115,8 @@ class LineupKitBackfillIntegrationTest {
     }
 
     private List<Long> ours() {
-        return fixtureRepository.findWithUncheckedKits(Limit.of(10_000)).stream()
-                .filter(apiId -> apiId >= OLDER && apiId <= CHECKED)
+        return fixtureRepository.findWithUncheckedKits(FixtureStatus.FINISHED, Limit.of(10_000)).stream()
+                .filter(apiId -> apiId >= OLDER && apiId <= KIT_FOUND)
                 .toList();
     }
 
@@ -106,8 +127,8 @@ class LineupKitBackfillIntegrationTest {
     }
 
     @Test
-    void matchesWithAnUncheckedLineUpAreQueuedNewestFirstAndOnce() {
-        assertThat(ours()).containsExactly(NEWER, OLDER);
+    void matchesWithAnUncheckedLineUpOrOneCheckedWithoutKitBeforeTheEndAreQueuedNewestFirstAndOnce() {
+        assertThat(ours()).containsExactly(BEFORE_KICKOFF, NEWER, OLDER);
     }
 
     @Test
@@ -125,6 +146,6 @@ class LineupKitBackfillIntegrationTest {
                 select count(*) from fixture_lineup_players p join fixture_lineups l on l.id = p.lineup_id
                 where l.fixture_id = ?
                 """, Integer.class, NEWER)).isEqualTo(1);
-        assertThat(ours()).containsExactly(OLDER);
+        assertThat(ours()).containsExactly(BEFORE_KICKOFF, OLDER);
     }
 }

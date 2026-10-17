@@ -213,6 +213,29 @@ class LiveFixtureSyncServiceTest {
     }
 
     @Test
+    void syncLiveFixtures_fillsTheKitColoursAStoredLineUpWasSavedWithout() {
+        List<LineupDto> lineups = List.of(mock(LineupDto.class));
+        polling(withDetails(liveDto(9001L), lineups, List.of()));
+        when(lineupRepository.findSyncedFixtureApiIds(List.of(9001L))).thenReturn(List.of(9001L));
+        when(lineupRepository.findFixtureApiIdsWithoutKit(List.of(9001L))).thenReturn(List.of(9001L));
+
+        service().syncLiveFixtures();
+
+        verify(lineupWriter).recordKits(9001L, lineups);
+        verify(lineupWriter, never()).upsertLineups(anyLong(), any());
+    }
+
+    @Test
+    void syncLiveFixtures_leavesTheKitAloneOnceTheStoredLineUpHasIt() {
+        polling(withDetails(liveDto(9001L), List.of(mock(LineupDto.class)), List.of()));
+        when(lineupRepository.findSyncedFixtureApiIds(List.of(9001L))).thenReturn(List.of(9001L));
+
+        service().syncLiveFixtures();
+
+        verify(lineupWriter, never()).recordKits(anyLong(), any());
+    }
+
+    @Test
     void syncLiveFixtures_finalWhistleStillStoresTheLastStatistics() {
         List<FixtureStatisticsDto> statistics = List.of(mock(FixtureStatisticsDto.class));
         FixtureDto finished = withDetails(finishedDto(9001L), List.of(), statistics);

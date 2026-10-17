@@ -1,5 +1,6 @@
 package com.fiply.football.internal.sync;
 
+import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.client.config.ApiFootballQuota;
 import com.fiply.football.internal.client.dto.fixture.FixtureDto;
 import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
@@ -54,7 +55,7 @@ public class LineupKitBackfillService {
             log.info("Kit backfill skipped: the day's quota is down to the {} requests kept for live play", limits.reserve());
             return;
         }
-        List<Long> pending = fixtureRepository.findWithUncheckedKits(Limit.of(budget));
+        List<Long> pending = fixtureRepository.findWithUncheckedKits(FixtureStatus.FINISHED, Limit.of(budget));
         if (pending.isEmpty()) {
             return;
         }
