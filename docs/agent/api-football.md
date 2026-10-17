@@ -222,8 +222,12 @@ Mock oddaje `lineups` i `statistics` przy `id`/`ids` tymi samymi funkcjami co os
 - **Skład sprzed meczu przychodzi bez kolorów** (prod, 2026-10-17: wszystkie składy meczów na żywo zapisane
   ~25 min przed startem miały puste kolory). Dlatego pętla na żywo (`LiveFixtureSyncService`), która i tak co
   minutę dostaje mecz razem ze składem z `/fixtures?ids=`, dopisuje kolory (`recordKits`), dopóki zapisany
-  skład ich nie ma — bez dodatkowych zapytań. A dociąganie bierze też zakończony mecz bez kolorów, którego
-  ostatnie sprawdzenie było przed upływem 3 h od startu; sprawdzenie po tym czasie bez kolorów zamyka sprawę.
+  skład ich nie ma — bez dodatkowych zapytań. To pomaga tylko tam, gdzie dostawca daje kolory od razu
+  (Liga Konferencji: przed meczem). Reszta lig dostaje je **z opóźnieniem 20–46 h po meczu** (prod, 2026-10-17:
+  po meczu i nawet po FT tego samego dnia `colors` = null; sprawdzenie po ~20 h — nic, po 46 h — są).
+  Dlatego dociąganie bierze też zakończony mecz bez kolorów, którego ostatnie sprawdzenie było przed upływem
+  **4 dni** od startu (co 6 h, ok. 16 prób, jedno zapytanie na 20 meczów); sprawdzenie po tym czasie bez kolorów
+  zamyka sprawę.
 - **Znanych kolorów nie zerujemy.** Odpowiedź bez kolorów (albo z niekompletnym zestawem) zostawia zestaw, który
   już mamy; zmienia go tylko nowy kompletny zestaw.
 - **Mecz w odpowiedzi bez bloku `lineups` (`null`) zostaje na następny przebieg** z WARN-em, jak w pozostałych

@@ -25,6 +25,7 @@ class LineupKitBackfillIntegrationTest {
     private static final long BEFORE_KICKOFF = 940004L;
     private static final long LIVE = 940005L;
     private static final long KIT_FOUND = 940006L;
+    private static final long DAY_AFTER = 940007L;
 
     @Autowired
     FixtureRepository fixtureRepository;
@@ -58,7 +59,9 @@ class LineupKitBackfillIntegrationTest {
         lineup(OLDER, 940001, null);
         lineup(NEWER, 940001, null);
         lineup(NEWER, 940002, null);
-        lineup(CHECKED, 940001, "2026-10-10 00:00:00+00");
+        lineup(CHECKED, 940001, "2026-10-14 00:00:00+00");
+        finished(DAY_AFTER, "2026-10-14 19:00:00+00");
+        lineup(DAY_AFTER, 940001, "2026-10-15 15:00:00+00");
         finished(BEFORE_KICKOFF, "2026-10-11 19:00:00+00");
         lineup(BEFORE_KICKOFF, 940001, "2026-10-11 18:35:00+00");
         live(LIVE, "2026-10-12 19:00:00+00");
@@ -77,10 +80,10 @@ class LineupKitBackfillIntegrationTest {
     void cleanUp() {
         jdbcTemplate.update("""
                 delete from fixture_lineup_players
-                where lineup_id in (select id from fixture_lineups where fixture_id between 940001 and 940006)
+                where lineup_id in (select id from fixture_lineups where fixture_id between 940001 and 940007)
                 """);
-        jdbcTemplate.update("delete from fixture_lineups where fixture_id between 940001 and 940006");
-        jdbcTemplate.update("delete from fixtures where id between 940001 and 940006");
+        jdbcTemplate.update("delete from fixture_lineups where fixture_id between 940001 and 940007");
+        jdbcTemplate.update("delete from fixtures where id between 940001 and 940007");
         jdbcTemplate.update("delete from seasons where id = 940001");
         jdbcTemplate.update("delete from leagues where id = 940001");
         jdbcTemplate.update("delete from teams where id in (940001, 940002)");
@@ -116,7 +119,7 @@ class LineupKitBackfillIntegrationTest {
 
     private List<Long> ours() {
         return fixtureRepository.findWithUncheckedKits(FixtureStatus.FINISHED, Limit.of(10_000)).stream()
-                .filter(apiId -> apiId >= OLDER && apiId <= KIT_FOUND)
+                .filter(apiId -> apiId >= OLDER && apiId <= DAY_AFTER)
                 .toList();
     }
 
@@ -127,8 +130,8 @@ class LineupKitBackfillIntegrationTest {
     }
 
     @Test
-    void matchesWithAnUncheckedLineUpOrOneCheckedWithoutKitBeforeTheEndAreQueuedNewestFirstAndOnce() {
-        assertThat(ours()).containsExactly(BEFORE_KICKOFF, NEWER, OLDER);
+    void matchesWithAnUncheckedLineUpOrOneCheckedWithoutKitWithinFourDaysAreQueuedNewestFirstAndOnce() {
+        assertThat(ours()).containsExactly(DAY_AFTER, BEFORE_KICKOFF, NEWER, OLDER);
     }
 
     @Test
@@ -146,6 +149,6 @@ class LineupKitBackfillIntegrationTest {
                 select count(*) from fixture_lineup_players p join fixture_lineups l on l.id = p.lineup_id
                 where l.fixture_id = ?
                 """, Integer.class, NEWER)).isEqualTo(1);
-        assertThat(ours()).containsExactly(BEFORE_KICKOFF, OLDER);
+        assertThat(ours()).containsExactly(DAY_AFTER, BEFORE_KICKOFF, OLDER);
     }
 }
