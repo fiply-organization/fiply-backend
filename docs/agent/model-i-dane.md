@@ -79,9 +79,16 @@ migracje `V1`–`V21`, 36 tabel (34 aplikacyjne + `event_publication` Modulitha 
 - **`V21` (football)** — `team_season_kits`: domyślne stroje drużyny w sezonie, wiersz na `(team_id, season_year, kit)`,
   `kit` = `HOME`/`AWAY`, po trzy kolory (`primary`, `secondary`, `number`) dla zawodnika z pola i bramkarza.
   Hex **w formacie API-Football**: 6 znaków, małe litery, bez `#` (decyzja usera 2026-10-17), pilnowany przez `CHECK`;
-  zestaw jest cały albo pusty. Wypełnia go `data/team-kits/load-team-kits.sh` z CSV zebranego ze składów
-  (`export-team-kits.sql`: na drużynę, sezon i stronę najczęstszy zestaw, remis — najnowszy). Kod tabeli jeszcze
-  nie czyta; kolory meczu z `fixture_lineups` mają pierwszeństwo.
+  zestaw jest cały albo pusty. Wypełnia go `data/team-kits/load-team-kits.sh` z `team-season-kits.csv`.
+  Źródła (kolumna `source`): najpierw składy z API-Football (`export-team-kits.sql`: na drużynę, sezon i stronę
+  najczęstszy zestaw, remis — najnowszy), potem **Wikipedia** (`research-wikipedia.py`) dla stroju brakującego
+  i dla wyjazdowego identycznego z domowym — API podaje strój faktycznie noszony, a na wyjeździe wiele drużyn gra
+  w domowym. Z infoboksu klubu (`body`/`leftarm` 1 = dom, 2 = wyjazd, sezon 2026–27, w razie braku artykuł
+  sezonu): `primary` = `body`, `secondary` = `leftarm`; gdy infoboks ma tylko obrazek wzoru, kolor to najczęstszy
+  piksel pliku `Kit body…png` z Commons (`(kit image)` w `source`). Wikipedia nie podaje numeru ani bramkarza:
+  numer to biały albo czarny, co da większy kontrast z `primary`, a bramkarz zostaje z API albo pusty.
+  Złe dopasowania artykułów poprawia `wikipedia-overrides.json`. Kod tabeli jeszcze nie czyta; kolory meczu
+  z `fixture_lineups` mają pierwszeństwo.
 
 ⚠️ **Produkcja działa od 2026-10-12, więc każda zmiana schematu to nowy plik na końcu** (`V12` i dalej) —
 Flyway sprawdza sumy kontrolne i edycja wdrożonej migracji wywraca start backendu na prod. Nazwa pliku

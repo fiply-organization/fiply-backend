@@ -34,7 +34,8 @@ create temp table team_kit_import (
     goalkeeper_secondary text,
     goalkeeper_number    text,
     outfield_matches     integer,
-    goalkeeper_matches   integer
+    goalkeeper_matches   integer,
+    source               text
 ) on commit drop;
 copy team_kit_import from stdin with (format csv, header true);
 SQL
