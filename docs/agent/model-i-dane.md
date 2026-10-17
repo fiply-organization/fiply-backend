@@ -5,7 +5,7 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 ## 4. Model domeny
 
 Pełny docelowy model w `db-uml.txt`. **Poniżej to, co realnie istnieje w bazie** —
-migracje `V1`–`V18`, 35 tabel (33 aplikacyjne + `event_publication` Modulitha + `shedlock`):
+migracje `V1`–`V21`, 36 tabel (34 aplikacyjne + `event_publication` Modulitha + `shedlock`):
 
 **Jeden plik migracji na moduł, w kolejności zależności** (uporządkowane 2026-08-02):
 
@@ -74,6 +74,14 @@ migracje `V1`–`V18`, 35 tabel (33 aplikacyjne + `event_publication` Modulitha 
   `idx_fixture_statistics_fixture`, `idx_group_members_group`, `idx_group_leagues_group`). Zapytania obsługuje
   unikat zaczynający się od tej samej kolumny. Trzech dużych indeksów `user_predictions`/`player_rank_seasons` bez
   użycia na pomiarze audytu **nie** usunięto: produkcja ma za mało danych, żeby `idx_scan` coś mówił (2026-10-14).
+- **`V19` (football)** — `fixtures.details_backfilled_at` (dociąganie szczegółów zakończonych meczów, §10).
+- **`V20` (football)** — kolory stroju z meczu w `fixture_lineups` (`*_color` jako `#RRGGBB`, `kit_checked_at`, §10).
+- **`V21` (football)** — `team_season_kits`: domyślne stroje drużyny w sezonie, wiersz na `(team_id, season_year, kit)`,
+  `kit` = `HOME`/`AWAY`, po trzy kolory (`primary`, `secondary`, `number`) dla zawodnika z pola i bramkarza.
+  Hex **w formacie API-Football**: 6 znaków, małe litery, bez `#` (decyzja usera 2026-10-17), pilnowany przez `CHECK`;
+  zestaw jest cały albo pusty. Wypełnia go `data/team-kits/load-team-kits.sh` z CSV zebranego ze składów
+  (`export-team-kits.sql`: na drużynę, sezon i stronę najczęstszy zestaw, remis — najnowszy). Kod tabeli jeszcze
+  nie czyta; kolory meczu z `fixture_lineups` mają pierwszeństwo.
 
 ⚠️ **Produkcja działa od 2026-10-12, więc każda zmiana schematu to nowy plik na końcu** (`V12` i dalej) —
 Flyway sprawdza sumy kontrolne i edycja wdrożonej migracji wywraca start backendu na prod. Nazwa pliku
