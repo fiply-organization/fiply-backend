@@ -22,7 +22,9 @@ public record CompetitionLeaders(
             @Schema(description = "Always null for now: Fiply shows no photos of real people, for licensing reasons") String photo,
             @Schema(description = "Club the player is shown under: the one he did more of it at")
             TeamInfo team,
-            @Schema(description = "Goals, assists or clean sheets, depending on the board") int value
+            @Schema(description = "Goals, assists or clean sheets, depending on the board") int value,
+            @Schema(description = "Default home kit of that club, the same shape as TeamLineup.kit; null when we "
+                    + "know no colours for it") FixtureLineups.Kit kit
     ) {
     }
 }

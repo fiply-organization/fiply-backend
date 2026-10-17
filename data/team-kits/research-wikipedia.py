@@ -149,6 +149,10 @@ if OVERRIDES_FILE.exists():
     OVERRIDES.update(json.loads(OVERRIDES_FILE.read_text(encoding="utf-8")))
 
 
+DARK_NUMBER = "0d0d0f"
+LIGHT_NUMBER = "fafafa"
+
+
 def luminance(hexa):
     def channel(c):
         c = int(c, 16) / 255
@@ -157,11 +161,13 @@ def luminance(hexa):
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
+def contrast(first, second):
+    high, low = sorted((luminance(first), luminance(second)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
 def number_for(primary):
-    lum = luminance(primary)
-    white = 1.05 / (lum + 0.05)
-    black = (lum + 0.05) / 0.05
-    return "ffffff" if white >= black else "000000"
+    return DARK_NUMBER if contrast(primary, DARK_NUMBER) >= contrast(primary, LIGHT_NUMBER) else LIGHT_NUMBER
 
 
 def outfield(kit):
@@ -212,12 +218,12 @@ for i, (team, need_home, need_away) in enumerate(sorted(targets, key=lambda t: b
         r = sides["home"]
         r["outfield_primary"], r["outfield_secondary"], r["outfield_number"] = home_kit
         r["source"] = "wikipedia:" + title + (" (kit image)" if kits["1"].get("from_image") else "")
-        status.append("home " + "/".join(home_kit))
+        status.append("home " + "/".join(home_kit[:2]))
     if need_away and away_kit:
         r = sides["away"]
         r["outfield_primary"], r["outfield_secondary"], r["outfield_number"] = away_kit
         r["source"] = "wikipedia:" + title + (" (kit image)" if kits["2"].get("from_image") else "")
-        status.append("away " + "/".join(away_kit))
+        status.append("away " + "/".join(away_kit[:2]))
     report.append((name, team, title, "; ".join(status) or "infobox without the needed kit"))
     if i % 20 == 0:
         CACHE.write_text(json.dumps(cache), encoding="utf-8")

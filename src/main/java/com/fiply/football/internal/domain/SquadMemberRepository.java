@@ -21,6 +21,14 @@ public interface SquadMemberRepository extends JpaRepository<SquadMember, Long> 
     @Query("""
             select m from SquadMember m
             join fetch m.player
+            join fetch m.team
+            where m.player.apiId in :playerApiIds
+            """)
+    List<SquadMember> findWithTeamsByPlayerApiIdIn(@Param("playerApiIds") Collection<Long> playerApiIds);
+
+    @Query("""
+            select m from SquadMember m
+            join fetch m.player
             where m.team = :team
             """)
     List<SquadMember> findWithPlayersByTeam(@Param("team") Team team);

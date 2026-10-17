@@ -30,7 +30,7 @@ import com.fiply.football.internal.domain.SearchText;
 import com.fiply.football.internal.domain.FixtureEvent;
 import com.fiply.football.internal.domain.FixtureEventRepository;
 import com.fiply.football.internal.domain.FixtureLineup;
-import com.fiply.football.internal.domain.KitColors;
+import com.fiply.football.internal.domain.FixtureSide;
 import com.fiply.football.internal.domain.FixtureLineupPlayer;
 import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
@@ -118,6 +118,7 @@ public class FootballApiImpl implements FootballApi {
     private final FixtureStatisticRepository fixtureStatisticRepository;
     private final FixtureFormAssembler formAssembler;
     private final PickerHistory pickerHistory;
+    private final TeamKits teamKits;
     private final Clock clock;
     private final ZoneId displayZone;
     private final Set<Long> knockoutLeagueApiIds;
@@ -136,6 +137,7 @@ public class FootballApiImpl implements FootballApi {
                            FixtureStatisticRepository fixtureStatisticRepository,
                            FixtureFormAssembler formAssembler,
                            PickerHistory pickerHistory,
+                           TeamKits teamKits,
                            Clock clock,
                            @Value("${app.display-zone:Europe/Warsaw}") String displayZone,
                            @Value("${app.football.knockout-league-ids:}") Set<Long> knockoutLeagueApiIds,
@@ -155,6 +157,7 @@ public class FootballApiImpl implements FootballApi {
         this.fixtureStatisticRepository = fixtureStatisticRepository;
         this.formAssembler = formAssembler;
         this.pickerHistory = pickerHistory;
+        this.teamKits = teamKits;
         this.clock = clock;
         this.displayZone = ZoneId.of(displayZone);
     }
@@ -241,6 +244,7 @@ public class FootballApiImpl implements FootballApi {
     private List<PlayerCandidate> squadOf(Fixture fixture) {
         List<SquadMember> members = squadMemberRepository.findWithPlayersByTeamIn(
                 List.of(fixture.getHomeTeam(), fixture.getAwayTeam()));
+        Map<Long, FixtureLineups.Kit> kits = matchKits(fixture, lineupsByTeam(fixture.getApiId()));
         Set<Long> squad = members.stream().map(member -> member.getPlayer().getApiId()).collect(Collectors.toSet());
         Map<Long, Long> goals = toCountMap(fixtureEventRepository.countSeasonGoalsByPlayer(fixture.getSeason(), squad));
         Map<Long, Long> assists = toCountMap(fixtureEventRepository.countSeasonAssistsByPlayer(fixture.getSeason(), squad));
@@ -248,7 +252,8 @@ public class FootballApiImpl implements FootballApi {
                 playerStatisticRepository.countSeasonCleanSheetsByPlayer(fixture.getSeason(), squad));
         String seasonLabel = SeasonLabels.of(fixture.getSeason());
         return members.stream()
-                .map(member -> toSquadCandidate(member, goals, assists, cleanSheets, seasonLabel))
+                .map(member -> toSquadCandidate(member, goals, assists, cleanSheets, seasonLabel,
+                        kits.get(member.getTeam().getApiId())))
                 .sorted(Comparator.comparing(PlayerCandidate::teamApiId)
                         .thenComparing(PlayerCandidate::shirtNumber, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
@@ -256,7 +261,7 @@ public class FootballApiImpl implements FootballApi {
 
     private PlayerCandidate toSquadCandidate(SquadMember member, Map<Long, Long> goals,
                                                     Map<Long, Long> assists, Map<Long, Integer> cleanSheets,
-                                                    String seasonLabel) {
+                                                    String seasonLabel, FixtureLineups.Kit kit) {
         Player player = member.getPlayer();
         return new PlayerCandidate(
                 player.getApiId(),
@@ -270,7 +275,23 @@ public class FootballApiImpl implements FootballApi {
                 cleanSheets.getOrDefault(player.getApiId(), 0),
                 seasonLabel,
                 null,
-                null);
+                null,
+                kit);
+    }
+
+    private Map<Long, FixtureLineup> lineupsByTeam(long fixtureApiId) {
+        return lineupRepository.findByFixtureApiId(fixtureApiId).stream()
+                .collect(Collectors.toMap(lineup -> lineup.getTeam().getApiId(), Function.identity(), (first, second) -> first));
+    }
+
+    private Map<Long, FixtureLineups.Kit> matchKits(Fixture fixture, Map<Long, FixtureLineup> lineups) {
+        long home = fixture.getHomeTeam().getApiId();
+        long away = fixture.getAwayTeam().getApiId();
+        TeamKits.Defaults defaults = teamKits.defaultsOf(List.of(home, away), fixture.getSeason().getYear());
+        Map<Long, FixtureLineups.Kit> kits = new HashMap<>();
+        kits.put(home, TeamKits.matchKit(lineups.get(home), defaults.of(home, FixtureSide.HOME)));
+        kits.put(away, TeamKits.matchKit(lineups.get(away), defaults.of(away, FixtureSide.AWAY)));
+        return kits;
     }
 
     @Override
@@ -287,16 +308,18 @@ public class FootballApiImpl implements FootballApi {
     @Cacheable(cacheNames = FootballCacheConfig.FIXTURE_LINEUPS, key = "#a0", unless = "#result == null")
     public Optional<FixtureLineups> fixtureLineups(long fixtureApiId) {
         return fixtureRepository.findDetailedByApiId(fixtureApiId).map(fixture -> {
-            Map<Long, FixtureLineup> byTeam = lineupRepository.findByFixtureApiId(fixtureApiId).stream()
-                    .collect(Collectors.toMap(lineup -> lineup.getTeam().getApiId(), Function.identity(), (first, second) -> first));
+            Map<Long, FixtureLineup> byTeam = lineupsByTeam(fixtureApiId);
+            Map<Long, FixtureLineups.Kit> kits = matchKits(fixture, byTeam);
             Map<Long, PlayerCandidate> seasonNumbers = squadOf(fixture).stream()
                     .collect(Collectors.toMap(PlayerCandidate::apiId, Function.identity(), (first, second) -> first));
             return new FixtureLineups(
                     fixtureApiId,
                     fixture.getKickoffAt().minus(LINEUPS_AVAILABLE_BEFORE_KICKOFF),
                     !byTeam.isEmpty(),
-                    toTeamLineup(fixture.getHomeTeam(), byTeam.get(fixture.getHomeTeam().getApiId()), seasonNumbers),
-                    toTeamLineup(fixture.getAwayTeam(), byTeam.get(fixture.getAwayTeam().getApiId()), seasonNumbers));
+                    toTeamLineup(fixture.getHomeTeam(), byTeam.get(fixture.getHomeTeam().getApiId()), seasonNumbers,
+                            kits.get(fixture.getHomeTeam().getApiId())),
+                    toTeamLineup(fixture.getAwayTeam(), byTeam.get(fixture.getAwayTeam().getApiId()), seasonNumbers,
+                            kits.get(fixture.getAwayTeam().getApiId())));
         });
     }
 
@@ -667,11 +690,12 @@ public class FootballApiImpl implements FootballApi {
                         .flatMap(List::stream)
                         .map(PlayerSeasonTotal::playerApiId)
                         .collect(Collectors.toSet()));
+        TeamKits.Defaults kits = defaultKitsOf(rows);
         return new CompetitionLeaders(
-                board(scorers, rows, PlayerStatistic::getGoals),
-                board(assists, rows, PlayerStatistic::getAssists),
-                board(goalkeepers, rows, PlayerStatistic::getCleanSheets),
-                board(defenders, rows, PlayerStatistic::getCleanSheets));
+                board(scorers, rows, PlayerStatistic::getGoals, kits),
+                board(assists, rows, PlayerStatistic::getAssists, kits),
+                board(goalkeepers, rows, PlayerStatistic::getCleanSheets, kits),
+                board(defenders, rows, PlayerStatistic::getCleanSheets, kits));
     }
 
     @Override
@@ -690,10 +714,32 @@ public class FootballApiImpl implements FootballApi {
         Map<Long, PlayerCandidate.PastFigures> past = previous
                 .map(season -> pickerHistory.playerFigures(season, playerApiIds))
                 .orElse(Map.of());
+        TeamKits.Defaults kits = defaultKitsOf(rows);
+        Map<Long, Map<Long, Integer>> numbers = squadNumbers(playerApiIds);
         return ranked.stream()
-                .map(playerApiId -> toCandidate(rows.get(playerApiId), previousLabel, past.get(playerApiId)))
+                .map(playerApiId -> toCandidate(rows.get(playerApiId), previousLabel, past.get(playerApiId), kits,
+                        numbers.getOrDefault(playerApiId, Map.of())))
                 .filter(Objects::nonNull)
                 .toList();
+    }
+
+    private TeamKits.Defaults defaultKitsOf(Map<Long, List<PlayerStatistic>> rows) {
+        List<PlayerStatistic> all = rows.values().stream().flatMap(List::stream).toList();
+        return teamKits.defaultsOf(
+                all.stream().map(row -> row.getTeam().getApiId()).collect(Collectors.toSet()),
+                all.stream().map(row -> row.getSeason().getYear()).findFirst().orElse(null));
+    }
+
+    private Map<Long, Map<Long, Integer>> squadNumbers(Collection<Long> playerApiIds) {
+        if (playerApiIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, Map<Long, Integer>> numbers = new HashMap<>();
+        for (SquadMember member : squadMemberRepository.findWithTeamsByPlayerApiIdIn(playerApiIds)) {
+            numbers.computeIfAbsent(member.getPlayer().getApiId(), key -> new HashMap<>())
+                    .put(member.getTeam().getApiId(), member.getShirtNumber());
+        }
+        return numbers;
     }
 
     private static String positionFor(SeasonMarketType market) {
@@ -927,17 +973,19 @@ public class FootballApiImpl implements FootballApi {
     }
 
     private PlayerCandidate toCandidate(List<PlayerStatistic> rows, String previousLabel,
-                                               PlayerCandidate.PastFigures previous) {
+                                               PlayerCandidate.PastFigures previous, TeamKits.Defaults kits,
+                                               Map<Long, Integer> numberByTeam) {
         PlayerStatistic primary = primaryRow(rows, row -> known(row.getGoals()) + known(row.getAssists()));
         if (primary == null) {
             return null;
         }
         Player player = primary.getPlayer();
+        long teamApiId = primary.getTeam().getApiId();
         return new PlayerCandidate(
                 player.getApiId(),
                 player.getName(),
                 primary.getPosition() != null ? primary.getPosition() : player.getPosition(),
-                player.getShirtNumber(),
+                numberByTeam.isEmpty() ? player.getShirtNumber() : numberByTeam.get(teamApiId),
                 personPhoto(player.getPhoto()),
                 primary.getTeam().getApiId(),
                 totalOrNull(rows, PlayerStatistic::getGoals),
@@ -945,19 +993,22 @@ public class FootballApiImpl implements FootballApi {
                 rows.stream().mapToInt(PlayerStatistic::getCleanSheets).sum(),
                 SeasonLabels.of(primary.getSeason()),
                 previousLabel,
-                previous);
+                previous,
+                kits.of(teamApiId, FixtureSide.HOME));
     }
 
     private List<CompetitionLeaders.PlayerLeader> board(List<PlayerSeasonTotal> totals,
                                                                Map<Long, List<PlayerStatistic>> rowsByPlayer,
-                                                               Function<PlayerStatistic, Integer> metric) {
+                                                               Function<PlayerStatistic, Integer> metric,
+                                                               TeamKits.Defaults kits) {
         return totals.stream()
-                .map(total -> toLeader(total, primaryRow(rowsByPlayer.get(total.playerApiId()), metric)))
+                .map(total -> toLeader(total, primaryRow(rowsByPlayer.get(total.playerApiId()), metric), kits))
                 .filter(Objects::nonNull)
                 .toList();
     }
 
-    private CompetitionLeaders.PlayerLeader toLeader(PlayerSeasonTotal total, PlayerStatistic primary) {
+    private CompetitionLeaders.PlayerLeader toLeader(PlayerSeasonTotal total, PlayerStatistic primary,
+                                                     TeamKits.Defaults kits) {
         if (primary == null) {
             return null;
         }
@@ -966,7 +1017,8 @@ public class FootballApiImpl implements FootballApi {
                 primary.getPlayer().getName(),
                 personPhoto(primary.getPlayer().getPhoto()),
                 toTeamInfo(primary.getTeam()),
-                total.total().intValue());
+                total.total().intValue(),
+                kits.of(primary.getTeam().getApiId(), FixtureSide.HOME));
     }
 
     private static PlayerStatistic primaryRow(List<PlayerStatistic> rows, Function<PlayerStatistic, Integer> metric) {
@@ -1012,14 +1064,15 @@ public class FootballApiImpl implements FootballApi {
     }
 
     private FixtureLineups.TeamLineup toTeamLineup(Team team, FixtureLineup lineup,
-                                                         Map<Long, PlayerCandidate> seasonNumbers) {
+                                                         Map<Long, PlayerCandidate> seasonNumbers,
+                                                         FixtureLineups.Kit kit) {
         if (lineup == null) {
-            return new FixtureLineups.TeamLineup(toTeamInfo(team), null, null, null, List.of(), List.of());
+            return new FixtureLineups.TeamLineup(toTeamInfo(team), null, kit, null, List.of(), List.of());
         }
         return new FixtureLineups.TeamLineup(
                 toTeamInfo(team),
                 lineup.getFormation(),
-                toKit(lineup),
+                kit,
                 new FixtureLineups.Coach(lineup.getCoachApiId(), lineup.getCoachName(),
                         personPhoto(lineup.getCoachPhoto())),
                 toLineupPlayers(lineup, true, seasonNumbers),
@@ -1028,16 +1081,6 @@ public class FootballApiImpl implements FootballApi {
 
     private String personPhoto(String url) {
         return personPhotos ? url : null;
-    }
-
-    private static FixtureLineups.Kit toKit(FixtureLineup lineup) {
-        FixtureLineups.KitColors outfield = toKitColors(lineup.outfieldKit());
-        FixtureLineups.KitColors goalkeeper = toKitColors(lineup.goalkeeperKit());
-        return outfield == null && goalkeeper == null ? null : new FixtureLineups.Kit(outfield, goalkeeper);
-    }
-
-    private static FixtureLineups.KitColors toKitColors(KitColors colors) {
-        return colors == null ? null : new FixtureLineups.KitColors(colors.shirt(), colors.number(), colors.border());
     }
 
     private static List<FixtureLineups.LineupPlayer> toLineupPlayers(FixtureLineup lineup, boolean starter,

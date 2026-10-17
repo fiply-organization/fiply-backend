@@ -20,6 +20,7 @@ import com.fiply.football.internal.domain.SeasonRepository;
 import com.fiply.football.internal.domain.StandingRepository;
 import com.fiply.football.internal.domain.Team;
 import com.fiply.football.internal.domain.TeamRepository;
+import com.fiply.football.internal.domain.TeamSeasonKitRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -35,6 +36,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -69,7 +71,8 @@ class FootballApiImplBracketTest {
     private FootballApiImpl api(Set<Long> knockoutLeagues) {
         return new FootballApiImpl(leagueRepository, seasonRepository, fixtureRepository,
                 fixtureEventRepository, playerRepository, null, standingRepository, playerStatisticRepository,
-                teamRepository, lineupRepository, fixtureStatisticRepository, formAssembler, null, CLOCK,
+                teamRepository, lineupRepository, fixtureStatisticRepository, formAssembler, null,
+                new TeamKits(mock(TeamSeasonKitRepository.class)), CLOCK,
                 "Europe/Warsaw", knockoutLeagues, true);
     }
 
