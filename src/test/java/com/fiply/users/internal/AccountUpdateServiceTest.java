@@ -77,8 +77,10 @@ class AccountUpdateServiceTest {
     @BeforeEach
     void setUp() {
         service = new AccountUpdateService(userRepository, identityRepository, refreshTokenRepository,
-                emailCodeService, emailChangeTicket, currentUserPort, eventPublisher, clock,
-                new AccountProperties(Duration.ofDays(30), Duration.ofDays(30)), List.<LedGroups>of(userId -> List.copyOf(ledWithOthers)));
+                emailCodeService, emailChangeTicket, currentUserPort, clock,
+                new AccountProperties(Duration.ofDays(30), Duration.ofDays(30)),
+                new AccountDeletion(identityRepository, refreshTokenRepository, eventPublisher, clock,
+                        List.<LedGroups>of(userId -> List.copyOf(ledWithOthers))));
         player = User.provision("patryk", CURRENT_EMAIL, Language.EN);
         lenient().when(currentUserPort.currentUserId()).thenReturn(PLAYER);
     }
@@ -390,11 +392,11 @@ class AccountUpdateServiceTest {
     @Test
     void deleteAccount_anonymisesRevokesAndAnnouncesIt() {
         accountExists();
-        UserIdentity identity = UserIdentity.link(PLAYER, Provider.EMAIL, CURRENT_EMAIL, CURRENT_EMAIL);
-        when(identityRepository.findByUserId(PLAYER)).thenReturn(List.of(identity));
-        RefreshToken token = RefreshToken.issue(PLAYER, "hash",
+        UserIdentity identity = UserIdentity.link(player.getId(), Provider.EMAIL, CURRENT_EMAIL, CURRENT_EMAIL);
+        when(identityRepository.findByUserId(player.getId())).thenReturn(List.of(identity));
+        RefreshToken token = RefreshToken.issue(player.getId(), "hash",
                 OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC), OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC).plusDays(30));
-        when(refreshTokenRepository.findByUserIdAndRevokedAtIsNull(PLAYER)).thenReturn(List.of(token));
+        when(refreshTokenRepository.findByUserIdAndRevokedAtIsNull(player.getId())).thenReturn(List.of(token));
 
         service.deleteAccount();
 
@@ -403,7 +405,7 @@ class AccountUpdateServiceTest {
         assertThat(player.isDeleted()).isTrue();
         assertThat(token.isRevoked()).as("a live session must not survive the deletion").isTrue();
         verify(identityRepository).deleteAll(List.of(identity));
-        verify(eventPublisher).publishEvent(new UserDeletedEvent(PLAYER, NOW));
+        verify(eventPublisher).publishEvent(new UserDeletedEvent(player.getId(), NOW));
     }
 
     @Test
@@ -423,8 +425,8 @@ class AccountUpdateServiceTest {
     @Test
     void deleteAccount_twice_changesNothingTheSecondTime() {
         accountExists();
-        when(identityRepository.findByUserId(PLAYER)).thenReturn(List.of());
-        when(refreshTokenRepository.findByUserIdAndRevokedAtIsNull(PLAYER)).thenReturn(List.of());
+        when(identityRepository.findByUserId(player.getId())).thenReturn(List.of());
+        when(refreshTokenRepository.findByUserIdAndRevokedAtIsNull(player.getId())).thenReturn(List.of());
 
         service.deleteAccount();
         String anonymised = player.getLogin();

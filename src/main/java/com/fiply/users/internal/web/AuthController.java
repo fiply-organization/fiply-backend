@@ -53,7 +53,8 @@ class AuthController {
             description = "Verifies the provider id_token, provisions or links the local user, and returns access "
                     + "and refresh tokens. One account per verified address: an address that already signs in "
                     + "by code reaches that same account. An Apple private relay address is a different address, "
-                    + "so it is a different account.")
+                    + "so it is a different account; POST /api/me/account/identities "
+                    + "joins the two.")
     @Parameter(in = ParameterIn.HEADER, name = RefreshCookie.TRANSPORT_HEADER,
             description = "Set to \"cookie\" to receive the refresh token as an HttpOnly cookie")
     @ApiResponses({

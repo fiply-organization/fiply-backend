@@ -144,6 +144,10 @@ class SecurityRulesTest {
                         .content("{\"confirm\":true}"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/me/account/export")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/me/account/identities")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provider\":\"APPLE\",\"idToken\":\"token\"}"))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/me/account/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"login\":\"joki\"}"))

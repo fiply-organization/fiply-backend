@@ -1,7 +1,5 @@
 package com.fiply.users.internal;
 
-import com.fiply.shared.LedGroups;
-import com.fiply.shared.events.UserDeletedEvent;
 import com.fiply.users.internal.domain.RefreshTokenRepository;
 import com.fiply.users.internal.domain.Language;
 import com.fiply.users.internal.domain.User;
@@ -15,7 +13,6 @@ import com.fiply.users.internal.identity.exception.IdentityConflictException;
 import com.fiply.users.internal.port.CurrentUserPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,10 +33,9 @@ public class AccountUpdateService {
     private final EmailCodeService emailCodeService;
     private final EmailChangeTicket emailChangeTicket;
     private final CurrentUserPort currentUserPort;
-    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private final AccountProperties accountProperties;
-    private final List<LedGroups> ledGroups;
+    private final AccountDeletion accountDeletion;
 
     @Transactional(readOnly = true)
     public AccountView currentAccount() {
@@ -156,17 +152,7 @@ public class AccountUpdateService {
         if (user.isDeleted()) {
             return;
         }
-        List<LedGroups.LedGroup> toHandOver = ledGroups.stream()
-                .flatMap(source -> source.ledWithOthers(userId).stream())
-                .toList();
-        if (!toHandOver.isEmpty()) {
-            throw new AccountDeletionRefusedException(toHandOver);
-        }
-        OffsetDateTime now = OffsetDateTime.now(clock);
-        identityRepository.deleteAll(identityRepository.findByUserId(userId));
-        refreshTokenRepository.findByUserIdAndRevokedAtIsNull(userId).forEach(token -> token.revoke(now));
-        user.anonymize();
-        eventPublisher.publishEvent(new UserDeletedEvent(userId, now.toInstant()));
+        accountDeletion.delete(user);
         log.info("Account {} deleted at the player's request", userId);
     }
 
@@ -189,7 +175,7 @@ public class AccountUpdateService {
                 .orElseThrow(() -> new IllegalStateException("Authenticated token points at a missing user"));
     }
 
-    private AccountView view(User user) {
+    AccountView view(User user) {
         List<String> loginMethods = identityRepository.findByUserId(user.getId()).stream()
                 .map(identity -> identity.getProvider().name())
                 .distinct()

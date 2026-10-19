@@ -13,6 +13,19 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
 **zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
 
+### Rozstrzygnięte 2026-10-19 (decyzja usera) — nie podważaj
+
+- **Łączenie kont przez podpięcie Apple/Google** (`POST /api/me/account/identities`). Ukryty adres Apple
+  (`…@privaterelay.appleid.com`) nie pasuje do żadnego konta, więc logowanie Apple zakłada drugie. Zalogowany gracz
+  podpina wtedy Apple albo Google do bieżącego konta; dowodem jest sam `id_token`, adres nie musi się zgadzać.
+  Gdy ta tożsamość ma już własne konto, **zostaje jedno**: dostaje tożsamości Apple/Google drugiego, a drugie jest
+  usuwane jak `DELETE /api/me/account` (z danymi). Które zostaje, rozstrzyga `keep` (`CURRENT`/`OTHER`); bez niego
+  serwer zostawia to z aktywnością (`PlayerActivity`: typy albo grupy), a gdy oba ją mają — 409
+  `BOTH_ACCOUNTS_IN_USE` i wybiera gracz (przełącznik w aplikacji). **Danych nie scalamy** (typy, punkty, grupy) —
+  odrzucone jako dotykające każdego modułu. Tożsamość `EMAIL` nigdy się nie przenosi: jej `subject` jest adresem
+  własnego konta (§7a „Tożsamość idzie za adresem”). Gdy zostaje konto inne niż zalogowane, odpowiedź niesie nowe
+  tokeny, bo stara sesja należała do usuniętego konta.
+
 ### Rozstrzygnięte 2026-10-15 (decyzja usera) — nie podważaj
 
 - **Bez zdjęć prawdziwych ludzi w aplikacji.** Zdjęcia zawodników i trenerów są u dostawcy cudzą własnością

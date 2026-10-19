@@ -1,9 +1,16 @@
 package com.fiply.users.internal.web;
 
 import com.fiply.users.internal.AccountExportService;
+import com.fiply.users.internal.AccountToKeep;
 import com.fiply.users.internal.AccountUpdateService;
 import com.fiply.users.internal.AccountView;
 import com.fiply.users.internal.ExportRequestedTooSoonException;
+import com.fiply.users.internal.IdentityLinkRefusedException;
+import com.fiply.users.internal.IdentityLinkResult;
+import com.fiply.users.internal.IdentityLinkService;
+import com.fiply.users.internal.identity.AuthProperties;
+import com.fiply.users.internal.identity.AuthTokens;
+import com.fiply.users.internal.identity.Provider;
 import com.fiply.users.internal.identity.exception.IdentityConflictException;
 import com.fiply.users.internal.identity.exception.InvalidCredentialsException;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,6 +55,9 @@ class AccountControllerTest {
     @Mock
     AccountExportService accountExportService;
 
+    @Mock
+    IdentityLinkService identityLinkService;
+
     MockMvc mockMvc;
 
     @BeforeEach
@@ -55,11 +65,19 @@ class AccountControllerTest {
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
         mockMvc = MockMvcBuilders.standaloneSetup(
-                        new AccountController(accountUpdateService, accountExportService))
+                        new AccountController(accountUpdateService, accountExportService, identityLinkService,
+                                new RefreshCookie(cookieProperties())))
                 .setControllerAdvice(new AuthExceptionHandler())
                 .setValidator(validator)
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())
                 .build();
+    }
+
+    private static AuthProperties cookieProperties() {
+        return new AuthProperties("iss", Duration.ofMinutes(15), Duration.ofDays(30), Duration.ofSeconds(30),
+                Duration.ofMinutes(10), Duration.ofMinutes(30), "noreply@fiply.test", null,
+                new AuthProperties.CodeSends(5, Duration.ofHours(1), Duration.ofSeconds(60)),
+                new AuthProperties.Cookie(true, "Strict"));
     }
 
     private static AccountView account(String login, String email) {
@@ -214,5 +232,46 @@ class AccountControllerTest {
                         .content("{\"email\":\"new@example.com\",\"code\":\"000000\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.detail").value("Invalid or expired code"));
+    }
+
+    @Test
+    void linkIdentity_keepingTheSignedInAccountSendsNoTokens() throws Exception {
+        when(identityLinkService.link(Provider.APPLE, "apple-token", null))
+                .thenReturn(new IdentityLinkResult(account("patryk", "patryk@example.com"), null));
+
+        mockMvc.perform(post("/api/me/account/identities")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provider\":\"APPLE\",\"idToken\":\"apple-token\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.account.login").value("patryk"))
+                .andExpect(jsonPath("$.tokens").doesNotExist());
+    }
+
+    @Test
+    void linkIdentity_switchingToTheOtherAccountHandsOverItsTokens() throws Exception {
+        when(identityLinkService.link(Provider.GOOGLE, "google-token", AccountToKeep.OTHER))
+                .thenReturn(new IdentityLinkResult(account("joki", "joki@example.com"),
+                        new AuthTokens("access", "refresh", 900, 2592000, "Bearer")));
+
+        mockMvc.perform(post("/api/me/account/identities")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provider\":\"GOOGLE\",\"idToken\":\"google-token\",\"keep\":\"OTHER\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.account.login").value("joki"))
+                .andExpect(jsonPath("$.tokens.accessToken").value("access"))
+                .andExpect(jsonPath("$.tokens.refreshToken").value("refresh"));
+    }
+
+    @Test
+    void linkIdentity_twoAccountsInUseAskThePlayerToChoose() throws Exception {
+        when(identityLinkService.link(Provider.APPLE, "apple-token", null))
+                .thenThrow(new IdentityLinkRefusedException(IdentityLinkRefusedException.Reason.BOTH_ACCOUNTS_IN_USE,
+                        "Both accounts have predictions or groups, choose which one to keep"));
+
+        mockMvc.perform(post("/api/me/account/identities")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provider\":\"APPLE\",\"idToken\":\"apple-token\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.reason").value("BOTH_ACCOUNTS_IN_USE"));
     }
 }
