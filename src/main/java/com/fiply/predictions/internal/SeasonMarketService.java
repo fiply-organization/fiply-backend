@@ -9,6 +9,7 @@ import com.fiply.predictions.internal.domain.UserPredictionRepository;
 import com.fiply.predictions.internal.port.CompetitionPort;
 import com.fiply.predictions.internal.port.CurrentUserPort;
 import com.fiply.predictions.internal.port.GroupContextPort;
+import com.fiply.shared.game.CompetitionSeason;
 import com.fiply.shared.game.SeasonMarketType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -44,20 +45,35 @@ public class SeasonMarketService {
 
     @Transactional(readOnly = true)
     public SeasonMarketView.Summary markets(long leagueApiId) {
-        return marketsOf(currentUserPort.currentUserId(), leagueApiId, true);
+        return marketsOf(currentUserPort.currentUserId(), leagueApiId, currentSeasonOf(leagueApiId), true, true);
     }
 
     @Transactional(readOnly = true)
-    public SeasonMarketView.Summary memberMarkets(long leagueApiId, UUID memberId, UUID groupId) {
-        if (!sharedGroupLeagues(memberId, groupId).contains(leagueApiId)) {
+    public SeasonMarketView.Summary memberMarkets(long leagueApiId, UUID memberId, UUID groupId, Integer seasonYear) {
+        if (seasonYear == null) {
+            if (!sharedGroupLeagues(memberId, groupId).contains(leagueApiId)) {
+                throw new CompetitionNotFoundException(leagueApiId);
+            }
+            return marketsOf(memberId, leagueApiId, currentSeasonOf(leagueApiId), false, true);
+        }
+        if (!sharedGroupSeasons(memberId, groupId).contains(new CompetitionSeason(leagueApiId, seasonYear))) {
             throw new CompetitionNotFoundException(leagueApiId);
         }
-        return marketsOf(memberId, leagueApiId, false);
+        CompetitionPort.SeasonView season = competitionPort.season(leagueApiId, seasonYear)
+                .orElseThrow(() -> new CompetitionNotFoundException(leagueApiId));
+        boolean current = competitionPort.currentSeason(leagueApiId)
+                .filter(candidate -> candidate.year() == seasonYear)
+                .isPresent();
+        return marketsOf(memberId, leagueApiId, season, false, current);
     }
 
-    private SeasonMarketView.Summary marketsOf(UUID userId, long leagueApiId, boolean own) {
-        CompetitionPort.SeasonView season = competitionPort.currentSeason(leagueApiId)
+    private CompetitionPort.SeasonView currentSeasonOf(long leagueApiId) {
+        return competitionPort.currentSeason(leagueApiId)
                 .orElseThrow(() -> new CompetitionNotFoundException(leagueApiId));
+    }
+
+    private SeasonMarketView.Summary marketsOf(UUID userId, long leagueApiId, CompetitionPort.SeasonView season,
+                                               boolean own, boolean current) {
 
         List<SeasonMarketType> offered = SeasonMarketAvailability.offeredFor(season);
         Map<SeasonMarketType, UserPrediction> picks = picksOf(userId, leagueApiId, season.year());
@@ -75,7 +91,7 @@ public class SeasonMarketService {
             }
         });
 
-        Refs refs = resolveRefs(leagueApiId, offered, shown, results, tallies);
+        Refs refs = resolveRefs(leagueApiId, offered, shown, results, tallies, current);
         List<SeasonMarketView> markets = new ArrayList<>(offered.size());
         for (SeasonMarketType type : offered) {
             SeasonMarketView.Status status = statusOf(type, season, resolved);
@@ -100,11 +116,30 @@ public class SeasonMarketService {
     }
 
     @Transactional(readOnly = true)
-    public List<SeasonMarketRow> memberCompetitions(UUID memberId, UUID groupId) {
-        Set<Long> tracked = sharedGroupLeagues(memberId, groupId);
-        return competitionsOf(memberId, competitionPort.currentSeasons().stream()
-                .filter(competition -> tracked.contains(competition.leagueApiId()))
+    public List<SeasonMarketRow> memberCompetitions(UUID memberId, UUID groupId, Integer seasonYear) {
+        if (seasonYear == null) {
+            Set<Long> tracked = sharedGroupLeagues(memberId, groupId);
+            return competitionsOf(memberId, competitionPort.currentSeasons().stream()
+                    .filter(competition -> tracked.contains(competition.leagueApiId()))
+                    .toList());
+        }
+        return competitionsOf(memberId, sharedGroupSeasons(memberId, groupId).stream()
+                .filter(tracked -> tracked.seasonYear() == seasonYear)
+                .sorted(Comparator.comparingLong(CompetitionSeason::leagueApiId))
+                .flatMap(tracked -> competitionPort.season(tracked.leagueApiId(), tracked.seasonYear())
+                        .map(season -> new CompetitionPort.CompetitionSeasonView(tracked.leagueApiId(), season))
+                        .stream())
                 .toList());
+    }
+
+    private Set<CompetitionSeason> sharedGroupSeasons(UUID memberId, UUID groupId) {
+        Set<CompetitionSeason> tracked = groupContextPort.seasonsTrackedByGroup(currentUserPort.currentUserId(),
+                        groupId)
+                .orElseThrow(() -> new UnknownGroupException(groupId));
+        if (!groupContextPort.isMember(memberId, groupId)) {
+            throw new UserNotVisibleException(memberId);
+        }
+        return tracked;
     }
 
     private Set<Long> sharedGroupLeagues(UUID memberId, UUID groupId) {
@@ -252,7 +287,8 @@ public class SeasonMarketService {
                              List<SeasonMarketType> offered,
                              Map<SeasonMarketType, UserPrediction> picks,
                              Map<SeasonMarketType, List<Long>> results,
-                             Map<SeasonMarketType, MarketPicks> tallies) {
+                             Map<SeasonMarketType, MarketPicks> tallies,
+                             boolean current) {
         Set<Long> teamIds = new HashSet<>();
         Set<Long> playerIds = new HashSet<>();
         for (SeasonMarketType type : offered) {
@@ -266,7 +302,7 @@ public class SeasonMarketService {
                         .forEach(option -> addIfPresent(bucket, option.candidateApiId()));
             }
         }
-        Set<Long> myPlayers = offered.stream()
+        Set<Long> myPlayers = !current ? Set.of() : offered.stream()
                 .filter(type -> type.candidate() == SeasonMarketType.Candidate.PLAYER)
                 .map(type -> pickedId(picks.get(type)))
                 .filter(Objects::nonNull)

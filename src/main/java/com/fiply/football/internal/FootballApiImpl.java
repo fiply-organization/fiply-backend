@@ -352,6 +352,13 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
+    public Optional<SeasonInfo> season(long leagueApiId, int seasonYear) {
+        return seasonRepository.findByLeague_ApiIdAndYear(leagueApiId, seasonYear)
+                .map(season -> toSeasonInfo(season, tableShapes(List.of(season)),
+                        leaguePhaseSchedules(List.of(season))));
+    }
+
+    @Override
     public List<SeasonInfo> currentSeasons() {
         List<Season> seasons = seasonRepository.findCurrentWithLeague();
         if (seasons.isEmpty()) {

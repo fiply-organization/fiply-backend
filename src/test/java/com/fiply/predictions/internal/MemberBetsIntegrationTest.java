@@ -34,6 +34,7 @@ class MemberBetsIntegrationTest {
     private static final long CLOSED_PICKS = 983011L;
     private static final long OPEN_PICKS = 983012L;
     private static final long OTHER_GROUP_LEAGUE = 983013L;
+    private static final long FINISHED_PICKS = 983014L;
     private static final LocalDate DAY = LocalDate.of(2025, 2, 14);
     private static final ZoneId WARSAW = ZoneId.of("Europe/Warsaw");
 
@@ -59,7 +60,7 @@ class MemberBetsIntegrationTest {
     }
 
     @Test
-    void aDayListsTheGroupsKickedOffMatchesEitherOfUsBetOn() {
+    void aDayListsTheGroupsKickedOffMatchesTheyBetOn() {
         signedInAs(VIEWER);
 
         List<CompetitionFixture> day = predictionQueryService.comparedDay(MATE, DAY, GROUP, null, WARSAW);
@@ -90,6 +91,16 @@ class MemberBetsIntegrationTest {
     }
 
     @Test
+    void aMatchOnlyIBetOnIsNotTheirsToShow() {
+        signedInAs(VIEWER);
+
+        assertThat(predictionQueryService.comparedDay(MATE, LocalDate.of(2025, 2, 22), GROUP, null, WARSAW))
+                .isEmpty();
+        assertThat(predictionQueryService.comparedDay(MATE, DAY, GROUP, null, WARSAW))
+                .allSatisfy(card -> assertThat(card.bets()).isNotEmpty());
+    }
+
+    @Test
     void aCompetitionTheGroupDoesNotTrackGivesAnEmptyDay() {
         signedInAs(VIEWER);
 
@@ -103,7 +114,8 @@ class MemberBetsIntegrationTest {
 
         FixtureDays days = predictionQueryService.comparedDays(MATE, YearMonth.of(2025, 2), GROUP, null, WARSAW);
 
-        assertThat(days.days()).containsExactly(DAY, LocalDate.of(2025, 2, 20));
+        assertThat(days.days()).as("not the 22nd, where only I bet")
+                .containsExactly(DAY, LocalDate.of(2025, 2, 20));
         assertThat(days.markers()).allSatisfy(marker -> {
             assertThat(marker.inMyGroups()).isTrue();
             assertThat(marker.elsewhere()).isFalse();
@@ -131,15 +143,15 @@ class MemberBetsIntegrationTest {
 
         assertThat(sheet.rows()).extracting(CompetitionFixture::fixtureId)
                 .as("the live match is in, the postponed one is not")
-                .containsExactly(983106L, 983102L, 983103L, 983101L);
-        assertThat(sheet.total()).isEqualTo(4);
+                .containsExactly(983107L, 983106L, 983102L, 983103L, 983101L);
+        assertThat(sheet.total()).isEqualTo(5);
     }
 
     @Test
     void theirSeasonTabListsOnlyTheGroupsCompetitionsWithTheirCounts() {
         signedInAs(VIEWER);
 
-        List<SeasonMarketRow> rows = seasonMarketService.memberCompetitions(MATE, GROUP);
+        List<SeasonMarketRow> rows = seasonMarketService.memberCompetitions(MATE, GROUP, null);
 
         assertThat(rows).extracting(SeasonMarketRow::leagueApiId)
                 .containsExactlyInAnyOrder(CLOSED_PICKS, OPEN_PICKS);
@@ -150,8 +162,8 @@ class MemberBetsIntegrationTest {
     void theirPickShowsOnlyOnceTheMarketHasClosedAndNobodysPopularityIsShown() {
         signedInAs(VIEWER);
 
-        SeasonMarketView closed = winnerMarket(seasonMarketService.memberMarkets(CLOSED_PICKS, MATE, GROUP));
-        SeasonMarketView.Summary open = seasonMarketService.memberMarkets(OPEN_PICKS, MATE, GROUP);
+        SeasonMarketView closed = winnerMarket(seasonMarketService.memberMarkets(CLOSED_PICKS, MATE, GROUP, null));
+        SeasonMarketView.Summary open = seasonMarketService.memberMarkets(OPEN_PICKS, MATE, GROUP, null);
 
         assertThat(closed.status()).isEqualTo(SeasonMarketView.Status.CLOSED);
         assertThat(closed.myPick().id()).as("their pick, not mine").isEqualTo(983001L);
@@ -166,15 +178,49 @@ class MemberBetsIntegrationTest {
     void anotherGroupsCompetitionOrAStrangersPicksAreNotFound() {
         signedInAs(VIEWER);
 
-        assertThatThrownBy(() -> seasonMarketService.memberMarkets(OTHER_GROUP_LEAGUE, MATE, GROUP))
+        assertThatThrownBy(() -> seasonMarketService.memberMarkets(OTHER_GROUP_LEAGUE, MATE, GROUP, null))
                 .isInstanceOf(CompetitionNotFoundException.class);
-        assertThatThrownBy(() -> seasonMarketService.memberMarkets(CLOSED_PICKS, OUTSIDER, GROUP))
+        assertThatThrownBy(() -> seasonMarketService.memberMarkets(CLOSED_PICKS, OUTSIDER, GROUP, null))
                 .isInstanceOf(UserNotVisibleException.class);
-        assertThatThrownBy(() -> seasonMarketService.memberCompetitions(OUTSIDER, GROUP))
+        assertThatThrownBy(() -> seasonMarketService.memberCompetitions(OUTSIDER, GROUP, null))
                 .isInstanceOf(UserNotVisibleException.class);
-        assertThat(seasonMarketService.memberCompetitions(OUTSIDER, OUTSIDER_GROUP))
+        assertThat(seasonMarketService.memberCompetitions(OUTSIDER, OUTSIDER_GROUP, null))
                 .extracting(SeasonMarketRow::leagueApiId)
                 .containsExactly(OTHER_GROUP_LEAGUE);
+    }
+
+    @Test
+    void aFinishedSeasonTheGroupTrackedShowsTheirSettledPicks() {
+        signedInAs(VIEWER);
+
+        assertThat(seasonMarketService.memberCompetitions(MATE, GROUP, 2025)).singleElement().satisfies(row -> {
+            assertThat(row.leagueApiId()).isEqualTo(FINISHED_PICKS);
+            assertThat(row.hits()).isEqualTo(1);
+            assertThat(row.points()).isEqualTo(10);
+        });
+        SeasonMarketView.Summary finished = seasonMarketService.memberMarkets(FINISHED_PICKS, MATE, GROUP, 2025);
+        SeasonMarketView winner = winnerMarket(finished);
+
+        assertThat(finished.seasonYear()).isEqualTo(2025);
+        assertThat(winner.status()).isEqualTo(SeasonMarketView.Status.RESOLVED);
+        assertThat(winner.myPick().id()).isEqualTo(983001L);
+        assertThat(winner.myPick().previousSeasonLabel()).isNull();
+        assertThat(winner.results()).extracting(SeasonMarketView.Pick::id).containsExactly(983001L);
+        assertThat(winner.points()).isEqualTo(10);
+    }
+
+    @Test
+    void aSeasonTheGroupNeverTrackedIsNotFound() {
+        signedInAs(VIEWER);
+
+        assertThatThrownBy(() -> seasonMarketService.memberMarkets(FINISHED_PICKS, MATE, GROUP, null))
+                .as("no current season")
+                .isInstanceOf(CompetitionNotFoundException.class);
+        assertThatThrownBy(() -> seasonMarketService.memberMarkets(CLOSED_PICKS, MATE, GROUP, 2025))
+                .isInstanceOf(CompetitionNotFoundException.class);
+        assertThatThrownBy(() -> seasonMarketService.memberMarkets(OTHER_GROUP_LEAGUE, MATE, GROUP, 2026))
+                .isInstanceOf(CompetitionNotFoundException.class);
+        assertThat(seasonMarketService.memberCompetitions(MATE, GROUP, 2019)).isEmpty();
     }
 
     private static SeasonMarketView winnerMarket(SeasonMarketView.Summary summary) {

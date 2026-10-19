@@ -15,6 +15,8 @@ public interface CompetitionPort {
 
     List<CompetitionSeasonView> currentSeasons();
 
+    Optional<SeasonView> season(long leagueApiId, int seasonYear);
+
     Set<Long> seasonTeamApiIds(long leagueApiId);
 
     Set<Long> seasonPlayerApiIds(long leagueApiId);

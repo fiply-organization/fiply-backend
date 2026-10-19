@@ -1,6 +1,7 @@
 package com.fiply.predictions.internal.port;
 
 import com.fiply.groups.RulesetPoints;
+import com.fiply.shared.game.CompetitionSeason;
 import com.fiply.shared.game.SeasonMarketType;
 
 import java.util.List;
@@ -15,6 +16,8 @@ public interface GroupContextPort {
     Optional<Set<Long>> leaguesTrackedByGroup(UUID userId, UUID groupId);
 
     Set<Long> leaguesTrackedByAnyGroup(UUID userId);
+
+    Optional<Set<CompetitionSeason>> seasonsTrackedByGroup(UUID userId, UUID groupId);
 
     Set<UUID> groupPeers(UUID userId);
 
