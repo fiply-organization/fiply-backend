@@ -411,7 +411,9 @@ public class SeasonMarketService {
                 ref == null ? null : ref.name(),
                 ref == null ? null : ref.imageUrl(),
                 null,
-                null);
+                null,
+                ref == null ? null : ref.shirtNumber(),
+                ref == null ? null : ref.kit());
     }
 
     private static SeasonMarketView.Pick toMyPick(SeasonMarketType type, Long candidateApiId, Refs refs) {
@@ -423,7 +425,8 @@ public class SeasonMarketService {
         CompetitionPort.PastFigures figures = past.figures().get(candidateApiId);
         return new SeasonMarketView.Pick(pick.id(), pick.name(), pick.imageUrl(), past.label(),
                 figures == null ? null : new SeasonMarketView.PastFigures(
-                        figures.goals(), figures.assists(), figures.cleanSheets()));
+                        figures.goals(), figures.assists(), figures.cleanSheets()),
+                pick.shirtNumber(), pick.kit());
     }
 
     private record Refs(Map<Long, CompetitionPort.CandidateRef> teams,

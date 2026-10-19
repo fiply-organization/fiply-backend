@@ -1,5 +1,6 @@
 package com.fiply.predictions.internal.port;
 
+import com.fiply.football.FixtureLineups;
 import com.fiply.shared.game.SeasonMarketType;
 
 import java.time.OffsetDateTime;
@@ -34,7 +35,7 @@ public interface CompetitionPort {
     record CompetitionRef(long apiId, String name, String logo) {
     }
 
-    record CandidateRef(long apiId, String name, String imageUrl) {
+    record CandidateRef(long apiId, String name, String imageUrl, Integer shirtNumber, FixtureLineups.Kit kit) {
     }
 
     record PlayerPastSeason(String label, Map<Long, PastFigures> figures) {

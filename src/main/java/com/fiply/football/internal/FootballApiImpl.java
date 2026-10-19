@@ -698,11 +698,12 @@ public class FootballApiImpl implements FootballApi {
                         .map(PlayerSeasonTotal::playerApiId)
                         .collect(Collectors.toSet()));
         TeamKits.Defaults kits = defaultKitsOf(rows);
+        Map<Long, Map<Long, Integer>> numbers = squadNumbers(rows.keySet());
         return new CompetitionLeaders(
-                board(scorers, rows, PlayerStatistic::getGoals, kits),
-                board(assists, rows, PlayerStatistic::getAssists, kits),
-                board(goalkeepers, rows, PlayerStatistic::getCleanSheets, kits),
-                board(defenders, rows, PlayerStatistic::getCleanSheets, kits));
+                board(scorers, rows, PlayerStatistic::getGoals, kits, numbers),
+                board(assists, rows, PlayerStatistic::getAssists, kits, numbers),
+                board(goalkeepers, rows, PlayerStatistic::getCleanSheets, kits, numbers),
+                board(defenders, rows, PlayerStatistic::getCleanSheets, kits, numbers));
     }
 
     @Override
@@ -728,6 +729,16 @@ public class FootballApiImpl implements FootballApi {
                         numbers.getOrDefault(playerApiId, Map.of())))
                 .filter(Objects::nonNull)
                 .toList();
+    }
+
+    private static Integer shirtNumberOf(Player player, Long teamApiId, Map<Long, Integer> numberByTeam) {
+        if (numberByTeam.isEmpty()) {
+            return player.getShirtNumber();
+        }
+        if (teamApiId == null && numberByTeam.size() == 1) {
+            return numberByTeam.values().iterator().next();
+        }
+        return numberByTeam.get(teamApiId);
     }
 
     private TeamKits.Defaults defaultKitsOf(Map<Long, List<PlayerStatistic>> rows) {
@@ -847,7 +858,7 @@ public class FootballApiImpl implements FootballApi {
         return teamRepository.findByApiIdIn(teamApiIds).stream()
                 .collect(Collectors.toMap(
                         Team::getApiId,
-                        team -> new CandidateRef(team.getApiId(), team.getName(), team.getLogo()),
+                        team -> new CandidateRef(team.getApiId(), team.getName(), team.getLogo(), null, null),
                         (first, second) -> first));
     }
 
@@ -856,10 +867,21 @@ public class FootballApiImpl implements FootballApi {
         if (playerApiIds.isEmpty()) {
             return Map.of();
         }
-        return playerRepository.findByApiIdIn(playerApiIds).stream()
+        List<Player> players = playerRepository.findWithTeamByApiIdIn(playerApiIds);
+        Map<Long, Map<Long, Integer>> numbers = squadNumbers(playerApiIds);
+        TeamKits.Defaults kits = teamKits.defaultsOf(players.stream()
+                .map(Player::getTeam)
+                .filter(Objects::nonNull)
+                .map(Team::getApiId)
+                .collect(Collectors.toSet()), null);
+        return players.stream()
                 .collect(Collectors.toMap(
                         Player::getApiId,
-                        player -> new CandidateRef(player.getApiId(), player.getName(), personPhoto(player.getPhoto())),
+                        player -> new CandidateRef(player.getApiId(), player.getName(), personPhoto(player.getPhoto()),
+                                shirtNumberOf(player, player.getTeam() == null ? null : player.getTeam().getApiId(),
+                                        numbers.getOrDefault(player.getApiId(), Map.of())),
+                                player.getTeam() == null ? null
+                                        : kits.of(player.getTeam().getApiId(), FixtureSide.HOME)),
                         (first, second) -> first));
     }
 
@@ -992,7 +1014,7 @@ public class FootballApiImpl implements FootballApi {
                 player.getApiId(),
                 player.getName(),
                 primary.getPosition() != null ? primary.getPosition() : player.getPosition(),
-                numberByTeam.isEmpty() ? player.getShirtNumber() : numberByTeam.get(teamApiId),
+                shirtNumberOf(player, teamApiId, numberByTeam),
                 personPhoto(player.getPhoto()),
                 primary.getTeam().getApiId(),
                 totalOrNull(rows, PlayerStatistic::getGoals),
@@ -1007,15 +1029,17 @@ public class FootballApiImpl implements FootballApi {
     private List<CompetitionLeaders.PlayerLeader> board(List<PlayerSeasonTotal> totals,
                                                                Map<Long, List<PlayerStatistic>> rowsByPlayer,
                                                                Function<PlayerStatistic, Integer> metric,
-                                                               TeamKits.Defaults kits) {
+                                                               TeamKits.Defaults kits,
+                                                               Map<Long, Map<Long, Integer>> numbers) {
         return totals.stream()
-                .map(total -> toLeader(total, primaryRow(rowsByPlayer.get(total.playerApiId()), metric), kits))
+                .map(total -> toLeader(total, primaryRow(rowsByPlayer.get(total.playerApiId()), metric), kits,
+                        numbers.getOrDefault(total.playerApiId(), Map.of())))
                 .filter(Objects::nonNull)
                 .toList();
     }
 
     private CompetitionLeaders.PlayerLeader toLeader(PlayerSeasonTotal total, PlayerStatistic primary,
-                                                     TeamKits.Defaults kits) {
+                                                     TeamKits.Defaults kits, Map<Long, Integer> numberByTeam) {
         if (primary == null) {
             return null;
         }
@@ -1025,7 +1049,8 @@ public class FootballApiImpl implements FootballApi {
                 personPhoto(primary.getPlayer().getPhoto()),
                 toTeamInfo(primary.getTeam()),
                 total.total().intValue(),
-                kits.of(primary.getTeam().getApiId(), FixtureSide.HOME));
+                kits.of(primary.getTeam().getApiId(), FixtureSide.HOME),
+                shirtNumberOf(primary.getPlayer(), primary.getTeam().getApiId(), numberByTeam));
     }
 
     private static PlayerStatistic primaryRow(List<PlayerStatistic> rows, Function<PlayerStatistic, Integer> metric) {

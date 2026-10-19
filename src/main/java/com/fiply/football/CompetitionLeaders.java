@@ -24,7 +24,9 @@ public record CompetitionLeaders(
             TeamInfo team,
             @Schema(description = "Goals, assists or clean sheets, depending on the board") int value,
             @Schema(description = "Default home kit of that club, the same shape as TeamLineup.kit; null when we "
-                    + "know no colours for it") FixtureLineups.Kit kit
+                    + "know no colours for it") FixtureLineups.Kit kit,
+            @Schema(description = "Shirt number at that club, as PlayerCandidate.shirtNumber; null when unknown")
+            Integer shirtNumber
     ) {
     }
 }

@@ -88,7 +88,9 @@ class FootballCompetitionAdapter implements CompetitionPort {
                         entry -> new CandidateRef(
                                 entry.getValue().apiId(),
                                 entry.getValue().name(),
-                                entry.getValue().imageUrl())));
+                                entry.getValue().imageUrl(),
+                                entry.getValue().shirtNumber(),
+                                entry.getValue().kit())));
     }
 
     @Override

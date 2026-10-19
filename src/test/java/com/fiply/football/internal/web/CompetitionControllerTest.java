@@ -66,10 +66,10 @@ class CompetitionControllerTest {
     void leaders_returnsTopScorersAndAssists() throws Exception {
         TeamInfo barcelona = new TeamInfo(2001L, "FC Barcelona", "FCB", "logo", null);
         when(footballApi.competitionLeaders(1001L)).thenReturn(new CompetitionLeaders(
-                List.of(new CompetitionLeaders.PlayerLeader(7001L, "R. Lewandowski", "photo", barcelona, 26, null)),
-                List.of(new CompetitionLeaders.PlayerLeader(7002L, "Pedri", "photo", barcelona, 13, null)),
-                List.of(new CompetitionLeaders.PlayerLeader(7003L, "Joan Garcia", "photo", barcelona, 12, null)),
-                List.of(new CompetitionLeaders.PlayerLeader(7004L, "Pau Cubarsi", "photo", barcelona, 10, null))));
+                List.of(new CompetitionLeaders.PlayerLeader(7001L, "R. Lewandowski", "photo", barcelona, 26, null, null)),
+                List.of(new CompetitionLeaders.PlayerLeader(7002L, "Pedri", "photo", barcelona, 13, null, null)),
+                List.of(new CompetitionLeaders.PlayerLeader(7003L, "Joan Garcia", "photo", barcelona, 12, null, null)),
+                List.of(new CompetitionLeaders.PlayerLeader(7004L, "Pau Cubarsi", "photo", barcelona, 10, null, null))));
 
         mockMvc.perform(get("/api/competitions/1001/leaders"))
                 .andExpect(status().isOk())

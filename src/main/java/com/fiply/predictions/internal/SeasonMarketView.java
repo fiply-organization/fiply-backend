@@ -1,5 +1,6 @@
 package com.fiply.predictions.internal;
 
+import com.fiply.football.FixtureLineups;
 import com.fiply.shared.game.PredictionOutcome;
 import com.fiply.shared.game.SeasonMarketType;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -68,7 +69,11 @@ public record SeasonMarketView(
             @Schema(description = "Only on myPick of a PLAYER market: the picked player's numbers in that "
                     + "season, the same line the picker prints, so a player from outside the picker's list "
                     + "still has it. Null while previousSeasonLabel is set means the player did not play in it")
-            PastFigures previousSeason
+            PastFigures previousSeason,
+            @Schema(description = "A player's shirt number at his club, as PlayerCandidate.shirtNumber; null when "
+                    + "unknown and always null for a team") Integer shirtNumber,
+            @Schema(description = "Default home kit of a player's club, as PlayerLeader.kit; null when we know no "
+                    + "colours for it and always null for a team") FixtureLineups.Kit kit
     ) {
     }
 

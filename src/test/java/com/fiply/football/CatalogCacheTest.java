@@ -75,7 +75,7 @@ class CatalogCacheTest {
     void leaderboardsSurviveTheRoundTrip() {
         CompetitionLeaders leaders = new CompetitionLeaders(
                 List.of(new CompetitionLeaders.PlayerLeader(7001L, "R. Lewandowski", "photo",
-                        new TeamInfo(2001L, "FC Barcelona", "FCB", "logo", null), 22, null)),
+                        new TeamInfo(2001L, "FC Barcelona", "FCB", "logo", null), 22, null, 9)),
                 List.of(),
                 List.of(),
                 List.of());
