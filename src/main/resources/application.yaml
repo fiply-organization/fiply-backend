@@ -214,6 +214,11 @@ management:
       show-details: when_authorized
       probes:
         enabled: true
+      group:
+        public:
+          include: db, redis
+          show-details: never
+          show-components: never
 
 logging:
   level:
