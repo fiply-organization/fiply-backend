@@ -40,7 +40,7 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
       TestFlight i zamknięte testy Google (12 testerów przez 14 dni to i tak warunek publikacji z konta osobistego —
       zbierać chętnych od razu). W sklepach: polityka `https://fiply.app/privacy`, usuwanie konta
       `https://fiply.app/delete-account`, kontakt `support@fiply.app`.
-- [#38](https://github.com/fiply-organization/fiply-backend/issues/38) **Od Patryka:** client ID Google i Apple (`GOOGLE_CLIENT_IDS`, `APPLE_CLIENT_IDS`), service account Firebase
+- [x] [#38](https://github.com/fiply-organization/fiply-backend/issues/38) **Od Patryka (wpisane na dev i prod, sprawdzone 2026-10-19):** client ID Google i Apple (`GOOGLE_CLIENT_IDS`, `APPLE_CLIENT_IDS`), service account Firebase
       (`FCM_CREDENTIALS_B64`), `APPLE_TEAM_ID` i `ANDROID_CERT_SHA256` (linki zaproszeń).
 - [#46](https://github.com/fiply-organization/fiply-backend/issues/46) **Przeczytać `/privacy`** i potwierdzić: administrator = właściciel kont, wiek 16+, ścieżka w aplikacji
       Ustawienia → Konto → Eksportuj dane / Usuń konto (potwierdzić z Patrykiem).
@@ -155,7 +155,7 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
       `COMPOSE_FILE=docker-compose.yml:deploy/compose.edge.yml`; dev ma `COMPOSE_PROFILES=mock` (bez `proxy`), ligi
       mocka `1001,1002,1003,1004` i `KNOCKOUT_LEAGUE_IDS=2,3,848,1004`. Stary `.env` deva: `.env.before-edge`.
 
-- [#38](https://github.com/fiply-organization/fiply-backend/issues/38) **`APPLE_TEAM_ID` i `ANDROID_CERT_SHA256`** w `.env` serwera, gdy Patryk je poda (K32). Bez nich
+- [x] [#38](https://github.com/fiply-organization/fiply-backend/issues/38) **`APPLE_TEAM_ID` i `ANDROID_CERT_SHA256`** w `.env` serwera (K32; wpisane, `https://fiply.app/.well-known/*` zwraca oba 2026-10-19). Czyta je Caddy, nie backend. Bez nich
       linki `https://<domena>/join/KOD` i `/friend/KOD` otworzą się w przeglądarce, a nie w aplikacji.
       `APP_BUNDLE_ID` ma domyślnie `com.fiply.app`. Sprawdzenie po wdrożeniu:
       `curl https://<domena>/.well-known/apple-app-site-association`.
