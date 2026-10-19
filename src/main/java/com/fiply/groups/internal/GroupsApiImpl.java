@@ -125,6 +125,16 @@ class GroupsApiImpl implements GroupsApi {
     }
 
     @Override
+    public Optional<Set<CompetitionSeason>> seasonsTrackedBy(UUID userId, UUID groupId) {
+        if (!groupRepository.isMember(groupId, userId)) {
+            return Optional.empty();
+        }
+        return Optional.of(groupRepository.findLeaguesByGroupIds(List.of(groupId)).stream()
+                .map(GroupLeagueRow::season)
+                .collect(Collectors.toUnmodifiableSet()));
+    }
+
+    @Override
     public Optional<GroupStandingScope> standingScope(UUID userId, UUID groupId, CompetitionSeason season) {
         if (!groupRepository.isMember(groupId, userId)) {
             return Optional.empty();

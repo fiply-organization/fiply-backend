@@ -36,7 +36,9 @@ public record MyPrediction(
     public record PickedPlayer(
             @Schema(description = "Player apiId") long id,
             @Schema(description = "Null only when the player is unknown to us altogether") String name,
-            @Schema(description = "Always null for now: Fiply shows no photos of real people, for licensing reasons") String photo
+            @Schema(description = "Always null for now: Fiply shows no photos of real people, for licensing reasons") String photo,
+            @Schema(description = "Shirt number at his club, as PlayerCandidate.shirtNumber; null when unknown")
+            Integer shirtNumber
     ) {
     }
 
@@ -70,8 +72,8 @@ public record MyPrediction(
         }
         CompetitionPort.CandidateRef ref = players.get(playerApiId);
         return ref == null
-                ? new PickedPlayer(playerApiId, null, null)
-                : new PickedPlayer(playerApiId, ref.name(), ref.imageUrl());
+                ? new PickedPlayer(playerApiId, null, null, null)
+                : new PickedPlayer(playerApiId, ref.name(), ref.imageUrl(), ref.shirtNumber());
     }
 
     private static Long playerId(UserPrediction prediction) {

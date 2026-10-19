@@ -21,6 +21,8 @@ public interface GroupsApi {
 
     Set<Long> leaguesTrackedByAnyGroupOf(UUID userId);
 
+    Optional<Set<CompetitionSeason>> seasonsTrackedBy(UUID userId, UUID groupId);
+
     Optional<GroupStandingScope> standingScope(UUID userId, UUID groupId, CompetitionSeason season);
 
     RulesetPoints defaultRuleset();

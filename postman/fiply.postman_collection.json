@@ -1306,6 +1306,12 @@
                   "value": "{{groupId}}",
                   "description": "The group the sheet was opened from. You and the other player must both be in it, and only the competitions it tracks are shown",
                   "disabled": false
+                },
+                {
+                  "key": "season",
+                  "value": "{{season}}",
+                  "description": "Season year of a season the group tracked, finished ones included, as in GroupDetail.seasons; without it the competition's current season",
+                  "disabled": true
                 }
               ],
               "variable": [
@@ -1321,7 +1327,7 @@
                 }
               ]
             },
-            "description": "GET /api/competitions/{competitionId}/season-markets as the other player sees it, with myPick being their pick. A pick is shown only once its market has closed, so nothing can be copied: an OPEN or UPCOMING market comes without myPick even when they picked it, while betsPlaced still counts it. distribution is always null here. Anybody you do not share the group with answers 404, and so does a competition the group does not track.\n\nResponses:\n- **200** OK\n- **404** Not a group of yours, the other player is not in it, or the group does not track this competition or it has no current season"
+            "description": "GET /api/competitions/{competitionId}/season-markets as the other player sees it, with myPick being their pick. A pick is shown only once its market has closed, so nothing can be copied: an OPEN or UPCOMING market comes without myPick even when they picked it, while betsPlaced still counts it. distribution is always null here. Anybody you do not share the group with answers 404, and so does a competition the group does not track. With season it reads that season, finished ones included, as long as the group tracked it; every market of a finished season is closed, so their picks show. previousSeasonLabel and previousSeason are null for any season but the current one.\n\nResponses:\n- **200** OK\n- **404** Not a group of yours, the other player is not in it, or the group does not track this competition, or did not track that season, or there is no such season"
           },
           "response": []
         },
@@ -1584,6 +1590,12 @@
                   "value": "Europe/Warsaw",
                   "description": "IANA time zone of the player's phone, which decides where a calendar day starts and ends. Leave it out to count days in the server's zone (Europe/Warsaw); an unknown zone is a 400",
                   "disabled": true
+                },
+                {
+                  "key": "sport",
+                  "value": "football",
+                  "description": "Sport id from GET /api/sports, for a sheet that shows one sport; without it every sport the group tracks counts. Only \"football\" exists today",
+                  "disabled": true
                 }
               ],
               "variable": [
@@ -1594,7 +1606,7 @@
                 }
               ]
             },
-            "description": "The day's matches in the group's competitions that have kicked off and that at least one of you bet on, ordered by kickoff and then by fixture id; group them by competitionId. Each row is the usual match card: prediction and bets are the other player's, viewerBets are yours, and a side that did not bet has an empty list. A match shows up from kickoff, when betting has closed and nothing can be copied: until it is settled its bets read PENDING with outcome and points null. A match that has not kicked off never shows up, so today lists only what is already under way. Anybody you do not share the group with answers 404.\n\nResponses:\n- **200** OK\n- **404** Not a group of yours, or the other player is not in it"
+            "description": "The day's matches in the group's competitions that have kicked off and that the other player bet on, ordered by kickoff and then by fixture id; group them by competitionId. A match only you bet on is left out, so bets is never empty. Each row is the usual match card: prediction and bets are the other player's, viewerBets are yours and empty when you did not bet. A match shows up from kickoff, when betting has closed and nothing can be copied: until it is settled its bets read PENDING with outcome and points null. A match that has not kicked off never shows up, so today lists only what is already under way. Anybody you do not share the group with answers 404.\n\nResponses:\n- **200** OK\n- **400** Unknown sport\n- **404** Not a group of yours, or the other player is not in it"
           },
           "response": []
         },
@@ -1639,6 +1651,12 @@
                   "value": "Europe/Warsaw",
                   "description": "IANA time zone of the player's phone, which decides where a calendar day starts and ends. Leave it out to count days in the server's zone (Europe/Warsaw); an unknown zone is a 400",
                   "disabled": true
+                },
+                {
+                  "key": "sport",
+                  "value": "football",
+                  "description": "Sport id from GET /api/sports, for a sheet that shows one sport; without it every sport the group tracks counts. Only \"football\" exists today",
+                  "disabled": true
                 }
               ],
               "variable": [
@@ -1649,7 +1667,7 @@
                 }
               ]
             },
-            "description": "The days of the month that the day comparison above would list anything for, for the day strip and its calendar: a match of the group's competitions that has kicked off and that at least one of you bet on. Every marker has inMyGroups true and elsewhere false, because only the group's competitions count. Anybody you do not share the group with answers 404.\n\nResponses:\n- **200** OK\n- **404** Not a group of yours, or the other player is not in it"
+            "description": "The days of the month that the day comparison above would list anything for, for the day strip and its calendar: a match of the group's competitions that has kicked off and that the other player bet on. Every marker has inMyGroups true and elsewhere false, because only the group's competitions count. Anybody you do not share the group with answers 404.\n\nResponses:\n- **200** OK\n- **400** Unknown sport\n- **404** Not a group of yours, or the other player is not in it"
           },
           "response": []
         },
@@ -1675,6 +1693,12 @@
                   "value": "{{groupId}}",
                   "description": "The group the sheet was opened from. You and the other player must both be in it, and only the competitions it tracks are shown",
                   "disabled": false
+                },
+                {
+                  "key": "season",
+                  "value": "{{season}}",
+                  "description": "Season year of a season the group tracked, finished ones included, as in GroupDetail.seasons; without it the competition's current season",
+                  "disabled": true
                 }
               ],
               "variable": [
@@ -1685,7 +1709,7 @@
                 }
               ]
             },
-            "description": "The rows of GET /api/me/season-markets for the other player, one per competition the group tracks that has a current season: how many markets they picked and, once markets settle, their hits and points. Anybody you do not share the group with answers 404.\n\nResponses:\n- **200** OK\n- **404** Not a group of yours, or the other player is not in it"
+            "description": "The rows of GET /api/me/season-markets for the other player, one per competition the group tracks that has a current season: how many markets they picked and, once markets settle, their hits and points. With season, one row per competition the group tracked in that season year instead, finished seasons included. Anybody you do not share the group with answers 404.\n\nResponses:\n- **200** OK\n- **404** Not a group of yours, or the other player is not in it"
           },
           "response": []
         }
@@ -2766,7 +2790,7 @@
                 }
               ]
             },
-            "description": "Removes a friend, withdraws the invitation the caller sent or declines the one they got, whichever there is. With no relation it does nothing, so it is safe to repeat.\n\nResponses:\n- **204** No Content"
+            "description": "Removes a friend, withdraws the invitation the caller sent or declines the one they got, whichever there is. With no relation it does nothing, so it is safe to repeat. To withdraw or decline an invitation without risking a friendship it may have turned into meanwhile, use DELETE /api/me/friends/{userId}/invitation.\n\nResponses:\n- **204** No Content"
           },
           "response": []
         },
@@ -2827,6 +2851,35 @@
           "response": []
         },
         {
+          "name": "Withdraw or decline an invitation, and nothing else",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/friends/:userId/invitation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "friends",
+                ":userId",
+                "invitation"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The other player"
+                }
+              ]
+            },
+            "description": "Removes the waiting invitation between the caller and the player, whichever way it goes. A friendship is never removed here: when the invitation has already been accepted, it answers 409 so the app can refresh its lists. With no relation it does nothing, so it is safe to repeat.\n\nResponses:\n- **204** No invitation is left between the two\n- **409** The two are friends already; \"reason\" is ALREADY_FRIENDS"
+          },
+          "response": []
+        },
+        {
           "name": "Open somebody's invitation link",
           "request": {
             "method": "POST",
@@ -2858,6 +2911,35 @@
                 }
               }
             }
+          },
+          "response": []
+        },
+        {
+          "name": "Whose invitation link this is",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/friends/by-link/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "friends",
+                "by-link",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "{{code}}",
+                  "description": "The code from the link"
+                }
+              ]
+            },
+            "description": "Reads the link's owner and where the caller stands with them, without changing anything, so the app can ask before POST /by-link makes them friends. Case, spaces and a dash in the code do not matter.\n\nResponses:\n- **200** OK\n- **404** No player answers to that code: it is unknown, was replaced by a new one, or its owner's account is gone\n- **422** The link is the caller's own"
           },
           "response": []
         },

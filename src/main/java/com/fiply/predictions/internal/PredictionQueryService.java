@@ -156,7 +156,7 @@ public class PredictionQueryService {
         pickedPlayers.addAll(pickedPlayerIds(flatten(mine)));
         Map<Long, String> playerNames = fixturePort.playerNames(fixtureIds, pickedPlayers);
         return fixtures.stream()
-                .filter(item -> theirs.containsKey(item.apiId()) || mine.containsKey(item.apiId()))
+                .filter(item -> theirs.containsKey(item.apiId()))
                 .sorted(Comparator.comparing(FixturePort.FixtureListItem::kickoffAt)
                         .thenComparingLong(FixturePort.FixtureListItem::apiId))
                 .map(item -> toCard(item.leagueApiId(), item, summarize(theirs.get(item.apiId())),
@@ -174,8 +174,7 @@ public class PredictionQueryService {
             return new FixtureDays(month.toString(), List.of(), List.of());
         }
         List<Long> fixtureIds = apiIdsOf(fixtures);
-        Set<Long> betOn = new HashSet<>(predictionsByFixture(playerId, fixtureIds).keySet());
-        betOn.addAll(predictionsByFixture(viewerId, fixtureIds).keySet());
+        Set<Long> betOn = predictionsByFixture(playerId, fixtureIds).keySet();
         List<LocalDate> days = fixtures.stream()
                 .filter(item -> betOn.contains(item.apiId()))
                 .map(FixturePort.FixtureListItem::matchDay)

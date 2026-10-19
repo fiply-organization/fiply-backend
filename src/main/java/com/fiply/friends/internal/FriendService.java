@@ -80,6 +80,15 @@ public class FriendService {
     }
 
     @Transactional
+    public void dropInvitation(UUID otherId) {
+        UUID me = currentUserPort.currentUserId();
+        if (friendshipRepository.deleteInvitationBetween(me, otherId) == 0
+                && friendshipRepository.findBetween(me, otherId).filter(Friendship::isAccepted).isPresent()) {
+            throw new AlreadyFriendsException(otherId);
+        }
+    }
+
+    @Transactional
     public FriendLinkView myLink() {
         UUID me = currentUserPort.currentUserId();
         requireNickname(me);
@@ -98,19 +107,17 @@ public class FriendService {
                 .orElseGet(() -> linkRepository.save(FriendLink.issue(me, now)).getCode()));
     }
 
+    @Transactional(readOnly = true)
+    public FriendshipView linkOwner(String code) {
+        UUID me = currentUserPort.currentUserId();
+        UUID owner = ownerOfLink(me, code);
+        return view(me, owner, friendshipRepository.findBetween(me, owner));
+    }
+
     @Transactional
     public FriendshipView befriendByLink(String code) {
         UUID me = currentUserPort.currentUserId();
-        FriendLink link = linkRepository.findByCode(FriendCode.normalize(code))
-                .orElseThrow(FriendLinkNotFoundException::new);
-        UUID owner = link.getUserId();
-        if (owner.equals(me)) {
-            throw new InvalidFriendRequestException("That is your own link");
-        }
-        requireActive(owner);
-        if (!userDirectory.hasChosenNickname(owner)) {
-            throw new FriendLinkNotFoundException();
-        }
+        UUID owner = ownerOfLink(me, code);
         requireNickname(me);
         OffsetDateTime now = OffsetDateTime.now(clock);
         Optional<Friendship> existing = friendshipRepository.findBetween(me, owner);
@@ -124,6 +131,19 @@ public class FriendService {
             eventPublisher.publishEvent(new FriendshipNotice(owner, me, FriendshipNotice.Kind.ACCEPTED));
         }
         return view(me, owner, existing);
+    }
+
+    private UUID ownerOfLink(UUID me, String code) {
+        FriendLink link = linkRepository.findByCode(FriendCode.normalize(code))
+                .orElseThrow(FriendLinkNotFoundException::new);
+        UUID owner = link.getUserId();
+        if (owner.equals(me)) {
+            throw new InvalidFriendRequestException("That is your own link");
+        }
+        if (!userDirectory.isActive(owner) || !userDirectory.hasChosenNickname(owner)) {
+            throw new FriendLinkNotFoundException();
+        }
+        return owner;
     }
 
     private void requireNickname(UUID userId) {

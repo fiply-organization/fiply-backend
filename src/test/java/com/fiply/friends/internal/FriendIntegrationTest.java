@@ -121,6 +121,58 @@ class FriendIntegrationTest {
     }
 
     @Test
+    void droppingAnInvitationNeverTakesAFriendshipWithIt() {
+        signedInAs(ALA);
+        friendService.befriend(BARTEK);
+        signedInAs(BARTEK);
+        friendService.befriend(ALA);
+
+        signedInAs(ALA);
+        assertThatThrownBy(() -> friendService.dropInvitation(BARTEK))
+                .as("the invitation was accepted before the stale card was tapped")
+                .isInstanceOf(AlreadyFriendsException.class);
+        assertThat(friendsApi.friendsOf(ALA)).containsExactly(BARTEK);
+    }
+
+    @Test
+    void droppingAnInvitationWithdrawsOrDeclinesItAndIsSafeToRepeat() {
+        signedInAs(ALA);
+        friendService.befriend(BARTEK);
+        friendService.dropInvitation(BARTEK);
+        assertThat(friendService.relation(BARTEK).state()).as("withdrawn").isEqualTo(FriendshipState.NONE);
+        friendService.dropInvitation(BARTEK);
+
+        friendService.befriend(CELINA);
+        signedInAs(CELINA);
+        friendService.dropInvitation(ALA);
+        assertThat(friendService.relation(ALA).state()).as("declined").isEqualTo(FriendshipState.NONE);
+    }
+
+    @Test
+    void aLinkCanBeReadWithoutMakingFriends() {
+        signedInAs(ALA);
+        String code = friendService.myLink().code();
+
+        signedInAs(CELINA);
+        FriendshipView owner = friendService.linkOwner(code.toLowerCase(java.util.Locale.ROOT));
+
+        assertThat(owner.userId()).isEqualTo(ALA);
+        assertThat(owner.login()).isEqualTo("fr_ala");
+        assertThat(owner.state()).isEqualTo(FriendshipState.NONE);
+        assertThat(friendsApi.friendsOf(ALA)).as("reading the link changes nothing").isEmpty();
+
+        friendService.befriend(ALA);
+        assertThat(friendService.linkOwner(code).state()).isEqualTo(FriendshipState.INVITED_BY_ME);
+        assertThatThrownBy(() -> friendService.linkOwner("ZZZZZZZZ")).isInstanceOf(FriendLinkNotFoundException.class);
+
+        signedInAs(ALA);
+        assertThatThrownBy(() -> friendService.linkOwner(code)).isInstanceOf(InvalidFriendRequestException.class);
+        friendService.rotateLink();
+        signedInAs(CELINA);
+        assertThatThrownBy(() -> friendService.linkOwner(code)).isInstanceOf(FriendLinkNotFoundException.class);
+    }
+
+    @Test
     void aPersonalLinkMakesFriendsAtOnce() {
         signedInAs(ALA);
         String code = friendService.myLink().code();

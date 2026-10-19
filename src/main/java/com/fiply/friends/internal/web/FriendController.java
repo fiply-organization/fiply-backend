@@ -67,6 +67,21 @@ class FriendController {
         return ConflictRetry.call(friendService::rotateLink);
     }
 
+    @Operation(summary = "Whose invitation link this is",
+            description = "Reads the link's owner and where the caller stands with them, without changing "
+                    + "anything, so the app can ask before POST /by-link makes them friends. Case, spaces and a "
+                    + "dash in the code do not matter.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "404", description = "No player answers to that code: it is unknown, "
+                    + "was replaced by a new one, or its owner's account is gone"),
+            @ApiResponse(responseCode = "422", description = "The link is the caller's own")
+    })
+    @GetMapping("/by-link/{code}")
+    FriendshipView linkOwner(@Parameter(description = "The code from the link", example = "7X3K9QMF")
+                             @PathVariable String code) {
+        return friendService.linkOwner(code);
+    }
+
     @Operation(summary = "Open somebody's invitation link",
             description = "Makes the signed-in player and the link's owner friends straight away, and tells the "
                     + "owner by push. Opening it again changes nothing.")
@@ -109,10 +124,28 @@ class FriendController {
 
     @Operation(summary = "End the relation with a player",
             description = "Removes a friend, withdraws the invitation the caller sent or declines the one they "
-                    + "got, whichever there is. With no relation it does nothing, so it is safe to repeat.")
+                    + "got, whichever there is. With no relation it does nothing, so it is safe to repeat. To "
+                    + "withdraw or decline an invitation without risking a friendship it may have turned into "
+                    + "meanwhile, use DELETE /api/me/friends/{userId}/invitation.")
     @DeleteMapping("/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void unfriend(@Parameter(description = "The other player") @PathVariable UUID userId) {
         friendService.unfriend(userId);
+    }
+
+    @Operation(summary = "Withdraw or decline an invitation, and nothing else",
+            description = "Removes the waiting invitation between the caller and the player, whichever way it "
+                    + "goes. A friendship is never removed here: when the invitation has already been accepted, "
+                    + "it answers 409 so the app can refresh its lists. With no relation it does nothing, so it "
+                    + "is safe to repeat.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "No invitation is left between the two"),
+            @ApiResponse(responseCode = "409", description = "The two are friends already; \"reason\" is "
+                    + "ALREADY_FRIENDS")
+    })
+    @DeleteMapping("/{userId}/invitation")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void dropInvitation(@Parameter(description = "The other player") @PathVariable UUID userId) {
+        friendService.dropInvitation(userId);
     }
 }

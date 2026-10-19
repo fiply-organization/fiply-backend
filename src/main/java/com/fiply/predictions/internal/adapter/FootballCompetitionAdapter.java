@@ -29,6 +29,11 @@ class FootballCompetitionAdapter implements CompetitionPort {
     }
 
     @Override
+    public Optional<SeasonView> season(long leagueApiId, int seasonYear) {
+        return footballApi.season(leagueApiId, seasonYear).map(FootballCompetitionAdapter::toView);
+    }
+
+    @Override
     public List<CompetitionSeasonView> currentSeasons() {
         return footballApi.currentSeasons().stream()
                 .map(season -> new CompetitionSeasonView(season.leagueApiId(), toView(season)))
@@ -83,7 +88,9 @@ class FootballCompetitionAdapter implements CompetitionPort {
                         entry -> new CandidateRef(
                                 entry.getValue().apiId(),
                                 entry.getValue().name(),
-                                entry.getValue().imageUrl())));
+                                entry.getValue().imageUrl(),
+                                entry.getValue().shirtNumber(),
+                                entry.getValue().kit())));
     }
 
     @Override

@@ -4,6 +4,7 @@ import com.fiply.groups.GroupsApi;
 import com.fiply.groups.RulesetPoints;
 import com.fiply.groups.SeasonMarketScoring;
 import com.fiply.predictions.internal.port.GroupContextPort;
+import com.fiply.shared.game.CompetitionSeason;
 import com.fiply.shared.game.SeasonMarketType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -44,6 +45,11 @@ class GroupsContextAdapter implements GroupContextPort {
     @Override
     public RulesetPoints defaultRuleset() {
         return groupsApi.defaultRuleset();
+    }
+
+    @Override
+    public Optional<Set<CompetitionSeason>> seasonsTrackedByGroup(UUID userId, UUID groupId) {
+        return groupsApi.seasonsTrackedBy(userId, groupId);
     }
 
     @Override

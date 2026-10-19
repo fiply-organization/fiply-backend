@@ -1,6 +1,7 @@
 package com.fiply.football.internal;
 
 import com.fiply.IntegrationTest;
+import com.fiply.football.CandidateRef;
 import com.fiply.football.CompetitionLeaders;
 import com.fiply.football.FixtureLineups;
 import com.fiply.football.FootballApi;
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -203,5 +205,22 @@ class TeamKitsIntegrationTest {
         assertThat(leaders.topScorers()).extracting(CompetitionLeaders.PlayerLeader::apiId).containsExactly(STRIKER);
         assertThat(leaders.topScorers().getFirst().kit())
                 .isEqualTo(kit("#E10000", "#FFFFFF", "#FFFFFF", "#E859F6", "#000000", "#E859F6"));
+        assertThat(leaders.topScorers().getFirst().shirtNumber()).isEqualTo(9);
+    }
+
+    @Test
+    void aPlayerNamedAnywhereCarriesHisClubNumberAndKitWhileATeamCarriesNeither() {
+        jdbcTemplate.update("update players set team_id = 990501 where id = 990511");
+
+        Map<Long, CandidateRef> players = footballApi.playerRefs(List.of(STRIKER, KEEPER));
+
+        assertThat(players.get(STRIKER).shirtNumber()).as("his club's 9, not his country's 10").isEqualTo(9);
+        assertThat(players.get(STRIKER).kit().outfield().shirt()).isEqualTo("#E10000");
+        assertThat(players.get(KEEPER).shirtNumber()).as("no club known, but he is in one squad only")
+                .isEqualTo(1);
+        assertThat(players.get(KEEPER).kit()).isNull();
+        CandidateRef club = footballApi.teamRefs(List.of(CLUB)).get(CLUB);
+        assertThat(club.shirtNumber()).isNull();
+        assertThat(club.kit()).isNull();
     }
 }
