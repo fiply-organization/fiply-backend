@@ -43,9 +43,15 @@ class RefreshTokenService {
                 });
 
         if (current.isRevoked()) {
-            if (withdrawUnusedSuccessor(current, now)) {
+            boolean successorWithdrawn = withdrawUnusedSuccessor(current, now);
+            if (successorWithdrawn && withinGrace(current, now)) {
                 log.info("Refresh replay forgiven within the grace window: user={} token={} rotatedAt={}",
                         current.getUserId(), current.getId(), current.getRevokedAt());
+            } else if (successorWithdrawn) {
+                log.info("Refresh refused: late replay of a token whose successor was never used, only that "
+                                + "session ended: user={} token={} rotatedAt={} sessionEnded={}",
+                        current.getUserId(), current.getId(), current.getRevokedAt(), current.getRotatedTo());
+                throw new InvalidCredentialsException("Refresh token already rotated");
             } else {
                 int revoked = revokeAllActive(current.getUserId(), now);
                 log.warn("Refresh refused: reuse of a spent token, every session revoked: user={} token={} "
@@ -75,9 +81,12 @@ class RefreshTokenService {
                 });
     }
 
+    private boolean withinGrace(RefreshToken current, OffsetDateTime now) {
+        return current.getRevokedAt().isAfter(now.minus(properties.refreshReuseGrace()));
+    }
+
     private boolean withdrawUnusedSuccessor(RefreshToken current, OffsetDateTime now) {
-        if (current.getRotatedTo() == null
-                || !current.getRevokedAt().isAfter(now.minus(properties.refreshReuseGrace()))) {
+        if (current.getRotatedTo() == null) {
             return false;
         }
         return repository.findLockedById(current.getRotatedTo())
