@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import com.fiply.users.internal.mail.BrandedMail;
-import com.fiply.users.internal.mail.MailOutbox;
+import com.fiply.users.internal.mail.MailQueue;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -32,7 +32,7 @@ class CodeSpacingIntegrationTest {
     WebApplicationContext context;
 
     @MockitoBean
-    MailOutbox mailSender;
+    MailQueue mailSender;
 
     MockMvc mockMvc;
 

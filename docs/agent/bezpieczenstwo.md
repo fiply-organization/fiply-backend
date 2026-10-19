@@ -118,9 +118,21 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
    i wołały SMTP w środku, trzymając połączenie z bazą przez cały round-trip (do 3 × 5 s timeoutu).
    Dziś kod zapisuje się w `TransactionOperations` wokół samego `replacePendingCode`, a mail idzie
    **po commicie**. Kolejność z §11 (2026-09-06) zostaje: `sendBudget` przed `budget.refill`,
-   a zajęty adres dostaje wystawiony kod bez wysyłki. **Awaria SMTP to 503 `ProblemDetail`**
-   (`AuthExceptionHandler`), nie 500 z catch-alla: kod jest zapisany, ale nie doszedł, więc klient
-   może bezpiecznie poprosić o nowy — następny i tak zastępuje wiszący.
+   a zajęty adres dostaje wystawiony kod bez wysyłki.
+   **Od 2026-10-19 (C7, #42) mail z kodem nie idzie w żądaniu**: `EmailCodeService` oddaje go do
+   `users.internal.mail.MailQueue`, czyli na własną pulę `mailExecutor` (`config/AsyncConfig`: 4 wątki,
+   kolejka 1000, `MAIL_QUEUE_*`), a `/email/start` odpowiada od razu po zapisie kodu. Powód: test obciążenia
+   (S3a) — przy ~40 kodach/s synchroniczny SMTP dawał p95 5,2 s i 503, choć backend i baza stały bezczynne.
+   Chwilowy błąd dostawcy (np. limit SES na sekundę) kolejka ponawia w tle (`attempts` 3, przerwa
+   `retry-delay` × numer próby); mail, którego nie da się zbudować, nie jest ponawiany. Nieudana wysyłka
+   ląduje tylko w logu (bez adresu, `LogMasking`) — gracz po minucie prosi o nowy kod, jak przy zgubionym mailu.
+   **503 `ProblemDetail` zostaje na pełną kolejkę** (`TaskRejectedException` w `AuthExceptionHandler`), nie 500
+   z catch-alla: kod jest zapisany, ale nie wyszedł, więc klient może bezpiecznie poprosić o nowy — następny
+   i tak zastępuje wiszący. Pula ma **sztywne** `maxPoolSize` = `pool-size`: przy ograniczonej kolejce domyślne
+   „max bez limitu” z buildera mnożyłoby wątki zamiast odmawiać. Przy zamykaniu kolejka dostaje
+   `await-termination-period` (20 s), więc blue/green nie gubi maili w locie. Ubocznie znika różnica czasu
+   odpowiedzi między adresem zajętym (bez wysyłki) a wolnym przy zmianie e-maila. Mail eksportu danych
+   (`AccountExportService`) idzie dalej prosto przez `MailOutbox`.
 3. **Provisioning dzieje się przy logowaniu**, nie „przy pierwszym requeście". User istnieje,
    zanim powstanie jakikolwiek token. Dawny JIT provisioning i `UsersApi.getOrProvision`
    zostały usunięte — nie przywracaj ich. Konto porzucone na kroku nazwy kasuje nocny job (§7e);

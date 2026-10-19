@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import com.fiply.users.internal.mail.BrandedMail;
-import com.fiply.users.internal.mail.MailOutbox;
+import com.fiply.users.internal.mail.MailQueue;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -35,7 +35,7 @@ class EmailChangeFlowIntegrationTest {
     JdbcTemplate jdbcTemplate;
 
     @MockitoBean
-    MailOutbox mailSender;
+    MailQueue mailSender;
 
     @BeforeEach
     void givenAnAccountThatSignsInByEmail() {

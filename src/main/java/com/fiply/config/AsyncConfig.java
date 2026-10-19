@@ -21,4 +21,12 @@ public class AsyncConfig {
                                         @Value("${app.push.pool-size:2}") int poolSize) {
         return builder.corePoolSize(poolSize).threadNamePrefix("push-").build();
     }
+
+    @Bean(name = "mailExecutor")
+    ThreadPoolTaskExecutor mailExecutor(ThreadPoolTaskExecutorBuilder builder,
+                                        @Value("${app.mail.queue.pool-size:4}") int poolSize,
+                                        @Value("${app.mail.queue.capacity:1000}") int capacity) {
+        return builder.corePoolSize(poolSize).maxPoolSize(poolSize).queueCapacity(capacity)
+                .threadNamePrefix("mail-").build();
+    }
 }
