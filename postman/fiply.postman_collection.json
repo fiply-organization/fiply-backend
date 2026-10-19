@@ -202,7 +202,7 @@
                 "social"
               ]
             },
-            "description": "Verifies the provider id_token, provisions or links the local user, and returns access and refresh tokens. One account per verified address: an address that already signs in by code reaches that same account. An Apple private relay address is a different address, so it is a different account.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **401** Invalid or untrusted identity token\n- **409** The provider does not vouch for the address (email_verified is not true) and an account with that address already exists, so it is not linked: sign in with the method that created the account\n- **429** Too many requests: 20 a minute from one address across every path under this prefix, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait\n- **502** Apple or Google could not be reached to check the token, so nothing is known about it yet. Worth retrying; the request said nothing about whether the token is good",
+            "description": "Verifies the provider id_token, provisions or links the local user, and returns access and refresh tokens. One account per verified address: an address that already signs in by code reaches that same account. An Apple private relay address is a different address, so it is a different account; POST /api/me/account/identities joins the two.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **401** Invalid or untrusted identity token\n- **409** The provider does not vouch for the address (email_verified is not true) and an account with that address already exists, so it is not linked: sign in with the method that created the account\n- **429** Too many requests: 20 a minute from one address across every path under this prefix, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait\n- **502** Apple or Google could not be reached to check the token, so nothing is known about it yet. Worth retrying; the request said nothing about whether the token is good",
             "auth": {
               "type": "noauth"
             },
@@ -567,6 +567,41 @@
               ]
             },
             "description": "Sends a download link to the address on the account instead of answering with the data, so a stolen session cannot carry the whole account away. The link serves one JSON file for app.account.export.link-ttl (48 hours by default), and can be opened as often as needed within that time. One link per hour: asking again sooner answers 429 with Retry-After. Each part of the product contributes its own section, so nothing is copied or guessed at from outside the module that owns it: the account and profile, predictions with their points and statistics, groups, friends, rank with its history, achievements, and notification settings with devices.\n\nResponses:\n- **202** Link sent to the address on the account\n- **429** A link was sent less than an hour ago\n- **503** The mail provider refused or timed out; the code was not sent, so asking again is safe"
+          },
+          "response": []
+        },
+        {
+          "name": "Add an Apple or Google sign-in to my account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/account/identities",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "account",
+                "identities"
+              ]
+            },
+            "description": "Fixes the second account an Apple private relay address creates: the relay address matches nothing, so signing in with Apple made a fresh account. Linking needs no matching address, the id_token alone proves the sign-in belongs to this player. A sign-in nobody uses yet is simply added. A sign-in that already has an account of its own merges the two: one account stays, gets every Apple and Google sign-in of the other, and the other is deleted exactly like DELETE /api/me/account, with everything in it. Which one stays is \"keep\"; without it the server keeps the one with predictions or groups. An email sign-in never moves, because it is the address of its own account. Linking a sign-in that is already on this account changes nothing and succeeds.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **409** \"reason\" is BOTH_ACCOUNTS_IN_USE when both accounts have predictions or groups and \"keep\" was left out, or GROUPS_TO_HAND_OVER with \"groups\" when the account to delete runs groups with other people in them\n- **422** The id_token could not be verified, or the provider is EMAIL\n- **502** Apple or Google could not be reached to check the token; nothing was changed",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider\": \"APPLE\",\n  \"idToken\": \"string\",\n  \"keep\": \"CURRENT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "response": []
         },

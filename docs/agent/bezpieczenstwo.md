@@ -140,6 +140,9 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
 
 `AccountService` robi resolve-or-create: po `(provider, subject)`, inaczej **link po
 zweryfikowanym mailu** do istniejącego usera, inaczej nowy `User` + `UserIdentity`.
+Ukryty adres Apple niczego nie dopasuje — drugie konto łączy potem `POST /api/me/account/identities`
+(`IdentityLinkService`, decyzja 2026-10-19 w `decyzje.md`): weryfikacja `id_token` poza transakcją, przeniesienie
+tożsamości jak przy zmianie adresu (delete + `flush()` + insert), odrzucone konto przez wspólne `AccountDeletion`.
 **Wyścig dwóch pierwszych logowań rozwiązuje ponowna próba w `AuthService`, nie try/catch w środku**
 (poprawione 2026-08-23): `UserIdentity` ma nadany UUID, więc INSERT leci dopiero na commicie —
 `DataIntegrityViolationException` wypada **poza** transakcję i żaden catch w `AccountService`

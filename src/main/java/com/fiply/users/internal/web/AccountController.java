@@ -3,17 +3,27 @@ package com.fiply.users.internal.web;
 import com.fiply.users.internal.AccountExportService;
 import com.fiply.users.internal.AccountUpdateService;
 import com.fiply.users.internal.AccountView;
+import com.fiply.users.internal.IdentityLinkResult;
+import com.fiply.users.internal.IdentityLinkService;
 import com.fiply.users.internal.web.dto.ChangeEmailStartRequest;
 import com.fiply.users.internal.web.dto.ChangeEmailVerifyRequest;
 import com.fiply.users.internal.web.dto.ChangeLoginRequest;
 import com.fiply.users.internal.web.dto.ConfirmCurrentEmailRequest;
 import com.fiply.users.internal.web.dto.DeleteAccountRequest;
+import com.fiply.users.internal.web.dto.IdentityLinkResponse;
+import com.fiply.users.internal.web.dto.LinkIdentityRequest;
+import com.fiply.users.internal.web.dto.TokenResponse;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,6 +44,8 @@ class AccountController {
 
     private final AccountUpdateService accountUpdateService;
     private final AccountExportService accountExportService;
+    private final IdentityLinkService identityLinkService;
+    private final RefreshCookie refreshCookie;
 
     @Operation(summary = "My account")
     @GetMapping
@@ -171,6 +183,44 @@ class AccountController {
     @PostMapping("/email/verify")
     AccountView verifyEmailChange(@Valid @RequestBody ChangeEmailVerifyRequest body) {
         return accountUpdateService.confirmEmailChange(body.email(), body.code());
+    }
+
+    @Operation(summary = "Add an Apple or Google sign-in to my account",
+            description = "Fixes the second account an Apple private relay address creates: the relay address "
+                    + "matches nothing, so signing in with Apple made a fresh account. Linking needs no matching "
+                    + "address, the id_token alone proves the sign-in belongs to this player. A sign-in nobody "
+                    + "uses yet is simply added. A sign-in that already has an account of its own merges the two: "
+                    + "one account stays, gets every Apple and Google sign-in of the other, and the other is "
+                    + "deleted exactly like DELETE /api/me/account, with everything in it. Which one stays is "
+                    + "\"keep\"; without it the server keeps the one with predictions or groups. An email "
+                    + "sign-in never moves, because it is the address of its own account. Linking a sign-in that "
+                    + "is already on this account changes nothing and succeeds.")
+    @Parameter(in = ParameterIn.HEADER, name = RefreshCookie.TRANSPORT_HEADER,
+            description = "Set to \"cookie\" to receive the refresh token of a switched account as an HttpOnly "
+                    + "cookie")
+    @ApiResponses({
+            @ApiResponse(responseCode = "409", description = "\"reason\" is BOTH_ACCOUNTS_IN_USE when both "
+                    + "accounts have predictions or groups and \"keep\" was left out, or GROUPS_TO_HAND_OVER "
+                    + "with \"groups\" when the account to delete runs groups with other people in them"),
+            @ApiResponse(responseCode = "422", description = "The id_token could not be verified, or the "
+                    + "provider is EMAIL"),
+            @ApiResponse(responseCode = "400", description = "Validation failed"),
+            @ApiResponse(responseCode = "502", description = "Apple or Google could not be reached to check "
+                    + "the token; nothing was changed")
+    })
+    @PostMapping("/identities")
+    IdentityLinkResponse linkIdentity(@Valid @RequestBody LinkIdentityRequest body,
+                                      HttpServletRequest request,
+                                      HttpServletResponse response) {
+        IdentityLinkResult result = identityLinkService.link(body.provider(), body.idToken(), body.keep());
+        if (result.switchedTo() == null) {
+            return new IdentityLinkResponse(result.account(), null);
+        }
+        if (!refreshCookie.wanted(request) && !refreshCookie.present(request)) {
+            return new IdentityLinkResponse(result.account(), TokenResponse.from(result.switchedTo(), false));
+        }
+        response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie.issue(result.switchedTo().refreshToken()).toString());
+        return new IdentityLinkResponse(result.account(), TokenResponse.inCookie(result.switchedTo(), false));
     }
 
     @Operation(summary = "Delete my account",

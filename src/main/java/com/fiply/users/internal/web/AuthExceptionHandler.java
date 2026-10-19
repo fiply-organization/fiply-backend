@@ -5,6 +5,7 @@ import com.fiply.users.internal.AccountDeletionRefusedException;
 import com.fiply.users.internal.EmailChangeRefusedException;
 import com.fiply.users.internal.ExportLinkNotFoundException;
 import com.fiply.users.internal.ExportRequestedTooSoonException;
+import com.fiply.users.internal.IdentityLinkRefusedException;
 import com.fiply.users.internal.InvalidAccountUpdateException;
 import com.fiply.users.internal.LoginChangeTooSoonException;
 import com.fiply.users.internal.identity.exception.IdentityConflictException;
@@ -66,6 +67,11 @@ class AuthExceptionHandler {
 
     @ExceptionHandler(EmailChangeRefusedException.class)
     ProblemDetail handleEmailChangeRefused(EmailChangeRefusedException e) {
+        return conflict(e.getMessage(), e.reason().name());
+    }
+
+    @ExceptionHandler(IdentityLinkRefusedException.class)
+    ProblemDetail handleIdentityLinkRefused(IdentityLinkRefusedException e) {
         return conflict(e.getMessage(), e.reason().name());
     }
 
