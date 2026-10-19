@@ -95,9 +95,18 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
    (30 s) od swojej rotacji, gdy jego następca **nie był jeszcze użyty**, nie jest kradzieżą, tylko
    powtórką klienta, który zginął przed zapisaniem odpowiedzi: następca jest unieważniany i wydajemy
    nową parę (tej samej oddać się nie da — trzymamy tylko hash). Okno liczy się od pierwszej rotacji,
-   więc powtórki go nie przedłużają. Następca już użyty albo minięte okno → rewokacja całej rodziny
-   jak dotąd. Koszt: złodziej, który zdąży w 30 s przed klientem, dostaje sesję, ale następne
-   odświeżenie klienta tym wycofanym następcą odpala detekcję i zamyka obie (tak robią Auth0/Okta).
+   więc powtórki go nie przedłużają. Następca już użyty (albo brak następcy, np. po `/logout`) →
+   rewokacja całej rodziny jak dotąd. Koszt: złodziej, który zdąży w 30 s przed klientem, dostaje
+   sesję, ale następne odświeżenie klienta tym wycofanym następcą odpala detekcję i zamyka obie
+   (tak robią Auth0/Okta).
+   **Po oknie, z wciąż nieużytym następcą (decyzja usera 2026-10-19, #68):** kończymy **tylko tę jedną
+   sesję** — następca jest unieważniany, odpowiedź 401, gracz loguje się ponownie na tym telefonie,
+   reszta urządzeń żyje. Powód: aplikacja zamknięta w trakcie odświeżania wraca ze starym tokenem po
+   godzinach, a pełne wylogowanie wszędzie karało za zgubioną odpowiedź. Okna celowo **nie wydłużyliśmy
+   do 15 min**: przy access tokenie 15 min następca zwykle jest nieużyty przez cały ten czas, więc
+   detekcja byłaby wyłączona prawie zawsze, a powrót następnego dnia i tak by z okna wypadł.
+   Złodziej ze starym tokenem po oknie nic nie dostaje (401); jeśli ofiara pokaże potem wycofanego
+   następcę, detekcja zamyka wszystko jak wyżej.
    **Każde odrzucenie refresha i każde wylogowanie zostawia linię w logu** (2026-10-13): `WARN` przy
    reuse (z liczbą odwołanych sesji, kiedy zużyty token zrotował i w co), `INFO` przy nieznanym albo
    wygasłym tokenie, przy powtórce wybaczonej w oknie łaski i przy `/logout`. Logujemy `userId` i `id`

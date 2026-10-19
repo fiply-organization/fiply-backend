@@ -125,18 +125,36 @@ class RefreshTokenServiceTest {
     }
 
     @Test
-    void rotate_retriedAfterGrace_revokesWholeFamilyEvenWithUnusedSuccessor() {
+    void rotate_retriedAfterGraceBeforeSuccessorIsUsed_endsOnlyThatSession() {
         String raw = "late";
         RefreshToken previous = active(raw);
         RefreshToken unusedSuccessor = active("unused-successor");
-        previous.rotateTo(unusedSuccessor.getId(), now().minusSeconds(31));
+        previous.rotateTo(unusedSuccessor.getId(), now().minusHours(20));
         when(repository.findByTokenHash(Tokens.sha256Hex(raw))).thenReturn(Optional.of(previous));
-        when(repository.findByUserIdAndRevokedAtIsNull(USER_ID)).thenReturn(List.of(unusedSuccessor));
+        when(repository.findLockedById(unusedSuccessor.getId())).thenReturn(Optional.of(unusedSuccessor));
 
         assertThatThrownBy(() -> service().rotate(raw)).isInstanceOf(InvalidCredentialsException.class);
 
         assertThat(unusedSuccessor.isRevoked()).isTrue();
-        verify(repository, never()).findLockedById(any());
+        verify(repository, never()).findByUserIdAndRevokedAtIsNull(any());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void rotate_retriedAfterGraceOnceSuccessorWasUsed_revokesWholeFamily() {
+        String raw = "late-replayed";
+        RefreshToken previous = active(raw);
+        RefreshToken usedSuccessor = active("used-successor");
+        previous.rotateTo(usedSuccessor.getId(), now().minusHours(20));
+        usedSuccessor.rotateTo(UUID.randomUUID(), now().minusHours(19));
+        when(repository.findByTokenHash(Tokens.sha256Hex(raw))).thenReturn(Optional.of(previous));
+        when(repository.findLockedById(usedSuccessor.getId())).thenReturn(Optional.of(usedSuccessor));
+        RefreshToken sibling = active("sibling");
+        when(repository.findByUserIdAndRevokedAtIsNull(USER_ID)).thenReturn(List.of(sibling));
+
+        assertThatThrownBy(() -> service().rotate(raw)).isInstanceOf(InvalidCredentialsException.class);
+
+        assertThat(sibling.isRevoked()).isTrue();
     }
 
     @Test

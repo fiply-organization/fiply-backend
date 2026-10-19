@@ -78,6 +78,27 @@ class RefreshTokenReuseIntegrationTest {
     }
 
     @Test
+    void aLostAnswerShownUpHoursLaterEndsOnlyThatDevicesSession() {
+        String otherDevice = refreshTokenService.issue(PLAYER).raw();
+        String first = refreshTokenService.issue(PLAYER).raw();
+        RefreshTokenService.Rotation lost = refreshTokenService.rotate(first);
+        jdbcTemplate.update("update refresh_tokens set revoked_at = now() - interval '20 hours' "
+                + "where user_id = ? and rotated_to = ?", PLAYER, lost.sessionId());
+
+        assertThatThrownBy(() -> refreshTokenService.rotate(first))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        assertThat(jdbcTemplate.queryForObject("select revoked_at is not null from refresh_tokens where id = ?",
+                Boolean.class, lost.sessionId()))
+                .as("the successor the app never stored is gone, and the refusal did not roll that back")
+                .isTrue();
+        assertThat(activeTokens()).isEqualTo(1);
+        assertThat(refreshTokenService.rotate(otherDevice).userId())
+                .as("signing in again on one phone must not sign the player out of the others")
+                .isEqualTo(PLAYER);
+    }
+
+    @Test
     void anHonestRotationStillLeavesTheSuccessorUsable() {
         String first = refreshTokenService.issue(PLAYER).raw();
 
