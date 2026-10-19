@@ -149,6 +149,10 @@ wiedzieć:
   `AFTER_COMMIT` wysyłający push ma `@Async("pushExecutor")`. Na wspólnej puli push „wynik meczu” stał
   w kolejce za ~8000 zadaniami przeliczeń po rozliczeniu i przychodził po 38 s
   (`docs/raporty/obciazenie-2026-10.md`, scenariusz 2). Pilnuje tego `AfterCommitListenersTest`.
+- **Maile z kodem mają własną pulę `mailExecutor`** (4 wątki, kolejka 1000, `app.mail.queue.*`, 2026-10-19):
+  `MailQueue` w `users`, uzasadnienie w `docs/agent/bezpieczenstwo.md` §7a. To **jedyna** pula z ograniczoną
+  kolejką — pełna odmawia (`TaskRejectedException` → 503), zamiast rosnąć bez końca, i dlatego ma sztywne
+  `maxPoolSize`. Pule listenerów zostają nieograniczone (zakleszczenie przy limicie, wyżej).
 
 ---
 

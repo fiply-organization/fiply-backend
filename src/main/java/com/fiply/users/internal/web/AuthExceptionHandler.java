@@ -14,6 +14,7 @@ import com.fiply.users.internal.identity.exception.InvalidCredentialsException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -88,6 +89,13 @@ class AuthExceptionHandler {
     @ExceptionHandler(MailException.class)
     ProblemDetail handleMail(MailException e) {
         log.error("Email code could not be sent: {}", LogMasking.describe(e));
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                "The code could not be sent right now, ask for a new one in a moment");
+    }
+
+    @ExceptionHandler(TaskRejectedException.class)
+    ProblemDetail handleMailQueueFull(TaskRejectedException e) {
+        log.error("Email queue is full, the code was not queued");
         return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
                 "The code could not be sent right now, ask for a new one in a moment");
     }

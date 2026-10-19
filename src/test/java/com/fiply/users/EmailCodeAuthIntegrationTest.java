@@ -11,9 +11,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mail.MailSendException;
+import org.springframework.core.task.TaskRejectedException;
 import com.fiply.users.internal.mail.BrandedMail;
-import com.fiply.users.internal.mail.MailOutbox;
+import com.fiply.users.internal.mail.MailQueue;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -52,7 +52,7 @@ class EmailCodeAuthIntegrationTest {
     WebApplicationContext context;
 
     @MockitoBean
-    MailOutbox mailSender;
+    MailQueue mailSender;
 
     @MockitoBean
     SocialVerifiers socialVerifiers;
@@ -77,7 +77,7 @@ class EmailCodeAuthIntegrationTest {
                 .andExpect(status().isOk());
 
         ArgumentCaptor<BrandedMail> captor = ArgumentCaptor.forClass(BrandedMail.class);
-        verify(mailSender).send(captor.capture());
+        verify(mailSender).enqueue(captor.capture());
         String code = extract(CODE, captor.getValue().text());
 
         String verifyBody = mockMvc.perform(post("/api/auth/email/verify")
@@ -143,8 +143,8 @@ class EmailCodeAuthIntegrationTest {
     }
 
     @Test
-    void aMailProviderOutageIsA503TheClientCanRetryNotAnUnexplained500() throws Exception {
-        doThrow(new MailSendException("connection refused")).when(mailSender).send(any(BrandedMail.class));
+    void aFullMailQueueIsA503TheClientCanRetryNotAnUnexplained500() throws Exception {
+        doThrow(new TaskRejectedException("mail queue is full")).when(mailSender).enqueue(any(BrandedMail.class));
 
         startCode("outage." + UUID.randomUUID().toString().substring(0, 8) + "@example.com")
                 .andExpect(status().isServiceUnavailable())
@@ -160,7 +160,7 @@ class EmailCodeAuthIntegrationTest {
     private ResultActions signInWithCode(String startWith, String verifyWith) throws Exception {
         startCode(startWith).andExpect(status().isOk());
         ArgumentCaptor<BrandedMail> captor = ArgumentCaptor.forClass(BrandedMail.class);
-        verify(mailSender, atLeastOnce()).send(captor.capture());
+        verify(mailSender, atLeastOnce()).enqueue(captor.capture());
         String code = extract(CODE, captor.getValue().text());
         return mockMvc.perform(post("/api/auth/email/verify")
                         .contentType(MediaType.APPLICATION_JSON)

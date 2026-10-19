@@ -7,7 +7,7 @@ import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserRepository;
 import com.fiply.users.internal.identity.exception.InvalidCredentialsException;
 import com.fiply.users.internal.mail.BrandedMail;
-import com.fiply.users.internal.mail.MailOutbox;
+import com.fiply.users.internal.mail.MailQueue;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Service;
@@ -30,7 +30,7 @@ public class EmailCodeService {
     private final EmailCodeAttemptBudget budget;
     private final EmailCodeSendBudget sendBudget;
     private final AuthProperties properties;
-    private final MailOutbox mailOutbox;
+    private final MailQueue mailQueue;
     private final UserRepository userRepository;
     private final MessageSource messages;
     private final Clock clock;
@@ -120,7 +120,7 @@ public class EmailCodeService {
 
     private void send(String to, String key, String code, Language language) {
         Locale locale = language.locale();
-        mailOutbox.send(BrandedMail.withCode(to, locale,
+        mailQueue.enqueue(BrandedMail.withCode(to, locale,
                 messages.getMessage(key + ".subject", new Object[]{code}, locale),
                 messages.getMessage(key + ".heading", null, locale),
                 messages.getMessage(key + ".intro", null, locale),
