@@ -5,7 +5,7 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 ## 4. Model domeny
 
 Pełny docelowy model w `db-uml.txt`. **Poniżej to, co realnie istnieje w bazie** —
-migracje `V1`–`V21`, 36 tabel (34 aplikacyjne + `event_publication` Modulitha + `shedlock`):
+migracje `V1`–`V22`, 36 tabel (34 aplikacyjne + `event_publication` Modulitha + `shedlock`):
 
 **Jeden plik migracji na moduł, w kolejności zależności** (uporządkowane 2026-08-02):
 
@@ -92,6 +92,14 @@ migracje `V1`–`V21`, 36 tabel (34 aplikacyjne + `event_publication` Modulitha 
   pola uzupełnia strój domyślny strony meczu (gospodarz `HOME`, gość `AWAY`; strona bez wiersza bierze drugą),
   z sezonu meczu, a bez niego z najnowszego; numer bez źródła serwer dobiera tak samo (`#0D0D0F`/`#FAFAFA`). Trafia do `TeamLineup.kit` (też przed składami),
   `PlayerCandidate.kit` (kadra meczu: strój tego meczu; picker rozgrywek: domowy) i `PlayerLeader.kit` (domowy).
+- **`V22` (ranks)** — `idx_player_rank_seasons_standing` zamiast `idx_player_rank_seasons_ladder`: indeks
+  w **dokładnej kolejności tabeli rangi**, zapisanej jako wyrażenia rosnące (`-tier_index`, `-pasek albo liczba
+  rozliczonych`, `-coalesce(accuracy, -Infinity)`, `user_id`) z `INCLUDE` kolumn strony. Dzięki temu
+  `PlayerRankSeasonRepository` nie numeruje całego sezonu `row_number()` przy każdym wejściu: strona to
+  `offset/limit` po indeksie, pozycja oglądającego to `count(*)` wierszy przed nim (porównanie wierszy `(…) < (…)`),
+  a `placeInTier` = pozycja − liczba graczy w wyższych dywizjach (`tierSizes`). ⚠️ **Wyrażenia w zapytaniach
+  (`STANDING_KEY_OF_S`/`…_V`, `SEASON`) muszą być identyczne z indeksem** — inaczej Postgres wraca do sortowania
+  całej tabeli, a wynik wygląda tak samo. Pomiar: `docs/raporty/obciazenie-2026-10.md`, „Tabela rangi z indeksu”.
 
 ⚠️ **Produkcja działa od 2026-10-12, więc każda zmiana schematu to nowy plik na końcu** (`V12` i dalej) —
 Flyway sprawdza sumy kontrolne i edycja wdrożonej migracji wywraca start backendu na prod. Nazwa pliku

@@ -40,10 +40,13 @@ class RankLadderService implements RankLadderApi {
         List<UUID> players = circle == null ? null : List.copyOf(circle);
         Bounds bounds = Bounds.of(family);
 
-        PlayerRankSeasonRepository.LadderSize counts =
-                playerSeasons.ladderSize(stored, seasonKey, players, bounds.min(), bounds.max());
-        int ranked = counts.getRanked().intValue();
-        int unranked = counts.getUnranked().intValue();
+        Map<Integer, Integer> tierSizes = new HashMap<>();
+        for (PlayerRankSeasonRepository.TierSize tier : playerSeasons.tierSizes(stored, seasonKey, players,
+                bounds.min(), bounds.max())) {
+            tierSizes.put(tier.getTierIndex(), tier.getPlayers().intValue());
+        }
+        int ranked = tierSizes.values().stream().mapToInt(Integer::intValue).sum();
+        int unranked = tierSizes.getOrDefault(UNRANKED_INDEX, 0);
         Optional<Long> viewerPosition = playerSeasons.positionOf(stored, seasonKey, players,
                 bounds.min(), bounds.max(), viewer);
         boolean viewerMissing = viewerPosition.isEmpty() && (family == null || family == RankFamily.UNRANKED)
@@ -53,9 +56,11 @@ class RankLadderService implements RankLadderApi {
         int from = start != null ? Math.max(0, start) : aroundViewer(viewerAt, total, size);
 
         List<LadderEntry> entries = new ArrayList<>();
-        for (PlayerRankSeasonRepository.LadderRow row : playerSeasons.ladder(stored, seasonKey, players, bounds.min(), bounds.max(),
-                from + 1L, (long) from + size)) {
-            entries.add(entry(row));
+        int position = from;
+        for (PlayerRankSeasonRepository.LadderRow row : playerSeasons.ladder(stored, seasonKey, players, bounds.min(),
+                bounds.max(), from, size)) {
+            position++;
+            entries.add(entry(row, position, position - ahead(tierSizes, row.getTierIndex())));
         }
         if (viewerMissing && from < total && from + size >= total) {
             entries.add(new LadderEntry(viewer, RankTier.UNRANKED, 0, engine.minPredictions(), null, total,
@@ -91,11 +96,16 @@ class RankLadderService implements RankLadderApi {
         return previous;
     }
 
-    private LadderEntry entry(PlayerRankSeasonRepository.LadderRow row) {
+    private static int ahead(Map<Integer, Integer> tierSizes, int tierIndex) {
+        return tierSizes.entrySet().stream()
+                .filter(size -> size.getKey() > tierIndex)
+                .mapToInt(Map.Entry::getValue)
+                .sum();
+    }
+
+    private LadderEntry entry(PlayerRankSeasonRepository.LadderRow row, int position, int placeInTier) {
         RankTier tier = RankTier.valueOf(row.getTier());
         UUID userId = UUID.fromString(row.getUserId());
-        int position = row.getPosition().intValue();
-        int placeInTier = row.getPlaceInTier().intValue();
         return tier.isRanked()
                 ? new LadderEntry(userId, tier, (int) Math.floor(row.getBar()), BAR_TARGET, row.getAccuracy(),
                 position, placeInTier, null)

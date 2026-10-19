@@ -349,6 +349,56 @@ class RankIntegrationTest {
     }
 
     @Test
+    void tiesFallToTheBarAsShownThenAccuracyWithNoneLastThenTheId() {
+        ladderRow(PLAYER, RankTier.GOLD_2, 11, 40.9, 60, null);
+        ladderRow(MATE, RankTier.GOLD_2, 11, 40.2, 70, 0.50);
+        ladderRow(STRANGER, RankTier.GOLD_2, 11, 40.0, 30, 0.50);
+        ladderRow(ROOKIE, RankTier.UNRANKED, -1, 0.0, 9, 0.90);
+        ladderRow(NEWBIE, RankTier.UNRANKED, -1, 0.0, 12, 0.10);
+        friends(PLAYER, MATE);
+        friends(STRANGER, PLAYER);
+        friends(PLAYER, ROOKIE);
+        friends(NEWBIE, PLAYER);
+        signedInAs(PLAYER);
+
+        RankLadder ladder = ladderService.ladder("football", LeaderboardScope.FRIENDS, null, null, null, null);
+
+        assertThat(ladder.total()).isEqualTo(5);
+        assertThat(ladder.rows()).extracting(RankLadder.Row::userId)
+                .containsExactly(MATE, STRANGER, PLAYER, NEWBIE, ROOKIE);
+        assertThat(ladder.rows()).extracting(RankLadder.Row::position).containsExactly(1, 2, 3, 4, 5);
+        assertThat(ladder.rows()).extracting(RankLadder.Row::placeInTier).containsExactly(1, 2, 3, 1, 2);
+
+        RankLadder around = ladderService.ladder("football", LeaderboardScope.FRIENDS, null, LadderAround.ME, 1, null);
+        assertThat(around.rows()).singleElement().satisfies(row -> {
+            assertThat(row.userId()).isEqualTo(PLAYER);
+            assertThat(row.position()).isEqualTo(3);
+        });
+
+        RankLadder unranked = ladderService.ladder("football", LeaderboardScope.FRIENDS, RankFamily.UNRANKED, null,
+                null, null);
+        assertThat(unranked.rows()).extracting(RankLadder.Row::position).containsExactly(1, 2);
+        assertThat(unranked.rows()).extracting(RankLadder.Row::placeInTier).containsExactly(1, 2);
+    }
+
+    @Test
+    void theGlobalLadderNumbersEachPageFromWhereItStarts() {
+        aSmallLadder();
+        signedInAs(PLAYER);
+
+        RankLadder around = ladderService.ladder("football", LeaderboardScope.GLOBAL, null, LadderAround.ME, 3, null);
+        RankLadder.Row me = around.rows().stream().filter(RankLadder.Row::me).findFirst().orElseThrow();
+        RankLadder next = ladderService.ladder("football", LeaderboardScope.GLOBAL, null, null, 3,
+                around.nextCursor());
+
+        assertThat(around.rows()).extracting(RankLadder.Row::position)
+                .containsExactly(me.position() - 1, me.position(), me.position() + 1);
+        assertThat(next.rows().getFirst().position()).isEqualTo(me.position() + 2);
+        assertThat(around.rows()).filteredOn(row -> row.userId().equals(MATE)).singleElement()
+                .satisfies(row -> assertThat(row.placeInTier()).isEqualTo(me.placeInTier() - 1));
+    }
+
+    @Test
     void aFamilyNarrowsTheLadderToOneMetalAndCountsPositionsInsideIt() {
         aSmallLadder();
         signedInAs(PLAYER);

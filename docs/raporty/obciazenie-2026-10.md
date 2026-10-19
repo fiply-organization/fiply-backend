@@ -405,6 +405,29 @@ FAKT — wnioski:
   (`…190`–`…199`) mają dziś start co kwadrans od 18:00 UTC, a te przebiegi szły około 18:30–18:55 UTC,
   więc część typów trafiała już po gwizdku. Rano wszystkie te mecze były jeszcze przed startem.
 
+## Tabela rangi z indeksu — pomiar 2026-10-19 (#42)
+
+Dwa zapytania, które zostały po C2 (strona i pozycja oglądającego), numerowały cały sezon `row_number()`
+przy każdym wejściu. Teraz czytają indeks `V22` ułożony w kolejności tabeli (`docs/agent/model-i-dane.md`, `V22`).
+Pomiar `audit/measure/run.sh` (10 000 graczy w sezonie, `auto_explain`), czas bazy na jedno żądanie,
+średnia z 3 ciepłych przebiegów:
+
+| | `master` `41d2f74` | gałąź `ranks/ladder-from-index` |
+|---|---:|---:|
+| `GET /api/leaderboard/ladder` — strona | 14,6 ms (Sort + WindowAgg) | **0,07 ms** (Index Only Scan + Limit) |
+| — pozycja oglądającego | 9,9 ms | **3,9 ms** (`count(*)` po indeksie) |
+| — liczności | 1,9 ms | 2,6 ms (po dywizjach, potrzebne do `placeInTier`) |
+| **razem** | **26,3 ms** | **6,6 ms (−75%)** |
+| `GET /api/leaderboard/ladder?around=ME` razem | 23,5 ms | **11,8 ms (−50%)** |
+
+FAKT — wnioski:
+
+- Strona od góry jest praktycznie darmowa; strona wokół gracza z połowy tabeli i jego pozycja kosztują tyle,
+  ile wierszy jest nad nim (przejście po indeksie, bez sortowania). W pomiarze `Heap Fetches` = liczba wierszy,
+  bo seed nie był odkurzony; po `VACUUM` (autovacuum na prod) to czysty odczyt indeksu.
+- Dalsza poprawa (pozycja w O(log n)) wymagałaby sorted setu w Redisie utrzymywanego przy każdym przeliczeniu
+  rangi. Przy tych liczbach nie jest potrzebna.
+
 ## Jak powtórzyć
 
 Wymagania: Docker, k6, Python 3 z `cryptography` i `psycopg2-binary`.
