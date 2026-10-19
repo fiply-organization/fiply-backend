@@ -506,8 +506,14 @@ w `docs/todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi 
     przy zaproszeniu od drugiej strony je przyjmuje. Jeden `DELETE` kończy relację w każdym stanie
     (usunięcie, wycofanie, odrzucenie). Aplikacja ma w makiecie jeden wiersz o trzech stanach, więc
     rozbijanie tego na pięć endpointów mnożyłoby tylko przypadki do obsłużenia.
+    **Wyjątek od 2026-10-19 (#73, K130):** `DELETE /api/me/friends/{userId}/invitation` usuwa wyłącznie
+    czekające zaproszenie, a przy znajomości odpowiada 409 `ALREADY_FRIENDS`. Powód: nieodświeżona karta
+    „Zaproszeni" po cudzej akceptacji kasowała świeżą znajomość. Usunięcie jest jednym warunkowym `DELETE`
+    (`accepted_at is null`), żeby równoległa akceptacja nie wcisnęła się między sprawdzenie a zapis.
   - **Osobisty link daje znajomość od razu, bez akceptacji** — udostępnienie linku *jest* zaproszeniem,
     a otwarcie go jest przyjęciem. Link zatrzymuje rotacja kodu (`POST /api/me/friends/link`), jak kod grupy.
+    Od 2026-10-19 aplikacja pyta przed przyjęciem: `GET /api/me/friends/by-link/{code}` czyta właściciela
+    i relację bez skutków (404 jak przy `POST`, 422 dla własnego linku; #70, K128).
     ⚠️ To propozycja backendu, nie decyzja aplikacji — opisana w `ODPOWIEDZI-BACKEND.md`.
   - **`scope=FRIENDS` znaczy znajomych i mnie**, a nie członków moich grup; gracz bez znajomych widzi
     sam siebie. Od 2026-10-14 żyje tylko w `/api/leaderboard/ladder` (ranking punktowy bez `groupId`

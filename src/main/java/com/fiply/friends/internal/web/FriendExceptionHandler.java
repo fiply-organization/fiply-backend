@@ -1,5 +1,6 @@
 package com.fiply.friends.internal.web;
 
+import com.fiply.friends.internal.AlreadyFriendsException;
 import com.fiply.friends.internal.FriendLinkNotFoundException;
 import com.fiply.friends.internal.InvalidFriendRequestException;
 import com.fiply.friends.internal.NicknameRequiredException;
@@ -24,6 +25,13 @@ class FriendExceptionHandler {
     ProblemDetail handleNicknameRequired(NicknameRequiredException e) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
         problem.setProperty("reason", "NICKNAME_REQUIRED");
+        return problem;
+    }
+
+    @ExceptionHandler(AlreadyFriendsException.class)
+    ProblemDetail handleAlreadyFriends(AlreadyFriendsException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        problem.setProperty("reason", "ALREADY_FRIENDS");
         return problem;
     }
 
