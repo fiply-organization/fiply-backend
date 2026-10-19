@@ -182,7 +182,8 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
       `~/.config/rclone/rclone.conf` (600); cron używa `BACKUP_RCLONE_REMOTE=fiply-crypt:`. Klucze IAM i oba hasła
       `crypt` są w menedżerze haseł usera. Próba odtworzenia **z S3** (pobranie przez `fiply-crypt:` +
       `BACKUP_DIR=<katalog> deploy/restore-postgres.sh`) przeszła 2026-10-19. Kopia robiona przez bramkę przed
-      `deploy prod` zostaje tylko lokalnie. **Brakuje kroku 2** (monitor) — to część #36. Pełna instrukcja:
+      `deploy prod` zostaje tylko lokalnie. Krok 2 też zrobiony 2026-10-19: check `fiply prod db backup` na healthchecks.io
+      (period 1 dzień, grace 2 h, alert mailem), adres pingu w cronie i w menedżerze haseł. Pełna instrukcja:
   1. Zewnętrzny storage w `rclone` (np. Hetzner Storage Box po SFTP albo bucket S3): `rclone config`.
      **Na nim zrób remote typu `crypt`** (np. `fiply-crypt` wskazujący na `storagebox:fiply`) i jego używaj
      w cronie — kopia zawiera e-maile graczy, a bez szyfrowania leży jawnym tekstem u obcego dostawcy (RODO).
