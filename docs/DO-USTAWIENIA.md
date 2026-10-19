@@ -170,8 +170,19 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
       **Stan 2026-10-12:** na prod działa cron użytkownika `deploy` (`crontab -l`): kopia codziennie 03:30 UTC do
       `/var/backups/fiply-prod` (14 dni), próba odtworzenia w poniedziałki 06:00 UTC, log `/var/log/fiply-backup.log`.
       Pierwsza kopia i próba odtworzenia przeszły (do pierwszego konta próba kończy się „the restored database has no
-      users”). **Brakuje kroków 1–2:** zewnętrzny storage w `rclone` i monitor — do tego czasu kopie leżą na tym samym
-      dysku (i w backupie Hetznera, 7 dni). Pełna instrukcja:
+      users”).
+      **Stan 2026-10-19: kopie wychodzą poza Hetznera (krok 1 zrobiony).** Bucket S3 `fiply-db-backups-k7q2`
+      w eu-north-1 (Sztokholm), wersjonowanie włączone, reguła `expire-old-versions` kasuje niebieżące wersje po
+      30 dniach (bieżących nie wygasza celowo — gdyby kopie przestały powstawać, zostają ostatnie dobre). Piszą do
+      niego klucze użytkownika IAM `fiply-backup` z polityką inline `fiply-backup-s3`: `ListBucket` na bucket oraz
+      `PutObject`, `GetObject`, `GetObjectVersion`, `DeleteObject` na obiekty — **bez** `DeleteObjectVersion`, więc
+      przejęty serwer nie skasuje historii. `GetObjectVersion` jest potrzebne, bo `rclone` po wysyłce weryfikuje
+      konkretną wersję (bez niego każda wysyłka kończyła się 403 i przechodziła dopiero w drugiej próbie).
+      Na serwerze `rclone` (apt) z remote'ami `fiply-s3` i `fiply-crypt` (`fiply-s3:<bucket>/prod`) w
+      `~/.config/rclone/rclone.conf` (600); cron używa `BACKUP_RCLONE_REMOTE=fiply-crypt:`. Klucze IAM i oba hasła
+      `crypt` są w menedżerze haseł usera. Próba odtworzenia **z S3** (pobranie przez `fiply-crypt:` +
+      `BACKUP_DIR=<katalog> deploy/restore-postgres.sh`) przeszła 2026-10-19. Kopia robiona przez bramkę przed
+      `deploy prod` zostaje tylko lokalnie. **Brakuje kroku 2** (monitor) — to część #36. Pełna instrukcja:
   1. Zewnętrzny storage w `rclone` (np. Hetzner Storage Box po SFTP albo bucket S3): `rclone config`.
      **Na nim zrób remote typu `crypt`** (np. `fiply-crypt` wskazujący na `storagebox:fiply`) i jego używaj
      w cronie — kopia zawiera e-maile graczy, a bez szyfrowania leży jawnym tekstem u obcego dostawcy (RODO).
