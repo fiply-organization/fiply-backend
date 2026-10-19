@@ -421,8 +421,8 @@ Claude Code tego nie zrobi, co najwyżej przygotuje skrypt albo opis.
       — kroki w `docs/DO-USTAWIENIA.md` §2. Redisa kopiować nie trzeba: ranking odbudowuje nocne uzgadnianie punktów,
       a reszta (limity, linki eksportu) jest ulotna z założenia.
 - [#36](https://github.com/fiply-organization/fiply-backend/issues/36) **O-4 Monitoring:** uptime, alert na ERROR (np. Sentry) i alert na stan puli API-Football (`ApiFootballHealthIndicator` już go zna).
-      **Stan 2026-10-19:** uptime na UptimeRobot (konto usera, co 5 min): `https://api.fiply.app/api/competitions/39/standings`,
-      to samo na `dev-api` (publiczny odczyt sięgający bazy; `/actuator/health` nie jest wystawiony na zewnątrz) i `https://fiply.app/`.
+      **Stan 2026-10-19:** uptime na UptimeRobot (konto usera, co 5 min, darmowy plan wysyła HEAD): `https://api.fiply.app/api/health`,
+      to samo na `dev-api` (`/api/health` sprawdza bazę i Redisa, `docs/agent/infra.md`) i `https://fiply.app/`.
       Alert nieudanej kopii bazy na healthchecks.io (`DO-USTAWIENIA.md`, #35). Zostały: alert na ERROR, stan puli API-Football, porządki na serwerze.
 - [ ] **O-5 Zamrożenie migracji w dniu deployu.** Zaktualizuj `CLAUDE.md` §6: od teraz „nowy schemat = nowa wersja”.
       Wykreśl z instrukcji `docker compose down -v` dla serwera — tam kasuje bazę.
