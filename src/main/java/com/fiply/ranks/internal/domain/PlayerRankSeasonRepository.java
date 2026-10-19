@@ -13,46 +13,46 @@ import java.util.UUID;
 
 public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeason, Long> {
 
-    String STANDING_ORDER = """
-            s.tier_index desc, case when s.tier_index >= 0 then floor(s.bar) else s.settled_count end desc,
-            s.accuracy desc nulls last, s.user_id""";
-
     String DAY_ORDER = """
             d.tier_index desc, case when d.tier_index >= 0 then floor(d.bar) else d.settled_count end desc,
             d.accuracy desc nulls last, d.user_id""";
 
-    String SEASON = " where s.sport = :sport and s.season_key = :seasonKey and s.tier_index between :minTier and :maxTier ";
+    String STANDING_KEY_OF_S = """
+            -s.tier_index, -(case when s.tier_index >= 0 then floor(s.bar) else s.settled_count end),
+            -coalesce(s.accuracy, cast('-Infinity' as double precision)), s.user_id""";
+
+    String STANDING_KEY_OF_V = """
+            -v.tier_index, -(case when v.tier_index >= 0 then floor(v.bar) else v.settled_count end),
+            -coalesce(v.accuracy, cast('-Infinity' as double precision)), v.user_id""";
+
+    String SEASON = " where s.sport = :sport and s.season_key = :seasonKey"
+            + " and -s.tier_index between -:maxTier and -:minTier ";
 
     String IN_CIRCLE = " and s.user_id in (:players) ";
 
     String LADDER_SELECT = """
-            select cast(l.user_id as varchar) as "userId", l.tier as tier, l.bar as bar, l.settled_count as "settledCount",
-                   l.accuracy as accuracy, l.position as position, l.place_in_tier as "placeInTier"
-            from (
-                select s.user_id, s.tier, s.bar, s.settled_count, s.accuracy,
-                       row_number() over (order by\s""" + STANDING_ORDER + """
-            ) as position,
-                       row_number() over (partition by s.tier_index order by\s""" + STANDING_ORDER + """
-            ) as place_in_tier
-                from player_rank_seasons s""";
+            select cast(s.user_id as varchar) as "userId", s.tier as tier, s.tier_index as "tierIndex", s.bar as bar,
+                   s.settled_count as "settledCount", s.accuracy as accuracy
+            from player_rank_seasons s""";
 
-    String LADDER_PAGE = """
-             ) l
-            where l.position between :fromPosition and :toPosition
-            order by l.position""";
+    String LADDER_PAGE = " order by " + STANDING_KEY_OF_S + " offset :skip limit :take";
 
     String POSITION_SELECT = """
-            select l.position
-            from (
-                select s.user_id, row_number() over (order by\s""" + STANDING_ORDER + """
-            ) as position
-                from player_rank_seasons s""";
+            select 1 + (
+                select count(*) from player_rank_seasons s""";
 
-    String POSITION_OF = " ) l where l.user_id = :userId";
+    String POSITION_AHEAD = " and (" + STANDING_KEY_OF_S + ") < (" + STANDING_KEY_OF_V + """
+            )
+            )
+            from player_rank_seasons v
+            where v.user_id = :userId and v.sport = :sport and v.season_key = :seasonKey
+              and v.tier_index between :minTier and :maxTier""";
 
-    String SIZE_SELECT = """
-            select count(*) as ranked, count(*) filter (where s.tier_index < 0) as unranked
+    String TIERS_SELECT = """
+            select s.tier_index as "tierIndex", count(*) as players
             from player_rank_seasons s""";
+
+    String TIERS_GROUP = " group by s.tier_index";
 
     String PREVIOUS_SELECT = """
             select cast(p.user_id as varchar) as "userId", p.position as position
@@ -77,21 +77,19 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
 
         String getTier();
 
+        Integer getTierIndex();
+
         Double getBar();
 
         Integer getSettledCount();
 
         Double getAccuracy();
-
-        Long getPosition();
-
-        Long getPlaceInTier();
     }
 
-    interface LadderSize {
-        Long getRanked();
+    interface TierSize {
+        Integer getTierIndex();
 
-        Long getUnranked();
+        Long getPlayers();
     }
 
     interface PreviousPosition {
@@ -116,10 +114,10 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
     int deleteAllOf(@Param("userId") UUID userId);
 
     default List<LadderRow> ladder(String sport, String seasonKey, Collection<UUID> circle, int minTier, int maxTier,
-                                   long fromPosition, long toPosition) {
+                                   long skip, int take) {
         return circle == null
-                ? ladderOfEveryone(sport, seasonKey, minTier, maxTier, fromPosition, toPosition)
-                : ladderOfCircle(sport, seasonKey, circle, minTier, maxTier, fromPosition, toPosition);
+                ? ladderOfEveryone(sport, seasonKey, minTier, maxTier, skip, take)
+                : ladderOfCircle(sport, seasonKey, circle, minTier, maxTier, skip, take);
     }
 
     default Optional<Long> positionOf(String sport, String seasonKey, Collection<UUID> circle, int minTier,
@@ -129,42 +127,44 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
                 : positionInCircle(sport, seasonKey, circle, minTier, maxTier, userId);
     }
 
-    default LadderSize ladderSize(String sport, String seasonKey, Collection<UUID> circle, int minTier, int maxTier) {
+    default List<TierSize> tierSizes(String sport, String seasonKey, Collection<UUID> circle, int minTier,
+                                     int maxTier) {
         return circle == null
-                ? sizeOfEveryone(sport, seasonKey, minTier, maxTier)
-                : sizeOfCircle(sport, seasonKey, circle, minTier, maxTier);
+                ? tierSizesOfEveryone(sport, seasonKey, minTier, maxTier)
+                : tierSizesOfCircle(sport, seasonKey, circle, minTier, maxTier);
     }
 
     @Query(value = LADDER_SELECT + SEASON + LADDER_PAGE, nativeQuery = true)
     List<LadderRow> ladderOfEveryone(@Param("sport") String sport, @Param("seasonKey") String seasonKey,
                                      @Param("minTier") int minTier, @Param("maxTier") int maxTier,
-                                     @Param("fromPosition") long fromPosition, @Param("toPosition") long toPosition);
+                                     @Param("skip") long skip, @Param("take") int take);
 
     @Query(value = LADDER_SELECT + SEASON + IN_CIRCLE + LADDER_PAGE, nativeQuery = true)
     List<LadderRow> ladderOfCircle(@Param("sport") String sport, @Param("seasonKey") String seasonKey,
                                    @Param("players") Collection<UUID> players,
                                    @Param("minTier") int minTier, @Param("maxTier") int maxTier,
-                                   @Param("fromPosition") long fromPosition, @Param("toPosition") long toPosition);
+                                   @Param("skip") long skip, @Param("take") int take);
 
-    @Query(value = POSITION_SELECT + SEASON + POSITION_OF, nativeQuery = true)
+    @Query(value = POSITION_SELECT + SEASON + POSITION_AHEAD, nativeQuery = true)
     Optional<Long> positionAmongEveryone(@Param("sport") String sport, @Param("seasonKey") String seasonKey,
                                          @Param("minTier") int minTier, @Param("maxTier") int maxTier,
                                          @Param("userId") UUID userId);
 
-    @Query(value = POSITION_SELECT + SEASON + IN_CIRCLE + POSITION_OF, nativeQuery = true)
+    @Query(value = POSITION_SELECT + SEASON + IN_CIRCLE + POSITION_AHEAD + " and v.user_id in (:players)",
+            nativeQuery = true)
     Optional<Long> positionInCircle(@Param("sport") String sport, @Param("seasonKey") String seasonKey,
                                     @Param("players") Collection<UUID> players,
                                     @Param("minTier") int minTier, @Param("maxTier") int maxTier,
                                     @Param("userId") UUID userId);
 
-    @Query(value = SIZE_SELECT + SEASON, nativeQuery = true)
-    LadderSize sizeOfEveryone(@Param("sport") String sport, @Param("seasonKey") String seasonKey,
-                              @Param("minTier") int minTier, @Param("maxTier") int maxTier);
+    @Query(value = TIERS_SELECT + SEASON + TIERS_GROUP, nativeQuery = true)
+    List<TierSize> tierSizesOfEveryone(@Param("sport") String sport, @Param("seasonKey") String seasonKey,
+                                       @Param("minTier") int minTier, @Param("maxTier") int maxTier);
 
-    @Query(value = SIZE_SELECT + SEASON + IN_CIRCLE, nativeQuery = true)
-    LadderSize sizeOfCircle(@Param("sport") String sport, @Param("seasonKey") String seasonKey,
-                            @Param("players") Collection<UUID> players,
-                            @Param("minTier") int minTier, @Param("maxTier") int maxTier);
+    @Query(value = TIERS_SELECT + SEASON + IN_CIRCLE + TIERS_GROUP, nativeQuery = true)
+    List<TierSize> tierSizesOfCircle(@Param("sport") String sport, @Param("seasonKey") String seasonKey,
+                                     @Param("players") Collection<UUID> players,
+                                     @Param("minTier") int minTier, @Param("maxTier") int maxTier);
 
     @Query(value = PREVIOUS_SELECT + PREVIOUS_DAYS, nativeQuery = true)
     List<PreviousPosition> previousPositionsOfEveryone(@Param("sport") String sport,
