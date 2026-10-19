@@ -13,8 +13,7 @@
 Obowiązuje całe `CLAUDE.md`. Przy tych zadaniach najczęściej wypadają z pamięci:
 
 - **Zero komentarzy w kodzie.** Logi, komunikaty wyjątków i nazwy testów piszemy po angielsku, prozę po polsku (§12).
-- **Migracje edytujemy w miejscu, ale tylko do pierwszego deployu** (§6). Zmiana schematu wymaga `docker compose down -v` lokalnie.
-  Zadanie O-5 niżej zamyka ten tryb. Po wdrożeniu każda zmiana schematu to **nowy plik `V9+`**.
+- **Migracje są zamrożone od 2026-10-12** (§6): każda zmiana schematu to nowy plik na końcu, zgodny wstecz.
 - **Nowy endpoint** wymaga trzech rzeczy: adnotacji springdoc, reguły w `SecurityConfig` i wpisu w `SecurityRulesTest`.
 - **Granice modułów** (§2): nie dokładaj zależności „dla wygody”. `ModularityTests` łapie typy, ale **nie łapie cykli beanów**
   (§11, 2026-09-07). Po zmianie wiązań wymagane jest `contextLoads` z Dockerem.
@@ -332,10 +331,8 @@ Maskowanie z §8 obowiązuje, bo komunikat Postgresa cytuje wartości. Dodaj tes
 ### P2-1 · ⚖️ Korzystaj z tego, co `/fixtures?ids=` i tak zwraca
 
 - [x] decyzja: tak, ale dopiero po dry-runie na prawdziwym API (2026-09-24)
-- [ ] zrobione — zdarzenia na żywo od 2026-10-13; składy i statystyki z `ids` w kodzie od 2026-10-15
-      (gałąź `football/fixture-details-from-ids`, opis w `docs/agent/api-football.md`). Przed wdrożeniem: jedno
-      zapytanie `/fixtures?ids=` na prawdziwym kluczu o mecz zakończony i sprawdzenie, że `lineups[].startXI[].player.grid`
-      i `statistics[].statistics[].type` mają ten sam kształt co osobne endpointy. Inny kształt = **ciche** puste składy.
+- [x] zrobione — zdarzenia na żywo od 2026-10-13; składy i statystyki z `ids` od 2026-10-15. Kształt potwierdzony
+      na prod 2026-10-19 (#37): każdy z 88 meczów weekendu ma przebieg i składy, 1058/1058 zakończonych — statystyki.
 
 **Dlaczego:**
 - Odpowiedź na `/fixtures?ids=` (do 20 meczów) niesie przy każdym meczu także `events`, `lineups`, `statistics` i `players`.
@@ -386,7 +383,7 @@ Maskowanie z §8 obowiązuje, bo komunikat Postgresa cytuje wartości. Dodaj tes
 
 Claude Code tego nie zrobi, co najwyżej przygotuje skrypt albo opis.
 
-- [ ] **O-1 Plan API-Football.** Darmowy **nie ma bieżącego sezonu** (tylko 2022–2024) i ma 100 zapytań na dobę.
+- [x] **O-1 Plan API-Football** (Pro od 2026-10-12). Darmowy **nie ma bieżącego sezonu** (tylko 2022–2024) i ma 100 zapytań na dobę.
       Minimum to **Pro** (7 500 na dobę, 300 na minutę).
 - [x] **O-2 Amazon SES:** domena `fiply.app` zweryfikowana 2026-10-10 w regionie **eu-north-1** (Sztokholm; nowe konto AWS
       jest przypięte do jednego regionu): DKIM, `MAIL FROM` `mail.fiply.app`, DMARC `p=none` w strefie DNS OVH, dane SMTP
@@ -424,13 +421,12 @@ Claude Code tego nie zrobi, co najwyżej przygotuje skrypt albo opis.
       **Stan 2026-10-19:** uptime na UptimeRobot (konto usera, co 5 min, darmowy plan wysyła HEAD): `https://api.fiply.app/api/health`,
       to samo na `dev-api` (`/api/health` sprawdza bazę i Redisa, `docs/agent/infra.md`) i `https://fiply.app/`.
       Alert nieudanej kopii bazy na healthchecks.io (`DO-USTAWIENIA.md`, #35). Zostały: alert na ERROR, stan puli API-Football, porządki na serwerze.
-- [ ] **O-5 Zamrożenie migracji w dniu deployu.** Zaktualizuj `CLAUDE.md` §6: od teraz „nowy schemat = nowa wersja”.
-      Wykreśl z instrukcji `docker compose down -v` dla serwera — tam kasuje bazę.
-- [ ] **O-6 CI przed deployem:** `gh workflow run ci.yml` (§12) i zielony wynik z liczbą testów.
+- [x] **O-5 Zamrożenie migracji w dniu deployu** (2026-10-12, `CLAUDE.md` i `docs/agent/model-i-dane.md` §6). Instrukcje `docker compose down -v` zostały tylko dla lokalnej bazy.
+- [x] ~~**O-6 CI przed deployem:**~~ zastąpione 2026-10-14 hookiem `pre-push` i statusem `tests`, bez którego `deploy.yml` nie wdraża.
 
 ## Dry-run na prawdziwym API (po P0-1, przed startem)
 
-Status prowadzi [#37](https://github.com/fiply-organization/fiply-backend/issues/37); lista niżej to opis, co sprawdzić.
+**Przeszedł 2026-10-19.** Status prowadził [#37](https://github.com/fiply-organization/fiply-backend/issues/37); lista niżej to opis, co sprawdzić.
 
 Staging z prawdziwym kluczem przez **jeden pełny dzień meczowy**. Sprawdź w logach i w bazie:
 

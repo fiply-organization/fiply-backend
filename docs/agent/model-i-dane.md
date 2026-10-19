@@ -136,11 +136,10 @@ Kluczowe decyzje modelowe:
 ## 6. Warstwa danych — konwencje
 
 - Schemat robi **Flyway** (`db/migration`), nie Hibernate.
-- **Migracje edytujemy W MIEJSCU** (decyzja 2026-07-28). Projekt nie jest na produkcji,
-  więc zamiast dokładać `V6`, `V7`… **dopisujemy do istniejących plików**.
-  Konsekwencja: po każdej zmianie schematu **`docker compose down -v`**, inaczej Flyway
-  wywali się na niezgodnym checksumie. Ta reguła przestanie obowiązywać w dniu pierwszego
-  deployu na produkcję — wtedy wraca „nowy schemat = nowa wersja".
+- **Wdrożonych migracji NIE edytujemy** (od pierwszego deployu, 2026-10-12; produkcja ma dane, a Flyway
+  sprawdza sumy kontrolne). Każda zmiana schematu to nowy plik na końcu, nazwany modułem, zgodny wstecz.
+  Do 2026-10-12 migracje edytowano w miejscu (decyzja 2026-07-28), stąd `V2`–`V9` z wieloma zmianami
+  w historii; lokalna baza sprzed tej daty wymaga jednorazowo `docker compose down -v` (nigdy na serwerze).
 - **Pieniądze/kursy = `NUMERIC` w SQL i `BigDecimal` w Javie.** Nigdy `float`/`double`
   (`oddSnapshot`, `odd`, `currency`, `amount`). `Transfer.fee` to `String`
   (API zwraca też „free"/„loan"/„undisclosed").

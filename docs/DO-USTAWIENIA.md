@@ -53,25 +53,16 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
       Potwierdzić z Apple przed rozpoczęciem.
 - [x] **Backend na `fiply-prod` w etapie testowym** (działa od 2026-10-11 pod `https://dev-api.fiply.app`) (mock API-Football, prawdziwy SES) — kroki w §2 „Etap testowy”.
       Aplikacja Patryka na 2026-10-11 nie woła jeszcze API (same mocki), więc integruje się z tym serwerem.
-- [ ] **API-Football Pro** — kupić dopiero przed testami zamkniętymi (płatne co miesiąc).
+- [x] **API-Football Pro** — kupione 2026-10-12 razem ze startem prod.
 - [x] **Prod na prawdziwym API** (2026-10-12): `/srv/fiply-prod` pod `https://api.fiply.app`, plan Pro (O-1), klucz
       wpisany ręcznie w `.env`, nowy `AUTH_RSA_PRIVATE_KEY` i hasło bazy, SES skopiowany z deva.
-- [#37](https://github.com/fiply-organization/fiply-backend/issues/37) **Po pierwszej nocy na prod:** checklista P2-1 (`docs/prod-readiness.md`) — terminarz sezonu, statystyki zawodników
-      i poprzednie sezony schodzą dopiero o 04:15–04:50. Potem backupy (O-3), monitoring (O-4), zamrożenie migracji (O-5).
-- [#38](https://github.com/fiply-organization/fiply-backend/issues/38) **`GOOGLE_CLIENT_IDS` puste na prod i dev** — logowanie przez Google nie zadziała, dopóki Patryk nie poda identyfikatorów.
+- [x] [#37](https://github.com/fiply-organization/fiply-backend/issues/37) **Po pierwszej nocy na prod** (2026-10-19): checklista P2-1 przeszła, backupy (O-3) zrobione,
+      migracje zamrożone (O-5). Monitoring (O-4) w #36.
 
 ## 1. Lokalnie, na komputerze deweloperskim
 
-- [ ] **`docker compose down -v` jeszcze raz** — 2026-10-05 zmieniły się `V2` (`login_generated` domyślnie
-      `FALSE`), `V3` (`search_name`, `history_synced_at`, `season_team_results`, `clean_sheet_backlog`,
-      `elapsed_extra`), `V5` (`held_at`) i `V6` (przełącznik `groups` zamiast `achievements`).
-
-- [ ] **`docker compose down -v`** przed najbliższym `docker compose up`. Zmieniły się migracje
-      `V4` (zniknęło `groups.ruleset_id`, grupa śledzi sezony), `V5` (unikat `season_market_results`,
-      `user_predictions.max_points` i `fixture_season_year`), `V6` (przełączniki
-      `match_start` i `friends`) i `V7` (ranga napisana od nowa pod sezony rang), a doszła `V9` (znajomi),
-      więc Flyway odrzuci starą bazę. Do tego stare typy kartek (`UNDER_3`, `OVER_3`) nie dadzą się odczytać.
-      Uwaga: to kasuje lokalne dane, łącznie z kontami testowymi.
+- [ ] **`docker compose down -v`**, jeśli lokalna baza jest sprzed 2026-10-12 (migracje edytowane wtedy w miejscu,
+      Flyway odrzuci starą bazę). Kasuje lokalne dane, łącznie z kontami testowymi. **Nigdy na serwerze.**
 - [ ] W `.env` możesz dopisać `PUBLIC_URL=http://localhost:8080`. To wartość domyślna, więc
       bez wpisu też działa. Mail z linkiem do eksportu danych zobaczysz w Mailpicie
       (`http://localhost:8025`).
@@ -147,8 +138,7 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
       `docs/agent/infra.md`). Dawniej `docker compose up -d --build`, które zatrzymywało backend na ~30 s.
       Od 2026-10-13 robi to GitHub: push na `master` → dev, „Run workflow” → `prod` (`deploy.yml`). Ręcznie tylko awaryjnie.
 - [x] **CI/CD z GitHuba** (2026-10-13): sekrety `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`; na serwerze
-      `~/ci-gate.sh` i klucz z `command=…,restrict` w `~/.ssh/authorized_keys` (sprawdzone: `whoami` odrzucone). Migracje wolno jeszcze edytować w miejscu — wtedy `docker compose down -v`
-      (kasuje konta testowe; na prod tylko przed startem, potem O-5).
+      `~/ci-gate.sh` i klucz z `command=…,restrict` w `~/.ssh/authorized_keys` (sprawdzone: `whoami` odrzucone).
 - [x] **Start produkcji na `api.fiply.app`** (2026-10-12): osobny stack `fiply-prod` z portami hosta 18080/15432/16379.
       **Jeden Caddy** stoi w stacku prod i obsługuje `fiply.app`, `api.fiply.app` oraz `dev-api.fiply.app`; do deva
       sięga przez zewnętrzną sieć `fiply-edge` (`deploy/compose.edge.yml`, `deploy/Caddyfile.edge`). Oba `.env` mają
@@ -259,13 +249,13 @@ ranking grupy z sezonów. Trzy pozycje rozstrzygnęły się inaczej, niż tu sta
 
 ## 4. Do sprawdzenia na prawdziwym API
 
-Uzupełnienie listy „Dry-run” z `docs/prod-readiness.md`:
+Uzupełnienie listy „Dry-run” z `docs/prod-readiness.md`: **Sprawdzone na prod 2026-10-19 (#37):** Bundesliga, 16. miejsce = `Relegation Playoffs` (inny opis niż spadek, barażowicz nie dostaje punktów); rundy LM/LE/LKE `League Stage - N`, `Play-offs` / `Playoff round` (kwalifikacyjne przed fazą ligową `LeaguePhaseSchedule` pomija). „Round of 16” — do potwierdzenia w lutym.
 
-- [#37](https://github.com/fiply-organization/fiply-backend/issues/37) **Opisy baraży o utrzymanie w tabeli** (`standings.description`). Rynek spadkowicza zakłada,
+- [x] [#37](https://github.com/fiply-organization/fiply-backend/issues/37) **Opisy baraży o utrzymanie w tabeli** (`standings.description`). Rynek spadkowicza zakłada,
       że baraż jest opisany inaczej niż bezpośredni spadek (spadkowcami są wiersze z tym samym
       opisem co ostatnie miejsce). Jeśli dostawca opisuje je tak samo, barażowicz dostanie
       punkty. Sprawdź przy pierwszym sezonie z barażem (np. Bundesliga, 16. miejsce).
-- [#37](https://github.com/fiply-organization/fiply-backend/issues/37) **Nazwy rund w Lidze Mistrzów** (`fixtures.round`): kod zakłada „League Stage - N”,
+- [x] [#37](https://github.com/fiply-organization/fiply-backend/issues/37) **Nazwy rund w Lidze Mistrzów** (`fixtures.round`): kod zakłada „League Stage - N”,
       „Knockout Round Play-offs” i „Round of 16”. Od nich zależy, kiedy zamykają się rynki fazy ligowej
       i kiedy otwierają się rynki finału. Sprawdź przy pierwszym sezonie europejskim na prawdziwym API.
 
