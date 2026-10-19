@@ -9,7 +9,7 @@ import com.fiply.users.internal.domain.EmailLoginCode;
 import com.fiply.users.internal.domain.EmailLoginCodeRepository;
 import com.fiply.users.internal.identity.exception.InvalidCredentialsException;
 import com.fiply.users.internal.mail.BrandedMail;
-import com.fiply.users.internal.mail.MailOutbox;
+import com.fiply.users.internal.mail.MailQueue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -49,7 +49,7 @@ class EmailCodeServiceTest {
     @Mock
     EmailLoginCodeRepository repository;
     @Mock
-    MailOutbox mailOutbox;
+    MailQueue mailQueue;
     @Mock
     EmailCodeAttempts attempts;
     @Mock
@@ -79,7 +79,7 @@ class EmailCodeServiceTest {
     }
 
     private EmailCodeService service(TransactionOperations transactions) {
-        return new EmailCodeService(repository, attempts, budget, sendBudget, properties, mailOutbox, userRepository,
+        return new EmailCodeService(repository, attempts, budget, sendBudget, properties, mailQueue, userRepository,
                 messages(), clock, transactions);
     }
 
@@ -99,7 +99,7 @@ class EmailCodeServiceTest {
         service().start(email, languageOfNewcomer);
 
         ArgumentCaptor<BrandedMail> captor = ArgumentCaptor.forClass(BrandedMail.class);
-        verify(mailOutbox).send(captor.capture());
+        verify(mailQueue).enqueue(captor.capture());
         return captor.getValue();
     }
 
@@ -155,7 +155,7 @@ class EmailCodeServiceTest {
         assertThat(codeCaptor.getValue().getExpiresAt()).isEqualTo(now().plusMinutes(10));
 
         ArgumentCaptor<BrandedMail> mailCaptor = ArgumentCaptor.forClass(BrandedMail.class);
-        verify(mailOutbox).send(mailCaptor.capture());
+        verify(mailQueue).enqueue(mailCaptor.capture());
         assertThat(mailCaptor.getValue().to()).isEqualTo(EMAIL);
         assertThat(mailCaptor.getValue().code()).matches("\\d{6}");
     }
@@ -172,7 +172,7 @@ class EmailCodeServiceTest {
         verify(repository).save(codeCaptor.capture());
         assertThat(codeCaptor.getValue().getPurpose()).isEqualTo(EmailCodePurpose.EMAIL_CHANGE);
         assertThat(codeCaptor.getValue().getUserId()).isEqualTo(PLAYER);
-        verify(mailOutbox).send(any(BrandedMail.class));
+        verify(mailQueue).enqueue(any(BrandedMail.class));
     }
 
     @Test
@@ -240,11 +240,11 @@ class EmailCodeServiceTest {
                     .as("a slow SMTP server must not hold a database connection")
                     .isFalse();
             return null;
-        }).when(mailOutbox).send(any(BrandedMail.class));
+        }).when(mailQueue).enqueue(any(BrandedMail.class));
 
         service(tracking).start(EMAIL, Language.EN);
 
-        verify(mailOutbox).send(any(BrandedMail.class));
+        verify(mailQueue).enqueue(any(BrandedMail.class));
     }
 
     @Test
@@ -256,7 +256,7 @@ class EmailCodeServiceTest {
                 .isInstanceOf(TooManyCodeRequestsException.class);
 
         verify(repository, never()).save(any(EmailLoginCode.class));
-        verifyNoInteractions(mailOutbox);
+        verifyNoInteractions(mailQueue);
         verify(budget, never()).refill(EMAIL, EmailCodePurpose.LOGIN);
     }
 
@@ -345,7 +345,7 @@ class EmailCodeServiceTest {
         service().startEmailChange(EMAIL, PLAYER);
 
         verify(budget).refill(EMAIL, EmailCodePurpose.EMAIL_CHANGE);
-        verifyNoInteractions(mailOutbox);
+        verifyNoInteractions(mailQueue);
         verify(repository).save(any(EmailLoginCode.class));
     }
 
@@ -380,7 +380,7 @@ class EmailCodeServiceTest {
                 .isInstanceOf(InvalidCredentialsException.class);
 
         assertThat(code.getConsumedAt()).as("somebody else's code stays untouched").isNull();
-        verifyNoInteractions(mailOutbox);
+        verifyNoInteractions(mailQueue);
     }
 
     @Test

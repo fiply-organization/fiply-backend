@@ -339,7 +339,7 @@ Kolejność według zysku do nakładu. Najpierw konfiguracja serwera CX33 (bez w
 | C4 | Lista meczów dnia i miesiąca: cache w Redisie na 15–30 s per `(dzień lub miesiąc, strefa)` w `FootballApiImpl.fixtures(LocalDate, ZoneId)` / `fixtures(YearMonth, ZoneId)` oraz projekcja zamiast encji (ustalenie 1.5) | wynik jest identyczny dla wszystkich graczy, a aplikacja odpytuje go co 30 s. PRZYPUSZCZENIE: >90% trafień w cache w sobotę | S–M | W2: 46% czasu bazy w S1b |
 | C5 | Rozliczenie: krótsza transakcja pod `points-settlement` (zbiorczy `UPDATE` wyników, zdarzenia per gracz poza blokadą albo w paczkach) | rozliczenia wielu meczów naraz przestają się kolejkować | M | W5. Uwaga na regułę z `CLAUDE.md`: suma pod advisory lock zostaje |
 | C6 | Węższe transakcje odczytu: mapowanie na DTO i wywołania innych modułów poza `@Transactional(readOnly = true)`, gdzie to możliwe | mniej połączeń „idle in transaction” | M | W7. Wymaga przejścia po endpointach z listy szczytu |
-| C7 | `email/start` z wysyłką poza żądaniem (kolejka/outbox) albo krótszym timeoutem SMTP | odporność fali logowań na wolnego dostawcę | M | W6. Do rozważenia z zasadą, że endpointy kodów nie zdradzają istnienia konta |
+| C7 | `email/start` z wysyłką poza żądaniem (kolejka/outbox) albo krótszym timeoutem SMTP | odporność fali logowań na wolnego dostawcę | M | W6. **Zrobione 2026-10-19:** `MailQueue` (pula 4 wątków, kolejka 1000, ponawianie w tle; 503 tylko przy pełnej kolejce) — `docs/agent/bezpieczenstwo.md` §7a |
 
 PRZYPUSZCZENIE, oparte na udziałach w czasie bazy z S1b: K1+C1+C2+C4 zdejmują z bazy większość dzisiejszego
 obciążenia, więc sufit przesunie się wyraźnie powyżej dzisiejszych ~280 RPS. Zmierzyć tym samym
