@@ -102,6 +102,13 @@ Zmiana `Caddyfile` wchodzi przez `caddy reload` (skrypt robi to sam, gdy w stack
 pojedynczego pliku trzyma stary i-węzeł — gdy `tar` podmieni plik, przeładowanie przeczyta starą treść. Wtedy
 jednorazowo `docker compose up -d --force-recreate proxy` (kilka sekund przerwy na wszystkich domenach).
 
+**Health z zewnątrz (2026-10-19): `GET|HEAD /api/health`.** `/actuator` nie wychodzi przez Caddy (proxy tylko
+`/api/*`), więc monitory spoza serwera (UptimeRobot, darmowy plan wysyła wyłącznie HEAD) pytają
+`PublicHealthController`. Ten czyta grupę health `public` (`db` + `redis`, `application.yaml`) i oddaje sam status:
+200 `UP` albo 503 `DOWN`, bez komponentów i szczegółów. Reguła w `SecurityConfig` nie ma metody, bo musi przepuścić
+HEAD — reguły `HttpMethod.GET` na odczytach katalogu HEAD-a **nie** obejmują (stąd 401 UptimeRobota na
+`/api/competitions/*/standings`). Readiness dla `deploy.sh` zostaje na `/actuator/health/readiness`.
+
 **Testy lokalnie, GitHub tylko wdraża** (decyzja usera 2026-10-14, żeby nie przepalać 2000 minut Actions
 organizacji, które dzieli też aplikacja mobilna). Testy chodziły w Actions ~4 min na push, a GitHub liczy każdy
 job w górę do pełnej minuty, więc push kosztował ~7 min. Teraz hook `.githooks/pre-push` testuje **dokładnie

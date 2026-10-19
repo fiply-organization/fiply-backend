@@ -58,7 +58,7 @@ public enum QualificationZone {
             return ELIMINATED;
         }
         String normalized = description.toLowerCase(Locale.ROOT);
-        if (normalized.contains("knockout")) {
+        if (normalized.contains("knockout") || normalized.contains("1/8") || normalized.contains("round of 16")) {
             return KNOCKOUT_DIRECT;
         }
         if (normalized.contains("play-off") || normalized.contains("play off") || normalized.contains("playoff")) {

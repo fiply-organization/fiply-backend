@@ -55,7 +55,11 @@ class QualificationZoneTest {
     @CsvSource({
             "'Promotion - Champions League (Knockout Stage)',KNOCKOUT_DIRECT",
             "'Promotion - Champions League (Play-offs: 1/16-finals)',KNOCKOUT_PLAYOFF",
-            "'Play-off Round',KNOCKOUT_PLAYOFF"
+            "'Play-off Round',KNOCKOUT_PLAYOFF",
+            "'Promotion - Champions League (Play Offs: 1/8-finals)',KNOCKOUT_DIRECT",
+            "'Promotion - Champions League (Play Offs: 1/16-finals)',KNOCKOUT_PLAYOFF",
+            "'Promotion - Europa League (Play Offs: 1/8-finals)',KNOCKOUT_DIRECT",
+            "'Promotion - Conference League (Play Offs: 1/16-finals)',KNOCKOUT_PLAYOFF"
     })
     void fromLeaguePhaseDescription_bandsByHowFarTheRowGoesInItsOwnCompetition(String description,
                                                                               QualificationZone expected) {
