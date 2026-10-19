@@ -3358,7 +3358,7 @@
                 "health"
               ]
             },
-            "description": "UP when the database and Redis both answer, DOWN otherwise. Only the overall status, never which part failed or why. Answers HEAD as well, for monitors that only send HEAD.\n\nResponses:\n- **200** OK\n- **503** The database or Redis does not answer; status is DOWN",
+            "description": "UP when the database and Redis both answer, DOWN otherwise. Only the overall status, never which part failed or why. Answers HEAD as well, for monitors that only send HEAD. A result is reused for 10 seconds, so calling it often does not load the database.\n\nResponses:\n- **200** OK\n- **503** The database or Redis does not answer; status is DOWN",
             "auth": {
               "type": "noauth"
             }

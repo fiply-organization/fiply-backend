@@ -108,6 +108,9 @@ jednorazowo `docker compose up -d --force-recreate proxy` (kilka sekund przerwy 
 200 `UP` albo 503 `DOWN`, bez komponentów i szczegółów. Reguła w `SecurityConfig` nie ma metody, bo musi przepuścić
 HEAD — reguły `HttpMethod.GET` na odczytach katalogu HEAD-a **nie** obejmują (stąd 401 UptimeRobota na
 `/api/competitions/*/standings`). Readiness dla `deploy.sh` zostaje na `/actuator/health/readiness`.
+Wynik jest **zapamiętany na 10 s w samym kontrolerze** (`REUSE_FOR`, zegar z beanu `Clock`), bo endpoint jest publiczny,
+a każde sprawdzenie dotyka bazy i Redisa. `management.endpoint.health.cache.time-to-live` by tu nie zadziałało:
+actuator zapamiętuje tylko wywołania przez własny adres, a kontroler woła bean `HealthEndpoint` bezpośrednio.
 
 **Testy lokalnie, GitHub tylko wdraża** (decyzja usera 2026-10-14, żeby nie przepalać 2000 minut Actions
 organizacji, które dzieli też aplikacja mobilna). Testy chodziły w Actions ~4 min na push, a GitHub liczy każdy
