@@ -7,78 +7,66 @@
 > Ten plik mówi **co zostało**. Nic tu nie kronikujemy: pozycja zamknięta znika stąd, a jeśli
 > zostawiła regułę wartą pamiętania, ląduje w `CLAUDE.md`.
 
-**Stan na 2026-10-05:** `933 testy, 0 nieprzeszłych` (z Dockerem, integracyjne włącznie). Serwerowa część
-`BACKEND-NEEDS.md` z 2026-10-05 jest zrobiona; co zostało po stronie człowieka i aplikacji — `docs/DO-USTAWIENIA.md`.
+**Stan na 2026-10-19:** backend na dev i prod, prawdziwe API-Football na prod, dry-run i kopie bazy domknięte.
 Cały flow „Typy" z makiet, grupy, rankingi, rynki sezonowe, powiadomienia, konto, statystyki
-profilu, historia typów, rangi, eksport RODO i kody zaproszeń — zrobione. **Przegląd całego kodu
-domknięty**, zakres produktowy ustalony i zbudowany. Otwarte jest tylko to, co niżej.
+profilu, historia typów, rangi, eksport RODO, kody zaproszeń, znajomi i zgłoszenia — zrobione.
+Otwarte jest tylko to, co niżej i w ticketach.
 
-⚠️ **Migracje `V2`–`V7` były edytowane w miejscu** → przed startem stacku deweloperskiego
-**`docker compose down -v`**, inaczej Flyway wywali się na checksumie. Ostatnie zmiany:
-`V2` (`login_generated` domyślnie `FALSE`), `V3` (`search_name`, `history_synced_at`, `season_team_results`, `clean_sheet_backlog`, `elapsed_extra`), `V5` (`held_at`) i `V6` (`groups` zamiast
-`achievements`) (2026-10-05),
-`V7` napisane od nowa pod sezony rang (`rank_seasons`, `player_rank_seasons`, `rank_days`; 2026-09-29), przełączniki `match_start` i `friends` w `V6`, `user_predictions.max_points` i `fixture_season_year`
-w `V5`, sezony grupy (`group_leagues.season_year`, `finished_at`, `group_season_members`) w `V4` oraz nowa
-`V9` (znajomi) (2026-09-28),
-zniknięcie `groups.ruleset_id` z `V4` i unikat `season_market_results` na zwycięzcę w `V5` (2026-09-28),
-nowa punktacja w seedzie `V4` i zniknięcie `point_rulesets.season_market_points` (2026-09-25),
-unikat `users.email`, `users.login` i tożsamości `EMAIL` na `lower(...)` oraz `users.login_changed_at` (2026-09-24),
-wcześniej
-`fixtures.penalty_home`/`penalty_away` (2026-09-05) i `fixtures.winner_side` — wcześniej
-`notification_settings.achievements`, `user_predictions.kickoff_at` (kolumna, CHECK i indeks
-historii), `user_predictions.fixture_league_api_id`, `users.language`,
-`groups.invite_code`, `user_predictions.settled_at`, `idx_fixtures_kickoff`.
-`V8` (odznaki) to nowy plik, więc jego nie dotyczy.
+Migracje są **zamrożone od pierwszego wdrożenia** (2026-10-12): zmiana schematu = nowy plik na końcu
+(`CLAUDE.md`, `docs/agent/model-i-dane.md` §6). Lokalna baza sprzed tej daty wymaga jednorazowo
+`docker compose down -v` — **tylko lokalnie**, na serwerze to kasuje dane.
 
 ---
 
-## Na następną sesję (zapisane 2026-10-16)
+## Na następną sesję (odświeżone 2026-10-19, porównane z kodem)
 
-Stan: `master` = `9e752d9`, wszystko na **dev i prod**, 1043 testy zielone. Blue/green z obrazu
-`ghcr.io/fiply-organization/fiply-backend:<sha>`; prod wdraża user ręcznie („Run workflow” → `prod`).
-Zrobione 2026-10-15/16 (szczegóły w PR #32–#34, #54, #55, #57):
-- kolory strojów ze składów (`TeamLineup.kit`), zdjęcia osób wyłączone flagą `FOOTBALL_PERSON_PHOTOS`;
-- **API admina do jobów syncu** (`/api/admin/sync/quota`, `/jobs`, `POST /jobs/{job}/runs` z `batch`/`reserve` tylko
-  dla backfilli — inny job z body → 400) i wszystkie zmienne `application.yaml` w `docker-compose.yml`;
-- backfill szczegółów nie staje na zdublowanym zawodniku w składzie; prod: 1058/1058 zakończonych meczów ma przebieg,
-  statystyki i skład, 968 ma kolory (90 bez kolorów to brak u dostawcy, sprawdzone);
-- **koszt API-Football** policzony (`docs/agent/api-football.md`, akapit „Dzienny koszt”): sobota ~2 500–2 800
-  z 7 500; `max-pages` 200 (puchary były ucinane na 60 stronach: LK 1 200 → 1 917 zawodników, LM 1 276 → 1 789),
-  nocne składy tylko drużyn z meczem do rozegrania, zakończone sezony (Mundial 2026, Euro 2024) nie są odpytywane.
+Stan: `master` = `41d2f74`, wszystko na **dev i prod**. Prod na API-Football Pro od 2026-10-12; po weekendzie
+meczowym sprawdzone (#37): 88 meczów `FT`, typy rozliczone, zero `PENDING`, `/players` bez ucinania (LKE 1917,
+LM 1789), 834/7 500 zapytań do 08:19 UTC. Kopie bazy do S3 z próbą odtworzenia (#35), uptime na UptimeRobot
+i alert nieudanej kopii na healthchecks.io (#36). Klucze aplikacji wpisane na dev i prod (#38).
 
-Do sprawdzenia od razu:
-- [ ] Wieczorem 2026-10-16 i po nocy: `GET /api/admin/sync/quota` na prodzie — zużycie dnia = 7 500 − `dayRemaining`;
-      porównać z szacunkiem. Po nocnym bloku 04:00–04:50 `~/fiply-api-koszt.sql` (u usera w katalogu domowym):
-      LK/LM nie mogą wrócić do 1 200, Mundial/Euro bez zmian.
+**Kod, który na nikogo nie czeka:**
+- [#42](https://github.com/fiply-organization/fiply-backend/issues/42) **Wydajność drabinki** — dwa pozostałe zapytania (strona i pozycja oglądającego, ~74 s ze 175 s)
+      i C5–C7 z `docs/raporty/obciazenie-2026-10.md`. Po C2 (2026-10-14) nic tu nie weszło.
+- [#48](https://github.com/fiply-organization/fiply-backend/issues/48) **Push o kartce (K74)** — blokada zdjęta: czekał na P2-1 na prod, a ten przeszedł 2026-10-19.
+- [#50](https://github.com/fiply-organization/fiply-backend/issues/50) **Strzelec, asysta i kartki w `livePoints`** — `/fixtures?ids=` w pollingu na żywo i tak niesie
+      `events`, więc nie kosztuje to dodatkowych zapytań. Dziś `LiveFixtureSyncService` zapisuje zdarzenia dopiero
+      przy `FINISHED` (osobnym `eventsByFixture`). Zmienia regułę „zdarzenia tylko przy `FINISHED`” (`docs/agent/`),
+      więc zacznij od propozycji; #48 i #50 dzielą ten sam krok.
+
+**Z aplikacją, z zapowiedzią:**
+- [#40](https://github.com/fiply-organization/fiply-backend/issues/40) **B1 (wymagalność pól w OpenAPI)** — Patryk się zgodził; zmienia wiele typów w kliencie.
+- [#39](https://github.com/fiply-organization/fiply-backend/issues/39) **Pushe** — rejestracja urządzenia, napisy kluczy, test na telefonie. Klucz FCM już jest (#38).
+- [#41](https://github.com/fiply-organization/fiply-backend/issues/41) **Poprzednie sezony tabeli, drabinki i liderów** — duże; `PreviousSeasonSyncService` nadal nie
+      zapisuje meczów poprzedniego sezonu, więc najpierw projekt. Odczyty sezonów innego gracza (`seasonYear`)
+      weszły w PR #74, to nie ten ticket.
+- [app#9](https://github.com/fiply-organization/fiply-app/issues/9) **Nowe `openapi.json` i kolekcja Postmana dla Patryka** — od 2026-10-17 doszły m.in. kolory
+      strojów, odczyty arkusza gracza, `DELETE /api/me/friends/{userId}/invitation`, `GET /api/me/friends/by-link/{code}`.
+
+**Do decyzji:**
+- [#47](https://github.com/fiply-organization/fiply-backend/issues/47) rynek znikający z oferty (VOID czy kasowanie typu), [#45](https://github.com/fiply-organization/fiply-backend/issues/45) zgłoszenia i kary (K33/K34),
+  [#46](https://github.com/fiply-organization/fiply-backend/issues/46) administrator danych w `/privacy`, [#51](https://github.com/fiply-organization/fiply-backend/issues/51) polskie nazwy rund pucharów,
+  [app#11](https://github.com/fiply-organization/fiply-app/issues/11) K15, K17, K18, K29, K30.
+- [#72](https://github.com/fiply-organization/fiply-backend/issues/72) **Podwójny push po „Cofnij” (K129)** — w kodzie nic nie ma: `FriendNotifier` wysyła przy każdym
+      `INVITED`. Propozycja do odpowiedzi: nie wysyłać pusha o zaproszeniu, jeśli ta sama para miała zaproszenie
+      anulowane w ostatnich kilku minutach.
+
+**Infra i człowiek:**
+- [#36](https://github.com/fiply-organization/fiply-backend/issues/36) **Monitoring** — zostały alert na ERROR (np. Sentry), alert na pulę API-Football
+      (`ApiFootballHealthIndicator`), na serwerze łatki, firewall, fail2ban (najpierw sprawdzić stan).
+- [#44](https://github.com/fiply-organization/fiply-backend/issues/44) **Ubuntu 26 w Actions** — 2026-10-19 `Deploy` szedł jeszcze na `ubuntu-24.04` (obraz 20261012);
+      sprawdzić pierwszy przebieg na nowym obrazie.
+- [#53](https://github.com/fiply-organization/fiply-backend/issues/53) DMARC `p=quarantine`, potem BIMI — po starcie, sprawa dla spółki.
 - [ ] Logowanie kodem w Postmanie (prod) — user dostawał 401 „Invalid or expired code”; przyczyna po stronie
       środowiska/zmiennej `code`, nie serwera. Jeśli wróci po wybraniu środowiska fiply-prod i wpisaniu kodu wprost
       w body, sprawdzić logi `EmailCodeService`.
+- [app#10](https://github.com/fiply-organization/fiply-app/issues/10) **Dev build na iPhonie** — Expo Go nie obsłuży logowania Apple.
 
-- [app#9](https://github.com/fiply-organization/fiply-app/issues/9) **Odpowiedź do Patryka** po jego odpowiedziach z 2026-10-14 — wysłać nowe `openapi.json` i kolekcję Postmana
-      (stare z 18:00 mają jeszcze usunięte endpointy).
-- [#40](https://github.com/fiply-organization/fiply-backend/issues/40) **B1 (wymagalność pól w OpenAPI)** — Patryk się zgodził, osobnym krokiem i z zapowiedzią, bo zmienia wiele typów.
-- [#39](https://github.com/fiply-organization/fiply-backend/issues/39) **Pushe** — osobny krok z Patrykiem (rejestracja urządzenia, 18 kluczy tekstów).
-- [#42](https://github.com/fiply-organization/fiply-backend/issues/42) **Następne z obciążenia:** dwa pozostałe zapytania drabinki (strona i pozycja oglądającego, ~74 s ze 175 s);
-      C5–C7 w `docs/raporty/obciazenie-2026-10.md`.
-- [#35](https://github.com/fiply-organization/fiply-backend/issues/35), [#36](https://github.com/fiply-organization/fiply-backend/issues/36) **Serwer:** kopia bazy poza Hetznerem (`docs/DO-USTAWIENIA.md` §2, punkty 1–5) — najważniejsze przed użytkownikami;
-      potem monitoring/alerty i podstawy systemu (łatki, firewall, fail2ban — najpierw sprawdzić stan).
-- [x] [#43](https://github.com/fiply-organization/fiply-backend/issues/43) **Sekrety w menedżerze haseł** (zrobione 2026-10-15) — user przenosi `.env` dev i prod (polecany Bitwarden), `docs/DO-USTAWIENIA.md` §2.
-- [#52](https://github.com/fiply-organization/fiply-backend/issues/52) Zmierzyć czas wdrożenia dev z cache przy pierwszym pushu zmieniającym `src` (pierwszy build bez cache: 461 s).
-
-- [x] **CI/CD krok 3 (bezpieczniki):** automatyczny `deploy/deploy.sh rollback`, gdy smoke test w `deploy.yml` padnie;
-      kopia bazy (`deploy/backup-postgres.sh`) przed każdym wdrożeniem **prod**, zanim wejdą migracje.
-- [#44](https://github.com/fiply-organization/fiply-backend/issues/44) **Po 2026-10-19 sprawdzić pierwszy przebieg `Deploy`** — `ubuntu-latest` przechodzi na Ubuntu 26 (adnotacja GitHuba).
-- [x] **Zdjęcia piłkarzy z DiceBear na dev** — wchodzą przy nocnym syncu 04:30; sprawdzić, że `players.photo` się podmieniło
-      (herby i logo rozgrywek są już nowe).
-- [x] **Rozliczenie dzisiejszych typów na dev** (mecz `2488662` Meteor Star – Obsidian Club, konta Karol i Essa) — czy dostały
-      punkty i czy aplikacja je pokazuje.
-- [x] **Wiadomość do Patryka** (wysłana 2026-10-13): zgłoszenia `POST /api/users/{userId}/report`, `RankView.longestPointsStreak`,
-      `bets`/`viewerBets` w historii, `?started=true`, `GET /api/me/compare/{userId}/fixtures`, `LineupPlayer.photo` (zdjęcia w składach — `lineupRows` w `typy/[matchId].tsx` musi je przekazać do `PlayerSummary`); odświeżyć `api/openapi.json` (na dev docs są wyłączone — eksport z testów: `build/openapi.json`).
-- [#45](https://github.com/fiply-organization/fiply-backend/issues/45) **K33/K34** z Patrykiem: kto obsługuje zgłoszenia i jakie są kary; dziś zgłoszenia widać tylko w `GET /api/admin/reports`
-      (rolę ADMIN nadać sobie ręcznie w bazie).
-- [app#10](https://github.com/fiply-organization/fiply-app/issues/10) **Expo Go na iPhonie** — nie wiadomo, czy aplikacja w nim wstała; logowanie Apple tam nie zadziała. Dev build na telefon
-      dopiero po zatwierdzeniu konta Apple Developer.
-- [x] Stałe nazwy `backend-blue`/`backend-green` zamiast numerów kontenerów — zrobione 2026-10-14.
+**Zamknięte tym przeglądem:**
+- [#52](https://github.com/fiply-organization/fiply-backend/issues/52) czas wdrożenia dev z cache zmierzony: przebieg ze zmianą `src` trwa 4–4,5 min (2026-10-19: budowa
+      obrazu 180 s, rollout 48 s; pierwszy build bez cache 461 s).
+- [#69](https://github.com/fiply-organization/fiply-backend/issues/69) to duplikat #68, rozwiązanego w `003221c`: okno łaski zostaje 30 s, ale spóźniona powtórka
+      zgubionej odpowiedzi kończy tylko tę sesję, nie wszystkie urządzenia.
 
 ---
 
@@ -108,20 +96,12 @@ przy wyłączonym Dockerze**. W Actions (`ci.yml`) chodzą tylko na żądanie, j
    modyfikuje zaseedowany wiersz, musi po sobie posprzątać w `@AfterEach` — inaczej wywróci
    **inne** testy w tej samej klasie.
 
-⚠️ **Przed pierwszym wdrożeniem pierwszeństwo ma `docs/prod-readiness.md`** (przegląd z 2026-09-24):
-blokery startu, które wyszły poza mockiem — m.in. `page=1` odrzucane przez `/fixtures` prawdziwego API
-i utrata punktów przy równoległym rozliczaniu. Dopóki ma nieodhaczone pozycje, akapit niżej go nie dotyczy.
+`docs/prod-readiness.md` jest domknięty (2026-10-19): dry-run na prawdziwym API przeszedł (#37), kopie bazy
+idą do S3 z próbą odtworzenia (#35). Otwarty został tylko monitoring (O-4, #36).
 
-**Co robić dalej.** Nie ma już listy „weź od góry": wszystko, co dało się zrobić bez pytania,
-zostało zrobione, a dług czekający na decyzje domknęły odpowiedzi z 2026-08-30 (snapshot
-`kickoff_at` ze zdarzeniem zamiast nieograniczonego `IN`, myślnik w `form`, `Cache-Control`
-na katalogu). Zostały dwa kubełki i każdy wymaga czegoś z zewnątrz:
-
-- **§2** — rzeczy czekające na **urządzenie albo front**,
-- **§3** — co **świadomie wypadło z MVP**; nie zaczynaj bez nowej decyzji.
-
-Jeśli użytkownik prosi „rób dalej" bez wskazania, najuczciwsza odpowiedź to pokazać mu §2:
-nic poza tym nie czeka na wykonanie po naszej stronie.
+**Co robić dalej.** Lista jest w „Na następną sesję” wyżej: najpierw kod, który na nikogo nie czeka,
+potem to, co trzeba zgrać z aplikacją. §2 niżej to kontekst pozycji czekających na urządzenie albo front,
+§3 — co **świadomie wypadło z MVP**; nie zaczynaj bez nowej decyzji.
 
 ---
 
@@ -197,10 +177,8 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
   `KNOCKOUT_DIRECT`/`KNOCKOUT_PLAYOFF`/`ELIMINATED` liczy `FootballApiImpl.standings`, ale **tylko
   dla rozgrywek z `app.football.knockout-league-ids`**: w tabeli krajowej opis „Promotion - Champions
   League" znaczy awans **do** LM, a w tabeli LM to samo zdanie znaczy etap w niej samej, więc pasmo
-  wybiera rozgrywka, nie tekst. ⚠️ Zostaje **jedna niesprawdzona rzecz**: dokładne brzmienie opisów
-  dostawcy. Mock ich nie emituje, więc mapowanie fraz („knockout", „play-off") to najlepsze odczytanie
-  dokumentacji, nie zweryfikowany fakt. Nierozpoznane brzmienie schodzi na `ELIMINATED`, czyli psuje
-  się widocznie i naprawia jedną linią — **sprawdź przy pierwszym prawdziwym sezonie europejskim**.
+  wybiera rozgrywka, nie tekst. Brzmienie opisów sprawdzone na prod 2026-10-19 (#37): miejsca 1–8
+  dostawca opisuje „Play Offs: 1/8-finals” i łapało je `KNOCKOUT_PLAYOFF` — poprawione w PR #77.
 - [x] ~~**Lista grup nie ma czym wypełnić karty**~~ — **weszło 2026-09-07.** `GroupInfo` niesie
   `memberCount`, `memberPreview` (≤3, najstarsi stażem) i `myRank`; wcześniej narysowanie ekranu
   z pięcioma grupami kosztowało jedenaście żądań. `myRank` liczy `leaderboard` przez interfejs
