@@ -240,6 +240,21 @@ Mock oddaje `lineups` i `statistics` przy `id`/`ids` tymi samymi funkcjami co os
   podmienia zawodników: `replacePlayers` na istniejącym składzie wpadłby w pułapkę „INSERT przed DELETE”
   (§13) na `uq_fixture_lineup_players`.
 
+**Gdy domyślne stroje się zlewają, backend zmienia strój** (2026-10-20, `KitContrast`, `TeamKits.matchKits`).
+Aplikacja rysuje wykresy meczu (forma, statystyki, radar) w kolorach `outfield.shirt` obu drużyn, ale gdy po jej
+korekcie (kontrast 3:1 do tła `#17171C`, odległość OKLab ≥ 0,1, z dala od szarego segmentu remisu `#C2C4CE`,
+w razie kolizji obwódka gości) kolory są za blisko, wraca do czerwono-żółtego. Tak było z PSG–Barceloną przed
+składami: domyślny granat PSG i czarny wyjazdowy Barcy po rozjaśnieniu są prawie tym samym kolorem.
+- **Kolory od dostawcy zawsze wygrywają** (decyzja usera): drużyna, której skład ma zestaw `outfield`
+  z API-Football, nosi go bez zmian, nawet gdy koliduje. Zmieniać wolno tylko strój domyślny.
+- **Kolejność kandydatów:** (gospodarz home, gość away) → gość w drugim stroju → gospodarz w drugim stroju
+  z gościem w wyjazdowym → obaj w drugich. Wygrywa pierwsza para, która przechodzi test; bez takiej zostaje
+  pierwsza, a aplikacja zostaje przy czerwono-żółtym.
+- **Test jest portem `teamGraphicColours` z `fiply-app/lib/teamKit.ts` 1:1** (`KitContrastTest` trzyma przypadki
+  policzone funkcją aplikacji). Zmiana progów albo tła w aplikacji wymaga tej samej zmiany tu.
+- Dotyczy `TeamLineup.kit` i kadry meczu (`PlayerCandidate.kit` w `/players`), więc koszulki i wykresy się zgadzają.
+  Picker i liderzy pokazują domowy strój jak dotąd.
+
 **Dostawca potrafi wpisać zawodnika do składu dwa razy** (2026-10-15, `player_api_id` 57224 w meczu z 27.08),
 np. w `startXI` i w `substitutes`. Unikat `uq_fixture_lineup_players` odrzucał wtedy cały skład, a że
 backfill szczegółów idzie od najnowszych i padał na pierwszym wyjątku, każdy przebieg kończył się na tym
