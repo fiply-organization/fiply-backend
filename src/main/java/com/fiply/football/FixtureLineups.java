@@ -23,7 +23,10 @@ public record FixtureLineups(
             @Schema(description = "Colours the team wore in this match, so the away side usually shows its away "
                     + "kit. Where the provider sent none, or not all of them, the team's default kit for this side "
                     + "(home or away) fills the gaps, also before the line-ups are out; null only when we know "
-                    + "neither") Kit kit,
+                    + "neither. A team without the provider's colours may wear its other default kit instead, "
+                    + "when that is what keeps the two teams' outfield shirts apart on the match's graphics: "
+                    + "the away team changes first, then the home team; the provider's colours never change")
+            Kit kit,
             Coach coach,
             List<LineupPlayer> startingXi,
             List<LineupPlayer> substitutes

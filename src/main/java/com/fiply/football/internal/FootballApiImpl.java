@@ -288,9 +288,11 @@ public class FootballApiImpl implements FootballApi {
         long home = fixture.getHomeTeam().getApiId();
         long away = fixture.getAwayTeam().getApiId();
         TeamKits.Defaults defaults = teamKits.defaultsOf(List.of(home, away), fixture.getSeason().getYear());
+        TeamKits.MatchKits worn = TeamKits.matchKits(lineups.get(home), defaults.options(home, FixtureSide.HOME),
+                lineups.get(away), defaults.options(away, FixtureSide.AWAY));
         Map<Long, FixtureLineups.Kit> kits = new HashMap<>();
-        kits.put(home, TeamKits.matchKit(lineups.get(home), defaults.of(home, FixtureSide.HOME)));
-        kits.put(away, TeamKits.matchKit(lineups.get(away), defaults.of(away, FixtureSide.AWAY)));
+        kits.put(home, worn.home());
+        kits.put(away, worn.away());
         return kits;
     }
 

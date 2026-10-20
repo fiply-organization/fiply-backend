@@ -187,6 +187,77 @@ class TeamKitsIntegrationTest {
     }
 
     @Test
+    void whenTheDefaultKitsClashTheAwaySideChangesFirstAndThenTheHomeSide() {
+        kit(NATION, 2026, "HOME", "18345e", "18345e", null, null, null, null);
+        kit(NATION, 2026, "AWAY", "ffffff", "ffffff", null, null, null, null);
+        kit(NO_KIT, 2026, "HOME", "282e60", "282e60", null, null, null, null);
+        kit(NO_KIT, 2026, "AWAY", "000000", "000000", null, null, null, null);
+        fixture(990506L, NATION, NO_KIT);
+
+        FixtureLineups lineups = footballApi.fixtureLineups(990506L).orElseThrow();
+
+        assertThat(lineups.away().kit().outfield().shirt())
+                .as("both away-side kits are dark like the home navy, so the away team keeps its away kit")
+                .isEqualTo("#000000");
+        assertThat(lineups.home().kit().outfield().shirt())
+                .as("and the home team wears its other kit instead")
+                .isEqualTo("#FFFFFF");
+        assertThat(footballApi.fixtureSquads(990506L))
+                .as("the squad wears the same kits as the line-ups")
+                .extracting(PlayerCandidate::apiId, candidate -> candidate.kit().outfield().shirt())
+                .containsExactly(tuple(STRIKER, "#FFFFFF"));
+    }
+
+    @Test
+    void theAwayTeamSwitchesToItsOtherKitWhenThatAloneSettlesTheClash() {
+        kit(NATION, 2026, "HOME", "e41e2c", "e41e2c", null, null, null, null);
+        kit(NO_KIT, 2026, "HOME", "ffffff", "ffffff", null, null, null, null);
+        kit(NO_KIT, 2026, "AWAY", "c8102e", "c8102e", null, null, null, null);
+        fixture(990507L, NATION, NO_KIT);
+
+        FixtureLineups lineups = footballApi.fixtureLineups(990507L).orElseThrow();
+
+        assertThat(lineups.home().kit().outfield().shirt()).isEqualTo("#E41E2C");
+        assertThat(lineups.away().kit().outfield().shirt()).isEqualTo("#FFFFFF");
+    }
+
+    @Test
+    void theProvidersMatchColoursAreNeverSwappedEvenWhenTheyClash() {
+        kit(NATION, 2026, "AWAY", "ffffff", "ffffff", null, null, null, null);
+        kit(NO_KIT, 2026, "HOME", "ffffff", "ffffff", null, null, null, null);
+        fixture(990508L, NATION, NO_KIT);
+        jdbcTemplate.update("""
+                insert into fixture_lineups (fixture_id, team_id, outfield_shirt_color, outfield_number_color,
+                                             outfield_border_color, kit_checked_at, updated_at)
+                values (990508, 990503, '#DA291C', '#FFFFFF', '#DA291C', now(), now()),
+                       (990508, 990504, '#C8102E', '#FFFFFF', '#C8102E', now(), now())
+                """);
+
+        FixtureLineups lineups = footballApi.fixtureLineups(990508L).orElseThrow();
+
+        assertThat(lineups.home().kit().outfield().shirt()).isEqualTo("#DA291C");
+        assertThat(lineups.away().kit().outfield().shirt()).isEqualTo("#C8102E");
+    }
+
+    @Test
+    void aTeamWithoutTheProvidersColoursChangesKitAroundTheOneThatHasThem() {
+        kit(NATION, 2026, "HOME", "e41e2c", "e41e2c", null, null, null, null);
+        kit(NO_KIT, 2026, "HOME", "ffffff", "ffffff", null, null, null, null);
+        kit(NO_KIT, 2026, "AWAY", "c8102e", "c8102e", null, null, null, null);
+        fixture(990509L, NATION, NO_KIT);
+        jdbcTemplate.update("""
+                insert into fixture_lineups (fixture_id, team_id, outfield_shirt_color, outfield_number_color,
+                                             outfield_border_color, kit_checked_at, updated_at)
+                values (990509, 990503, '#DA291C', '#FFFFFF', '#DA291C', now(), now())
+                """);
+
+        FixtureLineups lineups = footballApi.fixtureLineups(990509L).orElseThrow();
+
+        assertThat(lineups.home().kit().outfield().shirt()).isEqualTo("#DA291C");
+        assertThat(lineups.away().kit().outfield().shirt()).isEqualTo("#FFFFFF");
+    }
+
+    @Test
     void theCompetitionPickerShowsTheClubNumberAndTheClubsHomeKit() {
         List<PlayerCandidate> picker = footballApi.competitionPlayers(LEAGUE, null, SeasonMarketType.TOP_SCORER);
 

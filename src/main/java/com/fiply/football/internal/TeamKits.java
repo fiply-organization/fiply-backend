@@ -9,10 +9,14 @@ import com.fiply.football.internal.domain.TeamSeasonKitRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 @Component
 @RequiredArgsConstructor
@@ -35,7 +39,33 @@ class TeamKits {
         return new Defaults(best);
     }
 
-    static FixtureLineups.Kit matchKit(FixtureLineup lineup, FixtureLineups.Kit fallback) {
+    static MatchKits matchKits(FixtureLineup homeLineup, List<FixtureLineups.Kit> homeDefaults,
+                               FixtureLineup awayLineup, List<FixtureLineups.Kit> awayDefaults) {
+        List<FixtureLineups.Kit> homeOptions = options(homeLineup, homeDefaults);
+        List<FixtureLineups.Kit> awayOptions = options(awayLineup, awayDefaults);
+        for (FixtureLineups.Kit home : homeOptions) {
+            for (FixtureLineups.Kit away : awayOptions) {
+                if (KitContrast.distinct(home, away)) {
+                    return new MatchKits(home, away);
+                }
+            }
+        }
+        return new MatchKits(homeOptions.getFirst(), awayOptions.getFirst());
+    }
+
+    private static List<FixtureLineups.Kit> options(FixtureLineup lineup, List<FixtureLineups.Kit> defaults) {
+        if (defaults.isEmpty()) {
+            List<FixtureLineups.Kit> none = new ArrayList<>();
+            none.add(matchKit(lineup, null));
+            return none;
+        }
+        boolean worn = lineup != null && lineup.outfieldKit() != null;
+        return (worn ? defaults.subList(0, 1) : defaults).stream()
+                .map(fallback -> matchKit(lineup, fallback))
+                .toList();
+    }
+
+    private static FixtureLineups.Kit matchKit(FixtureLineup lineup, FixtureLineups.Kit fallback) {
         KitColors outfield = lineup == null ? null : lineup.outfieldKit();
         KitColors goalkeeper = lineup == null ? null : lineup.goalkeeperKit();
         return toKit(
@@ -62,14 +92,25 @@ class TeamKits {
     private record Key(long teamApiId, FixtureSide side) {
     }
 
+    record MatchKits(FixtureLineups.Kit home, FixtureLineups.Kit away) {
+    }
+
     record Defaults(Map<Key, TeamSeasonKit> kits) {
 
         FixtureLineups.Kit of(long teamApiId, FixtureSide side) {
-            TeamSeasonKit kit = kits.get(new Key(teamApiId, side));
-            if (kit == null) {
-                kit = kits.get(new Key(teamApiId, side == FixtureSide.HOME ? FixtureSide.AWAY : FixtureSide.HOME));
-            }
-            return kit == null ? null : toKit(kit.outfieldKit(), kit.goalkeeperKit());
+            List<FixtureLineups.Kit> options = options(teamApiId, side);
+            return options.isEmpty() ? null : options.getFirst();
+        }
+
+        List<FixtureLineups.Kit> options(long teamApiId, FixtureSide side) {
+            FixtureSide other = side == FixtureSide.HOME ? FixtureSide.AWAY : FixtureSide.HOME;
+            return Stream.of(side, other)
+                    .map(kitSide -> kits.get(new Key(teamApiId, kitSide)))
+                    .filter(Objects::nonNull)
+                    .map(kit -> toKit(kit.outfieldKit(), kit.goalkeeperKit()))
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .toList();
         }
     }
 }
