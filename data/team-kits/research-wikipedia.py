@@ -1,8 +1,7 @@
-import csv, json, re, sys, tempfile, time, unicodedata, urllib.parse, urllib.request
+import json, math, re, tempfile, time, unicodedata, urllib.parse, urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).parent
-CSV_PATH = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "team-season-kits.csv"
 WORK = Path(tempfile.gettempdir()) / "fiply-kit-research"
 WORK.mkdir(exist_ok=True)
 CACHE = WORK / "wiki-cache.json"
@@ -55,7 +54,7 @@ def kits_of(title):
     if not data or "parse" not in data:
         return None, None
     text = data["parse"]["wikitext"]["*"]
-    if not re.search(r"\{\{\s*Infobox (football club|national football team|football club season)", text, re.I):
+    if not re.search(r"\{\{\s*(Infobox (football club|national football team|football club season)|Football club infobox)", text, re.I):
         return data["parse"]["title"], None
     found = {}
     for part, n, hexa in KIT.findall(text):
@@ -151,6 +150,7 @@ if OVERRIDES_FILE.exists():
 
 DARK_NUMBER = "0d0d0f"
 LIGHT_NUMBER = "fafafa"
+PRIMARY_WEIGHT = 0.5
 
 
 def luminance(hexa):
@@ -166,76 +166,10 @@ def contrast(first, second):
     return (high + 0.05) / (low + 0.05)
 
 
-def number_for(primary):
-    return DARK_NUMBER if contrast(primary, DARK_NUMBER) >= contrast(primary, LIGHT_NUMBER) else LIGHT_NUMBER
-
-
-def outfield(kit):
-    if not kit or "body" not in kit:
-        return None
-    primary = kit["body"]
-    secondary = kit.get("leftarm") or kit.get("rightarm") or primary
-    return primary, secondary, number_for(primary)
-
-
-rows = list(csv.DictReader(CSV_PATH.open(encoding="utf-8")))
-fields = list(rows[0].keys())
-if "source" not in fields:
-    fields.append("source")
-    for r in rows:
-        r["source"] = "api-football" if r["outfield_primary"] else ""
-
-by_team = {}
-for r in rows:
-    if r["season_year"] == "2026":
-        by_team.setdefault(r["team_api_id"], {})[r["kit"]] = r
-
-
-def outfield_set(r):
-    return (r["outfield_primary"], r["outfield_secondary"], r["outfield_number"])
-
-
-targets = []
-for team, sides in by_team.items():
-    home, away = sides.get("home"), sides.get("away")
-    need_home = home is not None and not home["outfield_primary"]
-    need_away = away is not None and (not away["outfield_primary"]
-                                      or (home and home["outfield_primary"] and outfield_set(home) == outfield_set(away)))
-    if need_home or need_away:
-        targets.append((team, need_home, need_away))
-
-report = []
-for i, (team, need_home, need_away) in enumerate(sorted(targets, key=lambda t: by_team[t[0]]["home"]["team_name"])):
-    sides = by_team[team]
-    name = sides["home"]["team_name"]
-    title, kits = find_article(name)
-    status = []
-    if not kits:
-        report.append((name, team, "-", "NOT FOUND"))
-        continue
-    home_kit, away_kit = outfield(kits.get("1")), outfield(kits.get("2"))
-    if need_home and home_kit:
-        r = sides["home"]
-        r["outfield_primary"], r["outfield_secondary"], r["outfield_number"] = home_kit
-        r["source"] = "wikipedia:" + title + (" (kit image)" if kits["1"].get("from_image") else "")
-        status.append("home " + "/".join(home_kit[:2]))
-    if need_away and away_kit:
-        r = sides["away"]
-        r["outfield_primary"], r["outfield_secondary"], r["outfield_number"] = away_kit
-        r["source"] = "wikipedia:" + title + (" (kit image)" if kits["2"].get("from_image") else "")
-        status.append("away " + "/".join(away_kit[:2]))
-    report.append((name, team, title, "; ".join(status) or "infobox without the needed kit"))
-    if i % 20 == 0:
-        CACHE.write_text(json.dumps(cache), encoding="utf-8")
-        print("...", i, "of", len(targets), file=sys.stderr)
-
-CACHE.write_text(json.dumps(cache), encoding="utf-8")
-with CSV_PATH.open("w", encoding="utf-8", newline="") as out:
-    writer = csv.DictWriter(out, fieldnames=fields, lineterminator="\n")
-    writer.writeheader()
-    writer.writerows(rows)
-with (WORK / "wikipedia-report.tsv").open("w", encoding="utf-8") as out:
-    for line in report:
-        out.write("\t".join(line) + "\n")
-print("targets", len(targets), "found", sum(1 for r in report if r[3] not in ("NOT FOUND",)),
-      "not found", sum(1 for r in report if r[3] == "NOT FOUND"))
+def number_for(primary, secondary=None):
+    def score(number):
+        own = math.log(contrast(primary, number))
+        if not secondary or secondary == primary:
+            return own
+        return PRIMARY_WEIGHT * own + (1 - PRIMARY_WEIGHT) * math.log(contrast(secondary, number))
+    return DARK_NUMBER if score(DARK_NUMBER) >= score(LIGHT_NUMBER) else LIGHT_NUMBER

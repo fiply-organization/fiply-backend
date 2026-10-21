@@ -47,6 +47,8 @@ select count(*) as csv_rows,
        count(*) filter (where not exists (select 1 from teams t where t.api_id = i.team_api_id)) as unknown_teams
 from team_kit_import i;
 
+delete from team_season_kits;
+
 insert into team_season_kits (team_id, season_year, kit,
                               outfield_primary_color, outfield_secondary_color, outfield_number_color,
                               goalkeeper_primary_color, goalkeeper_secondary_color, goalkeeper_number_color)
@@ -55,15 +57,7 @@ select t.id, i.season_year, upper(i.kit),
        lower(i.goalkeeper_primary), lower(i.goalkeeper_secondary), lower(i.goalkeeper_number)
 from team_kit_import i
 join teams t on t.api_id = i.team_api_id
-where i.outfield_primary is not null or i.goalkeeper_primary is not null
-on conflict (team_id, season_year, kit) do update set
-    outfield_primary_color     = coalesce(excluded.outfield_primary_color, team_season_kits.outfield_primary_color),
-    outfield_secondary_color   = coalesce(excluded.outfield_secondary_color, team_season_kits.outfield_secondary_color),
-    outfield_number_color      = coalesce(excluded.outfield_number_color, team_season_kits.outfield_number_color),
-    goalkeeper_primary_color   = coalesce(excluded.goalkeeper_primary_color, team_season_kits.goalkeeper_primary_color),
-    goalkeeper_secondary_color = coalesce(excluded.goalkeeper_secondary_color, team_season_kits.goalkeeper_secondary_color),
-    goalkeeper_number_color    = coalesce(excluded.goalkeeper_number_color, team_season_kits.goalkeeper_number_color),
-    updated_at                 = now();
+where i.outfield_primary is not null or i.goalkeeper_primary is not null;
 
 select season_year, kit, count(*) as teams,
        count(outfield_primary_color) as with_outfield,

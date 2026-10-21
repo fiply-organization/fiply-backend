@@ -1,0 +1,1212 @@
+team_api_id,team_name,kit,outfield_primary,outfield_secondary,outfield_number,goalkeeper_primary,goalkeeper_secondary,goalkeeper_number,source
+400,FC Copenhagen,away,0033a0,0033a0,ffffff,,,,https://www.footyheadlines.com/2026/05/copenhagen-26-27-away-kit.html
+194,Ajax,home,,,,ffd700,,,https://www.footyheadlines.com/4459476104/ter-stegen-wears-authentic-adidas-goalkeeper-kit-for-ajax.html (yellow)
+10,England,home,,,,1f4fbf,,,https://www.footyheadlines.com/2025/10/nike-2026-gk-kits.html (blue)
+2,France,home,,,,000000,cd7f32,,https://www.footyheadlines.com/2025/10/nike-2026-gk-kits.html (black / bronze)
+6,Brazil,home,,,,2e9e44,ffffff,,https://www.footyheadlines.com/2025/10/nike-2026-gk-kits.html (green / white)
+6,Brazil,away,,,,008080,,,https://www.footyheadlines.com/2025/10/nike-2026-gk-kits.html (teal)
+5529,Canada,home,,,,1d3fa8,,,https://www.footyheadlines.com/2025/10/nike-2026-gk-kits.html (royal blue)
+26,Argentina,home,,,,000000,87ceeb,,https://www.footyheadlines.com/2025/11/adidas-2026-gk-kits.html (black / sky blue)
+25,Germany,home,,,,000000,ffffff,,https://www.footyheadlines.com/2025/11/adidas-2026-gk-kits.html (black / white)
+16,Mexico,home,,,,ff69b4,6a2c91,,https://www.footyheadlines.com/2025/11/adidas-2026-gk-kits.html (pink / purple)
+26,Argentina,away,,,,1abc9c,1f4fbf,,https://www.footyheadlines.com/2026/03/adidas-2026-away-gk-kits.html (turquoise green / blue)
+25,Germany,away,,,,ffa36c,1a2a5e,,https://www.footyheadlines.com/2026/03/adidas-2026-away-gk-kits.html (peach-orange / dark blue)
+16,Mexico,away,,,,6a2c91,,,https://www.footyheadlines.com/2026/03/adidas-2026-away-gk-kits.html (purple)
+12,Japan,away,,,,ffe600,1d3fa8,,https://www.footyheadlines.com/2026/03/adidas-2026-away-gk-kits.html (bright yellow / royal blue)
+50,Manchester City,home,,,,ff7a00,000000,,https://www.footyheadlines.com/2026/05/man-city-26-27-gk-kits.html (orange / black)
+50,Manchester City,away,,,,2e9e44,,,https://www.footyheadlines.com/2026/05/man-city-26-27-gk-kits.html (green)
+33,Manchester United,home,,,,000000,,,https://www.footyheadlines.com/2026/05/man-united-26-27-goalkeeper-kit.html (black)
+33,Manchester United,away,,,,e3b5d6,ffffff,,https://www.footyheadlines.com/5847335707/manchester-united-26-27-away-goalkeeper-kits-released.html (lavender-pink / white)
+40,Liverpool,home,,,,2e9e44,,,https://www.footyheadlines.com/2026/05/lfc-26-27-gk-kit.html (green)
+40,Liverpool,away,,,,000000,6a2c91,,https://www.liverpoolfc.com/news/revealed-liverpool-fcs-away-goalkeeper-kit-2026-27 (black / purple)
+47,Tottenham,home,,,,8ecae6,,,https://www.footyheadlines.com/2026/05/nike-tottenham-26-27-goalkeeper-kit.html (light blue)
+47,Tottenham,away,,,,0b5d3b,ffd700,,https://www.footyheadlines.com/2026/05/nike-tottenham-26-27-goalkeeper-kit.html (dark green / yellow)
+64,Hull City,away,,,,f7b6c8,000000,,https://www.footyheadlines.com/0337095302/extraordinary-hull-city-26-27-away-third-goalkeeper-kits-released.html (light pink / black)
+496,Juventus,home,,,,ff7a00,,,https://www.footyheadlines.com/it/maglie-da-portiere-juventus-26-27-prima-maglia-e-seconda-maglia-filtrate.html (orange)
+496,Juventus,away,,,,2e9e44,ff69b4,,https://www.footyheadlines.com/it/maglie-da-portiere-juventus-26-27-prima-maglia-e-seconda-maglia-filtrate.html (green / pink)
+1501,Ivory Coast,home,,,,8ecae6,ff69b4,,https://www.footballkitarchive.com/ivory-coast-2026-gk-1-kit-469689/ (light blue / pink)
+157,Bayern München,away,,,,d8a8d8,ffffff,,https://www.footyheadlines.com/8722609252/bayern-munchen-26-27-away-goalkeeper-kit-released.html (lilac-pink / white)
+85,Paris Saint Germain,home,,,,3a3a3a,008080,,https://www.footyheadlines.com/fr/exclusif-fuite-du-maillot-de-gardien-nike-psg-26-27.html (dark grey / teal)
+529,Barcelona,home,0a2046,731e3c,f6b634,,,,https://store.fcbarcelona.com/products/fcbarcelona-home-kit-players-edition-lamine-yamal-2627-pp (photo)
+529,Barcelona,away,242425,2a1873,cdaf5e,6e7b89,6e7b89,040404,https://store.fcbarcelona.com/products/fcbarcelona-away-kit-lamine-yamal-2627-pp + away-goalkeeper-jersey-26-27-fc-barcelona-player-joan-garcia-ucl-away-2627 (photo)
+541,Real Madrid,home,,,,2e2e33,,,https://shop.realmadrid.com/products/rmcfmz0940-mens-goalkeeper-shirt-26-27-black (photo)
+541,Real Madrid,away,0a3e41,,,22b1d9,,,https://shop.realmadrid.com/products/rmcfmz0935-mens-away-shirt-26-27-green + rmcfmz0939-mens-goalkeeper-shirt-26-27-blue (photo)
+492,Napoli,home,417aa7,,,,,,https://store.sscnapoli.it/products/ssc-napoli-maglia-gara-home-authentic-2026-2027 (photo)
+492,Napoli,away,ffffff,0d8ed4,,,,,https://store.sscnapoli.it/products/ssc-napoli-maglia-gara-away-authentic-2026-2027 (photo)
+34,Newcastle,home,000000,ffffff,,,,,https://shop.newcastleunited.com/products/newcastle-united-adidas-mens-26-27-home-shirt (photo)
+34,Newcastle,away,243851,,,,,,https://shop.newcastleunited.com/products/newcastle-united-adidas-mens-26-27-away-shirt (photo)
+497,AS Roma,home,90051c,,,56c478,,,https://store.asroma.com/products/maglia-as-roma-home-2026-27 + maglia-match-portiere-as-roma-2026-27-verde (photo)
+497,AS Roma,away,d2ccc5,,,f3e17c,,,https://store.asroma.com/products/maglia-as-roma-away-2026-27 + maglia-match-away-portiere-as-roma-2026-27 (photo)
+489,AC Milan,home,000000,d40432,,d49839,,,https://store.acmilan.com/products/acm-home-jersey-replica-784121-a82 + acm-gk-jersey-replica-785961-c76 (photo)
+489,AC Milan,away,ffffff,,,ef53ce,,,https://store.acmilan.com/products/acm-away-jersey-replica + acm-gk-jersey-replica-785946-c75 (photo)
+81,Marseille,home,ffffff,,,,,,https://boutique.om.fr/products/maillot-om-domicile-26-27-ome26-mah-rhom (photo)
+81,Marseille,away,333745,,,,,,https://boutique.om.fr/products/maillot-om-exterieur-26-27-ome26-mah-rext (photo)
+543,Real Betis,home,178247,ffffff,,,,,https://shop.realbetisbalompie.es/products/camiseta-primera-equipacion-real-betis-26-27-adulto-manga-corta-002225 (photo)
+543,Real Betis,away,114d2b,,,,,,https://shop.realbetisbalompie.es/products/camiseta-segunda-equipacion-real-betis-26-27-adulto-manga-corta-002371 (photo)
+531,Athletic Club,home,d80c30,ffffff,,000000,,,https://shop.athletic-club.eus/products/home-short-sleeve-shirt-men + home-goalkeeper-long-sleeve-shirt-men (photo)
+531,Athletic Club,away,000000,,,78fc4e,,,https://shop.athletic-club.eus/products/away-short-sleeve-shirt-men-26-27 + away-goalkeeper-long-sleeve-shirt-men-26-27 (photo)
+867,Lecce,home,f0d333,ad1a26,,,,,https://store.uslecce.it/products/maglia-home-u-s-lecce-2026-2027 (photo)
+867,Lecce,away,132236,,,,,,https://store.uslecce.it/products/maglia-u-s-lecce-away-26-27 (photo)
+40,Liverpool,home,be3c45,,,0c605c,,,https://store.liverpoolfc.com/lfc-adidas-mens-26-27-home-jersey + lfc-adidas-mens-26-27-home-goalkeeper-jersey (photo)
+496,Juventus,home,,,,ef6124,,,https://store.juventus.com/images/juventus/products/large/JU26A09.webp (photo)
+496,Juventus,away,,,,36a48f,,,https://store.juventus.com/images/juventus/products/large/JU26A10.webp (photo)
+50,Manchester City,home,99d1ef,,ffffff,,,,https://shop.mancity.com/en/kits/home-kit/personalise-your-shirt/ (screenshot)
+50,Manchester City,away,000000,,ffffff,,,,https://shop.mancity.com/en/kits/away-kit/personalise-your-shirt/ (screenshot)
+33,Manchester United,home,ab212d,,ffffff,,,,https://store.manutd.com/en/p/manchester-united-2627-home-jersey-with-cunha-10-epl-printing-and-badge-6063 (photo)
+33,Manchester United,away,114ea5,,ffffff,d38ec8,,,https://store.manutd.com/en/p/manchester-united-2627-away-jersey-with-cunha-10-ucl-printing-and-badge-6256 + away-goalkeeper-jersey-pink-5795 (photo)
+42,Arsenal,home,c50c24,ffffff,,c5c5c8,,,https://arsenaldirect.arsenal.com/ MJZ3168 + MKY2186 (photo)
+42,Arsenal,away,172445,,,23a8e7,,,https://arsenaldirect.arsenal.com/ MJZ3160 + MKB9966 (photo)
+49,Chelsea,home,0846b6,,ffffff,1b1c1e,,,https://store.chelseafc.com/en/chelsea-nike-home-stadium-shirt-2026-27-with-palmer-10-printing + chelsea-nike-goalkeeper-stadium-shirt-2026-27 (photo)
+49,Chelsea,away,000000,,,,,,https://store.chelseafc.com/en/chelsea-nike-away-stadium-shirt-2026-27 (photo)
+47,Tottenham,home,,,,fa4c8b,,,https://shop.tottenhamhotspur.com/products/mens-stadium-tottenham-hotspur-goalkeeper-shirt-2026-27-MHGK26.html (photo)
+47,Tottenham,away,17243b,,,,,,https://shop.tottenhamhotspur.com/products/mens-stadium-tottenham-hotspur-away-shirt-2026-27-MASS26.html (photo)
+165,Borussia Dortmund,home,fcd604,,000000,,,,https://shop.bvb.de/products/bvb-heimtrikot-26-27-karetsas-griechisch (photo)
+165,Borussia Dortmund,away,000000,,fbcf3d,,,,"https://shop.bvb.de/products/bvb-auswartstrikot-26-27 (photo, number = back lettering colour)"
+157,Bayern München,home,c50424,,,f5623a,,,"https://fcbayern.com/store/en-zz/p/jersey-home-26-27-76461 + jersey-goalkeeper-26-27-76504 (photo, analysed in browser)"
+85,Paris Saint Germain,home,063596,df2030,,,,,https://store.psg.fr/en/maillot-domicile-stadium-psg-nike-26/27/p-137703163635607796 (photo)
+42,Arsenal,home,,,ffffff,,,,Saka 7 fanatics.com player jersey (photo)
+42,Arsenal,away,,,ffffff,,,,Rice 41 fanatics.com player jersey (photo)
+40,Liverpool,home,,,ffffff,,,,Van Dijk 4 fanatics.com player jersey (photo)
+40,Liverpool,away,,,000000,,,,Van Dijk 4 fanatics.com player jersey (photo)
+157,Bayern München,home,,,ffffff,,,,Kane 9 fanatics.com player jersey (photo)
+157,Bayern München,away,,,424661,,,,Kane 9 fanatics.com player jersey (photo)
+489,AC Milan,home,,,ffffff,,,,Modric 14 fanatics.com player jersey (photo)
+489,AC Milan,away,,,000000,,,,Modric 14 fanatics.com player jersey (photo)
+6,Brazil,home,,,173a43,,,,Vini Jr 7 fanatics.com 2026 jersey (photo)
+26,Argentina,home,,,071c2c,,,,Messi 10 fanatics.com 2026 jersey (photo)
+26,Argentina,away,,,ffffff,,,,player 10 fanatics.com 2026 jersey (photo)
+25,Germany,home,,,000000,,,,Kimmich 6 fanatics.com 2026 jersey (photo)
+25,Germany,away,,,7bd7d3,,,,Havertz 7 fanatics.com 2026 jersey (photo)
+9,Spain,home,,,df9c43,,,,Pedri 20 fanatics.com 2026 jersey (photo)
+27,Portugal,home,,,ffffff,,,,G. Ramos 9 fanatics.com 2026 jersey (photo)
+1118,Netherlands,away,,,000000,,,,Memphis 10 fanatics.com 2026 jersey (photo)
+768,Italy,home,,,a89376,,,,Calafiori 13 fanatics.com 2026 jersey (photo)
+768,Italy,away,,,23466d,,,,Calafiori 13 fanatics.com 2026 jersey (photo)
+8,Colombia,home,,,0c468f,,,,Luis Diaz 7 fanatics.com 2026 jersey (photo)
+8,Colombia,away,,,cfdb7b,,,,James 10 fanatics.com 2026 jersey (photo)
+16,Mexico,away,,,2b4a49,,,,G. Mora 7 fanatics.com 2026 jersey (photo)
+24,Poland,away,,,ffffff,,,,player fanatics.com 2026 jersey (photo)
+17,South Korea,home,,,ffffff,,,,Heung-min 7 fanatics.com 2026 jersey (photo)
+10,England,home,,,,2b43ad,,,fanatics.com 2026 goalkeeper stadium jersey (photo)
+2,France,home,,,,29242c,,,fanatics.com 2026 goalkeeper stadium jersey (photo)
+26,Argentina,home,,,,3d3a40,,,fanatics.com 2026 goalkeeper stadium jersey (photo)
+9,Spain,home,,,,0892c1,,,fanatics.com 2026 goalkeeper stadium jersey (photo)
+1118,Netherlands,home,,,,29262f,,,fanatics.com 2026 goalkeeper stadium jersey (photo)
+192,1. FC Köln,home,d6d5e1,d6d5e1,dd243c,691a30,272226,ffffff,user
+192,1. FC Köln,away,e12d36,e12d36,e12d36,159eed,159eed,ede66d,user
+167,1899 Hoffenheim,home,044296,2162b1,ffffff,cce13b,acc512,1d1d1b,user
+167,1899 Hoffenheim,away,ddd5cc,ddd5cc,171f35,cce13b,acc512,1d1d1b,user
+575,AEK Athens FC,home,d8bd1e,d8bd1e,1c1b17,543581,362570,fefefe,user
+575,AEK Athens FC,away,09090b,1d1e22,fdce01,543581,362570,fefefe,user
+614,AEK Larnaca,home,dade17,dade17,023120,e19046,e19046,0d4546,user
+614,AEK Larnaca,away,191717,191717,053c28,e19046,e19046,0d4546,user
+20406,AF Elbasani,home,bf8034,bf8034,0c100d,919c93,919c93,0c100d,user
+20406,AF Elbasani,away,bbb891,bbb891,0c100d,fe683e,fe683e,0c100d,user
+497,AS Roma,home,8f0017,510f1c,fca500,009457,56c478,031411,user
+497,AS Roma,away,ded4cc,fcac0f,97061e,f4e27d,f2d74b,3f59b5,user
+541,Real Madrid,home,,,1f3d3a,,,,fanatics.com 2026/27 player jersey back (photo)
+541,Real Madrid,away,,,f5f3dc,,,,fanatics.com 2026/27 player jersey back (photo)
+505,Inter,home,,,f8c114,,,,fanatics.com 2026/27 jersey photo (number from sponsor)
+505,Inter,away,,,2b3a66,,,,fanatics.com 2026/27 jersey photo (number from sponsor)
+47,Tottenham,home,,,e33b4c,,,,fanatics.com 2026/27 jersey photo (number from sponsor)
+47,Tottenham,away,,,ffffff,,,,fanatics.com 2026/27 jersey photo (number from sponsor)
+496,Juventus,away,,,1a1a1a,,,,fanatics.com 2026/27 jersey photo (number from sponsor)
+247,Celtic,home,,,e5d490,,,,fanatics.com 2026/27 jersey photo (number from sponsor)
+247,Celtic,away,,,ffffff,,,,fanatics.com 2026/27 jersey photo (number from sponsor)
+66,Aston Villa,away,,,c9a94f,,,,"fanatics.com 2026/27 jersey photo (number from sponsor) (gold trim, no sponsor on photo)"
+530,Atletico Madrid,home,d42030,ffffff,1c215f,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+530,Atletico Madrid,away,1c1d20,,c6f03c,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+66,Aston Villa,home,5a1a35,,,,,,footyheadlines.com 2026-27 leak render
+45,Everton,home,142d84,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+55,Brentford,home,c6082c,ffffff,231a1d,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+55,Brentford,away,211c2e,,eadfd9,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+35,Bournemouth,home,d22d2b,222121,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+35,Bournemouth,away,a4a0da,6a60a6,eb547e,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+52,Crystal Palace,home,ffffff,,0a62b1,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+52,Crystal Palace,away,292b2f,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+34,Newcastle,away,3b4f66,,,,,,footyheadlines.com 2026-27 kit article
+36,Fulham,home,,,0b0a0f,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+36,Fulham,away,d81820,1a151b,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+1346,Coventry,away,,,2e3642,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+64,Hull City,away,,,1a1a1a,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+542,Alaves,home,0950af,ffffff,074eb2,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+542,Alaves,away,2b2829,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+544,Deportivo La Coruna,away,19181a,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+535,Malaga,home,,,0a2a6e,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+535,Malaga,away,,,0a2a6e,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+727,Osasuna,home,bc050c,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+727,Osasuna,away,,,2e3342,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+548,Real Sociedad,home,,,1f2c5a,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+548,Real Sociedad,away,1c2026,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+532,Valencia,home,,,111111,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+532,Valencia,away,,,d9703a,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+533,Villarreal,home,f2e706,,1f3347,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+533,Villarreal,away,,,1374c6,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+543,Real Betis,home,,,1f1f1f,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+543,Real Betis,away,,,c8aa55,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+531,Athletic Club,home,,,111111,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+531,Athletic Club,away,,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+499,Atalanta,home,1f283b,3287e4,c61b2b,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+499,Atalanta,away,,,c61b2b,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+500,Bologna,home,,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+500,Bologna,away,,,9b1138,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+490,Cagliari,home,,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+490,Cagliari,away,,,1f3a72,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+495,Genoa,home,,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+495,Genoa,away,,,2a2d37,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+492,Napoli,home,5b9bd5,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+492,Napoli,away,,,0f7fc4,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+523,Parma,home,efe6d2,110d0b,110d0b,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+523,Parma,away,,,163f7b,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+488,Sassuolo,home,,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+488,Sassuolo,away,c1cdd0,,0a0d0f,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+503,Torino,home,,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+503,Torino,away,,,903e4f,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+494,Udinese,away,0e3d78,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+517,Venezia,away,,,1a1a1a,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+168,Bayer Leverkusen,home,,ad293e,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+169,Eintracht Frankfurt,home,,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+169,Eintracht Frankfurt,away,,,111111,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+160,SC Freiburg,home,cf0c26,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+160,SC Freiburg,away,,,cf0c26,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+163,Borussia Mönchengladbach,home,,,1a1a1a,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+175,Hamburger SV,home,,,1f2a4a,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+175,Hamburger SV,away,143677,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+163,Borussia Mönchengladbach,away,,,c98557,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+164,FSV Mainz 05,home,,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+164,FSV Mainz 05,away,,,c62530,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+185,SC Paderborn 07,home,1f2021,2980cc,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+185,SC Paderborn 07,away,,,f6c761,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+1660,SV Elversberg,away,,,d9be8c,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+174,FC Schalke 04,home,20325b,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+174,FC Schalke 04,away,,,1c2340,,,,footyheadlines.com 2026-27 player shirt back (photo)
+182,Union Berlin,home,,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+182,Union Berlin,away,,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+77,Angers,away,,,b6b8bf,,,,"footyheadlines.com 2026-27 player shirt back (photo, tonal number)"
+108,Auxerre,home,,,0b308a,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+106,Stade Brestois 29,home,,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+106,Stade Brestois 29,away,,,10224f,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+91,Monaco,away,,,f2e5bb,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+110,Estac Troyes,home,0b3f7f,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+110,Estac Troyes,away,,,2a2a2a,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+111,Le Havre,home,1c2b41,8acced,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+111,Le Havre,away,,,0b2a47,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+79,Lille,home,,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+79,Lille,away,,,b70b1f,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+97,Lorient,home,f8551d,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+97,Lorient,away,,,1a1a1a,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+80,Lyon,home,ffffff,,d2203a,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+80,Lyon,away,ce2839,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+81,Marseille,home,,,0b92e5,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+81,Marseille,away,,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+85,Paris Saint Germain,home,,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+85,Paris Saint Germain,away,,,32344e,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+114,Paris FC,home,344366,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+114,Paris FC,away,b9d4e2,,222940,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+116,Lens,home,f7cc1e,,f63c28,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+116,Lens,away,3c3d40,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+94,Rennes,home,ee2f3d,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+94,Rennes,away,,,111111,,,,footyheadlines.com 2026-27 kit back (photo)
+95,Strasbourg,home,053182,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+95,Strasbourg,away,,,d32d2e,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+96,Toulouse,home,3a2a6e,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+96,Toulouse,away,,,392f6a,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+194,Ajax,away,2f2c31,,f5c58d,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+209,Feyenoord,home,,,111111,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+209,Feyenoord,away,,,1d1f27,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+211,Benfica,home,dc0915,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+211,Benfica,away,,,dc1215,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+217,SC Braga,home,c00506,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+212,FC Porto,home,,,e60404,,,,footyheadlines.com 2026-27 player shirt back (photo)
+212,FC Porto,away,3c1328,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+228,Sporting CP,away,,,392f23,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+645,Galatasaray,home,990415,f0b44c,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+257,Rangers,home,0451b4,,ffffff,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+257,Rangers,away,,,065aec,,,,footyheadlines.com 2026-27 kit article (number from sponsor)
+540,Espanyol,away,c40808,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+546,Getafe,home,124baa,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+546,Getafe,away,7d2634,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+1579,Monza,away,,,111111,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+1298,Le Mans,away,dbb716,,8b3324,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+201,AZ Alkmaar,home,d03a3f,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+201,AZ Alkmaar,away,0564ba,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+413,NEC Nijmegen,home,e32e2c,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+413,NEC Nijmegen,away,1d1c20,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+415,Twente,home,f3152a,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+415,Twente,away,1e1c20,,cf1126,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+217,SC Braga,away,074561,1b89a5,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+564,Başakşehir,away,121645,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+254,Heart Of Midlothian,home,4f2431,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+254,Heart Of Midlothian,away,c1c1c2,,572034,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+256,Motherwell,home,fcb432,6c1b1e,,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+601,Austria Vienna,home,342965,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+601,Austria Vienna,away,,,4a3a7a,,,,footyheadlines.com 2026-27 player shirt back (photo)
+781,Rapid Vienna,home,048149,048149,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+781,Rapid Vienna,away,eb0d18,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+571,Red Bull Salzburg,home,,,e42d44,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+571,Red Bull Salzburg,away,741327,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+637,Sturm Graz,home,272427,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+637,Sturm Graz,away,,,0a519a,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+1026,Lask Linz,away,221c1f,990c30,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+3484,GKS Katowice,home,e8c738,,1a1a1a,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+3484,GKS Katowice,away,14493a,,e4d948,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+340,Gornik Zabrze,home,,,c33132,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+340,Gornik Zabrze,away,171717,,ca0713,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+346,Korona Kielce,home,f4df3b,c1263e,1a1815,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+346,Korona Kielce,away,131312,,bc9a53,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+347,Lech Poznan,away,,,263348,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+339,Legia Warszawa,home,,,151515,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+339,Legia Warszawa,away,066847,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+14562,Motor Lublin,home,f1d467,,1b3065,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+14562,Motor Lublin,away,ffffff,,2d4a9f,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+349,Piast Gliwice,home,0442ad,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+349,Piast Gliwice,away,201f23,201f23,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+4248,Radomiak Radom,home,469973,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+3491,Raków Częstochowa,home,cb1b30,2743ad,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+3491,Raków Częstochowa,away,,,d31e35,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+6962,Widzew Łódź,home,ba0729,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+6962,Widzew Łódź,away,,,d0102a,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+17115,Wieczysta Kraków,home,ecc206,110e0d,110e0d,,,,footballkitarchive.com 2026-27 kit (number from photo)
+17115,Wieczysta Kraków,away,ffffff,,111111,,,,"footballkitarchive.com 2026-27 kit (white with yellow/black pinstripes, number assumed black)"
+338,Wisla Krakow,home,c8102e,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+338,Wisla Krakow,away,,,c51a1f,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+341,Wisla Plock,home,2f3c6a,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+341,Wisla Plock,away,ccd1dc,8da5c6,2c5794,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+345,Zaglebie Lubin,home,f25606,,1a1a1a,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+345,Zaglebie Lubin,away,c0c3c6,,1a1a1a,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+337,Slask Wroclaw,home,06302d,,ffffff,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+337,Slask Wroclaw,away,,,c8102e,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+336,Jagiellonia,away,,,c8102e,,,,footballkitarchive.com 2026-27 kit (number from sponsor)
+165,Borussia Dortmund,away,,,,fa8ad1,732d69,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+165,Borussia Dortmund,home,,,,f75c43,362323,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+209,Feyenoord,away,,,,f5ee53,,221d16,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+209,Feyenoord,home,,,,8bf86c,,162117,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+228,Sporting CP,home,,,,3a392d,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+327,Bodo/Glimt,away,,,,97b8eb,,1a1819,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+327,Bodo/Glimt,home,,,,bcbec5,,30342b,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+560,Slavia Praha,away,,,,bef390,,2a2a2a,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+560,Slavia Praha,home,,,,9bd5ea,,2a2a2a,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+569,Club Brugge KV,away,,,,f6e83e,,262621,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+569,Club Brugge KV,home,,,,fb9f05,,221e17,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+645,Galatasaray,home,,,,b25da7,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+66,Aston Villa,home,,,,f3e47d,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+759,Viking,away,,,,c53369,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+895,Como,away,,,,29a88c,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+895,Como,home,,,,212123,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+116,Lens,home,,,,9dedad,,050605,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+13976,Sabah FA,home,,,,5e2fc0,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+173,RB Leipzig,away,,,,ecf36a,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+173,RB Leipzig,home,,,,056ce1,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+197,PSV Eindhoven,home,,,,c7e8a6,,382f24,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+201,AZ Alkmaar,away,,,,e2bf12,,090606,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+201,AZ Alkmaar,home,,,,5a34a8,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+35,Bournemouth,home,,,,6b69c4,4baac6,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+533,Villarreal,away,,,,e5549d,,1f2a4f,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+533,Villarreal,home,,,,fca831,,1f2a4f,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+543,Real Betis,away,,,,e2dc5a,,1e2b1c,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+543,Real Betis,home,,,,b0186f,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+550,Shakhtar Donetsk,away,,,,322824,f17a78,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+550,Shakhtar Donetsk,home,,,,f29ff6,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+628,Sparta Praha,away,,,,73b8de,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+628,Sparta Praha,home,,,,e7e019,,1f2a4f,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+656,Slovan Bratislava,home,,,,c8e6c9,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+79,Lille,home,,,,086dc1,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1124,OFI,home,,,,ec5992,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1393,Union St. Gilloise,away,,,,059e4c,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1393,Union St. Gilloise,home,,,,121212,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+321,Lillestrom,home,,,,734881,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+336,Jagiellonia,home,,,,e94e15,,1a191c,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3402,Omonia Nicosia,away,,,,38383e,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3402,Omonia Nicosia,home,,,,94f584,,1a1a1a,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+347,Lech Poznan,away,,,,313238,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+347,Lech Poznan,home,,,,dcf406,,0b0c09,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3683,Ararat-Armenia,away,,,,83c65a,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3683,Ararat-Armenia,home,,,,4a9e9c,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+413,NEC Nijmegen,away,,,,c9c9d6,,232025,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+413,NEC Nijmegen,home,,,,2a5c3a,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4360,Celje,away,,,,f4f054,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4360,Celje,home,,,,56bbc5,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4799,Torreense,away,,,,f29258,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4799,Torreense,home,,,,0a8c86,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+52,Crystal Palace,away,,,,493389,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+52,Crystal Palace,home,,,,61d574,,1f2a44,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+538,Celta Vigo,away,,,,f16f2f,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+538,Celta Vigo,home,,,,1c1d23,45337b,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+549,Beşiktaş,away,,,,250881,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+549,Beşiktaş,home,,,,0e8249,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+553,Olympiakos Piraeus,away,,,,fa864c,,1a1a1a,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+553,Olympiakos Piraeus,home,,,,0ca7e1,,b11d1f,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+554,Anderlecht,away,,,,d28cb8,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+554,Anderlecht,home,,,,218770,3c466a,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+563,Hapoel Beer Sheva,away,,,,9286b7,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+563,Hapoel Beer Sheva,home,,,,8e9dae,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+571,Red Bull Salzburg,away,,,,115e91,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+571,Red Bull Salzburg,home,,,,dad397,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+620,Dinamo Zagreb,home,,,,fcba5a,,1a1a1a,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+80,Lyon,away,,,,d25fb8,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+80,Lyon,home,,,,bdbfd0,,535563,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+81,Marseille,away,,,,58d9f2,2d465f,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+81,Marseille,home,,,,f86e4f,422827,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1346,Coventry,home,,,,0b5741,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+211,Benfica,away,,,,42c1e8,,293678,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+211,Benfica,home,,,,d0d0ce,,060606,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+34,Newcastle,away,,,,fa6807,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+34,Newcastle,home,,,,f4d807,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+36,Fulham,away,,,,f1e831,,2f3096,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+36,Fulham,home,,,,3da2ee,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+45,Everton,away,,,,dfd315,,212017,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+45,Everton,home,,,,8ef184,,192117,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+51,Brighton,away,,,,2b2b2b,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+51,Brighton,home,,,,f35578,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+542,Alaves,away,,,,dafa9a,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+542,Alaves,home,,,,553269,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+544,Deportivo La Coruna,away,,,,28282c,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+544,Deportivo La Coruna,home,,,,218b62,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+546,Getafe,home,,,,232522,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+55,Brentford,away,,,,129e44,,282517,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+55,Brentford,home,,,,b781b7,,211522,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+567,Plzen,away,,,,f2f3b1,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+567,Plzen,home,,,,46df68,,091610,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+57,Ipswich,away,,,,8f82cd,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+57,Ipswich,home,,,,3b88a1,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+63,Leeds,away,,,,4da1d6,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+63,Leeds,home,,,,82d18d,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+637,Sturm Graz,home,,,,ddaa22,,6da210,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+64,Hull City,home,,,,1c4041,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+65,Nottingham Forest,home,,,,0e91cf,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+727,Osasuna,away,,,,ebf56e,,1f2a3a,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+727,Osasuna,home,,,,1e1f27,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+746,Sunderland,away,,,,eacf09,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+746,Sunderland,home,,,,194028,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+797,Elche,away,,,,141317,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+797,Elche,home,,,,1fa35c,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+94,Rennes,home,,,,c8e8d0,,1e3035,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1579,Monza,home,,,,64a4cc,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+160,SC Freiburg,away,,,,2e2e35,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+162,Werder Bremen,away,,,,81c9b7,,192423,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+162,Werder Bremen,home,,,,1f2124,4c3c83,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+163,Borussia Mönchengladbach,away,,,,fb6733,,231018,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+163,Borussia Mönchengladbach,home,,,,fbf62c,,17130f,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+164,FSV Mainz 05,away,,,,1b3452,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+164,FSV Mainz 05,home,,,,7cb0b4,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1660,SV Elversberg,away,,,,e6c21a,,1a1a1a,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1660,SV Elversberg,home,,,,482f70,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+169,Eintracht Frankfurt,away,,,,61aaeb,,1a1a1a,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+169,Eintracht Frankfurt,home,,,,e4da34,,262821,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+170,FC Augsburg,away,,,,242628,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+170,FC Augsburg,home,,,,cae0dd,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+174,FC Schalke 04,away,,,,573035,211f1f,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+174,FC Schalke 04,home,,,,db6d36,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+175,Hamburger SV,away,,,,d2d2d2,,1e1c1b,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+175,Hamburger SV,home,,,,dfd54d,,27221a,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+182,Union Berlin,away,,,,55c9ef,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+182,Union Berlin,home,,,,4dc6f6,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+185,SC Paderborn 07,away,,,,ebdc52,,0b0907,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4665,Racing Santander,away,,,,4aa0e8,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4665,Racing Santander,home,,,,252428,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+532,Valencia,away,,,,db81cb,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+532,Valencia,home,,,,0578d0,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+539,Levante,away,,,,1fc4a6,,1a1a1a,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+539,Levante,home,,,,cde92b,,23241a,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+728,Rayo Vallecano,away,,,,4db375,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+728,Rayo Vallecano,home,,,,171313,cf2734,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+108,Auxerre,away,,,,e65944,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+108,Auxerre,home,,,,e8fb7d,,141714,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+110,Estac Troyes,home,,,,ede443,,1a1a1a,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+111,Le Havre,away,,,,273033,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+111,Le Havre,home,,,,f560aa,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+160,SC Freiburg,home,,,,57448d,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+185,SC Paderborn 07,home,,,,23bc83,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+487,Lazio,away,,,,dbb7e7,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+487,Lazio,home,,,,6fe06c,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+488,Sassuolo,away,,,,c0080a,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+488,Sassuolo,home,,,,f2c21a,,191514,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+494,Udinese,away,,,,99d5f2,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+494,Udinese,home,,,,2a2c31,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+495,Genoa,away,,,,fb7305,,17232c,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+495,Genoa,home,,,,877e56,,102931,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+499,Atalanta,away,,,,c2c1c7,,d2202d,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+499,Atalanta,home,,,,e9f55f,,d1291f,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+500,Bologna,away,,,,212226,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+500,Bologna,home,,,,d5f767,,c8102e,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+502,Fiorentina,away,,,,131215,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+502,Fiorentina,home,,,,ed8631,,532574,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+503,Torino,away,,,,f9d805,,4e1817,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+503,Torino,home,,,,20201b,,f6e20a,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+512,Frosinone,home,,,,d44b2e,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+517,Venezia,home,,,,fb6c5b,,2e2021,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+523,Parma,away,,,,c0f667,,222514,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+523,Parma,home,,,,f56244,3c2423,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+77,Angers,away,,,,f63c3f,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+77,Angers,home,,,,bbf6f9,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+867,Lecce,away,,,,d25fb8,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+867,Lecce,home,,,,ec7655,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+91,Monaco,away,,,,94ec86,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+91,Monaco,home,,,,c8f306,,060805,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+97,Lorient,away,,,,0867d0,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+106,Stade Brestois 29,away,,,,1c2837,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+106,Stade Brestois 29,home,,,,de3c28,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+114,Paris FC,away,,,,f9e608,,0c0c0f,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+114,Paris FC,home,,,,9dedad,,050606,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1298,Le Mans,away,,,,96e99d,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1298,Le Mans,home,,,,f573d1,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+14562,Motor Lublin,away,,,,fa5133,,0b0708,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+14562,Motor Lublin,home,,,,5f3579,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+17115,Wieczysta Kraków,away,,,,053978,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+17115,Wieczysta Kraków,home,,,,651823,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+337,Slask Wroclaw,away,,,,ddf405,,090907,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+337,Slask Wroclaw,home,,,,05d7b7,,080a09,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+338,Wisla Krakow,home,,,,06614a,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+339,Legia Warszawa,away,,,,eae07f,,090806,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+339,Legia Warszawa,home,,,,a3eaaf,,0a3721,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+340,Gornik Zabrze,away,,,,93be71,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+340,Gornik Zabrze,home,,,,e95724,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+346,Korona Kielce,away,,,,aac76f,,11120f,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+346,Korona Kielce,home,,,,7495b3,,111214,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+348,Pogon Szczecin,home,,,,b3c3cb,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3484,GKS Katowice,home,,,,562f6c,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+349,Piast Gliwice,away,,,,fb8d81,,31101c,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+349,Piast Gliwice,home,,,,c3d7dd,,1d1723,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3491,Raków Częstochowa,away,,,,c6f2c6,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3491,Raków Częstochowa,home,,,,36373c,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+350,Cracovia Krakow,home,,,,fcc50f,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4248,Radomiak Radom,away,,,,fb905c,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4248,Radomiak Radom,home,,,,36363c,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+6962,Widzew Łódź,away,,,,fa67bf,,16080f,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+6962,Widzew Łódź,home,,,,76b3c9,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+84,Nice,away,,,,f452a1,,181314,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+84,Nice,home,,,,f77b05,,181412,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+95,Strasbourg,away,,,,29a88c,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+95,Strasbourg,home,,,,fb864c,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+96,Toulouse,away,,,,54a37d,,ffffff,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+96,Toulouse,home,,,,efcd54,,342b19,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1,Belgium,away,,,,f0e47e,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1,Belgium,home,,,,0ca7e0,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+10,England,away,,,,f89412,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1113,Bosnia & Herzegovina,away,,,,cf6609,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1113,Bosnia & Herzegovina,home,,,,dec90c,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1508,Congo DR,away,,,,9bd3fb,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1508,Congo DR,home,,,,099577,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1532,Algeria,away,,,,f0e47e,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1532,Algeria,home,,,,36363c,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1533,Cape Verde Islands,away,,,,f23a7c,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1533,Cape Verde Islands,home,,,,f1cd2b,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+2,France,away,,,,f86093,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+20,Australia,away,,,,272d33,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+20,Australia,home,,,,4b3096,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+2382,Ecuador,home,,,,fc5545,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+3,Croatia,away,,,,0998e5,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+3,Croatia,home,,,,8fe8a2,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+32,Egypt,away,,,,e1dc53,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+32,Egypt,home,,,,8edef9,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+341,Wisla Plock,away,,,,eae07f,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+341,Wisla Plock,home,,,,a1e9ad,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+345,Zaglebie Lubin,away,,,,1c59aa,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+345,Zaglebie Lubin,home,,,,d8d7d7,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+5529,Canada,away,,,,bca120,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+5530,Curaçao,away,,,,e393c7,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+5530,Curaçao,home,,,,fb864c,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+770,Czechia,away,,,,29a88c,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+770,Czechia,home,,,,9cedad,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+775,Austria,away,,,,f7b35d,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+775,Austria,home,,,,71a3be,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+8,Colombia,away,,,,e38ac4,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+8,Colombia,home,,,,c4c4c4,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+9,Spain,away,,,,782833,27252a,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1090,Norway,away,,,,9d9196,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+11,Panama,away,,,,99e483,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+11,Panama,home,,,,8b9693,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1108,Scotland,away,,,,5bcaee,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1108,Scotland,home,,,,eae07f,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1118,Netherlands,away,,,,06a261,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+12,Japan,home,,,,fb5e60,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+13,Senegal,away,,,,8eddf8,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+13,Senegal,home,,,,b4bb4f,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+15,Switzerland,away,,,,f8a0c9,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+15,Switzerland,home,,,,8edef9,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1501,Ivory Coast,away,,,,f693bd,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1504,Ghana,away,,,,a8ce22,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1504,Ghana,home,,,,f7aac6,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1531,South Africa,away,,,,e393c7,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1531,South Africa,home,,,,fb864c,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1548,Jordan,away,,,,1e1e1e,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1548,Jordan,home,,,,f2bd13,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1567,Iraq,away,,,,f06a22,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1567,Iraq,home,,,,e0f01c,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1568,Uzbekistan,away,,,,afeb67,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1568,Uzbekistan,home,,,,171818,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1569,Qatar,away,,,,32ad91,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+1569,Qatar,home,,,,ebe07f,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+17,South Korea,away,,,,3461ac,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+17,South Korea,home,,,,078b5a,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+22,Iran,away,,,,41b2db,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+22,Iran,home,,,,bae156,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+23,Saudi Arabia,away,,,,60c9ee,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+23,Saudi Arabia,home,,,,fae521,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+2380,Paraguay,away,,,,8eddf8,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+2380,Paraguay,home,,,,f9b35d,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+2384,USA,away,,,,fbdf56,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+2386,Haiti,home,,,,0e0e0e,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+27,Portugal,away,,,,d3dbd9,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+27,Portugal,home,,,,84dcc4,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+28,Tunisia,away,,,,e88c48,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+28,Tunisia,home,,,,88b7e8,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+31,Morocco,away,,,,98c153,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+31,Morocco,home,,,,749db3,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+4673,New Zealand,away,,,,6ed7f8,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+4673,New Zealand,home,,,,b5b824,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+5,Sweden,away,,,,e393c7,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+5,Sweden,home,,,,c8c5c2,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+7,Uruguay,away,,,,079761,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+7,Uruguay,home,,,,c00930,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+777,Türkiye,away,,,,09a266,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+777,Türkiye,home,,,,4c87cf,,,"footballkitarchive.com 2026 goalkeeper kit (GK1=home, GK2=away)"
+212,FC Porto,home,,,,d9ef88,,182f4c,footballkitarchive.com 2026-27 goalkeeper kit (GK1=home)
+172,VfB Stuttgart,home,,,,0fbe06,,0c1b35,footballkitarchive.com 2026-27 goalkeeper kit (GK1=home)
+1011,FC ST. Gallen,away,151615,23634b,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+1011,FC ST. Gallen,home,20654b,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+1012,FC Thun,away,,,c31530,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+1012,FC Thun,home,b4042e,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+108,Auxerre,away,16181a,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+1163,Ilves,away,168159,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+1163,Ilves,home,d7b515,,1f1c0f,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+1164,Inter Turku,away,b71414,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+1164,Inter Turku,home,161718,204b78,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+12733,Ballkani,home,f97b2a,,25100c,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+1346,Coventry,home,,,fb7963,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+1426,CSKA 1948,away,,,de0606,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+1426,CSKA 1948,home,c3152c,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+14281,Drita,away,,,d02223,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+15847,Atert Bissen,away,121111,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+15847,Atert Bissen,home,f2c909,,121111,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+170,FC Augsburg,away,056070,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+170,FC Augsburg,home,e4dcd4,,792b2f,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+2257,Dunajska Streda,away,202130,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+2257,Dunajska Streda,home,e8ba30,,2a4090,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+2262,Dinamo Tbilisi,away,222322,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+2273,FC Levadia Tallinn,away,,,2a2d47,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+2273,FC Levadia Tallinn,home,147c4c,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+2392,Debreceni VSC,away,,,c21920,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+2392,Debreceni VSC,home,c0051a,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+249,Hibernian,away,e4e0cd,,1e4d33,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+249,Hibernian,home,32584a,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+319,Brann,away,212026,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+319,Brann,home,c00a1e,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3364,Borac Banja Luka,away,,,b5282e,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3364,Borac Banja Luka,home,c22529,1c578e,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3499,Dila,away,252841,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3499,Dila,home,cf191d,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3502,FC Iberia 1999,away,ce1919,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3502,FC Iberia 1999,home,,,272727,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+356,Caernarfon Town,away,7ec7dd,,a22c19,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+356,Caernarfon Town,home,e9df13,,287e3f,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+357,GAP Connah S Quay FC,away,262626,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+357,GAP Connah S Quay FC,home,eb1212,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+366,IFK Goteborg,away,,,0d2673,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3684,FC Noah,away,26252c,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3684,FC Noah,home,,,1c1b1f,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3723,Hradec Králové,away,f1cc0e,,18150e,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+388,Bate Borisov,home,f3d907,,04057e,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+397,FC Midtjylland,away,,,100d0c,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+397,FC Midtjylland,home,141111,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+400,FC Copenhagen,home,ffffff,,134d99,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+406,Aarhus,away,101328,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+406,Aarhus,home,,,2f3547,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+4133,HB Torshavn,away,,,151515,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+4133,HB Torshavn,home,b31514,181515,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+4358,Aluminij,home,e51722,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+4360,Celje,away,e7551a,,1f3072,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+4360,Celje,home,131f5e,,dfc52f,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+45,Everton,away,,,24214c,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+4501,Hapoel Tel Aviv,away,,,bd1a1f,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+4501,Hapoel Tel Aviv,home,a81a26,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+4626,Hamrun Spartans,away,3facbb,,2a2a2a,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+49,Chelsea,away,131313,,f4d458,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+502,Fiorentina,away,,,623b8d,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+502,Fiorentina,home,633391,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+51,Brighton,away,,,084899,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+51,Brighton,home,053588,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+512,Frosinone,away,,,1e212d,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+512,Frosinone,home,d3ac5b,,284e7b,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+540,Espanyol,home,,,0e0f12,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+549,Beşiktaş,home,,,0f0f0f,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+554,Anderlecht,away,,,412c75,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+554,Anderlecht,home,432e76,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+559,FCSB,away,f85210,,100d0d,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+559,FCSB,home,04398b,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+562,FC Astana,away,123f96,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+57,Ipswich,away,,,191714,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+57,Ipswich,home,12338c,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+572,Dynamo Kyiv,away,213d7a,,e17207,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+572,Dynamo Kyiv,home,,,385e96,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+573,FK Partizan,away,0c4480,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+586,FK Zalgiris Vilnius,away,181818,,e26412,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+586,FK Zalgiris Vilnius,home,,,c93811,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+602,Apollon Limassol,away,183167,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+602,Apollon Limassol,home,,,1f386f,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+606,FC Lugano,away,b5c0c4,,090a0d,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+606,FC Lugano,home,15171b,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+608,HNK Hajduk Split,away,0c192e,b0061c,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+608,HNK Hajduk Split,home,,,d02530,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+611,Fenerbahçe,away,ebdfaa,,131945,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+620,Dinamo Zagreb,away,,,0748b2,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+620,Dinamo Zagreb,home,0c3e85,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+64,Hull City,home,f99105,231d1b,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+645,Galatasaray,away,4a4246,,f9c75f,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+649,HJK Helsinki,away,172241,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+651,Ferencvarosi TC,away,0c0d10,,b1a786,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+657,Beitar Jerusalem,away,d0cbbc,,211611,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+66,Aston Villa,home,,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+661,FK Liepaja,away,143f3c,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+669,Coleraine FC,home,,,05488d,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+670,Derry City,away,262629,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+679,FK Sarajevo,away,,,4a1a1e,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+679,FK Sarajevo,home,5a1a20,,e8e0d0,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+797,Elche,away,331d52,,967144,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+797,Elche,home,,,1e2520,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+853,CSKA Sofia,away,,,b0242e,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+853,CSKA Sofia,home,ca0611,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+895,Como,away,ffffff,,0d223d,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+895,Como,home,124871,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+1011,FC ST. Gallen,away,,,,f2b81e,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1011,FC ST. Gallen,home,,,,fb6998,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1012,FC Thun,home,,,,222223,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1122,FK Jablonec,away,,,,6f5590,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1122,FK Jablonec,home,,,,201b1b,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1163,Ilves,away,,,,f66f32,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1163,Ilves,home,,,,93c3e2,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1164,Inter Turku,away,,,,3fa585,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1164,Inter Turku,home,,,,f6c437,,1a1a1a,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+12733,Ballkani,home,,,,234b93,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1426,CSKA 1948,home,,,,accac5,,11141f,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+14281,Drita,away,,,,b8f565,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+14281,Drita,home,,,,f65d52,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+15847,Atert Bissen,away,,,,f0603f,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+15847,Atert Bissen,home,,,,b7e251,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+194,Ajax,away,,,,49b7a2,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+21,Denmark,away,,,,075846,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+21,Denmark,home,,,,38343a,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+2262,Dinamo Tbilisi,home,,,,e93a31,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+2273,FC Levadia Tallinn,away,,,,f3cb47,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+2273,FC Levadia Tallinn,home,,,,b3232d,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+2392,Debreceni VSC,away,,,,161923,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+2392,Debreceni VSC,home,,,,fbf28d,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+249,Hibernian,away,,,,c41c1c,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+249,Hibernian,home,,,,f6b1ba,,130d0f,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+319,Brann,away,,,,3d3b4b,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+319,Brann,home,,,,d0bb12,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3364,Borac Banja Luka,away,,,,f8e03c,,d70f0a,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3364,Borac Banja Luka,home,,,,f18c0e,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3499,Dila,home,,,,f2e778,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+35,Bournemouth,away,,,,81d4fa,2b72dc,fb70a0,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3502,FC Iberia 1999,away,,,,473170,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3502,FC Iberia 1999,home,,,,e1ea9c,,1a1a1a,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+356,Caernarfon Town,home,,,,472b7d,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+366,IFK Goteborg,away,,,,cf6e93,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+366,IFK Goteborg,home,,,,1b1a1b,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3684,FC Noah,away,,,,d5dc10,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3684,FC Noah,home,,,,f99e79,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3723,Hradec Králové,away,,,,0b90db,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3723,Hradec Králové,home,,,,93eb3f,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+388,Bate Borisov,home,,,,0592f4,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+394,Dinamo Minsk,away,,,,d81a2a,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+394,Dinamo Minsk,home,,,,27292d,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+397,FC Midtjylland,away,,,,900c3e,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+406,Aarhus,away,,,,e35436,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+406,Aarhus,home,,,,1c191a,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4358,Aluminij,away,,,,373c48,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4358,Aluminij,home,,,,dcd04a,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4501,Hapoel Tel Aviv,home,,,,275495,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4625,Floriana,home,,,,f5e244,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+559,FCSB,away,,,,e8cb09,,070605,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+559,FCSB,home,,,,12181a,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+562,FC Astana,home,,,,36363c,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+564,Başakşehir,away,,,,7393c7,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+564,Başakşehir,home,,,,1a1a1a,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+572,Dynamo Kyiv,away,,,,e4f745,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+572,Dynamo Kyiv,home,,,,222b30,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+573,FK Partizan,away,,,,f15606,,1a1a1a,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+573,FK Partizan,home,,,,2d8153,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+582,Alashkert,home,,,,ecbc28,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+586,FK Zalgiris Vilnius,home,,,,12130f,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+601,Austria Vienna,away,,,,45454b,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+601,Austria Vienna,home,,,,c5281f,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+602,Apollon Limassol,home,,,,1a1b1a,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+606,FC Lugano,away,,,,0ca05a,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+606,FC Lugano,home,,,,d33442,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+608,HNK Hajduk Split,home,,,,f3f67c,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+645,Galatasaray,away,,,,edc80a,,0b0907,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+649,HJK Helsinki,away,,,,fb7430,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+657,Beitar Jerusalem,away,,,,c9749b,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+657,Beitar Jerusalem,home,,,,0c927d,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+66,Aston Villa,away,,,,2d2b31,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+660,FC Vaduz,away,,,,e2f8b5,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+669,Coleraine FC,home,,,,3f3e40,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+670,Derry City,away,,,,ccc8ca,,1d1b20,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+670,Derry City,home,,,,212222,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+768,Italy,away,,,,e1e159,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+768,Italy,home,,,,6a0b26,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+769,Hungary,away,,,,f0e47e,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+769,Hungary,home,,,,fbeb58,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+853,CSKA Sofia,away,,,,5e3579,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+853,CSKA Sofia,home,,,,d3e942,,373a29,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+10124,Riga,away,2c3a5e,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+10124,Riga,home,1b7acc,ffffff,2c364b,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+1120,Spartak Trnava,away,,,1c1c1c,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+1120,Spartak Trnava,home,151515,ba080b,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+14507,Marsaxlokk,home,061f95,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+1483,NK Varazdin,away,e76a29,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+1483,NK Varazdin,home,1458a6,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+15576,Malisheva,home,063cab,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+162,Werder Bremen,away,1b3029,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+162,Werder Bremen,home,065937,ffffff,065937,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+17161,LNZ Cherkasy,away,dcb526,,551688,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+173,RB Leipzig,away,d3272a,,,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+173,RB Leipzig,home,,,c82334,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+2036,UNA Strassen,home,9e051a,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+2191,Penybont,away,e7e1d4,,1e1e1d,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+2191,Penybont,home,1d3281,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+2240,Mjallby AIF,away,,,232626,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+2240,Mjallby AIF,home,f9db10,,14110a,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+2249,La Fiorita,home,152332,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+228,Sporting CP,home,,,2b493b,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+2390,Paks,away,0f1217,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+2390,Paks,home,074032,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+256,Motherwell,away,772b31,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+2599,Universitatea Cluj,away,292a2d,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+274,Valur Reykjavik,away,212020,,8f273b,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+274,Valur Reykjavik,home,af1212,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+275,Stjarnan,away,,,156754,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+278,Vikingur Reykjavik,away,,,682f2c,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+278,Vikingur Reykjavik,home,8c1919,1a1615,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+321,Lillestrom,home,f0c823,,171612,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+325,Tromso,away,173c5c,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+34,Newcastle,away,212d3d,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3402,Omonia Nicosia,away,38444b,,81dc10,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3402,Omonia Nicosia,home,,,086446,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3403,Pafos,home,559acc,ffffff,181916,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+348,Pogon Szczecin,home,16243e,5e1523,e2c88b,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3528,Paide,away,,,1f1f1e,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3528,Paide,home,213963,de2625,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+354,The New Saints,away,043578,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3554,Žilina,away,127439,,c0113a,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3554,Žilina,home,f0e112,,c21238,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3740,Mornar,home,0c2067,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3854,Shelbourne,away,21222b,,d6b688,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3854,Shelbourne,home,bf1b22,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3872,Kauno Žalgiris,away,,,e31111,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3872,Kauno Žalgiris,home,1a614a,,e31111,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3874,Panevėžys,away,c41925,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3874,Panevėžys,away,c41925,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+3874,Panevėžys,home,2764b7,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+4374,Koper,away,134376,,e7c833,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+4633,Zimbru,away,068d6a,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+4633,Zimbru,home,e8c81a,,,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+496,Juventus,home,,,ac9657,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+5354,Larne,home,ba050a,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+536,Sevilla,away,eb1e26,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+536,Sevilla,home,,,c8102e,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+539,Levante,home,342c3f,a2262f,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+550,Shakhtar Donetsk,away,cce9ed,,b8304a,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+550,Shakhtar Donetsk,home,252528,fb893b,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+556,Qarabag,away,ffffff,,1a1a1a,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+556,Qarabag,home,1a1a1a,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+560,Slavia Praha,away,191719,,e13022,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+560,Slavia Praha,home,dd050d,ffffff,081945,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+566,Ludogorets,home,18694b,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+567,Plzen,away,784a48,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+567,Plzen,home,0b69db,d61030,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+574,Vardar Skopje,away,,,223a59,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+574,Vardar Skopje,home,d71313,1c1919,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+580,Vikingur Gota,away,1e1e1e,,7a6f4e,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+580,Vikingur Gota,home,9dbad7,,191b1c,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+583,Linfield,home,054475,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+588,Zrinjski,away,252020,7a1721,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+588,Zrinjski,home,,,b21e1e,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+604,Maccabi Tel Aviv,away,0c2556,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+604,Maccabi Tel Aviv,home,ecc33a,,322e78,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+617,Panathinaikos,away,,,0a4a41,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+617,Panathinaikos,home,064e42,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+619,PAOK,away,,,141315,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+628,Sparta Praha,away,,,933e5f,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+628,Sparta Praha,home,8a2f3c,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+632,Universitatea Craiova,away,0567c9,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+632,Universitatea Craiova,home,,,0b74c8,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+646,Levski Sofia,away,d7ceb1,,1e2847,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+646,Levski Sofia,home,094485,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+65,Nottingham Forest,away,1a383a,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+65,Nottingham Forest,home,a7161d,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+652,Shamrock Rovers,away,191919,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+652,Shamrock Rovers,home,16654f,ffffff,18201e,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+656,Slovan Bratislava,away,b4b4b4,,191919,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+656,Slovan Bratislava,home,7b9fc0,,181c20,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+659,Valletta FC,away,d50605,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+659,Valletta FC,home,,,363537,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+662,Kalju Nomme,away,,,171717,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+662,Kalju Nomme,home,181818,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+682,NSI Runavik,home,e5b133,,231d13,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+685,Torpedo Kutaisi,away,212121,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+685,Torpedo Kutaisi,home,,,2a2a2a,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+701,KI Klaksvik,home,1e4773,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+702,Vojvodina,away,214779,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+702,Vojvodina,home,ca2626,ffffff,1c435f,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+728,Rayo Vallecano,away,f10730,ffffff,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+728,Rayo Vallecano,home,,,d2950a,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+759,Viking,away,ffffff,,211e24,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+759,Viking,home,171822,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+7808,ML Vitebsk,away,f80576,,20111a,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+7808,ML Vitebsk,home,e5e261,,1b1f1e,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+84,Nice,away,,,333031,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+84,Nice,home,c0202b,262424,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+867,Lecce,away,,,131f33,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+867,Lecce,home,f0d334,b21f27,232630,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+998,Trabzonspor,away,77aff2,,ffffff,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+998,Trabzonspor,home,561724,88b7eb,e8ce8e,,,,footballkitarchive.com 2026-27 kit photo (number from sponsor)
+10124,Riga,away,,,,c8f0dc,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+10124,Riga,home,,,,f6572d,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1091,Slovenia,away,,,,fa6c3a,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1091,Slovenia,home,,,,ecbe10,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1120,Spartak Trnava,home,,,,fc93ca,,150d0d,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+116,Lens,away,,,,e293c7,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+12360,Železničar Pančevo,home,,,,05b5be,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+1483,NK Varazdin,home,,,,9ce909,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+15576,Malisheva,home,,,,159f94,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+17161,LNZ Cherkasy,home,,,,ade02d,,3d4d52,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+2036,UNA Strassen,home,,,,e5e486,,0b0a0c,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+2191,Penybont,away,,,,76b2c9,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+2191,Penybont,home,,,,06743b,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+2240,Mjallby AIF,away,,,,1e1d22,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+2240,Mjallby AIF,home,,,,e8c21a,,1a1a1a,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+228,Sporting CP,away,,,,532a7a,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+24,Poland,away,,,,ebd52c,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+24,Poland,home,,,,38926d,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+256,Motherwell,away,,,,dee4f7,,0c0e17,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+256,Motherwell,home,,,,1c1a1a,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+2599,Universitatea Cluj,away,,,,0c927a,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+2599,Universitatea Cluj,home,,,,df4830,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+275,Stjarnan,home,,,,d8152f,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+278,Vikingur Reykjavik,away,,,,7a52bc,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+278,Vikingur Reykjavik,home,,,,c9a83a,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+325,Tromso,away,,,,6353a0,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+325,Tromso,home,,,,2c333c,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3403,Pafos,away,,,,dad892,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3403,Pafos,home,,,,de5f41,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3528,Paide,home,,,,f7c006,,1e3549,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+354,The New Saints,away,,,,f44626,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+354,The New Saints,home,,,,9ece0d,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3554,Žilina,home,,,,0e1418,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3740,Mornar,away,,,,08080b,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3740,Mornar,home,,,,a1cb07,,1a1a1a,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3854,Shelbourne,away,,,,a59cbb,,1e212d,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3854,Shelbourne,home,,,,85b8b4,,1b242f,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3872,Kauno Žalgiris,away,,,,f4de07,,d0102a,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3872,Kauno Žalgiris,home,,,,0a83d3,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3874,Panevėžys,home,,,,0d0d0d,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+415,Twente,away,,,,fa9b3a,,30231f,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+415,Twente,home,,,,44ee5a,,061207,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4633,Zimbru,away,,,,e8ebf9,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4633,Zimbru,home,,,,363b3f,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+556,Qarabag,away,,,,9fc7e8,,2a3a5a,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+556,Qarabag,home,,,,c6f0c5,,1f201f,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+566,Ludogorets,away,,,,e5e067,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+566,Ludogorets,home,,,,fb9651,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+568,Sheriff Tiraspol,home,,,,95e6c6,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+574,Vardar Skopje,home,,,,e8c41a,,1a1a1a,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+580,Vikingur Gota,home,,,,f07e48,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+588,Zrinjski,away,,,,e2f17d,,1a1a1a,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+588,Zrinjski,home,,,,41b8be,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+604,Maccabi Tel Aviv,home,,,,1c1a1e,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+617,Panathinaikos,home,,,,212123,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+619,PAOK,away,,,,fa533a,,1b0f11,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+619,PAOK,home,,,,3c266b,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+632,Universitatea Craiova,away,,,,0f9d89,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+652,Shamrock Rovers,away,,,,c0d740,,1a1a1a,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+652,Shamrock Rovers,home,,,,3a4351,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+656,Slovan Bratislava,away,,,,f8303a,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+662,Kalju Nomme,home,,,,7ddc5f,,1a1a1a,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+667,Lincoln Red Imps FC,away,,,,3f868a,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+667,Lincoln Red Imps FC,home,,,,085bba,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+682,NSI Runavik,away,,,,05774d,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+682,NSI Runavik,home,,,,4d4d4b,,ffffff,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+685,Torpedo Kutaisi,away,,,,ebed9e,,080806,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+685,Torpedo Kutaisi,home,,,,b7eac9,,070908,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+702,Vojvodina,home,,,,0c9caf,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+772,Ukraine,away,,,,d25fb8,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+772,Ukraine,home,,,,c8c5c2,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+773,Slovakia,away,,,,c5da54,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+773,Slovakia,home,,,,fb6546,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+781,Rapid Vienna,away,,,,d7f728,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+781,Rapid Vienna,home,,,,ca2b1b,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+79,Lille,away,,,,f96c4d,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+998,Trabzonspor,away,,,,5b8cb3,,191b1d,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+998,Trabzonspor,home,,,,97c76c,,1b1d19,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+194,Ajax,home,,,,4ebaa4,4ebaa4,e7e6df,user
+582,Alashkert,home,100e12,23212a,fafafa,,,,user
+582,Alashkert,away,ffffff,b7b6ba,0d0d0f,ecbc28,ecbc28,0d0d0f,user
+778,Albania,home,fc0137,212026,fafafa,d26b40,d64a37,fafafa,user
+778,Albania,away,,,,d26b40,d64a37,fafafa,user
+1532,Algeria,home,f3f3f3,f3f3f3,038869,,,,user
+1532,Algeria,away,038869,038869,f3f3f3,,,,user
+4358,Aluminij,away,bfbfbf,bfbfbf,5d0105,,,,user
+77,Angers,home,ffffff,000000,f4c18a,,,,user
+602,Apollon Limassol,away,183167,183167,fafafa,e5f5df,e5f5df,0d0d0f,user
+3683,Ararat-Armenia,home,,,0d0d0f,,,,user
+492,Napoli,home,,,,daa723,,0882c6,"official club store 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+492,Napoli,away,,,,3c6c75,549ea2,d0d5da,"official club store 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+254,Heart Of Midlothian,home,,,,ea4f22,,e7e1e5,"official club store 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+254,Heart Of Midlothian,away,,,,262327,,e0e0e0,"official club store 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+536,Sevilla,home,,,,ea6dcf,,,"official club store 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+168,Bayer Leverkusen,home,,,,e4e954,,0d0d0f,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+168,Bayer Leverkusen,away,,,,e0795a,,0d0d0f,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+217,SC Braga,home,,,,148459,,fafafa,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+217,SC Braga,away,,,,1a1a1a,,fafafa,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+257,Rangers,home,,,,f3f8fc,9edfe7,0d0d0f,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+257,Rangers,away,,,,be0f27,,fafafa,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+363,Hammarby FF,home,,,,2d292a,,fafafa,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+363,Hammarby FF,away,,,,e2ce17,,317b42,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+398,FC Nordsjaelland,home,,,,0fbc9b,,90dec4,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+398,FC Nordsjaelland,away,,,,e8b830,a61a28,a61a28,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+598,FK Crvena Zvezda,home,,,,383837,f87839,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+598,FK Crvena Zvezda,away,,,,ade133,f34889,0a0a07,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+630,FC Sion,home,,,,d5e025,,212013,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+631,Gent,home,,,,5c100b,,fafafa,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+664,Kairat Almaty,home,,,,c3c6c8,,141415,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+664,Kairat Almaty,away,,,,974398,f9951d,fafafa,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+701,KI Klaksvik,home,,,,1e2a30,,faf8f7,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+701,KI Klaksvik,away,,,,0a4a45,,faf8f7,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+709,Pyunik Yerevan,home,,,,322425,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+735,St. Truiden,home,,,,dd2a05,,0d0d0f,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+2246,CFR 1907 Cluj,home,,,,079e76,,fafafa,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+2246,CFR 1907 Cluj,away,,,,f5e10a,,0d0d0f,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+2259,FK Tobol Kostanay,home,,,,eca06d,,571e11,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+2259,FK Tobol Kostanay,away,,,,a67fa4,,eae0cf,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3327,Egnatia Rrogozhinë,home,,,,d2ae3c,,120b07,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3339,Vllaznia Shkodër,home,,,,d0d554,,0d0d0f,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3339,Vllaznia Shkodër,away,,,,1b1d24,,fafafa,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3342,Inter Club d'Escaldes,home,,,,59b235,,0f1b0e,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3381,Velež,home,,,,f3cd06,,bc1133,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3381,Velež,away,,,,045dc8,042168,fafafa,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3840,Bohemians,home,,,,111114,,d0202a,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+3861,Hegelmann Litauen,home,,,,0a0a0b,,fafafa,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4135,Auda,home,,,,b3b010,,0d0d0f,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4135,Auda,away,,,,f8654c,,0d0d0f,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4160,Rīgas FS,home,,,,111011,,e5e8e6,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4160,Rīgas FS,away,,,,dcc908,,0d0d0f,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+4165,Vestri,home,,,,a9090f,,edd8d0,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+5354,Larne,home,,,,c9c9d2,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+5354,Larne,away,,,,118766,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+6496,Polessya,home,,,,54336d,,fafafa,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+6496,Polessya,away,,,,afb4b2,,,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+7808,ML Vitebsk,home,,,,0dbd55,,081011,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+7808,ML Vitebsk,away,,,,7b50aa,,e3eaea,"footballkitarchive.com 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+687,Flora Tallinn,home,,,,e8501f,,fafafa,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+687,Flora Tallinn,away,,,,90d8cc,,,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+2270,Neftchi Baku,home,,,,d4e062,,242826,"footballkitarchive.com goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+400,FC Copenhagen,home,,,,048b5b,0daa80,e8e7e2,"official club store 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+400,FC Copenhagen,away,,,,183541,0e5c41,f0f1f1,"official club store 2026-27 goalkeeper kit (GK1=home, GK2=away; number from sponsor)"
+540,Espanyol,home,,,,8a8d91,e75480,,"web 2026-27 goalkeeper kit (GK1=home, GK2=away)"
+192,1. FC Köln,away,e12d36,e12d36,fafafa,159eed,159eed,a8a34d,user
+614,AEK Larnaca,away,191717,034e30,fafafa,,,,user
+194,Ajax,home,,,,2a2a2b,2a2a2b,e7e6df,user
+194,Ajax,away,,,,14a386,4eb9a5,fafafa,user
+542,Alaves,home,0950af,0950af,fafafa,553269,553269,fafafa,user
+554,Anderlecht,away,,,,b0759a,b0759a,ffffff,user
+192,1. FC Köln,away,,,,43fffb,43fffb,736f35,user
+194,Ajax,away,,,,14a386,3e9484,fafafa,user
+77,Angers,home,fafafa,0d0d0f,b88367,,,,user
+77,Angers,away,fafafa,fafafa,888a8f,f63c3f,f63c3f,fafafa,user
+26,Argentina,away,0d0d0f,4031b8,ffffff,1abc9c,255ee3,0d0d0f,user
+42,Arsenal,home,c50c24,c50c24,fafafa,,,,user
+499,Atalanta,home,000082,0d0d0f,d2202d,,,,user
+499,Atalanta,away,fafafa,fafafa,d2202d,d2202d,d2202d,fafafa,user
+530,Atletico Madrid,home,d42030,ffffff,181c52,,,,user
+3345,Atlètic Club d'Escaldes,home,,,,fa49a0,fae6f5,0d0d0f,user
+3345,Atlètic Club d'Escaldes,away,cb253f,cb253f,fafafa,fae6f5,fa49a0,0d0d0f,user
+657,Beitar Jerusalem,home,858500,000000,fafafa,,,,user
+549,Beşiktaş,away,0d0d0f,0d0d0f,fafafa,,,,user
+165,Borussia Dortmund,away,,,,cf72ad,732d69,fafafa,user
+35,Bournemouth,home,770000,222121,fafafa,6b69c4,4295ad,fafafa,user
+35,Bournemouth,away,a4a0da,6a60a6,0d0d0f,81d4fa,2b72dc,0d0d0f,user
+4359,Bravo,home,,,,d3091d,d3091d,fafafa,user
+4359,Bravo,away,,,,f96326,f96326,0d0d0f,user
+55,Brentford,home,e30932,fafafa,231a1d,,,,user
+2246,CFR 1907 Cluj,home,c90000,fafafa,0d0d0f,,,,user
+490,Cagliari,home,022249,ae0c21,fafafa,ece85d,ece85d,0d0d0f,user
+490,Cagliari,away,fafafa,fafafa,1f3a72,fd724c,fd724c,0d0d0f,user
+247,Celtic,home,fafafa,068447,0d0d0f,,,,user
+669,Coleraine FC,home,fafafa,0370ff,0d0d0f,,,,user
+895,Como,away,fafafa,fafafa,0d223d,238f77,238f77,fafafa,user
+1346,Coventry,home,fafafa,6fe3ff,b05545,0b5741,0b5741,fafafa,user
+544,Deportivo La Coruna,home,0069ff,fafafa,0d0d0f,,,,user
+3745,Dečić,home,,,,7be3e1,7be3e1,0d0d0f,user
+3745,Dečić,away,,,,fa6c40,fa6c40,0d0d0f,user
+3326,Dinamo Tirana,home,,,,65efc6,65efc6,0d0d0f,user
+3326,Dinamo Tirana,away,364560,364560,fafafa,152024,152024,fafafa,user
+14393,Dukagjini,home,,,,9c8c2d,0d0d0f,fafafa,user
+14393,Dukagjini,away,,,,0d0d0f,9c8c2d,fafafa,user
+2257,Dunajska Streda,home,,,,f3f3f3,e7e7e7,0d0d0f,user
+2257,Dunajska Streda,away,202130,6a273a,ffffff,e7e7e7,f3f3f3,0d0d0f,user
+540,Espanyol,home,ffffff,0069ff,0e0f12,,,,user
+10125,Europa,home,00594f,1b1b1b,fafafa,efb455,efb455,0d0d0f,user
+10125,Europa,away,fafafa,d0c25e,0d0d0f,efb455,efb455,0d0d0f,user
+400,FC Copenhagen,home,,,,048b5b,0c9671,fafafa,user
+684,FC Differdange 03,home,a30000,0d0d0f,fafafa,1b8c52,154129,fafafa,user
+684,FC Differdange 03,away,0d0d0f,a30000,fafafa,185898,1f3866,fafafa,user
+398,FC Nordsjaelland,home,,,,0fbc9b,0fbc9b,0d0d0f,user
+398,FC Nordsjaelland,away,,,,e8b830,d62234,0d0d0f,user
+212,FC Porto,home,ffffff,029fff,850202,,,,user
+591,FC Santa Coloma,home,,,,67957d,67957d,0d0d0f,user
+591,FC Santa Coloma,away,ff0000,ff0000,fafafa,67957d,67957d,0d0d0f,user
+598,FK Crvena Zvezda,home,,,,383837,cf642f,fafafa,user
+661,FK Liepaja,home,,,,f9f467,f9f467,d65600,user
+661,FK Liepaja,away,,,,0b7eb3,0b7eb3,fafafa,user
+573,FK Partizan,home,0d0d0f,0d0d0f,fafafa,,,,user
+679,FK Sarajevo,home,,,,f67f16,f48706,0d0d0f,user
+679,FK Sarajevo,away,fafafa,fafafa,4a1a1e,f48706,f67f16,0d0d0f,user
+2259,FK Tobol Kostanay,away,,,,856583,856583,eae0cf,user
+586,FK Zalgiris Vilnius,home,ffffff,52de50,b5320f,,,,user
+164,FSV Mainz 05,home,ff0000,ff0000,fafafa,669194,669194,fafafa,user
+611,Fenerbahçe,home,ffff00,005ae8,0d0d0f,,,,user
+36,Fulham,home,fafafa,fafafa,0b0a0f,005ae8,005ae8,fafafa,user
+357,GAP Connah S Quay FC,home,eb1212,eb1212,fafafa,7f129b,7f129b,fafafa,user
+357,GAP Connah S Quay FC,away,262626,262626,fafafa,d17919,d17919,fafafa,user
+2170,Gais,home,,,,008a7d,026461,fafafa,user
+2170,Gais,away,fafafa,fafafa,0d0d0f,ce2d32,ce2d32,fafafa,user
+645,Galatasaray,home,990415,a37a34,fafafa,,,,user
+631,Gent,home,005ae8,ffffff,0d0d0f,,,,user
+1104,Georgia,home,ebebed,d10236,0d0d0f,a6ce91,a6ce91,0d0d0f,user
+1104,Georgia,away,252525,d3335a,fafafa,c0f1fb,c0f1fb,0d0d0f,user
+25,Germany,home,,,,0d0d0f,0d0d0f,fafafa,user
+25,Germany,away,,,,c27c52,1a2a5e,fafafa,user
+5352,Glentoran,home,29815f,85332e,fafafa,6b3c86,5c2d77,fafafa,user
+5352,Glentoran,away,d5a87a,d5a87a,0d0d0f,eeff05,c7e000,0d0d0f,user
+4133,HB Torshavn,home,b31514,181515,fafafa,f1d400,f6c20d,0d0d0f,user
+4133,HB Torshavn,away,009150,000000,fafafa,f6c20d,f1d400,0d0d0f,user
+649,HJK Helsinki,home,ffffff,0359ff,0d0d0f,,,,user
+561,HNK Rijeka,home,,,,80b6f9,ad3751,0d0d0f,user
+561,HNK Rijeka,away,183c6c,2a4a79,fafafa,ad3751,80b6f9,0d0d0f,user
+4626,Hamrun Spartans,home,0d0d0f,ff0000,fafafa,f9558d,f9558d,0d0d0f,user
+4626,Hamrun Spartans,away,,,,7c8387,343b45,fafafa,user
+254,Heart Of Midlothian,home,,,,ea4f22,ea4f22,fafafa,user
+64,Hull City,home,c77404,231d1b,fafafa,,,,user
+64,Hull City,away,fafafa,fafafa,1a1a1a,a87c88,000000,fafafa,user
+366,IFK Goteborg,home,005dff,ffffff,0d0d0f,1b1a1b,1b1a1b,fafafa,user
+366,IFK Goteborg,away,0d0d0f,0d0d0f,1d54ff,cf6e93,cf6e93,fafafa,user
+57,Ipswich,away,f7ebc8,787362,0d0d0f,8f82cd,8f82cd,fafafa,user
+768,Italy,home,036cc8,036cc8,ffdfb3,,,,user
+12,Japan,away,,,,ffe600,2a5cf5,0d0d0f,user
+496,Juventus,home,fafafa,0d0d0f,857443,,,,user
+664,Kairat Almaty,away,,,,974398,cc7a18,fafafa,user
+3872,Kauno Žalgiris,home,268f6d,268f6d,520e19,,,,user
+4374,Koper,home,fa9a18,efc92c,194a76,056a37,056a37,fafafa,user
+4374,Koper,away,104379,104379,e7c833,8f182c,8f182c,fafafa,user
+1165,KuPS,home,,,,f99f71,fe793d,0d0d0f,user
+1165,KuPS,away,fafafa,fafafa,0d0d0f,fe793d,f99f71,0d0d0f,user
+2249,La Fiorita,home,152332,152332,fafafa,fde101,fde101,0d0d0f,user
+2249,La Fiorita,away,e3e3e3,e4e4e8,0d0d0f,5e159a,db3af1,fafafa,user
+1026,Lask Linz,home,968414,0d0d0f,fafafa,3a4da1,29324c,fafafa,user
+1026,Lask Linz,away,,,,aeb2b5,aeb2b5,0d0d0f,user
+111,Le Havre,home,1c2b41,6697b0,fafafa,,,,user
+867,Lecce,home,f0d334,e62832,232630,c45e2f,c45e2f,fafafa,user
+867,Lecce,away,132236,132236,fafafa,d25fb8,d25fb8,fafafa,user
+347,Lech Poznan,home,014bff,fafafa,0d0d0f,,,,user
+116,Lens,home,f7cc1e,f7cc1e,ab2a1c,9dedad,9dedad,0d0d0f,user
+116,Lens,away,3c3d40,3c3d40,fafafa,a66c92,a66c92,fafafa,user
+539,Levante,away,0d0d0f,0d0d0f,fafafa,,,,user
+646,Levski Sofia,home,094485,094485,fafafa,c7419e,c7419e,fafafa,user
+646,Levski Sofia,away,,,,bffaca,37bb8f,0d0d0f,user
+583,Linfield,home,054475,054475,fafafa,5e159a,db3af1,fafafa,user
+583,Linfield,away,2f1824,876878,bcddef,dcf406,9dedad,0d0d0f,user
+535,Malaga,home,fafafa,96bcf0,0a2a6e,f63c28,d96c4e,fafafa,user
+535,Malaga,away,,,,dcf406,f7cc1e,0d0d0f,user
+50,Manchester City,home,54898f,54898f,fafafa,d16400,000000,fafafa,user
+14507,Marsaxlokk,home,061f95,061f95,fafafa,118855,118855,fafafa,user
+14507,Marsaxlokk,away,f0d334,f0d334,0d0d0f,990c30,990c30,fafafa,user
+81,Marseille,home,fafafa,fafafa,0b92e5,d96045,422827,fafafa,user
+81,Marseille,away,333745,333745,fafafa,3c95a6,2d465f,fafafa,user
+16,Mexico,home,,,,c7528c,6a2c91,fafafa,user
+691,Milsami Orhei,home,,,,dcf406,f7cc1e,0d0d0f,user
+691,Milsami Orhei,away,fafafa,fafafa,0d0d0f,0d0d0f,0d0d0f,94ec86,user
+91,Monaco,away,,,,118855,118855,fafafa,user
+1579,Monza,home,,,,0f7fc4,0f7fc4,fafafa,user
+1579,Monza,away,fafafa,fafafa,111111,0f7fc4,0f7fc4,fafafa,user
+256,Motherwell,home,b07e23,6c1b1e,fafafa,1c1a1a,1c1a1a,fafafa,user
+492,Napoli,home,5b9bd5,5b9bd5,0d0d0f,daa723,daa723,0d0d0f,user
+492,Napoli,away,fafafa,fafafa,0f7fc4,3c6c75,549ea2,0d0d0f,user
+34,Newcastle,home,000000,0d0d0f,fafafa,,,,user
+553,Olympiakos Piraeus,home,ef0000,fafafa,0d0d0f,0ca7e1,0ca7e1,751315,user
+619,PAOK,home,000000,0d0d0f,fafafa,3c266b,3c266b,fafafa,user
+523,Parma,home,efe6d2,fafafa,110d0b,d4553b,3c2423,fafafa,user
+523,Parma,away,ffd900,ffd900,163f7b,,,,user
+2191,Penybont,away,,,,76b2c9,76b2c9,0d0d0f,user
+2271,Petrocub,home,0d0d0f,0d0d0f,fafafa,0063b0,163f7b,fafafa,user
+2271,Petrocub,away,fafafa,fafafa,0d0d0f,800000,800000,fafafa,user
+3741,Petrovac,home,87cefa,fafafa,0d0d0f,c0f667,ffd900,3580bb,user
+3741,Petrovac,away,5e1233,5e1233,3580bb,ff0000,ff0000,0d0d0f,user
+4248,Radomiak Radom,away,fafafa,fafafa,0d0d0f,fb905c,fb905c,0d0d0f,user
+728,Rayo Vallecano,home,fafafa,ff0000,0d0d0f,,,,user
+728,Rayo Vallecano,away,f10730,f10730,fafafa,409461,409461,fafafa,user
+548,Real Sociedad,home,fafafa,0252ff,0d0d0f,1b7acc,163f7b,fafafa,user
+548,Real Sociedad,away,1c2026,1c2026,fafafa,1c2026,0d0d0f,fafafa,user
+94,Rennes,away,fafafa,fafafa,0d0d0f,,,,user
+10124,Riga,home,1b7acc,fafafa,1c2330,f6572d,f6572d,fafafa,user
+774,Romania,home,,,,118855,4db375,0d0d0f,user
+774,Romania,away,,,,111111,0d0d0f,fafafa,user
+185,SC Paderborn 07,home,,,,1d9e6e,1d9e6e,fafafa,user
+185,SC Paderborn 07,away,ff0000,ff0000,ffe067,,,,user
+1660,SV Elversberg,home,0d0d0f,000000,fafafa,,,,user
+14,Serbia,home,0000dd,1b7acc,fafafa,0d0d0f,111111,fafafa,user
+14,Serbia,away,fafafa,fafafa,1b7acc,ebdc52,ebdc52,0d0d0f,user
+550,Shakhtar Donetsk,home,252528,b8642b,fafafa,482f70,482f70,fafafa,user
+550,Shakhtar Donetsk,away,,,,322824,c46362,fafafa,user
+652,Shamrock Rovers,home,1d876a,fafafa,18201e,3a4351,3a4351,fafafa,user
+609,Shkendija,home,ff0000,0d0d0f,fafafa,118855,4db375,0d0d0f,user
+609,Shkendija,away,fafafa,fafafa,0d0d0f,d71726,d71726,fafafa,user
+4331,Sileks,home,,,,4db375,4db375,0d0d0f,user
+4331,Sileks,away,fafafa,fafafa,0d0d0f,0b0907,18201e,fafafa,user
+9,Spain,home,c21522,c21522,ffb24d,,,,user
+228,Sporting CP,home,fafafa,0a734e,0d0d0f,3a392d,3a392d,fafafa,user
+698,St Joseph S Fc,home,fafafa,024cff,0d0d0f,06442e,118855,fafafa,user
+698,St Joseph S Fc,away,,,,0d0d0f,0b0907,fafafa,user
+95,Strasbourg,home,053182,053182,fafafa,d97442,d97442,fafafa,user
+95,Strasbourg,away,,,,118855,118855,fafafa,user
+637,Sturm Graz,home,272427,272427,fafafa,ddaa22,ddaa22,0d0d0f,user
+637,Sturm Graz,away,fafafa,fafafa,0a519a,ddaa22,ddaa22,0d0d0f,user
+746,Sunderland,away,b8728a,000000,fafafa,,,,user
+673,Sutjeska,home,0044ff,0044ff,fafafa,552968,392f6a,fafafa,user
+673,Sutjeska,away,306e1e,57585b,fafafa,392f6a,552968,fafafa,user
+503,Torino,away,fafafa,52151d,c4556c,,,,user
+4799,Torreense,away,fafafa,ad4b5f,0d0d0f,,,,user
+47,Tottenham,away,17243b,17243b,fafafa,118c59,ffd700,0d0d0f,user
+96,Toulouse,away,fafafa,8a42a8,0d0d0f,118855,118855,fafafa,user
+998,Trabzonspor,home,561724,5b7b9e,ffe29c,,,,user
+998,Trabzonspor,away,5f8cc2,5f8cc2,fafafa,,,,user
+2260,Tre Fiori,home,,,,f6572d,f6572d,fafafa,user
+2260,Tre Fiori,away,fafafa,fafafa,0d0d0f,0d0d0f,0d0d0f,fafafa,user
+2037,US Mondorf-les-bains,home,,,,fafafa,77797d,0d0d0f,user
+2037,US Mondorf-les-bains,away,0d0d0f,57585b,fafafa,77aff2,0c63bd,0d0d0f,user
+494,Udinese,home,0d0d0f,0d0d0f,fafafa,2a2c31,2a2c31,fafafa,user
+182,Union Berlin,home,ff3f3f,ff3f3f,fafafa,3c9abf,3c9abf,fafafa,user
+182,Union Berlin,away,444444,444444,fafafa,3c9abf,3c9abf,fafafa,user
+2599,Universitatea Cluj,home,0d0d0f,000000,fafafa,df4830,df4830,fafafa,user
+632,Universitatea Craiova,home,fafafa,9ea8ff,095a9c,0f9d89,0f9d89,fafafa,user
+532,Valencia,away,,,,b86caa,b86caa,fafafa,user
+659,Valletta FC,home,fafafa,fafafa,d50605,17243b,0c63bd,fafafa,user
+659,Valletta FC,away,d50605,d50605,fafafa,0c63bd,17243b,fafafa,user
+274,Valur Reykjavik,home,af1212,af1212,fafafa,97c76c,90ee90,0d0d0f,user
+274,Valur Reykjavik,away,0d0d0f,0d0d0f,b32f5f,90ee90,97c76c,0d0d0f,user
+580,Vikingur Gota,home,,,,d16e3f,d16e3f,fafafa,user
+580,Vikingur Gota,away,,,,d16e3f,d16e3f,fafafa,user
+533,Villarreal,away,cbcbcb,cbcbcb,126dba,,,,user
+5308,Virtus,home,0d0d0f,007711,fafafa,d50605,b32f5f,fafafa,user
+5308,Virtus,away,fafafa,fafafa,0d0d0f,b32f5f,d50605,fafafa,user
+702,Vojvodina,home,de2a2a,fafafa,122b3d,,,,user
+162,Werder Bremen,home,065937,065937,fafafa,1f2124,4c3c83,fafafa,user
+6962,Widzew Łódź,home,ba0729,ba0729,fafafa,5e8fa1,5e8fa1,fafafa,user
+17115,Wieczysta Kraków,home,ecc206,ecc206,110e0d,,,,user
+341,Wisla Plock,away,ccd1dc,8da5c6,24487a,,,,user
+21011,Yelimay Semey,home,,,,df4830,d9703a,fafafa,user
+21011,Yelimay Semey,away,fafafa,fafafa,007540,d9703a,df4830,fafafa,user
+648,Zira,home,,,,90ee90,90ee90,0d0d0f,user
+648,Zira,away,ef0000,ef0000,fafafa,90ee90,90ee90,0d0d0f,user
+3554,Žilina,away,19a14f,19a14f,780b24,,,,user
