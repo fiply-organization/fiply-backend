@@ -145,6 +145,22 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
       `COMPOSE_FILE=docker-compose.yml:deploy/compose.edge.yml`; dev ma `COMPOSE_PROFILES=mock` (bez `proxy`), ligi
       mocka `1001,1002,1003,1004` i `KNOCKOUT_LEAGUE_IDS=2,3,848,1004`. Stary `.env` deva: `.env.before-edge`.
 
+- [ ] **Metryki na `metrics.fiply.app`** (Prometheus + Grafana, `docs/agent/infra.md`). Jednorazowo, przed wdrożeniem prod z tą zmianą:
+  1. DNS: rekord `A` `metrics.fiply.app` → `62.238.4.89` (certyfikat Caddy weźmie sam).
+  2. Login i hasło Grafany wygeneruj i zapisz **najpierw w menedżerze haseł** (#43), potem w `/srv/fiply-prod/.env`:
+     ```
+     COMPOSE_FILE=docker-compose.yml:deploy/compose.edge.yml:deploy/compose.monitoring.yml
+     METRICS_ADDRESS=metrics.fiply.app
+     GRAFANA_ADMIN_USER=<login>
+     GRAFANA_ADMIN_PASSWORD=<długie losowe hasło>
+     ```
+     `.env` deva się nie zmienia — jego eksportery wstaną same z `compose.edge.yml` przy najbliższym wdrożeniu dev.
+  3. Wdróż **dev**, potem **prod** („Run workflow”). `deploy.sh` podniesie eksportery, Prometheusa, Grafanę, node-exporter i cAdvisora.
+  4. Jednorazowo w `/srv/fiply-prod`: `docker compose up -d --force-recreate proxy` — Caddy dostaje nową zmienną
+     `METRICS_ADDRESS`, a `caddy reload` zmiennych środowiska nie czyta (kilka sekund przerwy na wszystkich domenach).
+  5. Sprawdzenie: `https://metrics.fiply.app` pokazuje logowanie Grafany; po zalogowaniu w Fiply → „Fiply — infrastruktura”
+     tabela „Stan celów Prometheusa” ma wszędzie `1` (dev i prod). `curl https://api.fiply.app/actuator/prometheus` — 404.
+
 - [x] [#38](https://github.com/fiply-organization/fiply-backend/issues/38) **`APPLE_TEAM_ID` i `ANDROID_CERT_SHA256`** w `.env` serwera (K32; wpisane, `https://fiply.app/.well-known/*` zwraca oba 2026-10-19). Czyta je Caddy, nie backend. Bez nich
       linki `https://<domena>/join/KOD` i `/friend/KOD` otworzą się w przeglądarce, a nie w aplikacji.
       `APP_BUNDLE_ID` ma domyślnie `com.fiply.app`. Sprawdzenie po wdrożeniu:

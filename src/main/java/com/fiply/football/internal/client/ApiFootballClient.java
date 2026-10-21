@@ -39,7 +39,7 @@ public class ApiFootballClient {
         MultiValueMap<String, String> params = query != null ? query : new LinkedMultiValueMap<>();
 
         ResponseEntity<ApiResponse<T>> entity = apiFootballRestClient.get()
-                .uri(uriBuilder -> uriBuilder.path(path).queryParams(params).build())
+                .uri(path, uriBuilder -> uriBuilder.queryParams(params).build())
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, (request, response) -> {
                     HttpStatusCode status = response.getStatusCode();

@@ -73,6 +73,14 @@ class SecurityRulesTest {
         mockMvc.perform(head("/api/health")).andExpect(status().isOk());
     }
 
+    @Test
+    void prometheusScrapesMetricsWithoutAToken() throws Exception {
+        int status = mockMvc.perform(get("/actuator/prometheus")).andReturn().getResponse().getStatus();
+        assertThat(status)
+                .as("Prometheus scrapes inside the Docker network without a token; the proxy never forwards /actuator")
+                .isNotIn(401, 403);
+    }
+
     private void answersAnonymously(String path) throws Exception {
         int status = mockMvc.perform(get(path)).andReturn().getResponse().getStatus();
         assertThat(status)

@@ -103,6 +103,13 @@ reload_proxy() {
     fi
 }
 
+reload_monitoring() {
+    if [[ -n "$(docker compose ps -q prometheus 2> /dev/null)" ]]; then
+        log "reloading the Prometheus configuration"
+        docker compose kill -s SIGHUP prometheus > /dev/null
+    fi
+}
+
 uses_mock() {
     docker compose config --services | grep -qx football-mock
 }
@@ -208,6 +215,7 @@ case "$MODE" in
         pull_release
         docker image tag "$REGISTRY/fiply-backend:$TAG" "$(local_image_of "$target")"
         start_supporting
+        reload_monitoring
         switch_to "$target"
         prune_releases
         ;;

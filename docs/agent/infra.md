@@ -112,6 +112,39 @@ Wynik jest **zapamiętany na 10 s w samym kontrolerze** (`REUSE_FOR`, zegar z be
 a każde sprawdzenie dotyka bazy i Redisa. `management.endpoint.health.cache.time-to-live` by tu nie zadziałało:
 actuator zapamiętuje tylko wywołania przez własny adres, a kontroler woła bean `HealthEndpoint` bezpośrednio.
 
+**Metryki: Prometheus + Grafana na `metrics.fiply.app`** (2026-10-21). Jeden Prometheus i jedna Grafana na serwer,
+w stacku **prod** (`deploy/compose.monitoring.yml`, dopisany tylko do `COMPOSE_FILE` prod), bo prod i tak trzyma
+jedynego Caddy'ego, a bramka zna wyłącznie `dev|prod`. Dev i prod rozdziela **etykieta `env`**, nie osobne instancje:
+każdy dashboard ma przełącznik „Środowisko”, domyślnie `prod`. Co jest zbierane:
+- **backend** — `/actuator/prometheus` (Micrometer): ruch HTTP z histogramami per endpoint, JVM, pula Hikari,
+  pule wątków (`applicationTaskExecutor`, `pushExecutor`, `mailExecutor`), `@Scheduled`, repozytoria Spring Data,
+  cache, `logback_events_total` (liczba WARN/ERROR), klient API-Football per ścieżka (`uri` to stała ścieżka,
+  stąd `.uri(path, …)` w `ApiFootballClient`), limit API-Football z nagłówków (`api_football_quota_*`)
+  i zaległe publikacje zdarzeń (`events_publications_incomplete|failed`, zapytanie po indeksie częściowym na każdy scrape).
+  Prometheus znajduje kopie po DNS-ie sieci `fiply-edge` (`fiply-prod-backend`, `fiply-dev-backend`, oba kolory),
+  `env` bierze z nazwy. **Każde środowisko ma osobny wpis `dns_sd_configs`**: nierozwiązana nazwa (dev wyłączony)
+wstrzymuje odświeżanie całego wpisu, więc przy wspólnym wpisie prod po zmianie koloru zostałby na starym adresie. Podczas blue/green są przez chwilę dwie kopie — dashboardy sumują ruch, a gauge'e z bazy biorą `max`.
+- **eksportery Postgresa i Redisa** — w `compose.edge.yml`, więc stają w **obu** stackach; w `fiply-edge` mają aliasy
+  `<projekt>-postgres-exporter` / `<projekt>-redis-exporter` (unikalne, z tego samego powodu co alias backendu).
+- **serwer i kontenery** — `node-exporter` i cAdvisor (tylko w prod, widzą cały host); `env` kontenera z etykiety projektu compose.
+- **Caddy** — globalne `metrics { per_host }` w `Caddyfile` i wewnętrzna witryna `http://:2020` w `Caddyfile.edge`
+  (port nie jest publikowany, więc osiągalna tylko z sieci dockerowej).
+
+**`/actuator/prometheus` jest w `SecurityConfig` publiczne** jak health: nie wychodzi przez Caddy (proxy przepuszcza
+tylko `/api/*`), a port backendu na hoście jest związany do `127.0.0.1`. Prometheus też nie ma portu ani domeny;
+jedyne wejście z zewnątrz to **formularz logowania Grafany** (`GRAFANA_ADMIN_USER`/`GRAFANA_ADMIN_PASSWORD`,
+bez rejestracji, bez dostępu anonimowego, bez Basic Auth w API; Grafana sama blokuje login po serii błędnych prób).
+Osobnego `basic_auth` w Caddym nie ma celowo — byłoby to drugie logowanie przed tym samym ekranem.
+⚠️ Grafana czyta hasło z env **tylko przy tworzeniu swojej bazy** (wolumen `grafana-data`). Zmiana hasła później:
+`docker compose exec grafana grafana cli admin reset-admin-password '<nowe>'`.
+
+Dashboardy są **generowane**: `python deploy/monitoring/grafana/build_dashboards.py` pisze
+`deploy/monitoring/grafana/dashboards/*.json` (nie edytuj JSON-a ręcznie, w UI są tylko do odczytu). Grafana
+podchwytuje zmianę pliku sama (co 30 s), a `deploy.sh` po wdrożeniu przeładowuje konfigurację Prometheusa (SIGHUP).
+Konfiguracje są katalogami, nie pojedynczymi plikami, bo bind mount pliku trzyma stary i-węzeł (jak przy `Caddyfile`).
+Retencja 30 dni / 8 GB (`PROMETHEUS_RETENTION_*`). Pamięć: limity sumują się do ~2 GB, realnie ~0,5 GB.
+Alertów jeszcze nie ma (#36) — to następny krok: reguły w Prometheusie albo alerting Grafany z mailem.
+
 **Testy lokalnie, GitHub tylko wdraża** (decyzja usera 2026-10-14, żeby nie przepalać 2000 minut Actions
 organizacji, które dzieli też aplikacja mobilna). Testy chodziły w Actions ~4 min na push, a GitHub liczy każdy
 job w górę do pełnej minuty, więc push kosztował ~7 min. Teraz hook `.githooks/pre-push` testuje **dokładnie
