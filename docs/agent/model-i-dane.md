@@ -81,14 +81,28 @@ migracje `V1`–`V22`, 36 tabel (34 aplikacyjne + `event_publication` Modulitha 
   `kit` = `HOME`/`AWAY`, po trzy kolory (`primary`, `secondary`, `number`) dla zawodnika z pola i bramkarza.
   Hex **w formacie API-Football**: 6 znaków, małe litery, bez `#` (decyzja usera 2026-10-17), pilnowany przez `CHECK`;
   każdy kolor może być `null` osobno. Wypełnia go `data/team-kits/load-team-kits.sh` z `team-season-kits.csv`.
-  Źródła (kolumna `source`): najpierw składy z API-Football (`export-team-kits.sql`: na drużynę, sezon i stronę
-  najczęstszy zestaw, remis — najnowszy), potem **Wikipedia** (`research-wikipedia.py`) dla stroju brakującego
-  i dla wyjazdowego identycznego z domowym — API podaje strój faktycznie noszony, a na wyjeździe wiele drużyn gra
-  w domowym. Z infoboksu klubu (`body`/`leftarm` 1 = dom, 2 = wyjazd, sezon 2026–27, w razie braku artykuł
-  sezonu): `primary` = `body`, `secondary` = `leftarm`; gdy infoboks ma tylko obrazek wzoru, kolor to najczęstszy
-  piksel pliku `Kit body…png` z Commons (`(kit image)` w `source`). Wikipedia nie podaje numeru ani bramkarza:
-  numer to `0d0d0f` albo `fafafa` (kolory z #67), co da większy kontrast z `primary`, a bramkarz z API albo pusty. Złe dopasowania artykułów
-  poprawia `wikipedia-overrides.json`. **Czyta `TeamKits`** (#67): kolory meczu z `fixture_lineups` wygrywają, a brakujące
+  **Źródło: wyłącznie spoza API-Football** (decyzja usera 2026-10-20). Wcześniej strój domyślny brał najczęstszy
+  zestaw ze składów API (`export-team-kits.sql`, usunięty), ale API podaje zwykle jednolity strój (Barcelona cała
+  granatowa, bez bordo), a kolory meczu i tak przychodzą ze składem. Dziś CSV od zera buduje
+  `build-team-kits.py`: listę drużyn bierze z samego CSV (nowa drużyna = wiersz z `team_api_id` i `team_name`),
+  artykuł znajduje `research-wikipedia.py` (złe dopasowania poprawia `wikipedia-overrides.json`), a kolory czyta
+  z obrazka `pattern_b1`/`pattern_b2` infoboksu (pełny rysunek koszulki, 1 = dom, 2 = wyjazd, sezon 2026–27;
+  pomija pas tła nad ramionami). Podobne piksele łączy (sRGB < 0,18): `primary` to największy obszar, `secondary`
+  obszar ≥ 15 % koszulki wyraźnie inny od niego i niebędący cieniem tego samego odcienia, inaczej równy `primary`.
+  Bez obrazka: `body`, a `leftarm` jako drugi kolor. Bramkarza bierze z szablonów „Goalkeeper” w artykule sezonu
+  (`2026–27 …` albo `2026 …` dla lig kalendarzowych, tytuł klubu także bez dopisku w nawiasie; pierwszy = dom,
+  drugi = wyjazd). Resztę wpisuje się do `kit-overrides.csv` ze źródłem — każde pole osobno, puste nie nadpisuje,
+  a nowy `primary` czyści pochodne pola strony — i skrypt nakłada je na końcu. Źródła overrides: zdjęcia produktów
+  z oficjalnych sklepów klubów, footballkitarchive.com, footyheadlines.com i Fanatics (kolory liczone z pikseli,
+  więc przybliżone), a numer — z pleców, inaczej w kolorze sponsora z przodu; `user` = poprawka usera (ma ostatnie
+  słowo, bo jest później w pliku). Bramkarz: GK 1 do domowego, GK 2 do wyjazdowego; drużyna z jednym strojem
+  bramkarza dostaje go w obu. **Numer bez źródła** to `0d0d0f` albo `fafafa` (kolory z #67): wygrywa ten
+  o większej średniej logarytmów kontrastu z `primary` i `secondary` **po równo 50/50**, bo grafika meczu maluje
+  pół koszulki jednym kolorem, pół drugim (decyzja usera 2026-10-20). Wszystkie wiersze mają sezon 2026.
+  `load-team-kits.sh` **podmienia tabelę w całości** (kasuje i wstawia w jednej transakcji), żeby nie zostały
+  stare kolory z API. Raport: `%TEMP%/fiply-kit-research/team-kits-report.tsv`. Stan 2026-10-21: 367 drużyn,
+  734 stroje, każdy z kolorami z pola i bramkarza; załadowane na prod.
+  **Czyta `TeamKits`** (#67): kolory meczu z `fixture_lineups` wygrywają, a brakujące
   pola uzupełnia strój domyślny strony meczu (gospodarz `HOME`, gość `AWAY`; strona bez wiersza bierze drugą),
   z sezonu meczu, a bez niego z najnowszego; numer bez źródła serwer dobiera tak samo (`#0D0D0F`/`#FAFAFA`). Trafia do `TeamLineup.kit` (też przed składami),
   `PlayerCandidate.kit` (kadra meczu: strój tego meczu; picker rozgrywek: domowy) i `PlayerLeader.kit` (domowy).
