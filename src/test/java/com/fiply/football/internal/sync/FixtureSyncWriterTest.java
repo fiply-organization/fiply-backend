@@ -42,6 +42,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -340,5 +341,51 @@ class FixtureSyncWriterTest {
         writer.applyCancelled(cancelledDto());
 
         verify(eventPublisher, times(1)).publishEvent(any(FixtureCancelledEvent.class));
+    }
+
+    @Test
+    void aPastMatchIsRecordedAsAlreadyAnnouncedWithoutTellingAnyone() {
+        League league = League.fromApi(1001L, "Mock Premier League", "League", null, "Mockland", null, null);
+        Season season = Season.fromApi(league, 2026, null, null, false);
+        Team home = Team.fromApi(2001L, "Mock United", null, null, null);
+        Team relegated = Team.fromApi(2002L, "Mock City", null, null, null);
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.empty());
+        when(teamRepository.findByApiId(2001L)).thenReturn(Optional.of(home));
+        when(teamRepository.findByApiId(2002L)).thenReturn(Optional.empty(), Optional.of(relegated));
+        when(leagueRepository.findByApiId(1001L)).thenReturn(Optional.of(league));
+        when(seasonRepository.findByLeagueAndYear(league, 2026)).thenReturn(Optional.of(season));
+        when(fixtureRepository.save(any(Fixture.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertThat(writer.recordPastFixture(finishedDto(2, 1))).isTrue();
+
+        verify(teamRepository).save(ArgumentMatchers.argThat(team -> team.getApiId() == 2002L
+                && "Mock City".equals(team.getName())));
+        verify(fixtureRepository).save(ArgumentMatchers.argThat(saved -> saved.getStatus() == FixtureStatus.FINISHED
+                && saved.finishAnnounced()
+                && saved.getFinishedAnnouncedAt().isEqual(saved.getKickoffAt())));
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void aPastMatchAlreadyStoredOrNotFinishedIsLeftAlone() {
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(fixture));
+
+        assertThat(writer.recordPastFixture(finishedDto(2, 1))).isFalse();
+        assertThat(writer.recordPastFixture(cancelledDto())).isFalse();
+
+        verify(fixtureRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void missingEventsAreFilledButStoredOnesAreNotReplaced() {
+        when(fixtureRepository.findByApiId(9001L)).thenReturn(Optional.of(fixture));
+        when(fixtureEventRepository.findByFixture(fixture)).thenReturn(List.of(), List.of(mock(FixtureEvent.class)));
+        List<FixtureEventDto> events = List.of(goalEvent(501L, null));
+
+        writer.fillMissingEvents(9001L, events);
+        writer.fillMissingEvents(9001L, events);
+
+        verify(fixtureEventRepository, times(1)).saveAll(ArgumentMatchers.<List<FixtureEvent>>argThat(saved -> saved.size() == 1));
     }
 }

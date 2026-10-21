@@ -377,11 +377,22 @@ Rynki sezonowe zamykają się przed pierwszą kolejką, więc picker nie ma z cz
 poza poprzednim sezonem albo poprzednią edycją („26 goli w sezonie 25/26”, „Beniaminek”, „Półfinał w 2022”).
 `PreviousSeasonSyncService` (cron `previous-season-cron`, 04:40) bierze dla każdej ligi najnowszy sezon
 starszy od bieżącego i pobiera tylko to, czego nie ma: tabelę (1 zapytanie), statystyki zawodników (do
-~35 stron) i cały terminarz (1 zapytanie). Terminarza **nie zapisujemy jako meczów** — liczymy z niego tylko
-etap, do którego doszła każda drużyna, i miejsca 1–4 z finału i meczu o 3. miejsce (`SeasonTeamResults`
-→ `season_team_results`). Wstawione mecze sprzed roku wpadałyby w formę, rozliczenia i ścieżki ogłaszania
-końca meczu, a do etapu nic więcej nie trzeba. Koniec ustawia `seasons.history_synced_at` i odtąd sezon
-kosztuje **zero**; odczyt (`PickerHistory`) traktuje sezon bez tego znacznika jak nieobecny.
+~35 stron) i cały terminarz (1 zapytanie). Z terminarza liczy etap, do którego doszła każda drużyna, i miejsca
+1–4 z finału i meczu o 3. miejsce (`SeasonTeamResults` → `season_team_results`). Koniec ustawia
+`seasons.history_synced_at`; odczyt (`PickerHistory`) traktuje sezon bez tego znacznika jak nieobecny.
+**Od 2026-10-21 zakończone mecze poprzedniego sezonu trafiają też do `fixtures`** (decyzja usera, pierwszy krok
+#41): forma, H2H i przyszłe drabinki poprzednich sezonów potrzebują ich w bazie. Sezon z historią, ale bez meczów,
+dostaje jedno zapytanie o terminarz, i od tej pory sezon kosztuje **zero**. Zapis (`FixtureSyncWriter.recordPastFixture`)
+jest **cichy**: tylko status `FINISHED` (reszta zostałaby jako `UPCOMING` i wpadła w polling), brakującą drużynę
+(spadkowicz, klub z eliminacji) zakłada z nazwy i herbu meczu, a mecz od razu oznacza jako ogłoszony **z godziną
+gwizdka** jako `finished_announced_at`, bez `FixtureFinishedEvent`. Stary znacznik trzyma mecz z dala od backfillu
+nieogłoszonych wyników, okna statystyk i korekt oraz `findLeaguesInPlayAround` — znacznik „teraz” uznałby 11 lig
+za grające i odpalił okna meczowe. Rozliczeń nie ma, bo nikt tych meczów nie typował. Przebieg, składy (z kolorami
+strojów) i statystyki dociąga zwykły `match-details-backfill` paczkami po 20 (`/fixtures?ids=`, ok. 3 400 meczów
+z turniejami = ok. 175 zapytań), który od tej zmiany zapisuje też **przebieg meczu, gdy go brakuje**. „Potencjału”
+(`/predictions`) dla rozegranych meczów nie pobieramy (1 zapytanie na mecz, decyzja usera 2026-10-21). Skutek
+uboczny: listy meczów po dacie (`fixtures(date)`, miesiąc) pokazują dla dni sprzed bieżącego sezonu mecze
+poprzedniego, jak w każdej aplikacji z wynikami.
 **Czyste konta poprzedniego sezonu dociągamy ze składów, w paczkach** (decyzja usera 2026-10-05). Liczymy je
 ze składów, a sezonu, którego nie śledziliśmy na żywo, składów nie mamy. Sync poprzedniego sezonu zapisuje
 więc z terminarza kolejkę rozegranych meczów **bez naszego składu** (`clean_sheet_backlog`, tylko

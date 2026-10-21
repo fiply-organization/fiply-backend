@@ -364,6 +364,8 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
 
     boolean existsBySeasonAndStatusIn(Season season, Collection<FixtureStatus> statuses);
 
+    boolean existsBySeason(Season season);
+
     @Query("""
             select t.apiId from Team t
             where exists (select 1 from Fixture f

@@ -36,6 +36,7 @@ public class MatchDetailsBackfillService {
     private final FixtureApiClient fixtureApiClient;
     private final FixtureStatisticsSyncWriter statisticsWriter;
     private final LineupSyncWriter lineupWriter;
+    private final FixtureSyncWriter fixtureWriter;
     private final ApiFootballQuota quota;
     private final Clock clock;
 
@@ -119,6 +120,9 @@ public class MatchDetailsBackfillService {
         }
         if (missing.lineups() && hasAny(fixture.lineups())) {
             lineupWriter.upsertLineups(apiId, fixture.lineups());
+        }
+        if (hasAny(fixture.events())) {
+            fixtureWriter.fillMissingEvents(apiId, fixture.events());
         }
     }
 
