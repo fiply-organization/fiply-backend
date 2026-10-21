@@ -1,3 +1,9 @@
+{
+	metrics {
+		per_host
+	}
+}
+
 {$SITE_ADDRESS:localhost} {
 
 	encode zstd gzip

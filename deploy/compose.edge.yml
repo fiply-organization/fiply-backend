@@ -31,10 +31,43 @@ services:
     pull_policy: never
     image: ${COMPOSE_PROJECT_NAME}-football-mock:current
 
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.17.1
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: &exporter-logging
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+    environment:
+      DATA_SOURCE_URI: postgres:5432/${POSTGRES_DB:-fiply}?sslmode=disable
+      DATA_SOURCE_USER: ${POSTGRES_USER:-fiply}
+      DATA_SOURCE_PASS: ${POSTGRES_PASSWORD:?set up}
+    networks:
+      default: {}
+      edge:
+        aliases:
+          - ${COMPOSE_PROJECT_NAME}-postgres-exporter
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.74.0
+    restart: unless-stopped
+    mem_limit: 64m
+    logging: *exporter-logging
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    networks:
+      default: {}
+      edge:
+        aliases:
+          - ${COMPOSE_PROJECT_NAME}-redis-exporter
+
   proxy:
     depends_on: !reset {}
     environment:
       DEV_API_ADDRESS: ${DEV_API_ADDRESS:-dev-api.localhost}
+      METRICS_ADDRESS: ${METRICS_ADDRESS:-metrics.localhost}
       API_BACKEND_NAME: ${COMPOSE_PROJECT_NAME}-backend
     networks:
       default: {}
