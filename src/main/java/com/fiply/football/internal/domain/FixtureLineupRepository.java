@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -45,4 +46,15 @@ public interface FixtureLineupRepository extends JpaRepository<FixtureLineup, Lo
             select distinct l.fixture.apiId from FixtureLineup l where l.fixture.season = :season
             """)
     Set<Long> fixtureApiIdsWithLineups(@Param("season") Season season);
+
+    @Query("""
+            select new com.fiply.football.internal.domain.PlayerLineupNumber(p.playerApiId, l.team.apiId, p.shirtNumber)
+            from FixtureLineupPlayer p
+            join p.lineup l
+            join l.fixture f
+            where p.playerApiId in :playerApiIds
+              and p.shirtNumber is not null
+            order by f.kickoffAt desc
+            """)
+    List<PlayerLineupNumber> findShirtNumbersLatestFirst(@Param("playerApiIds") Collection<Long> playerApiIds);
 }
