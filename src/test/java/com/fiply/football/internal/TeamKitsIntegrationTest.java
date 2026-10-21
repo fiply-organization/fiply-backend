@@ -117,6 +117,18 @@ class TeamKitsIntegrationTest {
                 """, id, id, home, away);
     }
 
+    private void wore(long fixture, long team, int shirtNumber, String kickoff) {
+        fixture(fixture, CLUB, RIVAL);
+        jdbcTemplate.update("update fixtures set kickoff_at = cast(? as timestamptz) where id = ?", kickoff, fixture);
+        jdbcTemplate.update("""
+                insert into fixture_lineups (fixture_id, team_id, updated_at) values (?, ?, now())
+                """, fixture, team);
+        jdbcTemplate.update("""
+                insert into fixture_lineup_players (lineup_id, player_api_id, player_name, shirt_number, starter)
+                select id, 990511, 'Kit Striker', ?, true from fixture_lineups where fixture_id = ?
+                """, shirtNumber, fixture);
+    }
+
     private static FixtureLineups.Kit kit(String shirt, String number, String border,
                                           String keeperShirt, String keeperNumber, String keeperBorder) {
         return new FixtureLineups.Kit(
@@ -277,6 +289,44 @@ class TeamKitsIntegrationTest {
         assertThat(leaders.topScorers().getFirst().kit())
                 .isEqualTo(kit("#E10000", "#FFFFFF", "#FFFFFF", "#E859F6", "#000000", "#E859F6"));
         assertThat(leaders.topScorers().getFirst().shirtNumber()).isEqualTo(9);
+    }
+
+    @Test
+    void aPlayerWhoChangedClubsThisSeasonStandsByTheClubHePlaysForNowWithItsNumberAndKit() {
+        jdbcTemplate.update("delete from squad_members where team_id = 990501 and player_id = 990511");
+        jdbcTemplate.update("insert into squad_members (team_id, player_id, shirt_number) values (990502, 990511, 22)");
+        jdbcTemplate.update("""
+                insert into player_statistics (season_id, team_id, player_id, position, minutes, goals, assists,
+                                               clean_sheets, updated_at)
+                values (990501, 990502, 990511, 'Attacker', 340, 3, 0, 0, now())
+                """);
+
+        CompetitionLeaders.PlayerLeader leader = footballApi.competitionLeaders(LEAGUE).topScorers().getFirst();
+        PlayerCandidate candidate = footballApi.competitionPlayers(LEAGUE, null, SeasonMarketType.TOP_SCORER)
+                .getFirst();
+
+        assertThat(leader.value()).as("his goals for both clubs still add up").isEqualTo(10);
+        assertThat(leader.team().apiId()).as("7 goals came for the old club, but he plays for the rival now")
+                .isEqualTo(RIVAL);
+        assertThat(leader.shirtNumber()).isEqualTo(22);
+        assertThat(leader.kit().outfield().shirt()).isEqualTo("#00842C");
+        assertThat(candidate.teamApiId()).isEqualTo(RIVAL);
+        assertThat(candidate.shirtNumber()).isEqualTo(22);
+    }
+
+    @Test
+    void aNumberTheSquadsDoNotKnowComesFromHisLatestLineUpForThatTeam() {
+        jdbcTemplate.update("delete from squad_members where team_id = 990501 and player_id = 990511");
+        wore(990506L, CLUB, 11, "2026-08-10T18:00:00Z");
+        wore(990507L, CLUB, 14, "2026-09-10T18:00:00Z");
+        wore(990508L, NATION, 10, "2026-10-10T18:00:00Z");
+
+        CompetitionLeaders.PlayerLeader leader = footballApi.competitionLeaders(LEAGUE).topScorers().getFirst();
+
+        assertThat(leader.team().apiId()).as("his only squad is his country's, which has no figures here")
+                .isEqualTo(CLUB);
+        assertThat(leader.shirtNumber()).as("the 14 of his latest match for the club, not the country's 10")
+                .isEqualTo(14);
     }
 
     @Test

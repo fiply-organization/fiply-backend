@@ -45,7 +45,10 @@ migracje `V1`–`V22`, 36 tabel (34 aplikacyjne + `event_publication` Modulitha 
   naraz w klubie i w reprezentacji (z innym numerem), a `players.team_id` mieści jedną drużynę — nocny sync kadr
   nadpisywał ją tą, którą przerobił ostatnią, i w przerwie na kadry Yamal „wyprowadził się” z Barcelony do Hiszpanii
   (2026-10-13). Kadra meczu (`fixtureSquads`) czyta wyłącznie `squad_members`, a picker rozgrywek
-  (`competitionPlayers`) numer z kadry drużyny, w której gra w tych rozgrywkach (klub albo reprezentacja; 2026-10-17); `players.team_id` zostaje tylko
+  (`competitionPlayers`) i rankingi (`/leaders`) numer z kadry drużyny, w której gra w tych rozgrywkach (klub albo
+  reprezentacja; 2026-10-17). Gdy kadra tej drużyny go nie ma (wypadł z ostatniego powołania, odszedł w trakcie
+  sezonu), numer to ten z **jego ostatniego składu meczowego w tej drużynie** (`fixture_lineup_players`,
+  2026-10-21 — Porro na mundialu grał z 12, a kadra Hiszpanii z października go nie ma); `players.team_id` zostaje tylko
   dla zgodności wstecz przy wdrożeniu. Sync kadry usuwa z niej graczy, których dostawca już nie podaje, ale pusta
   odpowiedź niczego nie kasuje (brak danych ≠ drużyna bez piłkarzy).
 - **`V13` (football)** — wyrównanie starych wierszy `fixture_statistics` do `countOf`: `null` w licznikach

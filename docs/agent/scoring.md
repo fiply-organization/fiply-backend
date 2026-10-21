@@ -101,7 +101,11 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
   rozstrzygał się **na złego zawodnika**, a `/leaders` pokazywało go dwa razy. Każde pytanie
   o sezonowy dorobek grupuje po zawodniku i sumuje. **Transfer między ligami jest już rozdzielony
   z samego modelu** — sezon należy do ligi, więc obie korony liczą się niezależnie i można wygrać
-  obie. Klub przy nazwisku to ten, w którym dorobek większy (remis → więcej minut).
+  obie. Klub przy nazwisku (`/leaders`, picker rynku) to **obecny klub**: ten z wierszem statystyk w tym sezonie,
+  w którego kadrze zawodnik jest (decyzja usera 2026-10-21 — Jordi Sánchez strzelił 6 dla Wisły i 3 dla Pogoni,
+  gra w Pogoni, a ranking pokazywał go w Wiśle bez numeru). Gdy żadna kadra nie pasuje, klub to ten z większym
+  dorobkiem (remis → więcej minut). Wybór klubu zmienia tylko to, co widać przy nazwisku: suma, kolejność
+  i rozliczenie rynków zostają bez zmian.
 - **Rynek może mieć kilku zwycięzców** (decyzja usera 2026-09-24, K24/K25, wdrożone 2026-09-28).
   Na czterech rynkach zawodniczych trafiają **wszyscy zawodnicy z najwyższym dorobkiem** — dawny
   tie-break „mniej minut" zniknął z rozliczenia (został tylko w kolejności `/leaders`). Na
