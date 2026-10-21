@@ -211,6 +211,47 @@ class FixtureSyncWriter {
         }
     }
 
+    @Transactional
+    public boolean recordPastFixture(FixtureDto dto) {
+        Long apiId = dto.fixture() != null ? dto.fixture().id() : null;
+        if (apiId == null || dto.fixture().status() == null
+                || FixtureStatus.parse(dto.fixture().status().shortStatus()).orElse(null) != FixtureStatus.FINISHED
+                || fixtureRepository.findByApiId(apiId).isPresent()) {
+            return false;
+        }
+        if (dto.teams() != null) {
+            ensureTeam(dto.teams().home());
+            ensureTeam(dto.teams().away());
+        }
+        Optional<Fixture> created = createFixture(dto, apiId);
+        created.ifPresent(fixture -> {
+            Integer goalsHome = fixture.getFulltimeHome() != null ? fixture.getFulltimeHome() : fixture.getGoalsHome();
+            Integer goalsAway = fixture.getFulltimeAway() != null ? fixture.getFulltimeAway() : fixture.getGoalsAway();
+            fixture.announceFinished(signatureCalculator.compute(goalsHome, goalsAway, List.of()), fixture.getKickoffAt());
+        });
+        return created.isPresent();
+    }
+
+    private void ensureTeam(FixtureDto.Team team) {
+        if (team == null || team.id() == null || team.name() == null || teamRepository.findByApiId(team.id()).isPresent()) {
+            return;
+        }
+        teamRepository.save(Team.fromApi(team.id(), team.name(), null, team.logo(), null));
+    }
+
+    @Transactional
+    public void fillMissingEvents(long fixtureApiId, List<FixtureEventDto> eventDtos) {
+        fixtureRepository.findByApiId(fixtureApiId)
+                .filter(fixture -> fixtureEventRepository.findByFixture(fixture).isEmpty())
+                .ifPresent(fixture -> {
+                    List<FixtureEvent> events = new ArrayList<>();
+                    for (FixtureEventDto eventDto : eventDtos) {
+                        fixtureEventMapper.toEntity(eventDto, fixture).ifPresent(events::add);
+                    }
+                    fixtureEventRepository.saveAll(events);
+                });
+    }
+
     private Optional<Fixture> resolveFixture(FixtureDto dto) {
         Long apiId = dto.fixture() != null ? dto.fixture().id() : null;
         if (apiId == null) {

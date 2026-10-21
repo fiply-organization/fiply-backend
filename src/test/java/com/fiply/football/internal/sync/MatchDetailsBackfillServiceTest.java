@@ -3,6 +3,7 @@ package com.fiply.football.internal.sync;
 import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.client.config.ApiFootballQuota;
 import com.fiply.football.internal.client.dto.fixture.FixtureDto;
+import com.fiply.football.internal.client.dto.fixture.FixtureEventDto;
 import com.fiply.football.internal.client.dto.fixture.FixtureStatisticsDto;
 import com.fiply.football.internal.client.dto.fixture.LineupDto;
 import com.fiply.football.internal.client.exception.ApiFootballException;
@@ -57,12 +58,15 @@ class MatchDetailsBackfillServiceTest {
     LineupSyncWriter lineupWriter;
 
     @Mock
+    FixtureSyncWriter fixtureWriter;
+
+    @Mock
     ApiFootballQuota quota;
 
     private MatchDetailsBackfillService service() {
         MatchDetailsBackfillService service = new MatchDetailsBackfillService(
                 new FootballSyncProperties(true, List.of(), null, null, null, null),
-                fixtureRepository, fixtureApiClient, statisticsWriter, lineupWriter, quota,
+                fixtureRepository, fixtureApiClient, statisticsWriter, lineupWriter, fixtureWriter, quota,
                 Clock.fixed(NOW, ZoneOffset.UTC));
         ReflectionTestUtils.setField(service, "batch", 300);
         ReflectionTestUtils.setField(service, "reserve", 5000);
@@ -98,6 +102,20 @@ class MatchDetailsBackfillServiceTest {
                 FixtureStatus.FINISHED, OffsetDateTime.parse("2026-10-13T10:00:00Z"), Limit.of(300));
         verify(statisticsWriter).upsertStatistics(1L, statistics);
         verify(lineupWriter).upsertLineups(1L, lineups);
+        verify(fixtureRepository).markDetailsBackfilled(1L, NOW_UTC);
+    }
+
+    @Test
+    void theMatchEventsComeAlongInTheSameRequest() {
+        remaining(7000);
+        pending(new MissingFixtureDetails(1L, true, true));
+        List<FixtureEventDto> events = List.of(mock(FixtureEventDto.class));
+        when(fixtureApiClient.fixturesKeyedById(List.of(1L))).thenReturn(Map.of(1L, new FixtureDto(
+                new FixtureDto.Fixture(1L, null, null), null, null, null, null, events, List.of(), List.of())));
+
+        service().backfillMatchDetails();
+
+        verify(fixtureWriter).fillMissingEvents(1L, events);
         verify(fixtureRepository).markDetailsBackfilled(1L, NOW_UTC);
     }
 
