@@ -11,7 +11,10 @@ import com.fiply.football.internal.domain.HeadToHeadMatch;
 import com.fiply.football.internal.domain.HeadToHeadRepository;
 import com.fiply.football.internal.domain.League;
 import com.fiply.football.internal.domain.Team;
+import com.fiply.football.internal.domain.TeamFormMatch;
+import com.fiply.football.internal.domain.TeamFormMatchRepository;
 import com.fiply.football.internal.domain.TeamPair;
+import com.fiply.football.internal.domain.TeamRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
@@ -24,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -43,41 +47,67 @@ class FixtureFormAssembler {
     private final FixtureRepository fixtureRepository;
     private final FixturePredictionRepository predictionRepository;
     private final HeadToHeadRepository headToHeadRepository;
+    private final TeamFormMatchRepository teamFormMatchRepository;
+    private final TeamRepository teamRepository;
 
     FixtureForm assemble(Fixture fixture, Long competitionApiId) {
+        Team home = fixture.getHomeTeam();
+        Team away = fixture.getAwayTeam();
+        OffsetDateTime before = fixture.getKickoffAt();
+        List<FixtureForm.RecentMatch> homeRecent = recentMatches(home, null, before);
+        List<FixtureForm.RecentMatch> awayRecent = recentMatches(away, null, before);
         return new FixtureForm(
                 fixture.getApiId(),
-                teamForm(fixture.getHomeTeam(), competitionApiId, fixture.getKickoffAt()),
-                teamForm(fixture.getAwayTeam(), competitionApiId, fixture.getKickoffAt()),
-                headToHead(fixture.getHomeTeam(), fixture.getAwayTeam(), fixture.getKickoffAt()),
+                teamForm(home, competitionApiId == null ? homeRecent : recentMatches(home, competitionApiId, before)),
+                teamForm(away, competitionApiId == null ? awayRecent : recentMatches(away, competitionApiId, before)),
+                headToHead(home, away, before),
                 potential(fixture.getApiId()),
-                availableCompetitions(fixture));
+                availableCompetitions(homeRecent, awayRecent));
     }
 
-    private List<FixtureForm.CompetitionRef> availableCompetitions(Fixture fixture) {
-        return Stream.of(fixture.getHomeTeam(), fixture.getAwayTeam())
-                .flatMap(team -> fixtureRepository.findRecentByTeam(
-                        team, FixtureStatus.FINISHED, fixture.getKickoffAt(), RECENT_MATCHES).stream())
-                .map(match -> match.getSeason().getLeague())
+    private static List<FixtureForm.CompetitionRef> availableCompetitions(List<FixtureForm.RecentMatch> homeRecent,
+                                                                          List<FixtureForm.RecentMatch> awayRecent) {
+        return Stream.concat(homeRecent.stream(), awayRecent.stream())
                 .collect(Collectors.toMap(
-                        League::getApiId,
-                        league -> new FixtureForm.CompetitionRef(league.getApiId(), league.getName()),
+                        FixtureForm.RecentMatch::competitionApiId,
+                        match -> new FixtureForm.CompetitionRef(match.competitionApiId(), match.competitionName()),
                         (first, second) -> first,
                         LinkedHashMap::new))
                 .values().stream()
                 .toList();
     }
 
-    private FixtureForm.TeamForm teamForm(Team team, Long competitionApiId, OffsetDateTime before) {
-        List<Fixture> recent = competitionApiId == null
+    private List<FixtureForm.RecentMatch> recentMatches(Team team, Long competitionApiId, OffsetDateTime before) {
+        List<Fixture> own = competitionApiId == null
                 ? fixtureRepository.findRecentByTeam(team, FixtureStatus.FINISHED, before, RECENT_MATCHES)
                 : fixtureRepository.findRecentByTeamAndLeague(
                         team, competitionApiId, FixtureStatus.FINISHED, before, RECENT_MATCHES);
+        List<TeamFormMatch> fromProvider = competitionApiId == null
+                ? teamFormMatchRepository.findRecent(team.getApiId(), before, RECENT_MATCHES)
+                : teamFormMatchRepository.findRecentInLeague(team.getApiId(), competitionApiId, before, RECENT_MATCHES);
 
-        List<FixtureForm.RecentMatch> matches = recent.stream()
-                .map(match -> toRecentMatch(match, team))
+        Map<Long, FixtureForm.RecentMatch> byFixture = new LinkedHashMap<>();
+        own.forEach(match -> byFixture.put(match.getApiId(), toRecentMatch(match, team)));
+        if (!fromProvider.isEmpty()) {
+            Map<Long, Team> knownOpponents = knownOpponents(fromProvider, team);
+            fromProvider.forEach(match -> byFixture.putIfAbsent(match.getFixtureApiId(),
+                    toRecentMatch(match, team, knownOpponents)));
+        }
+        return byFixture.values().stream()
+                .sorted(Comparator.comparing(FixtureForm.RecentMatch::kickoffAt).reversed())
+                .limit(RECENT_MATCHES.max())
                 .toList();
+    }
 
+    private Map<Long, Team> knownOpponents(List<TeamFormMatch> matches, Team team) {
+        Set<Long> opponentApiIds = matches.stream()
+                .map(match -> opponentOf(match, team).apiId())
+                .collect(Collectors.toSet());
+        return teamRepository.findByApiIdIn(opponentApiIds).stream()
+                .collect(Collectors.toMap(Team::getApiId, Function.identity()));
+    }
+
+    private static FixtureForm.TeamForm teamForm(Team team, List<FixtureForm.RecentMatch> matches) {
         int goalsFor = sumKnown(matches, FixtureForm.RecentMatch::goalsFor);
         int goalsAgainst = sumKnown(matches, FixtureForm.RecentMatch::goalsAgainst);
 
@@ -146,23 +176,39 @@ class FixtureFormAssembler {
         boolean playedAtHome = match.getHomeTeam().getApiId().equals(team.getApiId());
         League league = match.getSeason().getLeague();
         return recentMatch(match.getApiId(), match.getKickoffAt(), league.getApiId(), league.getName(),
-                league.getLogo(), playedAtHome ? match.getAwayTeam() : match.getHomeTeam(), playedAtHome,
-                match.getGoalsHome(), match.getGoalsAway());
+                league.getLogo(), toTeamInfo(playedAtHome ? match.getAwayTeam() : match.getHomeTeam()),
+                playedAtHome, match.getGoalsHome(), match.getGoalsAway());
     }
 
     private static FixtureForm.RecentMatch toRecentMatch(HeadToHeadMatch match, Team team, Team opponent) {
         return recentMatch(match.getFixtureApiId(), match.getKickoffAt(), match.getLeagueApiId(),
-                match.getLeagueName(), match.getLeagueLogo(), opponent,
+                match.getLeagueName(), match.getLeagueLogo(), toTeamInfo(opponent),
                 match.getHomeTeamApiId().equals(team.getApiId()), match.getGoalsHome(), match.getGoalsAway());
     }
 
+    private static FixtureForm.RecentMatch toRecentMatch(TeamFormMatch match, Team team,
+                                                         Map<Long, Team> knownOpponents) {
+        TeamFormMatch.ProviderTeam opponent = opponentOf(match, team);
+        Team known = knownOpponents.get(opponent.apiId());
+        TeamInfo opponentInfo = known != null
+                ? toTeamInfo(known)
+                : new TeamInfo(opponent.apiId(), opponent.name(), null, opponent.logo(), team.getNational());
+        return recentMatch(match.getFixtureApiId(), match.getKickoffAt(), match.getLeagueApiId(),
+                match.getLeagueName(), match.getLeagueLogo(), opponentInfo,
+                match.getHomeTeamApiId().equals(team.getApiId()), match.getGoalsHome(), match.getGoalsAway());
+    }
+
+    private static TeamFormMatch.ProviderTeam opponentOf(TeamFormMatch match, Team team) {
+        return match.getHomeTeamApiId().equals(team.getApiId()) ? match.away() : match.home();
+    }
+
     private static FixtureForm.RecentMatch recentMatch(long fixtureApiId, OffsetDateTime kickoffAt, Long leagueApiId,
-                                                       String leagueName, String leagueLogo, Team opponent,
+                                                       String leagueName, String leagueLogo, TeamInfo opponent,
                                                        boolean playedAtHome, Integer goalsHome, Integer goalsAway) {
         Integer goalsFor = playedAtHome ? goalsHome : goalsAway;
         Integer goalsAgainst = playedAtHome ? goalsAway : goalsHome;
         return new FixtureForm.RecentMatch(fixtureApiId, kickoffAt, leagueApiId, leagueName, leagueLogo,
-                toTeamInfo(opponent), playedAtHome, goalsFor, goalsAgainst, outcome(goalsFor, goalsAgainst));
+                opponent, playedAtHome, goalsFor, goalsAgainst, outcome(goalsFor, goalsAgainst));
     }
 
     private static String outcome(Integer goalsFor, Integer goalsAgainst) {

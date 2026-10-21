@@ -28,6 +28,8 @@ public enum SyncJob {
             "The provider's predictions for matches of the next 24 hours"),
     HEAD_TO_HEAD("head-to-head", "football.head-to-head", Duration.ofMinutes(10), false,
             "Past meetings of the teams playing in the next 7 days, refreshed weekly"),
+    TEAM_FORM("team-form", "football.team-form", Duration.ofMinutes(10), false,
+            "Latest matches from the provider for teams playing in the next 7 days whose own matches we lack, refreshed daily"),
     STALE_SWEEP("stale-sweep", "football.stale-sweep", Duration.ofMinutes(10), false,
             "Matches still unsettled past the live poll window"),
     RESULT_BACKFILL("result-backfill", "football.result-backfill", Duration.ofHours(1), true,

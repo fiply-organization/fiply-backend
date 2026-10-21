@@ -32,7 +32,8 @@ Reguły DTO (pod pułapki API i scoring §5/§6):
   `coach {id, name, photo}` (`LineupDto.Coach`, zapisywane w `fixture_lineups.coach_*`), więc
   `CoachDto` był drugą, płatną drogą (1 zapytanie na trenera) po dane, których nikt nie chce:
   wiek, wzrost, wagę i przebieg kariery. Nie odtwarzaj go „bo brakuje trenera".
-  Podobnie forma liczy się z **naszych** `fixtures`, nie z `/teams/statistics`.
+  Podobnie forma liczy się z meczów, nie z `/teams/statistics`: z **naszych** `fixtures`, uzupełnionych
+  ostatnimi meczami od dostawcy (wyjątek niżej).
   **Forma i mecze bezpośrednie to stan sprzed oglądanego meczu** (decyzja produktowa 2026-09-24): zapytania
   biorą mecze rozegrane przed jego gwizdkiem, więc karta meczu sprzed miesięcy pokazuje formę, z jaką
   drużyny do niego przystępowały, a nie dzisiejszą — łącznie z tym, że sam mecz nie wlicza się do swojej
@@ -46,6 +47,18 @@ było puste) i dla każdej **pary** (A–B = B–A) woła
   odpada, bo ma najwyżej 5 meczów razem ze sparingami i duplikatami). Odczyt łączy nasze mecze z zapisanymi,
   nasza kopia wygrywa przy tym samym `apiId`, a z całości bierze **5 najnowszych sprzed gwizdka**. Mecze
   nie trafiają do `fixtures`, więc nie wchodzą w formę, rozliczenia ani pushe.
+  **Forma też sięga poza naszą bazę** (decyzja usera 2026-10-21). Drużyna z LM, której ligi nie śledzimy, miała
+  w formie same mecze LM rozłożone na miesiące, a na początku sezonu każda drużyna miała ich mniej niż 5.
+  `TeamFormSyncService` co 30 min bierze drużyny meczów `UPCOMING` w ciągu 7 dni i woła
+  `/fixtures?team=X&last=10` (jedno zapytanie na drużynę, ponownie najwcześniej po dobie, bo forma zmienia się
+  po każdym meczu), ale **tylko wtedy, gdy nasze mecze nie wystarczają**: przed jej najbliższym meczem ma ich
+  mniej niż 5 albo piąty jest starszy niż 40 dni. Drużyna z pokrytą ligą nic więc nie kosztuje; w tygodniu
+  pucharowym to kilkadziesiąt zapytań na dobę. Filtr jak przy H2H (zakończone, bez sparingów, wspólny
+  `ProviderMatches`). Odczyt łączy nasze mecze z zapisanymi tak samo jak H2H (nasza kopia wygrywa, 5 najnowszych
+  sprzed gwizdka), filtr rozgrywek i chipy `availableCompetitions` obejmują oba źródła. Przeciwnik spoza `teams`
+  dostaje nazwę i herb ze snapshotu, `code = null`. Mecze nie trafiają do `fixtures`, więc nie liczą się nigdzie
+  poza samą formą (punkty, rangi, tabela, statystyki, „Potencjał” — ten liczy dostawca na swoich danych).
+  Ograniczenie jak przy H2H: karta meczu sprzed tygodni dostaje z tego źródła tylko to, co pobraliśmy przed nim.
   **Oddsowa piątka zostaje** (`OddsDto`, `OddsLiveDto`, `OddsMappingDto`, `BetTypeDto`,
   `BookmakerDto`) — tam „nieużywane" znaczy „przygotowane pod post-MVP" (§5), a nie „zapomniane".
 
