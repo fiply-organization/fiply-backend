@@ -8,8 +8,10 @@ import java.util.List;
 @Schema(description = "Form tab of a match: recent results of both teams, their head to head, "
         + "and the provider's pre-match comparison. Everything is as it stood before this match's kickoff, "
         + "also for a match long finished: only matches played before it count, and the match itself never "
-        + "counts towards its own form. Recent results only cover matches we have synced, so early in a "
-        + "season the lists are short.")
+        + "counts towards its own form. Recent results are the five latest matches in any competition, "
+        + "friendlies left out: those we have synced, plus, for a team playing within a week whose own "
+        + "matches we lack (a competition we do not follow, or the start of a season), its latest matches "
+        + "from the provider. A match further back in time may list only the matches we have synced.")
 public record FixtureForm(
         @Schema(description = "Fixture apiId") long fixtureApiId,
         TeamForm home,

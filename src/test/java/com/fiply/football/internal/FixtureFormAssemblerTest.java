@@ -11,7 +11,11 @@ import com.fiply.football.internal.domain.HeadToHeadRepository;
 import com.fiply.football.internal.domain.League;
 import com.fiply.football.internal.domain.Season;
 import com.fiply.football.internal.domain.Team;
+import com.fiply.football.internal.domain.TeamFormMatch;
+import com.fiply.football.internal.domain.TeamFormMatchRepository;
+import com.fiply.football.internal.domain.TeamFormSync;
 import com.fiply.football.internal.domain.TeamPair;
+import com.fiply.football.internal.domain.TeamRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,6 +49,12 @@ class FixtureFormAssemblerTest {
     @Mock
     HeadToHeadRepository headToHeadRepository;
 
+    @Mock
+    TeamFormMatchRepository teamFormMatchRepository;
+
+    @Mock
+    TeamRepository teamRepository;
+
     private FixtureFormAssembler assembler;
     private Season season;
     private Team home;
@@ -53,7 +63,8 @@ class FixtureFormAssemblerTest {
 
     @BeforeEach
     void setUp() {
-        assembler = new FixtureFormAssembler(fixtureRepository, predictionRepository, headToHeadRepository);
+        assembler = new FixtureFormAssembler(fixtureRepository, predictionRepository, headToHeadRepository,
+                teamFormMatchRepository, teamRepository);
         League league = League.fromApi(1001L, "La liga", "League", "https://media.api-sports.io/football/leagues/140.png", "Hiszpania", "ES", null);
         season = Season.fromApi(league, 2026, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"), true);
         home = Team.fromApi(2001L, "FC Barcelona", "FCB", null, null);
@@ -246,5 +257,82 @@ class FixtureFormAssemblerTest {
 
         assertThat(form.home().recentMatches()).isEmpty();
         assertThat(form.availableCompetitions()).extracting(FixtureForm.CompetitionRef::apiId).containsExactly(1001L);
+    }
+
+    private TeamFormMatch formFromProvider(long apiId, long leagueApiId, String leagueName,
+                                           TeamFormMatch.ProviderTeam homeTeam, TeamFormMatch.ProviderTeam awayTeam,
+                                           Integer goalsHome, Integer goalsAway, String day) {
+        return TeamFormMatch.of(TeamFormSync.of(home.getApiId(), KICKOFF), apiId,
+                OffsetDateTime.parse(day + "T18:00:00Z"), leagueApiId, leagueName,
+                "https://media.api-sports.io/football/leagues/" + leagueApiId + ".png",
+                homeTeam, awayTeam, goalsHome, goalsAway);
+    }
+
+    private static TeamFormMatch.ProviderTeam providerTeam(Team team) {
+        return new TeamFormMatch.ProviderTeam(team.getApiId(), team.getName(), team.getLogo());
+    }
+
+    @Test
+    void assemble_formFillsFromTheProviderWhenOurOwnMatchesRunShort() {
+        TeamFormMatch.ProviderTeam porto = new TeamFormMatch.ProviderTeam(3001L, "FC Porto", "porto.png");
+        when(fixtureRepository.findRecentByTeam(eq(home), eq(FixtureStatus.FINISHED), eq(KICKOFF), any(Limit.class)))
+                .thenReturn(List.of(played(1L, home, away, 2, 1, "2026-07-01")));
+        when(teamFormMatchRepository.findRecent(eq(2001L), eq(KICKOFF), any(Limit.class)))
+                .thenReturn(List.of(
+                        formFromProvider(20L, 94L, "Primeira Liga", porto, providerTeam(home), 1, 3, "2026-07-03"),
+                        formFromProvider(1L, 1001L, "La liga", providerTeam(home), providerTeam(away), 2, 1, "2026-07-01"),
+                        formFromProvider(21L, 94L, "Primeira Liga", providerTeam(away), providerTeam(home), 0, 0, "2026-06-27"),
+                        formFromProvider(22L, 94L, "Primeira Liga", providerTeam(home), porto, 2, 2, "2026-06-20"),
+                        formFromProvider(23L, 94L, "Primeira Liga", porto, providerTeam(home), 1, 0, "2026-06-13"),
+                        formFromProvider(24L, 94L, "Primeira Liga", providerTeam(home), porto, 5, 0, "2026-06-06")));
+        when(fixtureRepository.findRecentByTeam(eq(away), eq(FixtureStatus.FINISHED), eq(KICKOFF), any(Limit.class)))
+                .thenReturn(List.of());
+        when(teamFormMatchRepository.findRecent(eq(2002L), eq(KICKOFF), any(Limit.class))).thenReturn(List.of());
+        when(teamRepository.findByApiIdIn(any())).thenReturn(List.of(away));
+        when(predictionRepository.findByFixtureApiId(9001L)).thenReturn(Optional.empty());
+
+        FixtureForm form = assembler.assemble(upcoming, null);
+
+        assertThat(form.home().recentMatches()).extracting(FixtureForm.RecentMatch::fixtureApiId)
+                .as("our own copy wins, newest first, five at most")
+                .containsExactly(20L, 1L, 21L, 22L, 23L);
+        assertThat(form.home().form()).isEqualTo("LDDWW");
+        assertThat(form.home().winStreak()).isEqualTo(2);
+        FixtureForm.RecentMatch atPorto = form.home().recentMatches().getFirst();
+        assertThat(atPorto.playedAtHome()).isFalse();
+        assertThat(atPorto.goalsFor()).isEqualTo(3);
+        assertThat(atPorto.opponent().name()).isEqualTo("FC Porto");
+        assertThat(atPorto.opponent().code()).isNull();
+        assertThat(atPorto.opponent().logo()).isEqualTo("porto.png");
+        assertThat(atPorto.competitionName()).isEqualTo("Primeira Liga");
+        assertThat(form.home().recentMatches().get(2).opponent().code())
+                .as("an opponent we know is shown as we know it")
+                .isEqualTo("REA");
+        assertThat(form.availableCompetitions()).extracting(FixtureForm.CompetitionRef::apiId)
+                .containsExactly(94L, 1001L);
+    }
+
+    @Test
+    void assemble_competitionFilterNarrowsTheProviderMatchesToo() {
+        TeamFormMatch.ProviderTeam porto = new TeamFormMatch.ProviderTeam(3001L, "FC Porto", "porto.png");
+        when(teamFormMatchRepository.findRecent(eq(2001L), eq(KICKOFF), any(Limit.class)))
+                .thenReturn(List.of(
+                        formFromProvider(20L, 94L, "Primeira Liga", porto, providerTeam(home), 1, 3, "2026-07-03")));
+        when(teamFormMatchRepository.findRecentInLeague(eq(2001L), eq(94L), eq(KICKOFF), any(Limit.class)))
+                .thenReturn(List.of(
+                        formFromProvider(20L, 94L, "Primeira Liga", porto, providerTeam(home), 1, 3, "2026-07-03")));
+        when(predictionRepository.findByFixtureApiId(9001L)).thenReturn(Optional.empty());
+
+        when(teamFormMatchRepository.findRecent(eq(2002L), eq(KICKOFF), any(Limit.class))).thenReturn(List.of());
+        when(teamFormMatchRepository.findRecentInLeague(eq(2002L), eq(94L), eq(KICKOFF), any(Limit.class)))
+                .thenReturn(List.of());
+
+        FixtureForm form = assembler.assemble(upcoming, 94L);
+
+        assertThat(form.home().recentMatches()).extracting(FixtureForm.RecentMatch::fixtureApiId)
+                .containsExactly(20L);
+        assertThat(form.away().recentMatches()).isEmpty();
+        assertThat(form.availableCompetitions()).extracting(FixtureForm.CompetitionRef::apiId)
+                .containsExactly(94L);
     }
 }

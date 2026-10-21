@@ -32,6 +32,7 @@ public class SyncJobRunner {
     private final FixtureStatisticsSyncService fixtureStatisticsSync;
     private final FixturePredictionSyncService fixturePredictionSync;
     private final HeadToHeadSyncService headToHeadSync;
+    private final TeamFormSyncService teamFormSync;
     private final LiveFixtureSyncService liveFixtureSync;
     private final UnannouncedResultBackfillService resultBackfill;
     private final MatchDetailsBackfillService matchDetailsBackfill;
@@ -51,6 +52,7 @@ public class SyncJobRunner {
                          FixtureStatisticsSyncService fixtureStatisticsSync,
                          FixturePredictionSyncService fixturePredictionSync,
                          HeadToHeadSyncService headToHeadSync,
+                         TeamFormSyncService teamFormSync,
                          LiveFixtureSyncService liveFixtureSync,
                          UnannouncedResultBackfillService resultBackfill,
                          MatchDetailsBackfillService matchDetailsBackfill,
@@ -68,6 +70,7 @@ public class SyncJobRunner {
         this.fixtureStatisticsSync = fixtureStatisticsSync;
         this.fixturePredictionSync = fixturePredictionSync;
         this.headToHeadSync = headToHeadSync;
+        this.teamFormSync = teamFormSync;
         this.liveFixtureSync = liveFixtureSync;
         this.resultBackfill = resultBackfill;
         this.matchDetailsBackfill = matchDetailsBackfill;
@@ -113,6 +116,7 @@ public class SyncJobRunner {
             case FIXTURE_STATISTICS -> fixtureStatisticsSync::syncStatistics;
             case FIXTURE_PREDICTIONS -> fixturePredictionSync::syncPredictions;
             case HEAD_TO_HEAD -> headToHeadSync::syncHeadToHead;
+            case TEAM_FORM -> teamFormSync::syncTeamForm;
             case STALE_SWEEP -> liveFixtureSync::sweepStaleFixtures;
             case RESULT_BACKFILL -> () -> resultBackfill.backfillUnannouncedResults(limits);
             case MATCH_DETAILS_BACKFILL -> () -> matchDetailsBackfill.backfillMatchDetails(limits);

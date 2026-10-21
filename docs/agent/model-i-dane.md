@@ -5,7 +5,7 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 ## 4. Model domeny
 
 Pełny docelowy model w `db-uml.txt`. **Poniżej to, co realnie istnieje w bazie** —
-migracje `V1`–`V22`, 36 tabel (34 aplikacyjne + `event_publication` Modulitha + `shedlock`):
+migracje `V1`–`V23`, 38 tabel (36 aplikacyjnych + `event_publication` Modulitha + `shedlock`):
 
 **Jeden plik migracji na moduł, w kolejności zależności** (uporządkowane 2026-08-02):
 
@@ -117,6 +117,10 @@ migracje `V1`–`V22`, 36 tabel (34 aplikacyjne + `event_publication` Modulitha 
   a `placeInTier` = pozycja − liczba graczy w wyższych dywizjach (`tierSizes`). ⚠️ **Wyrażenia w zapytaniach
   (`STANDING_KEY_OF_S`/`…_V`, `SEASON`) muszą być identyczne z indeksem** — inaczej Postgres wraca do sortowania
   całej tabeli, a wynik wygląda tak samo. Pomiar: `docs/raporty/obciazenie-2026-10.md`, „Tabela rangi z indeksu”.
+- **`V23` (football)** — `team_form_syncs` (drużyna i `synced_at`) i `team_form_matches` (ostatnie mecze drużyny
+  od dostawcy do zakładki „Forma”, §10). Jak `head_to_head_matches`: snapshot rozgrywek i wyniku bez FK do `fixtures`,
+  a do tego **nazwa i herb obu drużyn**, bo przeciwnika zwykle nie ma w `teams`. Ten sam mecz może leżeć u obu
+  drużyn, więc unikalność to `(sync_id, fixture_api_id)`. Nowe tabele, więc zgodna wstecz.
 
 ⚠️ **Produkcja działa od 2026-10-12, więc każda zmiana schematu to nowy plik na końcu** (`V12` i dalej) —
 Flyway sprawdza sumy kontrolne i edycja wdrożonej migracji wywraca start backendu na prod. Nazwa pliku
