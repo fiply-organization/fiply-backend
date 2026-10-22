@@ -40,7 +40,7 @@ public class PlayerComparisonService {
         return new PlayerComparison.Side(
                 userId,
                 profile == null ? null : profile.login(),
-                profile == null ? null : profile.avatarUrl(),
+                profile == null ? null : profile.avatar(),
                 tally.settled(),
                 tally.accuracy(),
                 tally.points());

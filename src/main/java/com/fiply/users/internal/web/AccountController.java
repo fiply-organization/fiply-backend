@@ -1,5 +1,6 @@
 package com.fiply.users.internal.web;
 
+import com.fiply.users.Avatar;
 import com.fiply.users.internal.AccountExportService;
 import com.fiply.users.internal.AccountUpdateService;
 import com.fiply.users.internal.AccountView;
@@ -56,8 +57,9 @@ class AccountController {
     @Operation(summary = "Change my nickname",
             description = "Nicknames are public, so a taken one is reported as such, whatever its capitals. "
                     + "Saving the nickname the player already has changes nothing and still succeeds. A nickname "
-                    + "can be changed once every 30 days; the first one chosen in place of the generated one "
-                    + "does not count.")
+                    + "can be changed once every 30 days. Onboarding does not count: neither the first nickname "
+                    + "chosen in place of the generated one, nor corrections made while the account is under 24 "
+                    + "hours old and has no avatar yet.")
     @ApiResponses({
             @ApiResponse(responseCode = "409", description = "Nickname is already taken, or it was changed less "
                     + "than 30 days ago: then \"reason\" is LOGIN_CHANGE_TOO_SOON and \"changeableFrom\" says when"),
@@ -100,16 +102,16 @@ class AccountController {
         return accountUpdateService.changeLanguage(body.language());
     }
 
-    @Operation(summary = "Pick an avatar",
-            description = "Takes an id from GET /api/avatars. A fixed set, so there is nothing to upload "
-                    + "and nothing to moderate.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "422", description = "No such avatar"),
-            @ApiResponse(responseCode = "400", description = "Validation failed")
-    })
+    @Operation(summary = "Save my avatar",
+            description = "The avatar is a set of parts the app draws itself, so the body is the id of each "
+                    + "chosen part and there is nothing to upload. The ids are stored as sent, without checking "
+                    + "them against the app's catalogue; every field is required and at most 32 characters. "
+                    + "Allowed while the nickname is still the generated one, so onboarding can save it right "
+                    + "after the nickname step.")
+    @ApiResponse(responseCode = "400", description = "A part is missing, blank or longer than 32 characters")
     @PutMapping("/avatar")
-    AccountView changeAvatar(@Valid @RequestBody ChangeAvatarRequest body) {
-        return accountUpdateService.changeAvatar(body.avatar());
+    AccountView changeAvatar(@Valid @RequestBody Avatar body) {
+        return accountUpdateService.changeAvatar(body);
     }
 
     @Operation(summary = "Step 1: request a code confirming the address already on the account",

@@ -76,7 +76,7 @@ public class AccountExportService {
                         user.getId().toString(),
                         user.getLogin(),
                         user.getEmail(),
-                        user.getAvatarUrl(),
+                        user.getAvatar(),
                         user.getLanguage().name(),
                         user.getPoints(),
                         user.getCreatedAt()),

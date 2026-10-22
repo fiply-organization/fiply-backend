@@ -34,6 +34,9 @@ i alert nieudanej kopii na healthchecks.io (#36). Klucze aplikacji wpisane na de
       przy `FINISHED` (osobnym `eventsByFixture`). Zmienia regułę „zdarzenia tylko przy `FINISHED`” (`docs/agent/`),
       więc zacznij od propozycji; #48 i #50 dzielą ten sam krok.
 
+- [ ] **Skasować `users.avatar_url`** — od 2026-10-22 (K135) nieużywana; zostaje jedno wydanie dla blue/green,
+      potem migracja `V…__users_drop_avatar_url.sql`.
+
 **Z aplikacją, z zapowiedzią:**
 - [#40](https://github.com/fiply-organization/fiply-backend/issues/40) **B1 (wymagalność pól w OpenAPI)** — Patryk się zgodził; zmienia wiele typów w kliencie.
 - [#39](https://github.com/fiply-organization/fiply-backend/issues/39) **Pushe** — rejestracja urządzenia, napisy kluczy, test na telefonie. Klucz FCM już jest (#38).

@@ -42,6 +42,6 @@ class UsersApiImpl implements UsersApi {
     }
 
     private static UserRef toRef(User user) {
-        return new UserRef(user.getId(), user.getLogin(), user.getAvatarUrl());
+        return new UserRef(user.getId(), user.getLogin(), user.getAvatar());
     }
 }

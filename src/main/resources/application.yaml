@@ -121,6 +121,7 @@ app:
   display-zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}
   account:
     login-change-interval: ${ACCOUNT_LOGIN_CHANGE_INTERVAL:30d}
+    onboarding-window: ${ACCOUNT_ONBOARDING_WINDOW:24h}
     abandoned-sign-up-ttl: ${ACCOUNT_ABANDONED_SIGN_UP_TTL:30d}
     abandoned-sign-up-cron: ${ACCOUNT_ABANDONED_SIGN_UP_CRON:0 10 5 * * *}
     export:

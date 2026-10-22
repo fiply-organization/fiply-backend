@@ -383,7 +383,7 @@
           "response": []
         },
         {
-          "name": "Pick an avatar",
+          "name": "Save my avatar",
           "request": {
             "method": "PUT",
             "header": [
@@ -404,10 +404,10 @@
                 "avatar"
               ]
             },
-            "description": "Takes an id from GET /api/avatars. A fixed set, so there is nothing to upload and nothing to moderate.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **422** No such avatar",
+            "description": "The avatar is a set of parts the app draws itself, so the body is the id of each chosen part and there is nothing to upload. The ids are stored as sent, without checking them against the app's catalogue; every field is required and at most 32 characters. Allowed while the nickname is still the generated one, so onboarding can save it right after the nickname step.\n\nResponses:\n- **200** OK\n- **400** A part is missing, blank or longer than 32 characters",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"avatar\": \"fox\"\n}",
+              "raw": "{\n  \"head\": \"head-2\",\n  \"torso\": \"torso-1\",\n  \"eyes\": \"eyes-1\",\n  \"nose\": \"nose-3\",\n  \"mouth\": \"mouth-2\",\n  \"brows\": \"brows-1\",\n  \"beard\": \"none\",\n  \"hair\": \"hair-9\",\n  \"skin\": \"skin-3\",\n  \"hairColor\": \"hair-color-2\",\n  \"eyeColor\": \"eye-color-3\",\n  \"shirt\": \"shirt-4\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -662,7 +662,7 @@
                 "login"
               ]
             },
-            "description": "Nicknames are public, so a taken one is reported as such, whatever its capitals. Saving the nickname the player already has changes nothing and still succeeds. A nickname can be changed once every 30 days; the first one chosen in place of the generated one does not count.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **409** Nickname is already taken, or it was changed less than 30 days ago: then \"reason\" is LOGIN_CHANGE_TOO_SOON and \"changeableFrom\" says when",
+            "description": "Nicknames are public, so a taken one is reported as such, whatever its capitals. Saving the nickname the player already has changes nothing and still succeeds. A nickname can be changed once every 30 days. Onboarding does not count: neither the first nickname chosen in place of the generated one, nor corrections made while the account is under 24 hours old and has no avatar yet.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **409** Nickname is already taken, or it was changed less than 30 days ago: then \"reason\" is LOGIN_CHANGE_TOO_SOON and \"changeableFrom\" says when",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"login\": \"Anna-Maria\"\n}",
@@ -671,34 +671,6 @@
                   "language": "json"
                 }
               }
-            }
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "Avatars",
-      "description": "The pictures a player can choose from.",
-      "item": [
-        {
-          "name": "Avatars a player can pick",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/avatars",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "avatars"
-              ]
-            },
-            "description": "A fixed set rather than an upload, so nothing here needs storing, resizing or moderating. Public: the same list for everybody, and it says nothing about who asked. Send the id back to PUT /api/me/account/avatar\n\nResponses:\n- **200** OK",
-            "auth": {
-              "type": "noauth"
             }
           },
           "response": []
@@ -3421,6 +3393,39 @@
             "auth": {
               "type": "noauth"
             }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Players",
+      "description": "Other players, as anyone signed in may see them.",
+      "item": [
+        {
+          "name": "Another player's nickname and avatar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/:userId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":userId"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The player"
+                }
+              ]
+            },
+            "description": "For a profile opened from a link, where no ranking or group row has brought the name and avatar along. A deleted account answers 404, the same as a player who does not exist, as GET /api/users/{userId}/rank does.\n\nResponses:\n- **200** OK\n- **404** No such player, or the account was deleted"
           },
           "response": []
         }

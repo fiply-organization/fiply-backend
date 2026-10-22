@@ -30,6 +30,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
+import static com.fiply.users.AvatarFixtures.BEARDED;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -48,6 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AccountControllerTest {
 
     private static final UUID PLAYER = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final String PARTS = "{\"head\":\"head-2\",\"torso\":\"torso-1\",\"eyes\":\"eyes-1\",\"nose\":\"nose-3\",\"mouth\":\"mouth-2\",\"brows\":\"brows-1\",\"beard\":\"beard-4\",\"hair\":\"hair-9\",\"skin\":\"skin-3\",\"hairColor\":\"hair-color-2\",\"eyeColor\":\"eye-color-3\"";
 
     @Mock
     AccountUpdateService accountUpdateService;
@@ -93,7 +95,40 @@ class AccountControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.login").value("patryk"))
                 .andExpect(jsonPath("$.email").value("patryk@example.com"))
-                .andExpect(jsonPath("$.avatarUrl").doesNotExist());
+                .andExpect(jsonPath("$.avatar").doesNotExist());
+    }
+
+    @Test
+    void changeAvatar_takesThePartsAndAnswersWithTheAccount() throws Exception {
+        when(accountUpdateService.changeAvatar(BEARDED)).thenReturn(new AccountView(PLAYER, "patryk", true, null,
+                "patryk@example.com", List.of("EMAIL"), true, BEARDED, "EN",
+                OffsetDateTime.of(2026, 1, 2, 3, 4, 5, 0, ZoneOffset.UTC)));
+
+        mockMvc.perform(put("/api/me/account/avatar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(PARTS + ",\"shirt\":\"shirt-4\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avatar.hair").value("hair-9"))
+                .andExpect(jsonPath("$.avatar.hairColor").value("hair-color-2"))
+                .andExpect(jsonPath("$.avatar.shirt").value("shirt-4"));
+    }
+
+    @Test
+    void changeAvatar_aMissingPart_returns400() throws Exception {
+        mockMvc.perform(put("/api/me/account/avatar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(PARTS + "}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(accountUpdateService);
+    }
+
+    @Test
+    void changeAvatar_aPartLongerThan32Characters_returns400() throws Exception {
+        mockMvc.perform(put("/api/me/account/avatar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(PARTS + ",\"shirt\":\"" + "s".repeat(33) + "\"}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(accountUpdateService);
     }
 
     @Test

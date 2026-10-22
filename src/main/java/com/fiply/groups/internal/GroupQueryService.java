@@ -94,7 +94,7 @@ public class GroupQueryService {
         return new GroupDetail.Member(
                 member.getUserId(),
                 profile == null ? null : profile.login(),
-                profile == null ? null : profile.avatarUrl(),
+                profile == null ? null : profile.avatar(),
                 member.getRole(),
                 member.getJoinedAt());
     }

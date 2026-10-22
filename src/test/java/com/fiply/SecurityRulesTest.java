@@ -41,7 +41,6 @@ class SecurityRulesTest {
     @Test
     void publicCatalogEndpoints_areReachableWithoutToken() throws Exception {
         mockMvc.perform(get("/api/scoring-rules")).andExpect(status().isOk());
-        mockMvc.perform(get("/api/avatars")).andExpect(status().isOk());
         mockMvc.perform(get("/api/account-export/not-a-token-we-issued")).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/sports")).andExpect(status().isOk());
         mockMvc.perform(get("/api/sports/football/competitions")).andExpect(status().isOk());
@@ -119,6 +118,8 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/me/stats")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/stats/competitions")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/predictions")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/users/00000000-0000-0000-0000-000000000001"))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/00000000-0000-0000-0000-000000000001/stats"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/00000000-0000-0000-0000-000000000001/stats/competitions"))

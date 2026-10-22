@@ -1,5 +1,6 @@
 package com.fiply.users.internal;
 
+import com.fiply.users.Avatar;
 import com.fiply.users.internal.domain.RefreshTokenRepository;
 import com.fiply.users.internal.domain.Language;
 import com.fiply.users.internal.domain.User;
@@ -56,7 +57,7 @@ public class AccountUpdateService {
         if (!user.getLogin().equalsIgnoreCase(login) && userRepository.existsByLogin(login)) {
             throw new IdentityConflictException("Nickname is already taken");
         }
-        user.changeLogin(login, now);
+        user.changeLogin(login, now, accountProperties.onboardingWindow());
         try {
             userRepository.flush();
         } catch (DataIntegrityViolationException e) {
@@ -75,11 +76,9 @@ public class AccountUpdateService {
     }
 
     @Transactional
-    public AccountView changeAvatar(String avatarId) {
-        String url = AvatarCatalog.urlOf(avatarId)
-                .orElseThrow(() -> new InvalidAccountUpdateException("Unknown avatar: " + avatarId));
+    public AccountView changeAvatar(Avatar avatar) {
         User user = currentUser();
-        user.changeAvatar(url);
+        user.changeAvatar(avatar);
         return view(user);
     }
 
@@ -186,7 +185,7 @@ public class AccountUpdateService {
                 user.getEmail(),
                 loginMethods,
                 loginMethods.contains(Provider.EMAIL.name()),
-                user.getAvatarUrl(),
+                user.getAvatar(),
                 user.getLanguage().name(),
                 user.getCreatedAt());
     }

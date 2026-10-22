@@ -1,5 +1,6 @@
 package com.fiply.leaderboard.internal;
 
+import com.fiply.users.Avatar;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
@@ -28,7 +29,7 @@ public record Leaderboard(
     public record Row(
             UUID userId,
             String login,
-            @Schema(description = "Avatar URL, null when the player has none") String avatar,
+            @Schema(description = "Avatar, null when the player has none") Avatar avatar,
             @Schema(description = "Place, 1-based. Players level on points share it and the next one skips "
                     + "ahead: 1, 1, 3", example = "1") int rank,
             @Schema(description = "Where the player stood at the last daily snapshot, counted the same way and "

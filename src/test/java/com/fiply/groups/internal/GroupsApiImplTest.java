@@ -24,6 +24,7 @@ import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 
+import static com.fiply.users.AvatarFixtures.BEARDED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -79,14 +80,14 @@ class GroupsApiImplTest {
                 .thenReturn(List.of(new GroupMemberRow(groupId, USER_ID), new GroupMemberRow(groupId, FRIEND_ID)));
         when(userDirectoryPort.profiles(anyCollection())).thenReturn(Map.of(
                 USER_ID, new UserDirectoryPort.PlayerProfile(USER_ID, "karol", null),
-                FRIEND_ID, new UserDirectoryPort.PlayerProfile(FRIEND_ID, "patryk", "patryk.png")));
+                FRIEND_ID, new UserDirectoryPort.PlayerProfile(FRIEND_ID, "patryk", BEARDED)));
         when(rankProvider.ranksOf(eq(USER_ID), any())).thenReturn(Map.of(groupId, 2));
 
         assertThat(groupsApi.userGroups(USER_ID))
                 .as("a finished season stays with the group but is no longer one of its competitions")
                 .containsExactly(new GroupInfo(groupId, "Ekipa z pracy", List.of(1001L, 1002L), true, 2,
                         List.of(new GroupMemberPreview(USER_ID, "karol", null),
-                                new GroupMemberPreview(FRIEND_ID, "patryk", "patryk.png")),
+                                new GroupMemberPreview(FRIEND_ID, "patryk", BEARDED)),
                         2));
     }
 
