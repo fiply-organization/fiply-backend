@@ -78,6 +78,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -575,9 +576,11 @@ public class FootballApiImpl implements FootballApi {
         }
         Season season = chosen.get();
         boolean cup = isKnockout(season.getLeague());
+        List<Fixture> fixtures = fixtureRepository.findSeasonFixturesWithTeams(season);
+        OffsetDateTime tableStageStarts = tableStageStart(fixtures);
         Map<String, List<Fixture>> byRound = new LinkedHashMap<>();
-        for (Fixture fixture : fixtureRepository.findSeasonFixturesWithTeams(season)) {
-            if (belongsToBracket(fixture, cup)) {
+        for (Fixture fixture : fixtures) {
+            if (belongsToBracket(fixture, cup) && !isQualifying(fixture, tableStageStarts)) {
                 byRound.computeIfAbsent(fixture.getRound(), round -> new ArrayList<>()).add(fixture);
             }
         }
@@ -602,6 +605,23 @@ public class FootballApiImpl implements FootballApi {
         return KnockoutRound.of(fixture.getRound())
                 .filter(code -> cup || code != KnockoutRound.OTHER)
                 .isPresent();
+    }
+
+    private static OffsetDateTime tableStageStart(List<Fixture> fixtures) {
+        return fixtures.stream()
+                .filter(fixture -> KnockoutRound.of(fixture.getRound()).isEmpty())
+                .map(Fixture::getKickoffAt)
+                .filter(Objects::nonNull)
+                .min(OffsetDateTime::compareTo)
+                .orElse(null);
+    }
+
+    private static boolean isQualifying(Fixture fixture, OffsetDateTime tableStageStarts) {
+        if (fixture.getRound().toLowerCase(Locale.ROOT).contains("qualif")) {
+            return true;
+        }
+        return tableStageStarts != null && fixture.getKickoffAt() != null
+                && fixture.getKickoffAt().isBefore(tableStageStarts);
     }
 
     private static Collection<List<Fixture>> byPairing(List<Fixture> round) {

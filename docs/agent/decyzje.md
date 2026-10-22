@@ -417,6 +417,15 @@ rundy N+1 zna swoje dwie drużyny, a każda z nich grała dokładnie jedną par�
 - **Cała runda wchodzi tylko wtedy, gdy rozgrywka ją gra.** W pucharze (`type = Cup`) drabinką jest
   wszystko; w rozgrywce z tabelą — wyłącznie rundy, które umiemy nazwać. To ten sam podział co przy
   rynkach sezonowych i pilnuje go ten sam `decidedByFinal`.
+- **Eliminacje nie wchodzą do drabinki** (K137, 2026-10-22). Dostawca trzyma w sezonie Euro 2020 całe
+  eliminacje: „Qualifying Round - N” od marca 2019 i baraże „Qualifying Play-offs Path A - Semi-Finals”
+  i „… - Final”, które `KnockoutRound` nazwałby `SEMI_FINALS` i `PLAY_OFF`, obok prawdziwego półfinału.
+  Odpada więc runda z „qualif” w nazwie i każda runda pucharowa grana **przed pierwszym meczem fazy
+  tabelowej** (grupy, faza ligowa). To ta sama reguła daty co w `LeaguePhaseSchedule` i `SeasonTeamResults`;
+  przy okazji odpadł baraż eliminacji LM („Play-offs” w sierpniu), który kolidował z „Knockout Round Play-offs”.
+- **Etykieta dwuletnia tylko wtedy, gdy sezon zaczyna się w swoim roku i kończy w następnym** (K136).
+  Euro 2020 ma u dostawcy daty 2019-03-21…2021-07-11, więc stara reguła („początek i koniec w różnych
+  latach”) dawała „20/21”. Turniej ma etykietę „2020”, jak każdy inny.
 
 **Bez dziennego syncu całego sezonu drabinka byłaby pusta i to jest właściwa część tej zmiany.**
 Okno syncu to **−1/+7 dni**, więc w styczniu nie mielibyśmy majowego finału, a marcowej rundy nie
