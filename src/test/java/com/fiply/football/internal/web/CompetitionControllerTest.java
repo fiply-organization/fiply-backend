@@ -4,6 +4,7 @@ import com.fiply.football.CompetitionLeaders;
 import com.fiply.football.FootballApi;
 import com.fiply.football.PlayerCandidate;
 import com.fiply.football.QualificationZone;
+import com.fiply.football.SeasonInfo;
 import com.fiply.football.StandingRow;
 import com.fiply.football.TeamCandidate;
 import com.fiply.football.TeamInfo;
@@ -19,7 +20,13 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -44,7 +51,7 @@ class CompetitionControllerTest {
 
     @Test
     void standings_returnsTableRowsWithZones() throws Exception {
-        when(footballApi.standings(1001L)).thenReturn(List.of(
+        when(footballApi.standings(1001L, null)).thenReturn(List.of(
                 new StandingRow(1, new TeamInfo(2001L, "FC Barcelona", "FCB", "logo", null), null,
                         20, 13, 3, 4, 35, 18, 17, 42, "WWDLW",
                         QualificationZone.CHAMPIONS_LEAGUE, "Promotion - Champions League (Group Stage: )"),
@@ -63,9 +70,37 @@ class CompetitionControllerTest {
     }
 
     @Test
+    void standings_ofAPastSeasonPassTheSeasonOn() throws Exception {
+        when(footballApi.season(1001L, 2025)).thenReturn(Optional.of(mock(SeasonInfo.class)));
+        when(footballApi.standings(1001L, 2025)).thenReturn(List.of(
+                new StandingRow(1, new TeamInfo(2002L, "Real Madrid", "REA", "logo", null), null,
+                        38, 26, 6, 6, 80, 30, 50, 84, "WWWWD", QualificationZone.CHAMPIONS_LEAGUE, null)));
+
+        mockMvc.perform(get("/api/competitions/1001/standings").param("season", "2025"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].team.code").value("REA"))
+                .andExpect(jsonPath("$[0].points").value(84));
+    }
+
+    @Test
+    void aSeasonTheCompetitionNeverHadIsNotFound() throws Exception {
+        when(footballApi.season(1001L, 1990)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/competitions/1001/standings").param("season", "1990"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/competitions/1001/bracket").param("season", "1990"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/competitions/1001/leaders").param("season", "1990"))
+                .andExpect(status().isNotFound());
+        verify(footballApi, never()).standings(anyLong(), any());
+        verify(footballApi, never()).bracket(anyLong(), any());
+        verify(footballApi, never()).competitionLeaders(anyLong(), any());
+    }
+
+    @Test
     void leaders_returnsTopScorersAndAssists() throws Exception {
         TeamInfo barcelona = new TeamInfo(2001L, "FC Barcelona", "FCB", "logo", null);
-        when(footballApi.competitionLeaders(1001L)).thenReturn(new CompetitionLeaders(
+        when(footballApi.competitionLeaders(1001L, null)).thenReturn(new CompetitionLeaders(
                 List.of(new CompetitionLeaders.PlayerLeader(7001L, "R. Lewandowski", "photo", barcelona, 26, null, null)),
                 List.of(new CompetitionLeaders.PlayerLeader(7002L, "Pedri", "photo", barcelona, 13, null, null)),
                 List.of(new CompetitionLeaders.PlayerLeader(7003L, "Joan Garcia", "photo", barcelona, 12, null, null)),
@@ -149,7 +184,7 @@ class CompetitionControllerTest {
 
     @Test
     void standings_competitionWithoutTable_returnsEmptyList() throws Exception {
-        when(footballApi.standings(2002L)).thenReturn(List.of());
+        when(footballApi.standings(2002L, null)).thenReturn(List.of());
 
         mockMvc.perform(get("/api/competitions/2002/standings"))
                 .andExpect(status().isOk())

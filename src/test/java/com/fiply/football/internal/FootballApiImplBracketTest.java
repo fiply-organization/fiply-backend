@@ -118,7 +118,7 @@ class FootballApiImplBracketTest {
         seasonWith(season, List.of(
                 played(500L, season, BAR, REA, "Semi-finals", "2026-04-28T19:00:00Z", 0, 0, 3, 4, FixtureSide.AWAY)));
 
-        BracketTie tie = api(Set.of()).bracket(CUP).rounds().getFirst().ties().getFirst();
+        BracketTie tie = api(Set.of()).bracket(CUP, null).rounds().getFirst().ties().getFirst();
 
         assertThat(tie.scoreHome()).isZero();
         assertThat(tie.scoreAway()).isZero();
@@ -136,7 +136,7 @@ class FootballApiImplBracketTest {
                 played(500L, season, BAR, REA, "Semi-finals", "2026-04-28T19:00:00Z", 3, 1, null, null, FixtureSide.HOME),
                 played(501L, season, REA, BAR, "Semi-finals", "2026-05-05T19:00:00Z", 2, 1, null, null, FixtureSide.HOME)));
 
-        BracketTie tie = api(Set.of()).bracket(CUP).rounds().getFirst().ties().getFirst();
+        BracketTie tie = api(Set.of()).bracket(CUP, null).rounds().getFirst().ties().getFirst();
 
         assertThat(tie.home().apiId()).as("the tie is written from the first leg's home side").isEqualTo(BAR.getApiId());
         assertThat(tie.scoreHome())
@@ -158,7 +158,7 @@ class FootballApiImplBracketTest {
                 played(500L, season, BAR, REA, "Semi-finals", "2026-04-28T19:00:00Z", 1, 1, null, null, null),
                 played(501L, season, REA, BAR, "Semi-finals", "2026-05-05T19:00:00Z", 1, 1, 5, 4, FixtureSide.HOME)));
 
-        BracketTie tie = api(Set.of()).bracket(CUP).rounds().getFirst().ties().getFirst();
+        BracketTie tie = api(Set.of()).bracket(CUP, null).rounds().getFirst().ties().getFirst();
 
         assertThat(tie.scoreHome()).isEqualTo(2);
         assertThat(tie.scoreAway()).isEqualTo(2);
@@ -178,7 +178,7 @@ class FootballApiImplBracketTest {
                 played(500L, season, BAR, REA, "Semi-finals", "2026-04-28T19:00:00Z", 3, 0, null, null, FixtureSide.HOME),
                 scheduled(501L, season, REA, BAR, "Semi-finals", "2026-05-05T19:00:00Z")));
 
-        BracketTie tie = api(Set.of()).bracket(CUP).rounds().getFirst().ties().getFirst();
+        BracketTie tie = api(Set.of()).bracket(CUP, null).rounds().getFirst().ties().getFirst();
 
         assertThat(tie.scoreHome()).as("the running aggregate is worth showing, the verdict is not").isEqualTo(3);
         assertThat(tie.winnerTeamApiId()).isNull();
@@ -192,7 +192,7 @@ class FootballApiImplBracketTest {
                 played(501L, season, ATL, SEV, "Semi-finals", "2026-04-29T19:00:00Z", 0, 1, null, null, FixtureSide.AWAY),
                 played(600L, season, BAR, SEV, "Final", "2026-05-20T19:00:00Z", 2, 1, null, null, FixtureSide.HOME)));
 
-        BracketView bracket = api(Set.of()).bracket(CUP);
+        BracketView bracket = api(Set.of()).bracket(CUP, null);
 
         assertThat(bracket.rounds()).extracting(BracketRound::code)
                 .containsExactly(KnockoutRound.SEMI_FINALS, KnockoutRound.FINAL);
@@ -212,7 +212,7 @@ class FootballApiImplBracketTest {
                 played(400L, season, BAR, REA, "League Stage - 1", "2026-09-16T19:00:00Z", 1, 0, null, null, FixtureSide.HOME),
                 played(500L, season, BAR, ATL, "Round of 16", "2026-03-10T19:00:00Z", 2, 0, null, null, FixtureSide.HOME)));
 
-        BracketView bracket = api(Set.of(CUP)).bracket(CUP);
+        BracketView bracket = api(Set.of(CUP)).bracket(CUP, null);
 
         assertThat(bracket.rounds()).extracting(BracketRound::code).containsExactly(KnockoutRound.ROUND_OF_16);
     }
@@ -237,7 +237,7 @@ class FootballApiImplBracketTest {
                 played(300L, season, BAR, REA, "1st Round", "2026-01-10T19:00:00Z", 1, 0, null, null, FixtureSide.HOME),
                 played(500L, season, BAR, ATL, "Round of 16", "2026-03-10T19:00:00Z", 2, 0, null, null, FixtureSide.HOME)));
 
-        BracketView bracket = api(Set.of()).bracket(CUP);
+        BracketView bracket = api(Set.of()).bracket(CUP, null);
 
         assertThat(bracket.rounds()).extracting(BracketRound::code)
                 .as("an early cup round has no rung on the ladder, but dropping it would lose real matches")
@@ -249,7 +249,7 @@ class FootballApiImplBracketTest {
     void aCompetitionWithNoCurrentSeasonAnswersWithAnEmptyBracket() {
         when(seasonRepository.findByLeague_ApiIdAndCurrentTrue(CUP)).thenReturn(Optional.empty());
 
-        BracketView bracket = api(Set.of()).bracket(CUP);
+        BracketView bracket = api(Set.of()).bracket(CUP, null);
 
         assertThat(bracket.rounds()).isEmpty();
         assertThat(bracket.seasonYear()).isNull();

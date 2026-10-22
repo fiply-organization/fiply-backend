@@ -283,7 +283,7 @@ class TeamKitsIntegrationTest {
 
     @Test
     void aLeaderCarriesHisClubsHomeKit() {
-        CompetitionLeaders leaders = footballApi.competitionLeaders(LEAGUE);
+        CompetitionLeaders leaders = footballApi.competitionLeaders(LEAGUE, null);
 
         assertThat(leaders.topScorers()).extracting(CompetitionLeaders.PlayerLeader::apiId).containsExactly(STRIKER);
         assertThat(leaders.topScorers().getFirst().kit())
@@ -301,7 +301,7 @@ class TeamKitsIntegrationTest {
                 values (990501, 990502, 990511, 'Attacker', 340, 3, 0, 0, now())
                 """);
 
-        CompetitionLeaders.PlayerLeader leader = footballApi.competitionLeaders(LEAGUE).topScorers().getFirst();
+        CompetitionLeaders.PlayerLeader leader = footballApi.competitionLeaders(LEAGUE, null).topScorers().getFirst();
         PlayerCandidate candidate = footballApi.competitionPlayers(LEAGUE, null, SeasonMarketType.TOP_SCORER)
                 .getFirst();
 
@@ -321,7 +321,7 @@ class TeamKitsIntegrationTest {
         wore(990507L, CLUB, 14, "2026-09-10T18:00:00Z");
         wore(990508L, NATION, 10, "2026-10-10T18:00:00Z");
 
-        CompetitionLeaders.PlayerLeader leader = footballApi.competitionLeaders(LEAGUE).topScorers().getFirst();
+        CompetitionLeaders.PlayerLeader leader = footballApi.competitionLeaders(LEAGUE, null).topScorers().getFirst();
 
         assertThat(leader.team().apiId()).as("his only squad is his country's, which has no figures here")
                 .isEqualTo(CLUB);

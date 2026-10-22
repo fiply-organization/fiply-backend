@@ -28,38 +28,59 @@ import java.util.List;
 @RequiredArgsConstructor
 class CompetitionController {
 
+    private static final String SEASON = "Season year, e.g. 2025 for 25/26: previousSeasonYear of the competition "
+            + "for the season switch. Absent means the current season";
+
     private final FootballApi footballApi;
 
     @Operation(summary = "Competition table",
-            description = "Standings of the current season, ordered by group and rank. "
+            description = "Standings of the current season, or of the season given, ordered by group and rank. "
                     + "Empty list when the competition has no table yet (cup stage, season not started).")
+    @ApiResponse(responseCode = "404", description = "The competition has no such season")
     @EdgeCached
     @GetMapping("/{id}/standings")
-    List<StandingRow> standings(@Parameter(description = "Competition apiId") @PathVariable long id) {
-        return footballApi.standings(id);
+    List<StandingRow> standings(@Parameter(description = "Competition apiId") @PathVariable long id,
+                                @Parameter(description = SEASON) @RequestParam(required = false) Integer season) {
+        requireSeason(id, season);
+        return footballApi.standings(id, season);
     }
 
     @Operation(summary = "Knockout bracket",
-            description = "The whole knockout phase of the current season in one response: rounds earliest "
+            description = "The whole knockout phase of the current season, or of the season given, in one "
+                    + "response: rounds earliest "
                     + "first, the ties in each, and for every tie the legs, the aggregate score and who went "
                     + "through. Ties also carry the ids of the previous round's ties that feed them, which "
                     + "is what a tree draws its lines from. Rounds appear only once their fixtures exist, so "
                     + "a cup that draws one round at a time simply ends here. Empty rounds when the "
                     + "competition plays no knockout at all.")
+    @ApiResponse(responseCode = "404", description = "The competition has no such season")
     @EdgeCached
     @GetMapping("/{id}/bracket")
-    BracketView bracket(@Parameter(description = "Competition apiId") @PathVariable long id) {
-        return footballApi.bracket(id);
+    BracketView bracket(@Parameter(description = "Competition apiId") @PathVariable long id,
+                        @Parameter(description = SEASON) @RequestParam(required = false) Integer season) {
+        requireSeason(id, season);
+        return footballApi.bracket(id, season);
     }
 
     @Operation(summary = "Season leaderboards",
             description = "Top scorers, top assists and clean sheets by goalkeepers and defenders, "
-                    + "five rows each. Clean sheets are counted from our own line-ups, so they only "
-                    + "cover matches played since we started collecting them.")
+                    + "five rows each, for the current season or the season given. Clean sheets are counted "
+                    + "from our own line-ups, so they only cover matches whose line-ups we hold. In the current "
+                    + "season a player who changed clubs is shown at the club he is in now; in a past season, "
+                    + "at the club he did best for that season, with the number he wore there.")
+    @ApiResponse(responseCode = "404", description = "The competition has no such season")
     @EdgeCached
     @GetMapping("/{id}/leaders")
-    CompetitionLeaders leaders(@Parameter(description = "Competition apiId") @PathVariable long id) {
-        return footballApi.competitionLeaders(id);
+    CompetitionLeaders leaders(@Parameter(description = "Competition apiId") @PathVariable long id,
+                               @Parameter(description = SEASON) @RequestParam(required = false) Integer season) {
+        requireSeason(id, season);
+        return footballApi.competitionLeaders(id, season);
+    }
+
+    private void requireSeason(long id, Integer season) {
+        if (season != null && footballApi.season(id, season).isEmpty()) {
+            throw new SeasonNotFoundException(id, season);
+        }
     }
 
     @Operation(summary = "Player picker for the competition",

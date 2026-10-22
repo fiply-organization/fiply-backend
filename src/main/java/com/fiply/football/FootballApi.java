@@ -46,11 +46,11 @@ public interface FootballApi {
 
     Optional<SeasonOutcome> finishedSeasonOutcome(long leagueApiId, int seasonYear);
 
-    List<StandingRow> standings(long leagueApiId);
+    List<StandingRow> standings(long leagueApiId, Integer seasonYear);
 
-    BracketView bracket(long leagueApiId);
+    BracketView bracket(long leagueApiId, Integer seasonYear);
 
-    CompetitionLeaders competitionLeaders(long leagueApiId);
+    CompetitionLeaders competitionLeaders(long leagueApiId, Integer seasonYear);
 
     List<PlayerCandidate> competitionPlayers(long leagueApiId, String search, SeasonMarketType market);
 

@@ -23,4 +23,7 @@ public interface SeasonRepository extends JpaRepository<Season, Long> {
 
     @Query("select s from Season s join fetch s.league where s.current = true")
     List<Season> findCurrentWithLeague();
+
+    @Query("select s from Season s join fetch s.league where s.current = false and s.historySyncedAt is not null")
+    List<Season> findPastWithHistory();
 }

@@ -784,6 +784,14 @@
                 ":id",
                 "bracket"
               ],
+              "query": [
+                {
+                  "key": "season",
+                  "value": "{{season}}",
+                  "description": "Season year, e.g. 2025 for 25/26: previousSeasonYear of the competition for the season switch. Absent means the current season",
+                  "disabled": true
+                }
+              ],
               "variable": [
                 {
                   "key": "id",
@@ -792,7 +800,7 @@
                 }
               ]
             },
-            "description": "The whole knockout phase of the current season in one response: rounds earliest first, the ties in each, and for every tie the legs, the aggregate score and who went through. Ties also carry the ids of the previous round's ties that feed them, which is what a tree draws its lines from. Rounds appear only once their fixtures exist, so a cup that draws one round at a time simply ends here. Empty rounds when the competition plays no knockout at all.\n\nResponses:\n- **200** OK",
+            "description": "The whole knockout phase of the current season, or of the season given, in one response: rounds earliest first, the ties in each, and for every tie the legs, the aggregate score and who went through. Ties also carry the ids of the previous round's ties that feed them, which is what a tree draws its lines from. Rounds appear only once their fixtures exist, so a cup that draws one round at a time simply ends here. Empty rounds when the competition plays no knockout at all.\n\nResponses:\n- **200** OK\n- **404** The competition has no such season",
             "auth": {
               "type": "noauth"
             }
@@ -815,6 +823,14 @@
                 ":id",
                 "leaders"
               ],
+              "query": [
+                {
+                  "key": "season",
+                  "value": "{{season}}",
+                  "description": "Season year, e.g. 2025 for 25/26: previousSeasonYear of the competition for the season switch. Absent means the current season",
+                  "disabled": true
+                }
+              ],
               "variable": [
                 {
                   "key": "id",
@@ -823,7 +839,7 @@
                 }
               ]
             },
-            "description": "Top scorers, top assists and clean sheets by goalkeepers and defenders, five rows each. Clean sheets are counted from our own line-ups, so they only cover matches played since we started collecting them.\n\nResponses:\n- **200** OK",
+            "description": "Top scorers, top assists and clean sheets by goalkeepers and defenders, five rows each, for the current season or the season given. Clean sheets are counted from our own line-ups, so they only cover matches whose line-ups we hold. In the current season a player who changed clubs is shown at the club he is in now; in a past season, at the club he did best for that season, with the number he wore there.\n\nResponses:\n- **200** OK\n- **404** The competition has no such season",
             "auth": {
               "type": "noauth"
             }
@@ -891,6 +907,14 @@
                 ":id",
                 "standings"
               ],
+              "query": [
+                {
+                  "key": "season",
+                  "value": "{{season}}",
+                  "description": "Season year, e.g. 2025 for 25/26: previousSeasonYear of the competition for the season switch. Absent means the current season",
+                  "disabled": true
+                }
+              ],
               "variable": [
                 {
                   "key": "id",
@@ -899,7 +923,7 @@
                 }
               ]
             },
-            "description": "Standings of the current season, ordered by group and rank. Empty list when the competition has no table yet (cup stage, season not started).\n\nResponses:\n- **200** OK",
+            "description": "Standings of the current season, or of the season given, ordered by group and rank. Empty list when the competition has no table yet (cup stage, season not started).\n\nResponses:\n- **200** OK\n- **404** The competition has no such season",
             "auth": {
               "type": "noauth"
             }

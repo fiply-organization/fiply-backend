@@ -19,38 +19,35 @@ public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic
             select new com.fiply.football.internal.domain.PlayerSeasonTotal(p.apiId, sum(s.goals))
             from PlayerStatistic s
             join s.player p
-            where s.season.league.apiId = :leagueApiId
-              and s.season.current = true
+            where s.season = :season
             group by p.apiId
             having sum(s.goals) > 0
             order by sum(s.goals) desc, sum(s.minutes) asc
             """)
-    List<PlayerSeasonTotal> findTopScorers(@Param("leagueApiId") long leagueApiId, Limit limit);
+    List<PlayerSeasonTotal> findTopScorers(@Param("season") Season season, Limit limit);
 
     @Query("""
             select new com.fiply.football.internal.domain.PlayerSeasonTotal(p.apiId, sum(s.assists))
             from PlayerStatistic s
             join s.player p
-            where s.season.league.apiId = :leagueApiId
-              and s.season.current = true
+            where s.season = :season
             group by p.apiId
             having sum(s.assists) > 0
             order by sum(s.assists) desc, sum(s.minutes) asc
             """)
-    List<PlayerSeasonTotal> findTopAssists(@Param("leagueApiId") long leagueApiId, Limit limit);
+    List<PlayerSeasonTotal> findTopAssists(@Param("season") Season season, Limit limit);
 
     @Query("""
             select new com.fiply.football.internal.domain.PlayerSeasonTotal(p.apiId, sum(s.cleanSheets))
             from PlayerStatistic s
             join s.player p
-            where s.season.league.apiId = :leagueApiId
-              and s.season.current = true
+            where s.season = :season
               and s.position = :position
             group by p.apiId
             having sum(s.cleanSheets) > 0
             order by sum(s.cleanSheets) desc, sum(s.appearances) asc
             """)
-    List<PlayerSeasonTotal> findTopCleanSheets(@Param("leagueApiId") long leagueApiId,
+    List<PlayerSeasonTotal> findTopCleanSheets(@Param("season") Season season,
                                                @Param("position") String position,
                                                Limit limit);
 
@@ -177,6 +174,17 @@ public interface PlayerStatisticRepository extends JpaRepository<PlayerStatistic
             """)
     List<PlayerStatistic> findCurrentSeasonRows(@Param("leagueApiId") long leagueApiId,
                                                 @Param("playerApiIds") Collection<Long> playerApiIds);
+
+    @Query("""
+            select s from PlayerStatistic s
+            join fetch s.player p
+            join fetch s.team
+            join fetch s.season
+            where s.season = :season
+              and p.apiId in :playerApiIds
+            """)
+    List<PlayerStatistic> findSeasonRows(@Param("season") Season season,
+                                         @Param("playerApiIds") Collection<Long> playerApiIds);
 
     boolean existsBySeason(Season season);
 

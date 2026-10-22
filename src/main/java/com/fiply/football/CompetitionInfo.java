@@ -26,6 +26,13 @@ public record CompetitionInfo(
                 + "there a RUNNER_UP market, and it means the losing finalist; a league has no such market")
         boolean decidedByFinal,
         @Schema(description = "How far the current season has got, null when no season is marked current")
-        SeasonProgress progress
+        SeasonProgress progress,
+        @Schema(description = "Year of the previous season or edition, the one the standings, bracket and leaders "
+                + "endpoints serve when given it as season. Null when we hold none, which is when the season "
+                + "switch has nothing to offer")
+        Integer previousSeasonYear,
+        @Schema(description = "Label of the previous season, in the same form as seasonLabel, null with "
+                + "previousSeasonYear", example = "25/26")
+        String previousSeasonLabel
 ) {
 }
