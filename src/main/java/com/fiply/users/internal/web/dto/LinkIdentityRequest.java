@@ -8,11 +8,12 @@ import jakarta.validation.constraints.NotNull;
 
 @Schema(description = "An Apple or Google sign-in to add to the signed-in account.")
 public record LinkIdentityRequest(
-        @Schema(description = "APPLE or GOOGLE; EMAIL cannot be linked here", example = "APPLE")
+        @Schema(description = "Identity provider to add", example = "APPLE", allowableValues = {"GOOGLE", "APPLE"})
         @NotNull(message = "provider cannot be null")
         Provider provider,
 
-        @Schema(description = "id_token (JWT) returned by the provider SDK")
+        @Schema(description = "id_token (JWT) returned by the provider SDK",
+                requiredMode = Schema.RequiredMode.REQUIRED)
         @NotBlank(message = "idToken cannot be null")
         String idToken,
 

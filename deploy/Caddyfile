@@ -14,8 +14,11 @@
 	}
 
 	handle /.well-known/assetlinks.json {
+		templates {
+			mime application/json
+		}
 		header Content-Type application/json
-		respond `[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"{$APP_BUNDLE_ID:com.fiply.app}","sha256_cert_fingerprints":["{$ANDROID_CERT_SHA256}"]}}]` 200
+		respond `[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"{$APP_BUNDLE_ID:com.fiply.app}","sha256_cert_fingerprints":[{{range $i, $f := splitList "," (env "ANDROID_CERT_SHA256")}}{{if $i}},{{end}}"{{trim $f}}"{{end}}]}}]` 200
 	}
 
 	handle /api/* {
