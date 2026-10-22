@@ -210,7 +210,7 @@ class FootballApiImplBracketTest {
         Season season = cupSeason("Cup");
         seasonWith(season, List.of(
                 played(400L, season, BAR, REA, "League Stage - 1", "2026-09-16T19:00:00Z", 1, 0, null, null, FixtureSide.HOME),
-                played(500L, season, BAR, ATL, "Round of 16", "2026-03-10T19:00:00Z", 2, 0, null, null, FixtureSide.HOME)));
+                played(500L, season, BAR, ATL, "Round of 16", "2027-03-10T19:00:00Z", 2, 0, null, null, FixtureSide.HOME)));
 
         BracketView bracket = api(Set.of(CUP)).bracket(CUP, null);
 
@@ -243,6 +243,40 @@ class FootballApiImplBracketTest {
                 .as("an early cup round has no rung on the ladder, but dropping it would lose real matches")
                 .containsExactly(KnockoutRound.OTHER, KnockoutRound.ROUND_OF_16);
         assertThat(bracket.rounds().getFirst().label()).isEqualTo("1st Round");
+    }
+
+    @Test
+    void aTournamentLeavesItsQualifiersOutOfTheBracket() {
+        Season season = cupSeason("Cup");
+        seasonWith(season, List.of(
+                played(100L, season, BAR, REA, "Qualifying Round - 1", "2019-03-21T19:00:00Z", 1, 0, null, null, FixtureSide.HOME),
+                played(200L, season, ATL, SEV, "Qualifying Play-offs Path A - Semi-Finals", "2020-10-08T19:00:00Z", 1, 0, null, null, FixtureSide.HOME),
+                played(201L, season, ATL, REA, "Qualifying Play-offs Path A - Final", "2020-11-12T19:00:00Z", 2, 1, null, null, FixtureSide.HOME),
+                played(300L, season, BAR, ATL, "Group A - 1", "2021-06-11T19:00:00Z", 1, 1, null, null, null),
+                played(400L, season, BAR, SEV, "Semi-finals", "2021-07-06T19:00:00Z", 2, 0, null, null, FixtureSide.HOME),
+                played(500L, season, BAR, ATL, "Final", "2021-07-11T19:00:00Z", 1, 0, null, null, FixtureSide.HOME)));
+
+        BracketView bracket = api(Set.of()).bracket(CUP, null);
+
+        assertThat(bracket.rounds()).extracting(BracketRound::code)
+                .as("the qualifying play-offs are named like semi-finals and a final, so letting them in would "
+                        + "give the bracket two of each")
+                .containsExactly(KnockoutRound.SEMI_FINALS, KnockoutRound.FINAL);
+    }
+
+    @Test
+    void aQualifyingPlayOffBeforeTheLeaguePhaseIsNotTheKnockoutPlayOff() {
+        Season season = cupSeason("Cup");
+        seasonWith(season, List.of(
+                played(100L, season, BAR, REA, "Play-offs", "2026-08-19T19:00:00Z", 1, 0, null, null, FixtureSide.HOME),
+                played(200L, season, BAR, ATL, "League Stage - 1", "2026-09-16T19:00:00Z", 1, 0, null, null, FixtureSide.HOME),
+                played(300L, season, ATL, SEV, "Knockout Round Play-offs", "2027-02-17T19:00:00Z", 1, 0, null, null, FixtureSide.HOME)));
+
+        BracketView bracket = api(Set.of(CUP)).bracket(CUP, null);
+
+        assertThat(bracket.rounds()).extracting(BracketRound::label)
+                .as("the provider calls both rounds play-offs and only the date tells them apart")
+                .containsExactly("Knockout Round Play-offs");
     }
 
     @Test

@@ -12,7 +12,7 @@ final class SeasonLabels {
             return null;
         }
         int year = season.getYear();
-        if (spansTwoCalendarYears(season)) {
+        if (startsInItsYearAndEndsInTheNext(season)) {
             return crossYearLabel(year);
         }
         return String.valueOf(year);
@@ -22,9 +22,10 @@ final class SeasonLabels {
         return "%02d/%02d".formatted(firstYear % 100, (firstYear + 1) % 100);
     }
 
-    private static boolean spansTwoCalendarYears(Season season) {
+    private static boolean startsInItsYearAndEndsInTheNext(Season season) {
         return season.getStartDate() != null
                 && season.getEndDate() != null
-                && season.getStartDate().getYear() != season.getEndDate().getYear();
+                && season.getStartDate().getYear() == season.getYear()
+                && season.getEndDate().getYear() > season.getYear();
     }
 }

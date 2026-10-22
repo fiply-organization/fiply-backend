@@ -181,6 +181,19 @@ class FootballApiImplCompetitionsTest {
     }
 
     @Test
+    void competitions_aTournamentWhoseSeasonOpensWithItsQualifiersKeepsItsOwnYear() {
+        League league = league(4L, "Euro Championship");
+        when(leagueRepository.findAllByOrderByCountryNameAscNameAsc()).thenReturn(List.of(league));
+        when(seasonRepository.findCurrentWithLeague()).thenReturn(List.of(
+                Season.fromApi(league, 2020, LocalDate.parse("2019-03-21"), LocalDate.parse("2021-07-11"), true)));
+
+        assertThat(api().competitions().getFirst().seasonLabel())
+                .as("the provider opens Euro 2020 with the qualifiers of 2019 and closes it with the final of "
+                        + "2021, which is a tournament with its own year and not a club season")
+                .isEqualTo("2020");
+    }
+
+    @Test
     void competitions_aSpringToAutumnLeagueKeepsItsPlainYear() {
         League league = league(253L, "Major League Soccer");
         when(leagueRepository.findAllByOrderByCountryNameAscNameAsc()).thenReturn(List.of(league));
