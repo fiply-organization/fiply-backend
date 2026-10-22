@@ -92,6 +92,7 @@ import java.util.stream.Stream;
 @Transactional(readOnly = true)
 public class FootballApiImpl implements FootballApi {
 
+    private static final String SEASON_KEY = "#a1 == null ? #a0 : #a0 + ':' + #a1";
     private static final Limit LEADERBOARD_SIZE = Limit.of(5);
     private static final Limit PICKER_SIZE = Limit.of(50);
     private static final OffsetDateTime NO_CURSOR_KICKOFF = OffsetDateTime.parse("1970-01-01T00:00:00Z");
@@ -172,10 +173,24 @@ public class FootballApiImpl implements FootballApi {
         Map<Long, List<RoundTally>> rounds = currentSeasons.isEmpty() ? Map.of()
                 : fixtureRepository.findRoundTallies(currentSeasons.values()).stream()
                         .collect(Collectors.groupingBy(RoundTally::seasonId));
+        Map<Long, Season> previousSeasons = previousSeasons(currentSeasons);
         return leagueRepository.findAllByOrderByCountryNameAscNameAsc().stream()
-                .map(league -> toCompetitionInfo(league, currentSeasons.get(league.getApiId()), shapes, withKnockout,
-                        rounds))
+                .map(league -> toCompetitionInfo(league, currentSeasons.get(league.getApiId()),
+                        previousSeasons.get(league.getApiId()), shapes, withKnockout, rounds))
                 .toList();
+    }
+
+    private Map<Long, Season> previousSeasons(Map<Long, Season> currentSeasons) {
+        Map<Long, Season> previous = new HashMap<>();
+        for (Season season : seasonRepository.findPastWithHistory()) {
+            long leagueApiId = season.getLeague().getApiId();
+            Season current = currentSeasons.get(leagueApiId);
+            if (current == null || season.getYear() >= current.getYear()) {
+                continue;
+            }
+            previous.merge(leagueApiId, season, (kept, other) -> other.getYear() > kept.getYear() ? other : kept);
+        }
+        return previous;
     }
 
     @Override
@@ -539,10 +554,12 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
-    @Cacheable(cacheNames = FootballCacheConfig.COMPETITION_STANDINGS, key = "#a0")
-    public List<StandingRow> standings(long leagueApiId) {
+    @Cacheable(cacheNames = FootballCacheConfig.COMPETITION_STANDINGS, key = SEASON_KEY)
+    public List<StandingRow> standings(long leagueApiId, Integer seasonYear) {
         boolean leaguePhase = knockoutLeagueApiIds.contains(leagueApiId);
-        List<Standing> rows = standingRepository.findCurrentByLeagueApiId(leagueApiId);
+        List<Standing> rows = seasonOrCurrent(leagueApiId, seasonYear)
+                .map(standingRepository::findBySeasonOrderByRank)
+                .orElse(List.of());
         boolean groupStage = !leaguePhase && rows.stream().map(Standing::getGroupLabel).distinct().count() > 1;
         return rows.stream()
                 .map(standing -> toStandingRow(standing, zoneOf(standing, leaguePhase, groupStage)))
@@ -550,13 +567,13 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
-    @Cacheable(cacheNames = FootballCacheConfig.COMPETITION_BRACKET, key = "#a0")
-    public BracketView bracket(long leagueApiId) {
-        Optional<Season> current = seasonRepository.findByLeague_ApiIdAndCurrentTrue(leagueApiId);
-        if (current.isEmpty()) {
+    @Cacheable(cacheNames = FootballCacheConfig.COMPETITION_BRACKET, key = SEASON_KEY)
+    public BracketView bracket(long leagueApiId, Integer seasonYear) {
+        Optional<Season> chosen = seasonOrCurrent(leagueApiId, seasonYear);
+        if (chosen.isEmpty()) {
             return new BracketView(leagueApiId, null, null, List.of());
         }
-        Season season = current.get();
+        Season season = chosen.get();
         boolean cup = isKnockout(season.getLeague());
         Map<String, List<Fixture>> byRound = new LinkedHashMap<>();
         for (Fixture fixture : fixtureRepository.findSeasonFixturesWithTeams(season)) {
@@ -687,26 +704,40 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
-    @Cacheable(cacheNames = FootballCacheConfig.COMPETITION_LEADERS, key = "#a0")
-    public CompetitionLeaders competitionLeaders(long leagueApiId) {
-        List<PlayerSeasonTotal> scorers = playerStatisticRepository.findTopScorers(leagueApiId, LEADERBOARD_SIZE);
-        List<PlayerSeasonTotal> assists = playerStatisticRepository.findTopAssists(leagueApiId, LEADERBOARD_SIZE);
+    @Cacheable(cacheNames = FootballCacheConfig.COMPETITION_LEADERS, key = SEASON_KEY)
+    public CompetitionLeaders competitionLeaders(long leagueApiId, Integer seasonYear) {
+        Optional<Season> chosen = seasonOrCurrent(leagueApiId, seasonYear);
+        if (chosen.isEmpty()) {
+            return new CompetitionLeaders(List.of(), List.of(), List.of(), List.of());
+        }
+        Season season = chosen.get();
+        List<PlayerSeasonTotal> scorers = playerStatisticRepository.findTopScorers(season, LEADERBOARD_SIZE);
+        List<PlayerSeasonTotal> assists = playerStatisticRepository.findTopAssists(season, LEADERBOARD_SIZE);
         List<PlayerSeasonTotal> goalkeepers =
-                playerStatisticRepository.findTopCleanSheets(leagueApiId, GOALKEEPER_POSITION, LEADERBOARD_SIZE);
+                playerStatisticRepository.findTopCleanSheets(season, GOALKEEPER_POSITION, LEADERBOARD_SIZE);
         List<PlayerSeasonTotal> defenders =
-                playerStatisticRepository.findTopCleanSheets(leagueApiId, DEFENDER_POSITION, LEADERBOARD_SIZE);
-        Map<Long, List<PlayerStatistic>> rows = seasonRowsByPlayer(leagueApiId,
-                Stream.of(scorers, assists, goalkeepers, defenders)
-                        .flatMap(List::stream)
-                        .map(PlayerSeasonTotal::playerApiId)
-                        .collect(Collectors.toSet()));
+                playerStatisticRepository.findTopCleanSheets(season, DEFENDER_POSITION, LEADERBOARD_SIZE);
+        Set<Long> playerApiIds = Stream.of(scorers, assists, goalkeepers, defenders)
+                .flatMap(List::stream)
+                .map(PlayerSeasonTotal::playerApiId)
+                .collect(Collectors.toSet());
+        Map<Long, List<PlayerStatistic>> rows = playerApiIds.isEmpty() ? Map.of()
+                : playerStatisticRepository.findSeasonRows(season, playerApiIds).stream()
+                        .collect(Collectors.groupingBy(row -> row.getPlayer().getApiId()));
         TeamKits.Defaults kits = defaultKitsOf(rows);
         ShirtNumbers numbers = shirtNumbers(rows.keySet());
+        boolean current = season.isCurrent();
         return new CompetitionLeaders(
-                board(scorers, rows, PlayerStatistic::getGoals, kits, numbers),
-                board(assists, rows, PlayerStatistic::getAssists, kits, numbers),
-                board(goalkeepers, rows, PlayerStatistic::getCleanSheets, kits, numbers),
-                board(defenders, rows, PlayerStatistic::getCleanSheets, kits, numbers));
+                board(scorers, rows, PlayerStatistic::getGoals, kits, numbers, current),
+                board(assists, rows, PlayerStatistic::getAssists, kits, numbers, current),
+                board(goalkeepers, rows, PlayerStatistic::getCleanSheets, kits, numbers, current),
+                board(defenders, rows, PlayerStatistic::getCleanSheets, kits, numbers, current));
+    }
+
+    private Optional<Season> seasonOrCurrent(long leagueApiId, Integer seasonYear) {
+        return seasonYear == null
+                ? seasonRepository.findByLeague_ApiIdAndCurrentTrue(leagueApiId)
+                : seasonRepository.findByLeague_ApiIdAndYear(leagueApiId, seasonYear);
     }
 
     @Override
@@ -950,7 +981,7 @@ public class FootballApiImpl implements FootballApi {
         return date.atStartOfDay(zone).toOffsetDateTime();
     }
 
-    private CompetitionInfo toCompetitionInfo(League league, Season currentSeason,
+    private CompetitionInfo toCompetitionInfo(League league, Season currentSeason, Season previousSeason,
                                               Map<Long, SeasonTableShape> shapes, Set<Long> withKnockout,
                                               Map<Long, List<RoundTally>> rounds) {
         Long seasonId = currentSeason == null ? null : currentSeason.getId();
@@ -969,7 +1000,9 @@ public class FootballApiImpl implements FootballApi {
                 currentSeason == null ? null : SeasonProgressCalculator.of(
                         seasonId == null ? List.of() : rounds.getOrDefault(seasonId, List.of()),
                         currentSeason.getStartDate(),
-                        currentSeason.getEndDate())
+                        currentSeason.getEndDate()),
+                previousSeason == null ? null : previousSeason.getYear(),
+                previousSeason == null ? null : SeasonLabels.of(previousSeason)
         );
     }
 
@@ -1028,7 +1061,8 @@ public class FootballApiImpl implements FootballApi {
     private PlayerCandidate toCandidate(List<PlayerStatistic> rows, String previousLabel,
                                                PlayerCandidate.PastFigures previous, TeamKits.Defaults kits,
                                                ShirtNumbers numbers) {
-        PlayerStatistic primary = displayRow(rows, row -> known(row.getGoals()) + known(row.getAssists()), numbers);
+        PlayerStatistic primary = displayRow(rows, row -> known(row.getGoals()) + known(row.getAssists()), numbers,
+                true);
         if (primary == null) {
             return null;
         }
@@ -1054,9 +1088,11 @@ public class FootballApiImpl implements FootballApi {
                                                                Map<Long, List<PlayerStatistic>> rowsByPlayer,
                                                                Function<PlayerStatistic, Integer> metric,
                                                                TeamKits.Defaults kits,
-                                                               ShirtNumbers numbers) {
+                                                               ShirtNumbers numbers,
+                                                               boolean currentSeason) {
         return totals.stream()
-                .map(total -> toLeader(total, displayRow(rowsByPlayer.get(total.playerApiId()), metric, numbers), kits,
+                .map(total -> toLeader(total,
+                        displayRow(rowsByPlayer.get(total.playerApiId()), metric, numbers, currentSeason), kits,
                         numbers))
                 .filter(Objects::nonNull)
                 .toList();
@@ -1078,9 +1114,12 @@ public class FootballApiImpl implements FootballApi {
     }
 
     private static PlayerStatistic displayRow(List<PlayerStatistic> rows, Function<PlayerStatistic, Integer> metric,
-                                              ShirtNumbers numbers) {
+                                              ShirtNumbers numbers, boolean currentSeason) {
         if (rows == null || rows.isEmpty()) {
             return null;
+        }
+        if (!currentSeason) {
+            return primaryRow(rows, metric);
         }
         List<PlayerStatistic> currentClub = rows.stream()
                 .filter(row -> numbers.inSquad(row.getPlayer().getApiId(), row.getTeam().getApiId()))

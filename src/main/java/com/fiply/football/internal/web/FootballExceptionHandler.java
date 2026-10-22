@@ -13,7 +13,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
         AdminSyncController.class})
 class FootballExceptionHandler {
 
-    @ExceptionHandler({FixtureNotFoundException.class, SportNotFoundException.class, SyncJobNotFoundException.class})
+    @ExceptionHandler({FixtureNotFoundException.class, SportNotFoundException.class, SyncJobNotFoundException.class,
+            SeasonNotFoundException.class})
     ProblemDetail handleNotFound(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }

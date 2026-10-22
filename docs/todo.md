@@ -37,10 +37,6 @@ i alert nieudanej kopii na healthchecks.io (#36). Klucze aplikacji wpisane na de
 **Z aplikacją, z zapowiedzią:**
 - [#40](https://github.com/fiply-organization/fiply-backend/issues/40) **B1 (wymagalność pól w OpenAPI)** — Patryk się zgodził; zmienia wiele typów w kliencie.
 - [#39](https://github.com/fiply-organization/fiply-backend/issues/39) **Pushe** — rejestracja urządzenia, napisy kluczy, test na telefonie. Klucz FCM już jest (#38).
-- [#41](https://github.com/fiply-organization/fiply-backend/issues/41) **Poprzednie sezony tabeli, drabinki i liderów** — mecze poprzedniego sezonu są od 2026-10-21
-      w `fixtures` (cichy zapis, `docs/agent/api-football.md`); zostały odczyty: lista sezonów z etykietą i parametr
-      sezonu tabeli, drabinki i liderów (klucz cache katalogu!). Odczyty sezonów innego gracza (`seasonYear`)
-      weszły w PR #74, to nie ten ticket.
 - [app#9](https://github.com/fiply-organization/fiply-app/issues/9) **Nowe `openapi.json` i kolekcja Postmana dla Patryka** — od 2026-10-17 doszły m.in. kolory
       strojów, odczyty arkusza gracza, `DELETE /api/me/friends/{userId}/invitation`, `GET /api/me/friends/by-link/{code}`.
 
@@ -248,9 +244,10 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
   `BracketLeg`, pełna lista sprzecznych typów, liczby z poprzedniego sezonu w `myPick`, znacznik `national`,
   strefy w grupach turniejów sprawdzone na mundialach 2022/2026 i Euro 2024, `logo` reprezentacji to flaga,
   wartości VAR zebrane z obu mundiali):
-  - [#41](https://github.com/fiply-organization/fiply-backend/issues/41) **Poprzednie sezony tabeli, drabinki i liderów (need 244).** Mecze poprzedniego sezonu
-    są w `fixtures` od 2026-10-21 (cichy zapis bez zdarzeń). Zostały lista sezonów z etykietą i parametr sezonu
-    (klucz cache katalogu!).
+  - [x] ~~Poprzednie sezony tabeli, drabinki i liderów (need 244, #41)~~ — **zrobione 2026-10-22**: `season` (rok)
+    przy `standings`, `bracket` i `leaders` (bez niego bieżący, sezon spoza bazy 404), `previousSeasonYear`
+    i `previousSeasonLabel` w `CompetitionInfo` (najnowszy sezon z historią przed bieżącym). Mecze poprzedniego
+    sezonu są w `fixtures` od 2026-10-21. Front podpina sam (app: przełącznik dziś pokazuje stały pusty stan).
   - [x] ~~Zgłaszanie gracza (potrzeba 136)~~ — **zrobione 2026-10-12**: moduł `moderation`, `POST /api/users/{userId}/report`
     (`{reason}`, 204; siebie 422, nieaktywny 404; powtórka nadpisuje powód), lista `GET /api/admin/reports` dla ADMIN-a,
     RODO (eksport własnych zgłoszeń, kasowanie obu stron przy usunięciu konta). Otwarte dalej: K33, K34 (obsługa i kary).

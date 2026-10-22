@@ -11,7 +11,8 @@ import java.util.List;
         + "competition that plays no knockout at all; CompetitionInfo.hasKnockout says so up front.")
 public record BracketView(
         @Schema(description = "Competition apiId") long competitionId,
-        @Schema(description = "Year of the current season, null when none is marked current") Integer seasonYear,
+        @Schema(description = "Year of the season shown: the one asked for, otherwise the current one, null "
+                + "when no season is marked current") Integer seasonYear,
         @Schema(description = "26/27 for cross-year seasons, 2026 for calendar-year ones") String seasonLabel,
         List<BracketRound> rounds
 ) {

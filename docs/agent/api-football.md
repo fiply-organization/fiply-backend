@@ -411,6 +411,14 @@ z turniejami = ok. 175 zapytań), który od tej zmiany zapisuje też **przebieg 
 (`/predictions`) dla rozegranych meczów nie pobieramy (1 zapytanie na mecz, decyzja usera 2026-10-21). Skutek
 uboczny: listy meczów po dacie (`fixtures(date)`, miesiąc) pokazują dla dni sprzed bieżącego sezonu mecze
 poprzedniego, jak w każdej aplikacji z wynikami.
+**Przełącznik sezonu na ekranie rozgrywek** (need 244, 2026-10-22): `standings`, `bracket` i `leaders` biorą
+opcjonalny `season` (rok), a `CompetitionInfo.previousSeasonYear`/`previousSeasonLabel` mówią, który sezon
+zaproponować — najnowszy sprzed bieżącego **z historią** (`history_synced_at`), tak jak picker; sezon bez historii
+nie ma jeszcze tabeli ani zawodników, więc przełącznik by nic nie pokazał. Sezon, którego rozgrywki nie mają, to
+404 (jak `season` w arkuszu typów, K124). Klucz cache katalogu bez sezonu został sam `leagueApiId` (stare wpisy
+dalej trafiają), z sezonem to `leagueApiId:rok`. Lider sezonu minionego stoi przy klubie, w którym miał w tym
+sezonie najlepszy wynik, z numerem, w którym tam grał (składy tego sezonu mamy po backfillu) — reguła „klub, w którym
+gra teraz” z bieżącego sezonu (PR #88) pokazałaby tam klub, którego w tamtym sezonie nie było.
 **Czyste konta poprzedniego sezonu dociągamy ze składów, w paczkach** (decyzja usera 2026-10-05). Liczymy je
 ze składów, a sezonu, którego nie śledziliśmy na żywo, składów nie mamy. Sync poprzedniego sezonu zapisuje
 więc z terminarza kolejkę rozegranych meczów **bez naszego składu** (`clean_sheet_backlog`, tylko
