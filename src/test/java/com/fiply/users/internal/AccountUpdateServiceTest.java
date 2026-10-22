@@ -22,6 +22,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -33,6 +34,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static com.fiply.users.AvatarFixtures.BEARDED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -78,7 +80,7 @@ class AccountUpdateServiceTest {
     void setUp() {
         service = new AccountUpdateService(userRepository, identityRepository, refreshTokenRepository,
                 emailCodeService, emailChangeTicket, currentUserPort, clock,
-                new AccountProperties(Duration.ofDays(30), Duration.ofDays(30)),
+                new AccountProperties(Duration.ofDays(30), Duration.ofHours(24), Duration.ofDays(30)),
                 new AccountDeletion(identityRepository, refreshTokenRepository, eventPublisher, clock,
                         List.<LedGroups>of(userId -> List.copyOf(ledWithOthers))));
         player = User.provision("patryk", CURRENT_EMAIL, Language.EN);
@@ -106,28 +108,75 @@ class AccountUpdateServiceTest {
 
         assertThat(view.login()).isEqualTo("patryk");
         assertThat(view.email()).isEqualTo(CURRENT_EMAIL);
-        assertThat(view.avatarUrl()).isNull();
+        assertThat(view.avatar()).isNull();
     }
 
     @Test
-    void changeAvatar_storesTheUrlBehindTheChosenId() {
+    void changeAvatar_keepsThePartsAsSent() {
         accountExists();
-        String id = AvatarCatalog.all().getFirst().id();
 
-        AccountView view = service.changeAvatar(id);
+        AccountView view = service.changeAvatar(BEARDED);
 
-        assertThat(view.avatarUrl())
-                .as("the front sends an id and everything downstream keeps reading a url")
-                .isEqualTo(AvatarCatalog.all().getFirst().url())
-                .contains(id);
+        assertThat(view.avatar()).isEqualTo(BEARDED);
+        assertThat(player.getAvatar()).isEqualTo(BEARDED);
     }
 
     @Test
-    void changeAvatar_anIdOutsideTheSetIsRefused() {
-        assertThatThrownBy(() -> service.changeAvatar("../../etc/passwd"))
-                .as("the set is the whole validation: nothing a client sends reaches a path")
-                .isInstanceOf(InvalidAccountUpdateException.class);
-        verifyNoInteractions(userRepository);
+    void changeAvatar_isAllowedWhileTheNicknameIsStillGenerated() {
+        accountExists();
+
+        service.changeAvatar(BEARDED);
+
+        assertThat(player.isLoginGenerated()).isTrue();
+        assertThat(player.getAvatar()).isEqualTo(BEARDED);
+    }
+
+    @Test
+    void changeLogin_correctionsDuringOnboardingDoNotStartTheClock() {
+        accountExists();
+        when(userRepository.existsByLogin(anyString())).thenReturn(false);
+        createdAgo(Duration.ofHours(1));
+
+        service.changeLogin("joki");
+        service.changeLogin("jokki");
+        AccountView third = service.changeLogin("joki");
+
+        assertThat(third.login()).isEqualTo("joki");
+        assertThat(third.loginChangeableFrom())
+                .as("going back from the avatar step to fix a typo must not lock the name for a month")
+                .isNull();
+    }
+
+    @Test
+    void changeLogin_savingTheAvatarEndsOnboarding() {
+        accountExists();
+        when(userRepository.existsByLogin(anyString())).thenReturn(false);
+        createdAgo(Duration.ofHours(1));
+        service.changeLogin("joki");
+        service.changeAvatar(BEARDED);
+
+        AccountView changed = service.changeLogin("joki2");
+
+        assertThat(changed.loginChangeableFrom())
+                .isEqualTo(OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC).plusDays(30));
+    }
+
+    @Test
+    void changeLogin_anAccountOlderThanADayIsNotOnboardingEvenWithoutAnAvatar() {
+        accountExists();
+        when(userRepository.existsByLogin(anyString())).thenReturn(false);
+        createdAgo(Duration.ofDays(2));
+        service.changeLogin("joki");
+
+        AccountView changed = service.changeLogin("joki2");
+
+        assertThat(changed.loginChangeableFrom())
+                .as("players who signed up before avatars existed have none, and must not rename at will")
+                .isEqualTo(OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC).plusDays(30));
+    }
+
+    private void createdAgo(Duration age) {
+        ReflectionTestUtils.setField(player, "createdAt", OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC).minus(age));
     }
 
     @Test
@@ -193,8 +242,8 @@ class AccountUpdateServiceTest {
         accountExists();
         when(userRepository.existsByLogin(anyString())).thenReturn(false);
         OffsetDateTime longAgo = OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC).minusDays(31);
-        player.changeLogin("chosen", longAgo);
-        player.changeLogin("changed", longAgo);
+        player.changeLogin("chosen", longAgo, Duration.ofHours(24));
+        player.changeLogin("changed", longAgo, Duration.ofHours(24));
 
         AccountView view = service.changeLogin("again");
 

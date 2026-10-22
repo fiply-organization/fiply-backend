@@ -464,7 +464,7 @@ To ta sama pułapka co lista sprzątająca przy `UserDeletedEvent` (§7e); pilnu
 ### 7e. Usunięcie konta (decyzja 2026-08-22)
 
 `DELETE /api/me/account` **anonimizuje** (§8), nie kasuje: `login`/`email` na wartości
-techniczne, `avatar_url` na `null`, `status = DELETED`, kasacja `user_identities` (żaden dostawca
+techniczne, awatar (`avatar_*`) na `null`, `status = DELETED`, kasacja `user_identities` (żaden dostawca
 nie wejdzie już na to konto) i rewokacja refresh tokenów. **Punkty i predykcje zostają** — inaczej
 posypałyby się cudze rankingi.
 

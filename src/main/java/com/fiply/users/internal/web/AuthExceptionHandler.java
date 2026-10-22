@@ -4,6 +4,7 @@ import com.fiply.shared.LogMasking;
 import com.fiply.users.internal.AccountDeletionRefusedException;
 import com.fiply.users.internal.EmailChangeRefusedException;
 import com.fiply.users.internal.ExportLinkNotFoundException;
+import com.fiply.users.internal.PlayerNotFoundException;
 import com.fiply.users.internal.ExportRequestedTooSoonException;
 import com.fiply.users.internal.IdentityLinkRefusedException;
 import com.fiply.users.internal.InvalidAccountUpdateException;
@@ -80,8 +81,8 @@ class AuthExceptionHandler {
         return tooManyRequests(e.retryAfter(), e.getMessage());
     }
 
-    @ExceptionHandler(ExportLinkNotFoundException.class)
-    ProblemDetail handleExportLinkNotFound(ExportLinkNotFoundException e) {
+    @ExceptionHandler({ExportLinkNotFoundException.class, PlayerNotFoundException.class})
+    ProblemDetail handleNotFound(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
 

@@ -29,6 +29,6 @@ class UsersDirectoryAdapter implements UserDirectoryPort {
     }
 
     private static PlayerProfile toProfile(UserRef user) {
-        return new PlayerProfile(user.id(), user.login(), user.avatarUrl());
+        return new PlayerProfile(user.id(), user.login(), user.avatar());
     }
 }

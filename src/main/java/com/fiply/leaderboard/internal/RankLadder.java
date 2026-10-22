@@ -1,6 +1,7 @@
 package com.fiply.leaderboard.internal;
 
 import com.fiply.ranks.RankTier;
+import com.fiply.users.Avatar;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
@@ -25,7 +26,7 @@ public record RankLadder(
     public record Row(
             UUID userId,
             String login,
-            @Schema(description = "Avatar URL, null when the player has none") String avatar,
+            @Schema(description = "Avatar, null when the player has none") Avatar avatar,
             RankTier tier,
             @Schema(description = "The bar the player's rank card shows: out of 100 when ranked, settled bets "
                     + "out of 15 while unranked") Progress progress,

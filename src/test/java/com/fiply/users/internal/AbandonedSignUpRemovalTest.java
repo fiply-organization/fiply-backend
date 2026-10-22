@@ -46,7 +46,7 @@ class AbandonedSignUpRemovalTest {
 
     private final SignUpAbandonService service = new SignUpAbandonService(users, identities, refreshTokens, codes,
             List.of(activity), events, Clock.fixed(NOW, ZoneOffset.UTC),
-            new AccountProperties(Duration.ofDays(30), Duration.ofDays(30)), TransactionOperations.withoutTransaction());
+            new AccountProperties(Duration.ofDays(30), Duration.ofHours(24), Duration.ofDays(30)), TransactionOperations.withoutTransaction());
 
     private User signUp(String login, OffsetDateTime createdAt) {
         User user = User.provision(login, login + "@example.com", Language.EN);
@@ -71,7 +71,7 @@ class AbandonedSignUpRemovalTest {
     @Test
     void aPlayerWhoChoseANicknameSinceTheQueryIsLeftAlone() {
         User late = signUp("late", CUTOFF.minusDays(1));
-        late.changeLogin("chosen", OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC));
+        late.changeLogin("chosen", OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC), Duration.ofHours(24));
         when(users.findUnfinishedSignUpsCreatedBefore(CUTOFF)).thenReturn(List.of(late.getId()));
 
         assertThat(service.removeAbandoned()).isZero();

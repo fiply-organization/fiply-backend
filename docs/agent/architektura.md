@@ -42,7 +42,7 @@ Nie poszerzaj tej zależności „dla wygody"; `notifications` i `scoring` nie z
 w ogóle i mają tak zostać.
 
 Dlaczego `predictions` w ogóle tę zależność dostał (decyzja 2026-08-01): przez
-`UsersApi.findByIds(...) → UserRef{id, login, avatarUrl}`, bo ranking meczu i porównanie typów
+`UsersApi.findByIds(...) → UserRef{id, login, avatar}`, bo ranking meczu i porównanie typów
 muszą wypisać **cudzy nick i avatar**. Granica jest wąska celowo: `UsersApi` oddaje wyłącznie
 dane do wyświetlenia, nigdy punktów ani tożsamości. Rozważany był wariant odwrotny (rankingi
 w `leaderboard`) i **został odrzucony** — wymuszałby wystawienie **cudzych predykcji** przez
@@ -68,7 +68,7 @@ i `/api/me/notification-settings` (`NotificationSettingsController`) — **osobn
 `friends` → `/api/me/friends/**`;
 `moderation` → `/api/users/{userId}/report` i `/api/admin/reports` (tylko `ROLE_ADMIN`, reguła `/api/admin/**` w `SecurityConfig`);
 `leaderboard` → `/api/leaderboard` i `/api/leaderboard/ladder` (tabela rangi); `groups` dodatkowo `/api/scoring-rules` (publiczne, z rulesetu);
-`users` → `/api/auth/**`, `/api/avatars` (publiczna lista do wyboru) i `/api/me/account/**`
+`users` → `/api/auth/**`, `/api/me/account/**` i goły `/api/users/{userId}` (nick i awatar innego gracza)
 (`AccountController` — konto zalogowanego gracza; **nie** goły `/api/me`, z tego samego powodu
 co przy `notifications`).
 

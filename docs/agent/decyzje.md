@@ -26,6 +26,25 @@ Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycię
   własnego konta (§7a „Tożsamość idzie za adresem”). Gdy zostaje konto inne niż zalogowane, odpowiedź niesie nowe
   tokeny, bo stara sesja należała do usuniętego konta.
 
+### Rozstrzygnięte 2026-10-22 (K135, potrzeba 269 aplikacji) — nie podważaj
+
+- **Awatar to zestaw części rysowany w aplikacji**, nie obraz. Katalog części żyje w aplikacji; serwer
+  przechowuje 12 identyfikatorów (`com.fiply.users.Avatar`: `head`, `torso`, `eyes`, `nose`, `mouth`, `brows`,
+  `beard`, `hair`, `skin`, `hairColor`, `eyeColor`, `shirt`) w kolumnach `users.avatar_*` i **nie sprawdza ich
+  wobec katalogu** — tylko obecność i długość (≤ 32). Nieznany identyfikator aplikacja zamienia na domyślny w jego
+  polu, więc zmiana katalogu nie wymaga migracji. Brak awatara to `null` (wszystkie kolumny puste), nie pusty obiekt.
+- `PUT /api/me/account/avatar` przyjmuje sam obiekt, wolno go wołać przy wygenerowanym nicku (to ustawienie
+  własnego konta, nie stawia gracza przed innymi — `NICKNAME_REQUIRED` tu nie działa). Każdy wiersz, który niósł
+  `avatar`/`avatarUrl` (adres), niesie teraz ten obiekt pod nazwą `avatar`; `UserRef.avatar` i `PlayerProfile.avatar`
+  w portach czterech modułów są typu `Avatar` (zależność od `users` dalej wyłącznie prezentacyjna).
+- `GET /api/avatars` i `AvatarCatalog` zniknęły (aplikacja nigdy ich nie użyła: „Zmień awatar” było nieaktywne).
+  Kolumna `users.avatar_url` zostaje do następnego wydania (zgodność wstecz przy blue/green), potem osobna migracja.
+- **Profil z linku**: `GET /api/users/{userId}` w `users` (nick i awatar, 404 dla usuniętego jak `/rank`), a nie pole
+  w `/api/users/{userId}/rank` — `ranks` nie zależy od `users` i nie powinno.
+- **Poprawki nazwy w onboardingu nie uruchamiają 30 dni**: zmiana nicku nie ustawia `login_changed_at`, dopóki konto
+  nie ma awatara **i** ma mniej niż `app.account.onboarding-window` (24 h). Awatar kończy onboarding; okno czasowe
+  zamyka furtkę kontom sprzed awatarów, które inaczej zmieniałyby nick bez limitu.
+
 ### Rozstrzygnięte 2026-10-15 (decyzja usera) — nie podważaj
 
 - **Bez zdjęć prawdziwych ludzi w aplikacji.** Zdjęcia zawodników i trenerów są u dostawcy cudzą własnością
@@ -60,8 +79,8 @@ odłożenie „na potem bez terminu", tylko świadome cięcie zakresu:
   — bez listy osiągnięć nie ma czego nagradzać, a waluty w projekcie nie ma.
 - **Różne rulesety per grupa nie wchodzą.** Cofnięte 2026-08-30, a 2026-09-28 (decyzja usera)
   usunięte na dobre — punktacja jest jedna dla wszystkich i zmienia ją tylko migracja (§5).
-- **Awatar to zestaw gotowych**, nie upload. `users.avatar_url` już istnieje, więc upload będzie
-  kiedyś **dodatkiem, nie migracją** — a wciągałby moderację obrazków, której nie ma nigdzie indziej.
+- **Awatar to nie upload** (od 2026-10-22 zestaw części rysowany w aplikacji, wyżej) — upload wciągałby
+  moderację obrazków, której nie ma nigdzie indziej.
 - **Zgłaszanie i wyciszanie graczy wypada.** Nie ma czatu ani żadnej treści od innych graczy poza
   nickiem i awatarem, więc nie ma czego moderować ani kto by to robił.
 

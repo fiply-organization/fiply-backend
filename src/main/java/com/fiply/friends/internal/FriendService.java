@@ -198,6 +198,6 @@ public class FriendService {
     private static FriendshipView toView(UUID otherId, UserDirectoryPort.PlayerProfile profile, FriendshipState state,
                                          OffsetDateTime since) {
         return new FriendshipView(otherId, profile == null ? null : profile.login(),
-                profile == null ? null : profile.avatarUrl(), state, since);
+                profile == null ? null : profile.avatar(), state, since);
     }
 }

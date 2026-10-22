@@ -2,5 +2,5 @@ package com.fiply.users;
 
 import java.util.UUID;
 
-public record UserRef(UUID id, String login, String avatarUrl) {
+public record UserRef(UUID id, String login, Avatar avatar) {
 }

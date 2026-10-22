@@ -1,5 +1,7 @@
 package com.fiply.predictions.internal.port;
 
+import com.fiply.users.Avatar;
+
 import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
@@ -12,6 +14,6 @@ public interface UserDirectoryPort {
 
     boolean isActive(UUID userId);
 
-    record PlayerProfile(UUID id, String login, String avatarUrl) {
+    record PlayerProfile(UUID id, String login, Avatar avatar) {
     }
 }

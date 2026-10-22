@@ -1,6 +1,7 @@
 package com.fiply.groups.internal;
 
 import com.fiply.groups.internal.domain.MemberRole;
+import com.fiply.users.Avatar;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.OffsetDateTime;
@@ -38,7 +39,7 @@ public record GroupDetail(
     public record Member(
             UUID userId,
             String login,
-            @Schema(description = "Avatar URL, null when the player has none") String avatar,
+            @Schema(description = "Avatar, null when the player has none") Avatar avatar,
             @Schema(description = "OWNER or MEMBER; there is at most one owner") MemberRole role,
             OffsetDateTime joinedAt
     ) {

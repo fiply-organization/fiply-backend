@@ -91,7 +91,7 @@ class GroupsApiImpl implements GroupsApi {
                     UserDirectoryPort.PlayerProfile profile = profiles.get(member);
                     return new GroupMemberPreview(member,
                             profile == null ? null : profile.login(),
-                            profile == null ? null : profile.avatarUrl());
+                            profile == null ? null : profile.avatar());
                 })
                 .toList();
     }

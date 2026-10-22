@@ -59,7 +59,7 @@ public class RankLadderQueryService {
         return new RankLadder.Row(
                 spot.userId(),
                 profile == null ? null : profile.login(),
-                profile == null ? null : profile.avatarUrl(),
+                profile == null ? null : profile.avatar(),
                 spot.tier(),
                 new RankLadder.Progress(spot.progress(), spot.progressTarget()),
                 spot.accuracy(),

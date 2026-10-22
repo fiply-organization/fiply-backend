@@ -1,5 +1,6 @@
 package com.fiply.users.internal;
 
+import com.fiply.users.Avatar;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.OffsetDateTime;
@@ -21,7 +22,7 @@ public record AccountExport(
             String id,
             String login,
             String email,
-            String avatarUrl,
+            Avatar avatar,
             String language,
             int points,
             OffsetDateTime createdAt) {

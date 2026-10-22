@@ -1,5 +1,6 @@
 package com.fiply.predictions.internal;
 
+import com.fiply.users.Avatar;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.UUID;
@@ -15,7 +16,7 @@ public record PlayerComparison(
     public record Side(
             UUID userId,
             @Schema(description = "Public nickname") String login,
-            @Schema(description = "Avatar, null when the player has none") String avatar,
+            @Schema(description = "Avatar, null when the player has none") Avatar avatar,
             @Schema(description = "Settled bets, counted the way the profile counts them") long predictions,
             @Schema(description = "Points earned divided by the most the settled bets could have earned, 0..1, "
                     + "counted the way the profile counts it; null until something is settled")

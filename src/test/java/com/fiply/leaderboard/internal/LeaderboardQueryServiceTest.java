@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import static com.fiply.users.AvatarFixtures.BEARDED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -61,7 +62,7 @@ class LeaderboardQueryServiceTest {
     private void profilesResolve() {
         when(userDirectoryPort.profiles(anyCollection())).thenReturn(Map.of(
                 ME, new UserDirectoryPort.PlayerProfile(ME, "karol", null),
-                PEER, new UserDirectoryPort.PlayerProfile(PEER, "patryk", "patryk.png"),
+                PEER, new UserDirectoryPort.PlayerProfile(PEER, "patryk", BEARDED),
                 QUIET, new UserDirectoryPort.PlayerProfile(QUIET, "cichy", null)));
     }
 

@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import static com.fiply.users.AvatarFixtures.BEARDED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -53,7 +54,7 @@ class PlayerComparisonServiceTest {
         when(repository.tallyByUser(PEER)).thenReturn(new PredictionTally(0L, 0L, 0L));
         when(userDirectoryPort.profiles(anyCollection())).thenReturn(Map.of(
                 ME, new UserDirectoryPort.PlayerProfile(ME, "karol", null),
-                PEER, new UserDirectoryPort.PlayerProfile(PEER, "patryk", "fox.svg")));
+                PEER, new UserDirectoryPort.PlayerProfile(PEER, "patryk", BEARDED)));
 
         PlayerComparison comparison = service().compare(PEER);
 
@@ -62,7 +63,7 @@ class PlayerComparisonServiceTest {
         assertThat(comparison.me().points()).isEqualTo(42);
         assertThat(comparison.me().accuracy()).isEqualTo(0.75);
         assertThat(comparison.them().login()).isEqualTo("patryk");
-        assertThat(comparison.them().avatar()).isEqualTo("fox.svg");
+        assertThat(comparison.them().avatar()).isEqualTo(BEARDED);
         assertThat(comparison.them().accuracy())
                 .as("nothing settled yet is not the same as being wrong every time")
                 .isNull();

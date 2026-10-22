@@ -132,7 +132,7 @@ public class LeaderboardQueryService {
         return new Leaderboard.Row(
                 member,
                 profile == null ? null : profile.login(),
-                profile == null ? null : profile.avatarUrl(),
+                profile == null ? null : profile.avatar(),
                 places.get(member),
                 previousRanks.get(member),
                 points,

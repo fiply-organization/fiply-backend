@@ -1,6 +1,8 @@
 package com.fiply.users.internal.domain;
 
+import com.fiply.users.Avatar;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -38,8 +40,8 @@ public class User {
     @Column(nullable = false)
     private String email;
 
-    @Column(name = "avatar_url")
-    private String avatarUrl;
+    @Embedded
+    private Avatar avatar;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -82,8 +84,8 @@ public class User {
         return new User(UUID.randomUUID(), login, email, language);
     }
 
-    public void changeLogin(String login, OffsetDateTime changedAt) {
-        if (!loginGenerated) {
+    public void changeLogin(String login, OffsetDateTime changedAt, Duration onboardingWindow) {
+        if (!loginGenerated && !isOnboarding(onboardingWindow, changedAt)) {
             this.loginChangedAt = changedAt;
         }
         this.login = login;
@@ -98,8 +100,12 @@ public class User {
         return now.isBefore(from) ? from : null;
     }
 
-    public void changeAvatar(String avatarUrl) {
-        this.avatarUrl = avatarUrl;
+    private boolean isOnboarding(Duration window, OffsetDateTime now) {
+        return avatar == null && createdAt != null && now.isBefore(createdAt.plus(window));
+    }
+
+    public void changeAvatar(Avatar avatar) {
+        this.avatar = avatar;
     }
 
     public void changeLanguage(Language language) {
@@ -114,7 +120,7 @@ public class User {
         String marker = id.toString().replace("-", "").substring(0, 12);
         this.login = "deleted_" + marker;
         this.email = "deleted+" + marker + "@invalid";
-        this.avatarUrl = null;
+        this.avatar = null;
         this.status = UserStatus.DELETED;
     }
 
