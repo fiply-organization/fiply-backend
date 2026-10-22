@@ -389,10 +389,15 @@ Przy zdrowym syncu zapytanie nie zwraca nic i przebieg kosztuje **zero**.
 Rynki sezonowe zamykają się przed pierwszą kolejką, więc picker nie ma z czego liczyć kolejności ani podpisu
 poza poprzednim sezonem albo poprzednią edycją („26 goli w sezonie 25/26”, „Beniaminek”, „Półfinał w 2022”).
 `PreviousSeasonSyncService` (cron `previous-season-cron`, 04:40) bierze dla każdej ligi najnowszy sezon
-starszy od bieżącego i pobiera tylko to, czego nie ma: tabelę (1 zapytanie), statystyki zawodników (do
-~35 stron) i cały terminarz (1 zapytanie). Z terminarza liczy etap, do którego doszła każda drużyna, i miejsca
+starszy od bieżącego, który nie ma jeszcze historii, i pobiera cały terminarz (1 zapytanie), tabelę (1 zapytanie)
+i statystyki zawodników (do ~35 stron). Z terminarza liczy etap, do którego doszła każda drużyna, i miejsca
 1–4 z finału i meczu o 3. miejsce (`SeasonTeamResults` → `season_team_results`). Koniec ustawia
 `seasons.history_synced_at`; odczyt (`PickerHistory`) traktuje sezon bez tego znacznika jak nieobecny.
+**Terminarz idzie pierwszy** (2026-10-22): zapis meczów zakłada brakujące drużyny, a tabela i statystyki zawodników
+pomijają wiersz drużyny spoza `teams`. Przy odwrotnej kolejności pierwszy sync z 12.10 zgubił spadkowiczów
+i reprezentacje spoza bieżącej edycji (tabela PL miała 17 wierszy, WC 2022 — 29). Tabela i zawodnicy nadpisują
+istniejące wiersze, więc **historię sezonu odświeża samo wyzerowanie `history_synced_at`** i uruchomienie joba
+`previous-seasons` (ok. 40 zapytań na ligę), bez kasowania czegokolwiek.
 **Od 2026-10-21 zakończone mecze poprzedniego sezonu trafiają też do `fixtures`** (decyzja usera, pierwszy krok
 #41): forma, H2H i przyszłe drabinki poprzednich sezonów potrzebują ich w bazie. Sezon z historią, ale bez meczów,
 dostaje jedno zapytanie o terminarz, i od tej pory sezon kosztuje **zero**. Zapis (`FixtureSyncWriter.recordPastFixture`)

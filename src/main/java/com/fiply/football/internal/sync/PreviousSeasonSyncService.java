@@ -5,10 +5,8 @@ import com.fiply.football.internal.client.dto.player.PlayerStatisticsDto;
 import com.fiply.football.internal.client.dto.standing.StandingsResponseDto;
 import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
-import com.fiply.football.internal.domain.PlayerStatisticRepository;
 import com.fiply.football.internal.domain.Season;
 import com.fiply.football.internal.domain.SeasonRepository;
-import com.fiply.football.internal.domain.StandingRepository;
 import com.fiply.football.internal.gateway.FixtureApiClient;
 import com.fiply.football.internal.gateway.PlayerStatisticsApiClient;
 import com.fiply.football.internal.gateway.StandingApiClient;
@@ -31,8 +29,6 @@ public class PreviousSeasonSyncService {
 
     private final FootballSyncProperties properties;
     private final SeasonRepository seasonRepository;
-    private final StandingRepository standingRepository;
-    private final PlayerStatisticRepository playerStatisticRepository;
     private final FixtureLineupRepository lineupRepository;
     private final FixtureRepository fixtureRepository;
     private final StandingApiClient standingApiClient;
@@ -59,8 +55,18 @@ public class PreviousSeasonSyncService {
 
     private void syncSeason(long leagueApiId, Season previous) {
         int year = previous.getYear();
-        boolean historyMissing = !previous.isHistorySynced();
-        if (historyMissing && previous.isCoversStandings() && !standingRepository.existsBySeason(previous)) {
+        List<FixtureDto> fixtures = fixtureApiClient.fixturesByLeagueSeason(leagueApiId, year);
+        if (fixtures.isEmpty()) {
+            log.warn("Previous season {} of league apiId={}: no fixtures came back, trying again tomorrow",
+                    year, leagueApiId);
+            return;
+        }
+        int recorded = recordFixtures(leagueApiId, fixtures);
+        if (previous.isHistorySynced()) {
+            log.info("Previous season {} of league apiId={}: {} finished matches recorded", year, leagueApiId, recorded);
+            return;
+        }
+        if (previous.isCoversStandings()) {
             List<StandingsResponseDto.Standing> rows = standingApiClient.standingsByLeagueSeason(leagueApiId, year);
             if (rows.isEmpty()) {
                 log.warn("Previous season {} of league apiId={}: no table yet, trying again tomorrow", year, leagueApiId);
@@ -68,7 +74,7 @@ public class PreviousSeasonSyncService {
             }
             standingWriter.upsertStandings(previous, rows);
         }
-        if (historyMissing && previous.isCoversPlayers() && !playerStatisticRepository.existsBySeason(previous)) {
+        if (previous.isCoversPlayers()) {
             List<PlayerStatisticsDto> players = playerStatisticsApiClient.playersByLeagueSeason(leagueApiId, year);
             if (players.isEmpty()) {
                 log.warn("Previous season {} of league apiId={}: no player statistics yet, trying again tomorrow",
@@ -77,17 +83,6 @@ public class PreviousSeasonSyncService {
             }
             playerWriter.upsertPlayerStatistics(leagueApiId, previous, players);
             playerWriter.recalculateCleanSheets(previous);
-        }
-        List<FixtureDto> fixtures = fixtureApiClient.fixturesByLeagueSeason(leagueApiId, year);
-        if (fixtures.isEmpty()) {
-            log.warn("Previous season {} of league apiId={}: no fixtures came back, trying again tomorrow",
-                    year, leagueApiId);
-            return;
-        }
-        int recorded = recordFixtures(leagueApiId, fixtures);
-        if (!historyMissing) {
-            log.info("Previous season {} of league apiId={}: {} finished matches recorded", year, leagueApiId, recorded);
-            return;
         }
         List<SeasonTeamResults.Result> results = SeasonTeamResults.of(fixtures);
         List<SeasonTeamResults.PlayedMatch> backlog = List.of();
