@@ -432,6 +432,17 @@ rundy N+1 zna swoje dwie drużyny, a każda z nich grała dokładnie jedną par�
   w kolejności chronologicznej stoi między półfinałami a finałem i finał szukał `feeders` w nim — żadna
   z drużyn finału go nie grała, więc lista była pusta. Runda `THIRD_PLACE` sama ma `feeders` z półfinałów,
   ale nie przesuwa „poprzedniej rundy” dla następnej.
+- **Przyszłe pary z losowania wpisuje admin, nie zgadujemy ich** (2026-10-23, #98, potrzeba aplikacji 273/K139).
+  UEFA ustala całą ścieżkę do finału przy losowaniu 1/8, ale dostawca jej nie podaje: mecz następnej rundy
+  dodaje dopiero, gdy zna obie drużyny. Admin wpisuje więc po losowaniu kolejność par jednej rundy
+  (`PUT /api/admin/competitions/{id}/seasons/{rok}/bracket-path`, tabela `bracket_paths`). Sąsiedzi spotykają
+  się w następnej rundzie (zwycięzcy par 1 i 2, potem 3 i 4), więc sama kolejność wyznacza wszystkie dalsze pary.
+  Drabinka dokłada wtedy rundy aż do finału, a ich nierozlosowane pary mają ujemne `id`, nie mają drużyn ani
+  meczów i mają już `feeders`. Mecze, które dostawca doda później, zajmują swoje miejsca według drużyn.
+  Ścieżka zaczyna się najwcześniej w 1/128 i najpóźniej w półfinale, nigdy w `PLAY_OFF`: tam każda para 1/8
+  ma tylko jednego poprzednika z barażu, więc drzewo nie jest binarne. Każda wpisana para musi być meczem
+  tej rundy już zsynchronizowanym, więc ścieżkę wpisuje się po wczytaniu meczów z losowania. Zakaz zgadywania
+  (pierwszy punkt) zostaje: puchar krajowy nie ma ścieżki, dopóki nikt jej nie wpisze.
 - **Trzecie miejsca w grupie rozstrzygamy z obsady drabinki** (2026-10-23, potrzeba aplikacji 274/K140).
   W Euro dostawca opisuje wszystkie sześć trzecich jednakowo („Ranking of third-placed teams”), także po
   losowaniu, a w mundialu 2026 już rozdziela je opisem. Gdy **każda** drużyna z `KNOCKOUT_DIRECT` jest

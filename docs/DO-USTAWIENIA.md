@@ -275,6 +275,11 @@ Uzupełnienie listy „Dry-run” z `docs/prod-readiness.md`: **Sprawdzone na pr
       „Knockout Round Play-offs” i „Round of 16”. Od nich zależy, kiedy zamykają się rynki fazy ligowej
       i kiedy otwierają się rynki finału. Sprawdź przy pierwszym sezonie europejskim na prawdziwym API.
       **2026-10-23:** baraż fazy pucharowej przychodzi jako „Round of 32” — obsłużone (`docs/agent/decyzje.md`).
+- [ ] **Po losowaniu 1/8 LM, LE i LKE (luty) wpisz ścieżkę drabinki** (#98). Gdy mecze 1/8 są już
+      zsynchronizowane: `PUT /api/admin/competitions/{id}/seasons/{rok}/bracket-path` z `round: ROUND_OF_16`
+      i ośmioma parami (`firstTeamApiId`, `secondTeamApiId`) w kolejności z drabinki UEFA, od góry. Bez tego
+      drabinka pokazuje dalsze rundy dopiero wtedy, gdy są ich mecze. Mundial i Euro można wpisać od pierwszej
+      rundy pucharowej (`ROUND_OF_32` / `ROUND_OF_16`) zaraz po fazie grupowej.
 
 ## 5. Decyzje, na które czeka praca
 

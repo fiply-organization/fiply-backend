@@ -35,6 +35,8 @@ import com.fiply.football.internal.domain.FixtureLineupPlayer;
 import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.domain.FixtureStatistic;
+import com.fiply.football.internal.domain.BracketPathRepository;
+import com.fiply.football.internal.domain.BracketPathTie;
 import com.fiply.football.internal.domain.FixtureStatisticRepository;
 import com.fiply.football.internal.domain.League;
 import com.fiply.football.internal.domain.LeagueRepository;
@@ -120,6 +122,7 @@ public class FootballApiImpl implements FootballApi {
     private final TeamRepository teamRepository;
     private final FixtureLineupRepository lineupRepository;
     private final FixtureStatisticRepository fixtureStatisticRepository;
+    private final BracketPathRepository bracketPathRepository;
     private final FixtureFormAssembler formAssembler;
     private final PickerHistory pickerHistory;
     private final TeamKits teamKits;
@@ -139,6 +142,7 @@ public class FootballApiImpl implements FootballApi {
                            TeamRepository teamRepository,
                            FixtureLineupRepository lineupRepository,
                            FixtureStatisticRepository fixtureStatisticRepository,
+                           BracketPathRepository bracketPathRepository,
                            FixtureFormAssembler formAssembler,
                            PickerHistory pickerHistory,
                            TeamKits teamKits,
@@ -159,6 +163,7 @@ public class FootballApiImpl implements FootballApi {
         this.teamRepository = teamRepository;
         this.lineupRepository = lineupRepository;
         this.fixtureStatisticRepository = fixtureStatisticRepository;
+        this.bracketPathRepository = bracketPathRepository;
         this.formAssembler = formAssembler;
         this.pickerHistory = pickerHistory;
         this.teamKits = teamKits;
@@ -627,7 +632,17 @@ public class FootballApiImpl implements FootballApi {
                 previous = ties;
             }
         }
-        return new BracketView(leagueApiId, season.getYear(), SeasonLabels.of(season), List.copyOf(rounds));
+        return new BracketView(leagueApiId, season.getYear(), SeasonLabels.of(season), alongPath(season, rounds));
+    }
+
+    private List<BracketRound> alongPath(Season season, List<BracketRound> rounds) {
+        List<BracketPathTie> path = bracketPathRepository.findBySeasonOrderByPosition(season);
+        if (path.isEmpty()) {
+            return List.copyOf(rounds);
+        }
+        return BracketPathLayout.apply(rounds, path.getFirst().getRound(), path.stream()
+                .map(tie -> Set.of(tie.getFirstTeamApiId(), tie.getSecondTeamApiId()))
+                .toList());
     }
 
     private static boolean belongsToBracket(Fixture fixture, boolean cup) {

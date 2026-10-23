@@ -8,6 +8,7 @@ import com.fiply.football.internal.domain.FixtureEvent;
 import com.fiply.football.internal.domain.FixtureEventRepository;
 import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
+import com.fiply.football.internal.domain.BracketPathRepository;
 import com.fiply.football.internal.domain.FixtureStatisticRepository;
 import com.fiply.football.internal.domain.League;
 import com.fiply.football.internal.domain.LeagueRepository;
@@ -79,7 +80,8 @@ class FootballApiImplCompetitionsTest {
     private FootballApiImpl api() {
         return new FootballApiImpl(leagueRepository, seasonRepository, fixtureRepository,
                 fixtureEventRepository, playerRepository, null, standingRepository, playerStatisticRepository,
-                teamRepository, lineupRepository, fixtureStatisticRepository, formAssembler, null,
+                teamRepository, lineupRepository, fixtureStatisticRepository,
+                mock(BracketPathRepository.class), formAssembler, null,
                 new TeamKits(mock(TeamSeasonKitRepository.class)), CLOCK, "Europe/Warsaw", Set.of(), true);
     }
 

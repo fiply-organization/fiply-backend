@@ -50,7 +50,8 @@ class CompetitionController {
                     + "response: rounds earliest "
                     + "first, the ties in each, and for every tie the legs, the aggregate score and who went "
                     + "through. Ties also carry the ids of the previous round's ties that feed them, which "
-                    + "is what a tree draws its lines from. Rounds appear only once their fixtures exist, so "
+                    + "is what a tree draws its lines from. Rounds appear once their fixtures exist, or earlier "
+                    + "as ties not drawn yet where the draw has fixed the path to the final, so "
                     + "a cup that draws one round at a time simply ends here. Empty rounds when the "
                     + "competition plays no knockout at all.")
     @ApiResponse(responseCode = "404", description = "The competition has no such season")

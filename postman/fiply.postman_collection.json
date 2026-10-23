@@ -772,7 +772,7 @@
                 }
               ]
             },
-            "description": "The whole knockout phase of the current season, or of the season given, in one response: rounds earliest first, the ties in each, and for every tie the legs, the aggregate score and who went through. Ties also carry the ids of the previous round's ties that feed them, which is what a tree draws its lines from. Rounds appear only once their fixtures exist, so a cup that draws one round at a time simply ends here. Empty rounds when the competition plays no knockout at all.\n\nResponses:\n- **200** OK\n- **404** The competition has no such season",
+            "description": "The whole knockout phase of the current season, or of the season given, in one response: rounds earliest first, the ties in each, and for every tie the legs, the aggregate score and who went through. Ties also carry the ids of the previous round's ties that feed them, which is what a tree draws its lines from. Rounds appear once their fixtures exist, or earlier as ties not drawn yet where the draw has fixed the path to the final, so a cup that draws one round at a time simply ends here. Empty rounds when the competition plays no knockout at all.\n\nResponses:\n- **200** OK\n- **404** The competition has no such season",
             "auth": {
               "type": "noauth"
             }
@@ -3233,6 +3233,128 @@
       "name": "Admin",
       "description": "Back-office endpoints; ADMIN role only, granted by hand in the database.",
       "item": [
+        {
+          "name": "Remove the bracket path",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/competitions/:id/seasons/:season/bracket-path",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "competitions",
+                ":id",
+                "seasons",
+                ":season",
+                "bracket-path"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{id}}",
+                  "description": "Competition apiId"
+                },
+                {
+                  "key": "season",
+                  "value": "{{season}}",
+                  "description": "Season year"
+                }
+              ]
+            },
+            "description": "The bracket goes back to the rounds whose fixtures exist. Removing a path that is not there is not an error.\n\nResponses:\n- **204** Path removed\n- **403** The caller is not an admin\n- **404** No such season"
+          },
+          "response": []
+        },
+        {
+          "name": "Bracket path of a season",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/competitions/:id/seasons/:season/bracket-path",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "competitions",
+                ":id",
+                "seasons",
+                ":season",
+                "bracket-path"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{id}}",
+                  "description": "Competition apiId"
+                },
+                {
+                  "key": "season",
+                  "value": "{{season}}",
+                  "description": "Season year"
+                }
+              ]
+            },
+            "description": "The path stored for the season, as entered. 404 when none is stored: the bracket then shows only the rounds whose fixtures exist.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin\n- **404** No such season, or no path stored for it"
+          },
+          "response": []
+        },
+        {
+          "name": "Enter the bracket path after the draw",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/competitions/:id/seasons/:season/bracket-path",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "competitions",
+                ":id",
+                "seasons",
+                ":season",
+                "bracket-path"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{id}}",
+                  "description": "Competition apiId"
+                },
+                {
+                  "key": "season",
+                  "value": "{{season}}",
+                  "description": "Season year"
+                }
+              ]
+            },
+            "description": "Replaces the season's path. Every tie has to be one of the round's fixtures already synced, so enter it once the draw's fixtures are in. From then on the bracket carries the later rounds as ties without teams, with feeders, and lays every round out in this order. Ties the provider adds later take their places by their teams.\n\nResponses:\n- **200** OK\n- **400** A field is missing\n- **403** The caller is not an admin\n- **404** No such season\n- **422** The round cannot start a path, the number of ties is not the round's, a team appears twice, or a tie is not among the round's fixtures",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"round\": \"PLAY_OFF\",\n  \"ties\": [\n    {\n      \"firstTeamApiId\": 1,\n      \"secondTeamApiId\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
         {
           "name": "Latest player reports",
           "request": {
