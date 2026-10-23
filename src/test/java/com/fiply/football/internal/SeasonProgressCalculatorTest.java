@@ -58,6 +58,16 @@ class SeasonProgressCalculatorTest {
     }
 
     @Test
+    void aRoundOf32AfterTheLeaguePhaseIsThePlayOff() {
+        SeasonProgress progress = SeasonProgressCalculator.of(List.of(
+                played("League Stage - 8", 18, AUGUST.plusMonths(5)),
+                ahead("Round of 32", 16, AUGUST.plusMonths(6))), START, END);
+
+        assertThat(progress.stage()).isEqualTo(KnockoutRound.PLAY_OFF);
+        assertThat(progress.stageLabel()).isEqualTo("Round of 32");
+    }
+
+    @Test
     void anEarlyCupRoundKeepsTheProvidersName() {
         SeasonProgress progress = SeasonProgressCalculator.of(List.of(ahead("2nd Round", 32, AUGUST)), START, END);
 

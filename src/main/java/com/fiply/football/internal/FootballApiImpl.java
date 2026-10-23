@@ -75,6 +75,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -558,13 +559,40 @@ public class FootballApiImpl implements FootballApi {
     @Cacheable(cacheNames = FootballCacheConfig.COMPETITION_STANDINGS, key = SEASON_KEY)
     public List<StandingRow> standings(long leagueApiId, Integer seasonYear) {
         boolean leaguePhase = knockoutLeagueApiIds.contains(leagueApiId);
-        List<Standing> rows = seasonOrCurrent(leagueApiId, seasonYear)
-                .map(standingRepository::findBySeasonOrderByRank)
-                .orElse(List.of());
+        Optional<Season> season = seasonOrCurrent(leagueApiId, seasonYear);
+        List<Standing> rows = season.map(standingRepository::findBySeasonOrderByRank).orElse(List.of());
         boolean groupStage = !leaguePhase && rows.stream().map(Standing::getGroupLabel).distinct().count() > 1;
+        Map<Standing, QualificationZone> zones = new LinkedHashMap<>();
+        rows.forEach(standing -> zones.put(standing, zoneOf(standing, leaguePhase, groupStage)));
+        if (zones.containsValue(QualificationZone.BEST_THIRD)) {
+            settleThirds(season.orElseThrow(), zones);
+        }
         return rows.stream()
-                .map(standing -> toStandingRow(standing, zoneOf(standing, leaguePhase, groupStage)))
+                .map(standing -> toStandingRow(standing, zones.get(standing)))
                 .toList();
+    }
+
+    private void settleThirds(Season season, Map<Standing, QualificationZone> zones) {
+        List<Fixture> fixtures = fixtureRepository.findSeasonFixturesWithTeams(season);
+        OffsetDateTime tableStageStarts = tableStageStart(fixtures);
+        Set<Long> inBracket = new HashSet<>();
+        for (Fixture fixture : fixtures) {
+            if (KnockoutRound.of(fixture.getRound()).isPresent() && !isQualifying(fixture, tableStageStarts)) {
+                inBracket.add(fixture.getHomeTeam().getApiId());
+                inBracket.add(fixture.getAwayTeam().getApiId());
+            }
+        }
+        boolean bracketDrawn = zones.entrySet().stream()
+                .filter(entry -> entry.getValue() == QualificationZone.KNOCKOUT_DIRECT)
+                .allMatch(entry -> inBracket.contains(entry.getKey().getTeam().getApiId()))
+                && !inBracket.isEmpty();
+        if (!bracketDrawn) {
+            return;
+        }
+        zones.replaceAll((standing, zone) -> zone != QualificationZone.BEST_THIRD ? zone
+                : inBracket.contains(standing.getTeam().getApiId())
+                ? QualificationZone.KNOCKOUT_DIRECT
+                : QualificationZone.ELIMINATED);
     }
 
     @Override
@@ -578,6 +606,8 @@ public class FootballApiImpl implements FootballApi {
         boolean cup = isKnockout(season.getLeague());
         List<Fixture> fixtures = fixtureRepository.findSeasonFixturesWithTeams(season);
         OffsetDateTime tableStageStarts = tableStageStart(fixtures);
+        boolean afterLeaguePhase = fixtures.stream()
+                .anyMatch(fixture -> KnockoutRound.namesLeaguePhase(fixture.getRound()));
         Map<String, List<Fixture>> byRound = new LinkedHashMap<>();
         for (Fixture fixture : fixtures) {
             if (belongsToBracket(fixture, cup) && !isQualifying(fixture, tableStageStarts)) {
@@ -591,12 +621,11 @@ public class FootballApiImpl implements FootballApi {
             for (List<Fixture> legs : byPairing(round.getValue())) {
                 ties.add(toTie(legs, previous));
             }
-            rounds.add(new BracketRound(
-                    KnockoutRound.of(round.getKey()).orElse(KnockoutRound.OTHER),
-                    round.getKey(),
-                    rounds.size(),
-                    List.copyOf(ties)));
-            previous = ties;
+            KnockoutRound code = KnockoutRound.of(round.getKey(), afterLeaguePhase).orElse(KnockoutRound.OTHER);
+            rounds.add(new BracketRound(code, round.getKey(), rounds.size(), List.copyOf(ties)));
+            if (code != KnockoutRound.THIRD_PLACE) {
+                previous = ties;
+            }
         }
         return new BracketView(leagueApiId, season.getYear(), SeasonLabels.of(season), List.copyOf(rounds));
     }

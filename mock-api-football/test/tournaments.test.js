@@ -37,7 +37,7 @@ test('the league phase has a table with its bands and a bracket that starts from
   assert.match(table[0].description, /Knockout Stage/);
   assert.match(table[4].description, /Play-offs/);
   assert.equal(table[15].description, null);
-  const playoffs = fixtures({ league: '1004', season: String(YEAR), round: 'Knockout Round Play-offs' }, nowMs);
+  const playoffs = fixtures({ league: '1004', season: String(YEAR), round: 'Round of 32' }, nowMs);
   assert.deepEqual(playoffs.map(game => game.teams.home.id), table.slice(4, 8).map(row => row.team.id));
   assert.equal(routes['/standings']({ league: '1003', season: String(YEAR) }, nowMs).response.length, 0);
 });

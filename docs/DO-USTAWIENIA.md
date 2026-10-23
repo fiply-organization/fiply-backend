@@ -274,6 +274,7 @@ Uzupełnienie listy „Dry-run” z `docs/prod-readiness.md`: **Sprawdzone na pr
 - [x] [#37](https://github.com/fiply-organization/fiply-backend/issues/37) **Nazwy rund w Lidze Mistrzów** (`fixtures.round`): kod zakłada „League Stage - N”,
       „Knockout Round Play-offs” i „Round of 16”. Od nich zależy, kiedy zamykają się rynki fazy ligowej
       i kiedy otwierają się rynki finału. Sprawdź przy pierwszym sezonie europejskim na prawdziwym API.
+      **2026-10-23:** baraż fazy pucharowej przychodzi jako „Round of 32” — obsłużone (`docs/agent/decyzje.md`).
 
 ## 5. Decyzje, na które czeka praca
 

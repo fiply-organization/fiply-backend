@@ -21,10 +21,14 @@ final class StatisticValues {
         };
     }
 
-    static Integer countOf(List<FixtureStatisticsDto.Statistic> statistics, String type) {
+    static Integer countOf(List<FixtureStatisticsDto.Statistic> statistics, String type, boolean absentIsZero) {
         return entryOf(statistics, type)
                 .map(entry -> entry.value() == null ? Integer.valueOf(0) : intOf(statistics, type))
-                .orElse(null);
+                .orElse(absentIsZero ? Integer.valueOf(0) : null);
+    }
+
+    static boolean lists(List<FixtureStatisticsDto.Statistic> statistics, String type) {
+        return entryOf(statistics, type).isPresent();
     }
 
     static BigDecimal decimalOf(List<FixtureStatisticsDto.Statistic> statistics, String type) {

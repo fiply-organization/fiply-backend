@@ -33,12 +33,13 @@ final class SeasonProgressCalculator {
         Integer roundsPlayed = numbered.isEmpty() ? null : (int) numbered.stream()
                 .filter(round -> round.done().equals(round.fixtures()))
                 .count();
+        boolean afterLeaguePhase = rounds.stream().anyMatch(round -> KnockoutRound.namesLeaguePhase(round.round()));
         Optional<RoundTally> stage = currentKnockout(rounds, numbered);
         return new SeasonProgress(
                 fixtures == 0 ? 0.0 : (double) done / fixtures,
                 roundsPlayed,
                 roundsTotal,
-                stage.flatMap(round -> KnockoutRound.of(round.round())).orElse(null),
+                stage.flatMap(round -> KnockoutRound.of(round.round(), afterLeaguePhase)).orElse(null),
                 stage.map(RoundTally::round).orElse(null),
                 startsOn,
                 endsOn);

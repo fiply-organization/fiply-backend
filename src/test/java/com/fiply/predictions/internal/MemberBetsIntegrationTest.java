@@ -123,6 +123,21 @@ class MemberBetsIntegrationTest {
     }
 
     @Test
+    void myOwnIdOpensMyOwnSheetWithTheSameRules() {
+        signedInAs(VIEWER);
+
+        List<CompetitionFixture> day = predictionQueryService.comparedDay(VIEWER, DAY, GROUP, null, WARSAW);
+
+        assertThat(day).extracting(CompetitionFixture::fixtureId).containsExactly(983101L, 983102L);
+        assertThat(day).allSatisfy(card -> assertThat(card.bets()).isEqualTo(card.viewerBets()));
+        assertThat(predictionQueryService.comparedDays(VIEWER, YearMonth.of(2025, 2), GROUP, null, WARSAW).days())
+                .contains(DAY);
+        assertThat(seasonMarketService.memberCompetitions(VIEWER, GROUP, null))
+                .extracting(SeasonMarketRow::leagueApiId)
+                .containsExactlyInAnyOrder(CLOSED_PICKS, OPEN_PICKS);
+    }
+
+    @Test
     void somebodyOutsideTheGroupCannotBeComparedEvenIfWeShareAnother() {
         signedInAs(VIEWER);
 

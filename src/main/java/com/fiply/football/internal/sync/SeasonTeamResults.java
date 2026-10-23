@@ -30,15 +30,16 @@ final class SeasonTeamResults {
                 .filter(SeasonTeamResults::played)
                 .sorted(Comparator.comparing(dto -> dto.fixture().date()))
                 .toList();
+        boolean afterLeaguePhase = played.stream().anyMatch(dto -> KnockoutRound.namesLeaguePhase(roundOf(dto)));
         OffsetDateTime tableStageStarts = played.stream()
-                .filter(dto -> !stageOf(roundOf(dto)).knockout())
+                .filter(dto -> !stageOf(roundOf(dto), afterLeaguePhase).knockout())
                 .map(dto -> dto.fixture().date())
                 .findFirst()
                 .orElse(null);
         Map<Long, Reached> reached = new HashMap<>();
         Map<Boolean, List<FixtureDto>> deciders = new HashMap<>();
         for (FixtureDto dto : played) {
-            Stage stage = stageOf(roundOf(dto));
+            Stage stage = stageOf(roundOf(dto), afterLeaguePhase);
             if (stage.knockout() && tableStageStarts != null && dto.fixture().date().isBefore(tableStageStarts)) {
                 stage = new Stage(QUALIFYING, roundOf(dto), false, false);
             }
@@ -112,8 +113,8 @@ final class SeasonTeamResults {
         places.put(winner == home ? away : home, best + 1);
     }
 
-    static Stage stageOf(String round) {
-        return KnockoutRound.of(round)
+    static Stage stageOf(String round, boolean afterLeaguePhase) {
+        return KnockoutRound.of(round, afterLeaguePhase)
                 .map(knockout -> switch (knockout) {
                     case THIRD_PLACE -> new Stage(KnockoutRound.SEMI_FINALS.name(), null, true, false);
                     case OTHER -> new Stage(KnockoutRound.OTHER.name(), round, false, false);
@@ -124,7 +125,7 @@ final class SeasonTeamResults {
 
     private static String tableStage(String round) {
         String normalized = round == null ? "" : round.toLowerCase(Locale.ROOT);
-        if (normalized.contains("league stage") || normalized.contains("league phase")) {
+        if (KnockoutRound.namesLeaguePhase(round)) {
             return LEAGUE_PHASE;
         }
         if (normalized.contains("group")) {

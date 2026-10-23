@@ -42,6 +42,19 @@ class SeasonTeamResultsTest {
     }
 
     @Test
+    void aRoundOf32AfterTheLeaguePhaseIsThePlayOffButInATournamentItIsNot() {
+        List<SeasonTeamResults.Result> europe = SeasonTeamResults.of(List.of(
+                played("League Stage - 8", "2026-01-28", 1, true, 2, false),
+                played("Round of 32", "2026-02-17", 1, true, 2, false)));
+        List<SeasonTeamResults.Result> worldCup = SeasonTeamResults.of(List.of(
+                played("Group A - 3", "2026-06-24", 1, true, 2, false),
+                played("Round of 32", "2026-06-28", 1, true, 2, false)));
+
+        assertThat(europe).extracting(SeasonTeamResults.Result::stage).containsOnly("PLAY_OFF");
+        assertThat(worldCup).extracting(SeasonTeamResults.Result::stage).containsOnly("ROUND_OF_32");
+    }
+
+    @Test
     void onlyMatchesPlayedOutOnThePitchAreQueuedForCleanSheets() {
         FixtureDto awarded = new FixtureDto(
                 new FixtureDto.Fixture(2L, OffsetDateTime.parse("2025-03-01T20:00:00Z"),

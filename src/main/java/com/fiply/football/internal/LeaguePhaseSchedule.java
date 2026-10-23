@@ -7,9 +7,7 @@ import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 
 record LeaguePhaseSchedule(OffsetDateTime leaguePhaseStartsAt, OffsetDateTime bracketStartsAt, boolean playOffsOver) {
@@ -21,7 +19,7 @@ record LeaguePhaseSchedule(OffsetDateTime leaguePhaseStartsAt, OffsetDateTime br
 
     static LeaguePhaseSchedule of(Collection<SeasonRoundKickoff> fixtures) {
         OffsetDateTime leaguePhaseStart = earliest(fixtures.stream()
-                .filter(fixture -> isLeaguePhaseRound(fixture.round()))
+                .filter(fixture -> KnockoutRound.namesLeaguePhase(fixture.round()))
                 .map(SeasonRoundKickoff::kickoffAt)
                 .toList());
         OffsetDateTime bracketStart = earliest(fixtures.stream()
@@ -29,17 +27,13 @@ record LeaguePhaseSchedule(OffsetDateTime leaguePhaseStartsAt, OffsetDateTime br
                 .map(SeasonRoundKickoff::kickoffAt)
                 .toList());
         List<SeasonRoundKickoff> playOffs = leaguePhaseStart == null ? List.of() : fixtures.stream()
-                .filter(fixture -> KnockoutRound.of(fixture.round()).filter(KnockoutRound.PLAY_OFF::equals).isPresent())
+                .filter(fixture -> KnockoutRound.of(fixture.round(), true)
+                        .filter(KnockoutRound.PLAY_OFF::equals).isPresent())
                 .filter(fixture -> fixture.kickoffAt() != null && fixture.kickoffAt().isAfter(leaguePhaseStart))
                 .toList();
         boolean playOffsOver = bracketStart != null
                 || (!playOffs.isEmpty() && playOffs.stream().allMatch(fixture -> fixture.status().isSettled()));
         return new LeaguePhaseSchedule(leaguePhaseStart, bracketStart, playOffsOver);
-    }
-
-    private static boolean isLeaguePhaseRound(String round) {
-        String normalized = Optional.ofNullable(round).orElse("").toLowerCase(Locale.ROOT);
-        return normalized.contains("league stage") || normalized.contains("league phase");
     }
 
     private static OffsetDateTime earliest(List<OffsetDateTime> kickoffs) {

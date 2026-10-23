@@ -8,7 +8,8 @@ import java.util.Optional;
 @Schema(description = "A knockout round, named so a client can label it in its own language. The provider "
         + "writes rounds as free English text, so OTHER carries everything we cannot name - the early "
         + "rounds of a domestic cup, which have no fixed place in the ladder. Read the round's label for "
-        + "those and its order for the sequence.")
+        + "those and its order for the sequence. In a competition with a league phase PLAY_OFF is the "
+        + "round between the league phase and the round of 16, which the provider names \"Round of 32\".")
 public enum KnockoutRound {
 
     PLAY_OFF,
@@ -31,6 +32,18 @@ public enum KnockoutRound {
             return Optional.empty();
         }
         return Optional.of(name(normalized));
+    }
+
+    public static Optional<KnockoutRound> of(String round, boolean afterLeaguePhase) {
+        return of(round).map(code -> afterLeaguePhase && code == ROUND_OF_32 ? PLAY_OFF : code);
+    }
+
+    public static boolean namesLeaguePhase(String round) {
+        if (round == null) {
+            return false;
+        }
+        String normalized = round.toLowerCase(Locale.ROOT);
+        return normalized.contains("league stage") || normalized.contains("league phase");
     }
 
     private static boolean playedInATable(String normalized) {

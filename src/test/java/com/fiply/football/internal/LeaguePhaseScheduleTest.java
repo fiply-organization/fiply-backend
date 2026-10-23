@@ -61,6 +61,18 @@ class LeaguePhaseScheduleTest {
     }
 
     @Test
+    void theProvidersRoundOf32AfterTheLeaguePhaseIsTheKnockoutPlayOff() {
+        List<SeasonRoundKickoff> fixtures = throughTheLeaguePhase();
+        fixtures.add(fixture("Round of 32", KNOCKOUT_PLAY_OFF, FixtureStatus.FINISHED));
+        fixtures.add(fixture("Round of 32", KNOCKOUT_PLAY_OFF.plusDays(7), FixtureStatus.FINISHED));
+
+        LeaguePhaseSchedule schedule = LeaguePhaseSchedule.of(fixtures);
+
+        assertThat(schedule.playOffsOver()).isTrue();
+        assertThat(schedule.bracketStartsAt()).as("the play-off is not the bracket yet").isNull();
+    }
+
+    @Test
     void aDrawnLastSixteenOpensTheFinalMarketsAndSetsTheirDeadline() {
         List<SeasonRoundKickoff> fixtures = throughTheLeaguePhase();
         fixtures.add(fixture("Knockout Round Play-offs", KNOCKOUT_PLAY_OFF, FixtureStatus.FINISHED));
