@@ -121,6 +121,9 @@ migracje `V1`–`V23`, 38 tabel (36 aplikacyjnych + `event_publication` Modulith
   od dostawcy do zakładki „Forma”, §10). Jak `head_to_head_matches`: snapshot rozgrywek i wyniku bez FK do `fixtures`,
   a do tego **nazwa i herb obu drużyn**, bo przeciwnika zwykle nie ma w `teams`. Ten sam mecz może leżeć u obu
   drużyn, więc unikalność to `(sync_id, fixture_api_id)`. Nowe tabele, więc zgodna wstecz.
+- **`V25` (football)** — liczniki `fixture_statistics` pominięte przez dostawcę stają się `0` w wierszach z podaniami
+  (reguła „brak samego wpisu” niżej). **`V26` (football)** — etap `ROUND_OF_32` w `season_team_results` sezonu
+  z fazą ligową staje się `PLAY_OFF` (`docs/agent/decyzje.md`). Obie zmieniają tylko dane, więc zgodne wstecz.
 
 ⚠️ **Produkcja działa od 2026-10-12, więc każda zmiana schematu to nowy plik na końcu** (`V12` i dalej) —
 Flyway sprawdza sumy kontrolne i edycja wdrożonej migracji wywraca start backendu na prod. Nazwa pliku
@@ -219,7 +222,10 @@ Kluczowe decyzje modelowe:
   nie zaszło, wpisuje `null` zamiast `0`, i to niekonsekwentnie: żółte kartki przychodziły zawsze jako
   liczba, czerwone w 26 z 70 wierszy jako `null`. Aplikacja pokazywała obok siebie „0” i „-” dla tej samej
   sytuacji. `StatisticValues.countOf` zamienia więc **wpis obecny z wartością `null`** na `0`; brak bloku
-  albo brak samego wpisu dalej daje `null`. Posiadanie i xG zostają przy `intOf`/`decimalOf` — to nie
+  daje `null`. **Brak samego wpisu** (2026-10-23): dostawca pomija typ, którego nie ma żadna drużyna —
+  spalone 0:0 w ~3% meczów, a na żywo na początku meczu większość liczników. W meczu prowadzonym w pełni
+  (blok ma „Total passes”) brakujący licznik to więc `0`; bez podań (eliminacje LM mają strzały, ale nie
+  mają obron, fauli ani podań) brak zostaje `null`. Stare wiersze wyrównuje `V25`. Posiadanie i xG zostają przy `intOf`/`decimalOf` — to nie
   liczniki. `player_statistics` tej zmiany **nie** dostały: tam `null` odróżnia zawodnika z pola od
   bramkarza z zerem obron.
   Ta sama zasada rozdziela dwa źródła `PlayerCandidate`: kandydaci z kadry meczu liczeni

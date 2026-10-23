@@ -5,6 +5,8 @@ import com.fiply.football.BracketTie;
 import com.fiply.football.BracketView;
 import com.fiply.football.FixtureStatus;
 import com.fiply.football.KnockoutRound;
+import com.fiply.football.QualificationZone;
+import com.fiply.football.StandingRow;
 import com.fiply.football.internal.domain.Fixture;
 import com.fiply.football.internal.domain.FixtureEventRepository;
 import com.fiply.football.internal.domain.FixtureLineupRepository;
@@ -17,6 +19,7 @@ import com.fiply.football.internal.domain.PlayerRepository;
 import com.fiply.football.internal.domain.PlayerStatisticRepository;
 import com.fiply.football.internal.domain.Season;
 import com.fiply.football.internal.domain.SeasonRepository;
+import com.fiply.football.internal.domain.Standing;
 import com.fiply.football.internal.domain.StandingRepository;
 import com.fiply.football.internal.domain.Team;
 import com.fiply.football.internal.domain.TeamRepository;
@@ -36,6 +39,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -277,6 +281,102 @@ class FootballApiImplBracketTest {
         assertThat(bracket.rounds()).extracting(BracketRound::label)
                 .as("the provider calls both rounds play-offs and only the date tells them apart")
                 .containsExactly("Knockout Round Play-offs");
+    }
+
+    @Test
+    void theRoundOf32AfterALeaguePhaseIsTheKnockoutPlayOff() {
+        Season season = cupSeason("Cup");
+        seasonWith(season, List.of(
+                played(200L, season, BAR, ATL, "League Stage - 1", "2025-09-16T19:00:00Z", 1, 0, null, null, FixtureSide.HOME),
+                played(300L, season, ATL, SEV, "Round of 32", "2026-02-17T19:00:00Z", 1, 0, null, null, FixtureSide.HOME),
+                played(400L, season, BAR, ATL, "Round of 16", "2026-03-10T19:00:00Z", 2, 0, null, null, FixtureSide.HOME)));
+
+        BracketView bracket = api(Set.of(CUP)).bracket(CUP, null);
+
+        assertThat(bracket.rounds()).extracting(BracketRound::code)
+                .as("places 9-24 play it, so it is the play-off however the provider names it")
+                .containsExactly(KnockoutRound.PLAY_OFF, KnockoutRound.ROUND_OF_16);
+        assertThat(bracket.rounds().getFirst().label()).isEqualTo("Round of 32");
+    }
+
+    @Test
+    void aTournamentsRoundOf32StaysARoundOf32() {
+        Season season = cupSeason("Cup");
+        seasonWith(season, List.of(
+                played(300L, season, BAR, ATL, "Group A - 1", "2026-06-11T19:00:00Z", 1, 1, null, null, null),
+                played(400L, season, BAR, SEV, "Round of 32", "2026-06-28T19:00:00Z", 2, 0, null, null, FixtureSide.HOME)));
+
+        assertThat(api(Set.of()).bracket(CUP, null).rounds()).extracting(BracketRound::code)
+                .containsExactly(KnockoutRound.ROUND_OF_32);
+    }
+
+    @Test
+    void theFinalIsFedByTheSemiFinalsNotByTheThirdPlaceMatchPlayedBeforeIt() {
+        Season season = cupSeason("Cup");
+        seasonWith(season, List.of(
+                played(500L, season, BAR, REA, "Semi-finals", "2026-07-14T19:00:00Z", 1, 0, null, null, FixtureSide.HOME),
+                played(501L, season, ATL, SEV, "Semi-finals", "2026-07-15T19:00:00Z", 0, 1, null, null, FixtureSide.AWAY),
+                played(550L, season, REA, ATL, "3rd Place Final", "2026-07-18T19:00:00Z", 2, 1, null, null, FixtureSide.HOME),
+                played(600L, season, BAR, SEV, "Final", "2026-07-19T19:00:00Z", 2, 1, null, null, FixtureSide.HOME)));
+
+        BracketView bracket = api(Set.of()).bracket(CUP, null);
+
+        assertThat(bracket.rounds()).extracting(BracketRound::code)
+                .containsExactly(KnockoutRound.SEMI_FINALS, KnockoutRound.THIRD_PLACE, KnockoutRound.FINAL);
+        assertThat(bracket.rounds().get(1).ties().getFirst().feeders()).containsExactlyInAnyOrder(500L, 501L);
+        assertThat(bracket.rounds().getLast().ties().getFirst().feeders())
+                .containsExactlyInAnyOrder(500L, 501L);
+    }
+
+    @Test
+    void onceTheBracketIsDrawnAThirdPlacedTeamIsEitherThroughOrOut() {
+        Season season = cupSeason("Cup");
+        seasonWith(season, List.of(
+                played(300L, season, BAR, ATL, "Group A - 1", "2024-06-14T19:00:00Z", 1, 1, null, null, null),
+                scheduled(400L, season, BAR, SEV, "Round of 16", "2024-06-29T19:00:00Z"),
+                scheduled(401L, season, REA, VAL, "Round of 16", "2024-06-30T19:00:00Z")));
+        when(standingRepository.findBySeasonOrderByRank(season)).thenReturn(List.of(
+                standing(season, BAR, 1, "Group A", DIRECT), standing(season, ATL, 3, "Group A", THIRD),
+                standing(season, REA, 1, "Group B", DIRECT), standing(season, SEV, 3, "Group B", THIRD),
+                standing(season, VAL, 1, "Group C", DIRECT), standing(season, GIR, 3, "Group C", THIRD)));
+
+        assertThat(api(Set.of()).standings(CUP, null))
+                .extracting(row -> row.team().apiId(), StandingRow::zone)
+                .containsExactly(
+                        tuple(BAR.getApiId(), QualificationZone.KNOCKOUT_DIRECT),
+                        tuple(ATL.getApiId(), QualificationZone.ELIMINATED),
+                        tuple(REA.getApiId(), QualificationZone.KNOCKOUT_DIRECT),
+                        tuple(SEV.getApiId(), QualificationZone.KNOCKOUT_DIRECT),
+                        tuple(VAL.getApiId(), QualificationZone.KNOCKOUT_DIRECT),
+                        tuple(GIR.getApiId(), QualificationZone.ELIMINATED));
+    }
+
+    @Test
+    void aThirdPlacedTeamStaysInTheRaceUntilEverySideThroughIsInTheBracket() {
+        Season season = cupSeason("Cup");
+        seasonWith(season, List.of(
+                played(300L, season, BAR, ATL, "Group A - 1", "2024-06-14T19:00:00Z", 1, 1, null, null, null),
+                scheduled(400L, season, BAR, SEV, "Round of 16", "2024-06-29T19:00:00Z")));
+        when(standingRepository.findBySeasonOrderByRank(season)).thenReturn(List.of(
+                standing(season, BAR, 1, "Group A", DIRECT), standing(season, ATL, 3, "Group A", THIRD),
+                standing(season, REA, 1, "Group B", DIRECT), standing(season, SEV, 3, "Group B", THIRD)));
+
+        assertThat(api(Set.of()).standings(CUP, null))
+                .as("REA's tie is not in yet, so ATL could still be the third it meets")
+                .extracting(StandingRow::zone)
+                .containsExactly(QualificationZone.KNOCKOUT_DIRECT, QualificationZone.BEST_THIRD,
+                        QualificationZone.KNOCKOUT_DIRECT, QualificationZone.BEST_THIRD);
+    }
+
+    private static final Team VAL = team(2005L, "Valencia", "VAL");
+    private static final Team GIR = team(2006L, "Girona", "GIR");
+    private static final String DIRECT = "Promotion - Euro (Play Offs: 1/8-finals)";
+    private static final String THIRD = "Ranking of third-placed teams";
+
+    private static Standing standing(Season season, Team team, int rank, String group, String description) {
+        Standing standing = Standing.fromApi(season, team);
+        standing.updateFromApi(rank, group, 3, 1, 1, 1, 3, 3, 0, 4, "WDL", QualificationZone.NONE, description);
+        return standing;
     }
 
     @Test

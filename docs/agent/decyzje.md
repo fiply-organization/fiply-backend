@@ -305,8 +305,13 @@ dawne „startem sezonu" zamykało rynki, zanim ktokolwiek wiedział, kto zagra 
 - baraż fazy pucharowej odróżniamy od barażu eliminacji **tylko datą**: oba dostawca nazywa „Play-offs”,
   więc liczy się wyłącznie baraż **po** pierwszym meczu fazy ligowej (`LeaguePhaseSchedule`).
 Poza fazą ligową wszystko zostaje po staremu: rynki zamykają się startem sezonu.
-⚠️ Nazwy rund („League Stage - 1”, „Knockout Round Play-offs”, „Round of 16”) to odczytanie dokumentacji
-dostawcy, nie zweryfikowany fakt — sprawdź przy pierwszym prawdziwym sezonie europejskim. Pusha
+**Baraż fazy pucharowej dostawca nazywa „Round of 32”** (sprawdzone na prod 2026-10-23, LM/LE/LKE 25/26;
+dokumentacja obiecywała „Knockout Round Play-offs”). Ta sama nazwa w mundialu 2026 to prawdziwa 1/16,
+więc kod rundy zależy od kontekstu: `KnockoutRound.of(round, afterLeaguePhase)` zamienia `ROUND_OF_32`
+na `PLAY_OFF`, gdy sezon ma rundy „League Stage”. Wykrywamy to **z danych sezonu**, nie z listy
+`knockout-league-api-ids`, i tak samo robią drabinka, `SeasonProgress.stage`, `LeaguePhaseSchedule`
+oraz etap drużyny z poprzedniego sezonu (`SeasonTeamResults`; stare wiersze poprawia `V26`). Do
+2026-10-23 `playOffsOver` nie widział więc baraży wcale i rynki finału czekały na pierwszy mecz 1/8. Pusha
 o otwarciu rynku (decyzja aplikacji 74) **nie ma i nie będzie** — decyzja usera 2026-09-28.
 **Start sezonu to pierwszy gwizdek, nie północ** (poprawione 2026-09-24): termin to najwcześniejszy mecz
 sezonu, **o ile wypada w dniu startu z `/leagues`**; w przeciwnym razie północ tego dnia. Warunek dnia
@@ -422,7 +427,17 @@ rundy N+1 zna swoje dwie drużyny, a każda z nich grała dokładnie jedną par�
   i „… - Final”, które `KnockoutRound` nazwałby `SEMI_FINALS` i `PLAY_OFF`, obok prawdziwego półfinału.
   Odpada więc runda z „qualif” w nazwie i każda runda pucharowa grana **przed pierwszym meczem fazy
   tabelowej** (grupy, faza ligowa). To ta sama reguła daty co w `LeaguePhaseSchedule` i `SeasonTeamResults`;
-  przy okazji odpadł baraż eliminacji LM („Play-offs” w sierpniu), który kolidował z „Knockout Round Play-offs”.
+  przy okazji odpadł baraż eliminacji LM („Play-offs” w sierpniu), który kolidował z barażem fazy pucharowej.
+- **Mecz o 3. miejsce nie jest poprzednią rundą finału** (2026-10-23). Gra się go dzień przed finałem, więc
+  w kolejności chronologicznej stoi między półfinałami a finałem i finał szukał `feeders` w nim — żadna
+  z drużyn finału go nie grała, więc lista była pusta. Runda `THIRD_PLACE` sama ma `feeders` z półfinałów,
+  ale nie przesuwa „poprzedniej rundy” dla następnej.
+- **Trzecie miejsca w grupie rozstrzygamy z obsady drabinki** (2026-10-23, potrzeba aplikacji 274/K140).
+  W Euro dostawca opisuje wszystkie sześć trzecich jednakowo („Ranking of third-placed teams”), także po
+  losowaniu, a w mundialu 2026 już rozdziela je opisem. Gdy **każda** drużyna z `KNOCKOUT_DIRECT` jest
+  w meczach pucharowych sezonu, trzecia drużyna jest `KNOCKOUT_DIRECT`, jeśli w nich gra, a w przeciwnym
+  razie `ELIMINATED`. Warunek „każda bezpośrednio awansowana” chroni przed częściowo wczytaną 1/8: trzecia
+  zawsze trafia na zwycięzcę grupy, więc gdy są wszyscy bezpośredni, są wszystkie pary z trzecimi.
 - **Etykieta dwuletnia tylko wtedy, gdy sezon zaczyna się w swoim roku i kończy w następnym** (K136).
   Euro 2020 ma u dostawcy daty 2019-03-21…2021-07-11, więc stara reguła („początek i koniec w różnych
   latach”) dawała „20/21”. Turniej ma etykietę „2020”, jak każdy inny.

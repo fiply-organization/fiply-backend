@@ -21,7 +21,7 @@ const FORMATS = {
     { label: 'League Stage - 2', month: 2, day: 3, count: 8, table: 1 },
     { label: 'League Stage - 3', month: 3, day: 7, count: 8, table: 2 },
     { label: 'League Stage - 4', month: 4, day: 5, count: 8, table: 3 },
-    { label: 'Knockout Round Play-offs', month: 6, day: 7, count: 4, seeded: [[5, 12], [6, 11], [7, 10], [8, 9]] },
+    { label: 'Round of 32', month: 6, day: 7, count: 4, seeded: [[5, 12], [6, 11], [7, 10], [8, 9]] },
     { label: 'Quarter-finals', month: 8, day: 8, count: 4, seededAgainstWinners: [1, 2, 3, 4] },
     { label: 'Semi-finals', month: 10, day: 10, count: 2 },
     { label: 'Final', month: 11, day: 12, count: 1 }

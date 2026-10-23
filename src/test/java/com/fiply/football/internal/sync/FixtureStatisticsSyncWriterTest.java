@@ -131,6 +131,40 @@ class FixtureStatisticsSyncWriterTest {
     }
 
     @Test
+    void upsertStatistics_aCounterLeftOutOfAFullyTrackedMatchIsZero() {
+        FixtureStatistic created = stubCreatedRow();
+
+        writer.upsertStatistics(FIXTURE_API_ID, List.of(dto(
+                stat("Total Shots", 2),
+                stat("Ball Possession", "55%"),
+                stat("Total passes", 48),
+                stat("Passes accurate", 41))));
+
+        assertThat(created.getGoalkeeperSaves())
+                .as("the provider drops a count nobody has yet, as it does early in a match")
+                .isZero();
+        assertThat(created.getOffsides()).isZero();
+        assertThat(created.getFouls()).isZero();
+        assertThat(created.getExpectedGoals()).as("xG is not a count and stays unknown").isNull();
+    }
+
+    @Test
+    void upsertStatistics_aMatchWithoutPassesIsOnlyPartlyCoveredSoItsGapsStayUnknown() {
+        FixtureStatistic created = stubCreatedRow();
+
+        writer.upsertStatistics(FIXTURE_API_ID, List.of(dto(
+                stat("Shots on Goal", 9),
+                stat("Total Shots", 12),
+                stat("Corner Kicks", 3))));
+
+        assertThat(created.getGoalkeeperSaves())
+                .as("an early qualifier comes with shots but no saves, fouls or passes")
+                .isNull();
+        assertThat(created.getFouls()).isNull();
+        assertThat(created.getPassesTotal()).isNull();
+    }
+
+    @Test
     void upsertStatistics_unparsableValueIsDroppedInsteadOfFailing() {
         FixtureStatistic created = stubCreatedRow();
 
