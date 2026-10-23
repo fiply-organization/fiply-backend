@@ -124,6 +124,9 @@ migracje `V1`–`V23`, 38 tabel (36 aplikacyjnych + `event_publication` Modulith
 - **`V25` (football)** — liczniki `fixture_statistics` pominięte przez dostawcę stają się `0` w wierszach z podaniami
   (reguła „brak samego wpisu” niżej). **`V26` (football)** — etap `ROUND_OF_32` w `season_team_results` sezonu
   z fazą ligową staje się `PLAY_OFF` (`docs/agent/decyzje.md`). Obie zmieniają tylko dane, więc zgodne wstecz.
+- **`V27` (football)** — `bracket_paths`: ścieżka drabinki z losowania wpisana przez admina, jedna runda na sezon,
+  pary w kolejności drabinki (`position`) po `apiId` obu drużyn (#98, `docs/agent/decyzje.md`). Nowa tabela,
+  więc zgodna wstecz.
 
 ⚠️ **Produkcja działa od 2026-10-12, więc każda zmiana schematu to nowy plik na końcu** (`V12` i dalej) —
 Flyway sprawdza sumy kontrolne i edycja wdrożonej migracji wywraca start backendu na prod. Nazwa pliku
