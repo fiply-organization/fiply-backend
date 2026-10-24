@@ -100,10 +100,10 @@ class FixtureStatisticsSyncWriterTest {
         FixtureStatistic created = stubCreatedRow();
 
         writer.upsertStatistics(FIXTURE_API_ID, List.of(dto(
-                stat("Total Shots", 5),
+                stat("Fouls", 5),
                 stat("Ball Possession", null))));
 
-        assertThat(created.getShotsTotal()).isEqualTo(5);
+        assertThat(created.getFouls()).isEqualTo(5);
         assertThat(created.getPossession()).isNull();
         assertThat(created.getExpectedGoals()).isNull();
         assertThat(created.getCornerKicks()).isNull();
@@ -162,6 +162,40 @@ class FixtureStatisticsSyncWriterTest {
                 .isNull();
         assertThat(created.getFouls()).isNull();
         assertThat(created.getPassesTotal()).isNull();
+        assertThat(created.getPassesAccurate()).isNull();
+    }
+
+    @Test
+    void upsertStatistics_aShotsOnlyMatchCountsAMissingOffsideOrCardAsZero() {
+        FixtureStatistic created = stubCreatedRow();
+
+        writer.upsertStatistics(FIXTURE_API_ID, List.of(dto(
+                stat("Total Shots", 7),
+                stat("Shots on Goal", 2),
+                stat("Corner Kicks", 4),
+                stat("Yellow Cards", null))));
+
+        assertThat(created.getOffsides())
+                .as("an early qualifier lists offsides once there is one, so none yet is 0 like the cards")
+                .isZero();
+        assertThat(created.getYellowCards()).isZero();
+        assertThat(created.getRedCards()).isZero();
+        assertThat(created.getShotsBlocked()).isZero();
+        assertThat(created.getShotsOffGoal()).isZero();
+        assertThat(created.getFouls()).isNull();
+        assertThat(created.getGoalkeeperSaves()).isNull();
+    }
+
+    @Test
+    void upsertStatistics_aBlockWithoutShotsOrPassesKeepsMissingCountersUnknown() {
+        FixtureStatistic created = stubCreatedRow();
+
+        writer.upsertStatistics(FIXTURE_API_ID, List.of(dto(stat("Yellow Cards", 1))));
+
+        assertThat(created.getYellowCards()).isEqualTo(1);
+        assertThat(created.getOffsides()).isNull();
+        assertThat(created.getCornerKicks()).isNull();
+        assertThat(created.getShotsTotal()).isNull();
     }
 
     @Test
