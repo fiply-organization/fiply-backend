@@ -22,9 +22,11 @@ final class StatisticValues {
     }
 
     static Integer countOf(List<FixtureStatisticsDto.Statistic> statistics, String type, boolean absentIsZero) {
-        return entryOf(statistics, type)
-                .map(entry -> entry.value() == null ? Integer.valueOf(0) : intOf(statistics, type))
-                .orElse(absentIsZero ? Integer.valueOf(0) : null);
+        Optional<FixtureStatisticsDto.Statistic> entry = entryOf(statistics, type);
+        if (entry.isEmpty()) {
+            return absentIsZero ? Integer.valueOf(0) : null;
+        }
+        return entry.get().value() == null ? Integer.valueOf(0) : intOf(statistics, type);
     }
 
     static boolean lists(List<FixtureStatisticsDto.Statistic> statistics, String type) {

@@ -64,19 +64,20 @@ class FixtureStatisticsSyncWriter {
                 .orElseGet(() -> statisticRepository.save(FixtureStatistic.fromApi(fixture, team.get())));
         List<FixtureStatisticsDto.Statistic> statistics = dto.statistics();
         boolean fullyTracked = StatisticValues.lists(statistics, PASSES_TOTAL);
+        boolean shotsTracked = fullyTracked || StatisticValues.lists(statistics, SHOTS_TOTAL);
         row.updateFromApi(
                 StatisticValues.intOf(statistics, POSSESSION),
                 StatisticValues.decimalOf(statistics, EXPECTED_GOALS),
-                StatisticValues.countOf(statistics, SHOTS_TOTAL, fullyTracked),
-                StatisticValues.countOf(statistics, SHOTS_ON_GOAL, fullyTracked),
-                StatisticValues.countOf(statistics, SHOTS_OFF_GOAL, fullyTracked),
-                StatisticValues.countOf(statistics, SHOTS_BLOCKED, fullyTracked),
+                StatisticValues.countOf(statistics, SHOTS_TOTAL, shotsTracked),
+                StatisticValues.countOf(statistics, SHOTS_ON_GOAL, shotsTracked),
+                StatisticValues.countOf(statistics, SHOTS_OFF_GOAL, shotsTracked),
+                StatisticValues.countOf(statistics, SHOTS_BLOCKED, shotsTracked),
                 StatisticValues.countOf(statistics, SAVES, fullyTracked),
-                StatisticValues.countOf(statistics, CORNERS, fullyTracked),
+                StatisticValues.countOf(statistics, CORNERS, shotsTracked),
                 StatisticValues.countOf(statistics, FOULS, fullyTracked),
-                StatisticValues.countOf(statistics, OFFSIDES, fullyTracked),
-                StatisticValues.countOf(statistics, YELLOW_CARDS, fullyTracked),
-                StatisticValues.countOf(statistics, RED_CARDS, fullyTracked),
+                StatisticValues.countOf(statistics, OFFSIDES, shotsTracked),
+                StatisticValues.countOf(statistics, YELLOW_CARDS, shotsTracked),
+                StatisticValues.countOf(statistics, RED_CARDS, shotsTracked),
                 StatisticValues.countOf(statistics, PASSES_TOTAL, fullyTracked),
                 StatisticValues.countOf(statistics, PASSES_ACCURATE, fullyTracked));
     }

@@ -228,7 +228,13 @@ Kluczowe decyzje modelowe:
   daje `null`. **Brak samego wpisu** (2026-10-23): dostawca pomija typ, którego nie ma żadna drużyna —
   spalone 0:0 w ~3% meczów, a na żywo na początku meczu większość liczników. W meczu prowadzonym w pełni
   (blok ma „Total passes”) brakujący licznik to więc `0`; bez podań (eliminacje LM mają strzały, ale nie
-  mają obron, fauli ani podań) brak zostaje `null`. Stare wiersze wyrównuje `V25`. Posiadanie i xG zostają przy `intOf`/`decimalOf` — to nie
+  mają obron, fauli ani podań) brak zostaje `null`. Stare wiersze wyrównuje `V25`.
+  **Mecz „ze strzałami”** (2026-10-24, K142 aplikacji): blok bez podań, ale z „Total Shots” to poziom
+  podstawowy — dostawca liczy w nim strzały, rożne, spalone i kartki i tak samo pomija te, których nikt
+  nie ma (prod LM 26/27: spalone w 22 ze ~100 takich wierszy, kartki w każdym). Brak tych liczników to
+  więc `0`, a faule, obrony i podania zostają `null`. Bez strzałów i bez podań brak zostaje `null`.
+  Decyduje **blok meczu, nie liga**: w tym samym sezonie LM faza ligowa ma faule, a eliminacje nie.
+  Stare wiersze wyrównuje `V28`. Posiadanie i xG zostają przy `intOf`/`decimalOf` — to nie
   liczniki. `player_statistics` tej zmiany **nie** dostały: tam `null` odróżnia zawodnika z pola od
   bramkarza z zerem obron.
   Ta sama zasada rozdziela dwa źródła `PlayerCandidate`: kandydaci z kadry meczu liczeni
