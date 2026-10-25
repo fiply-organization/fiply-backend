@@ -367,9 +367,96 @@ def infra_dashboard():
     return dashboard("fiply-infra", "Fiply — infrastruktura", l, variables, ["fiply"])
 
 
+LOKI = {"type": "loki", "uid": "loki"}
+BACKEND = 'env="$env", service="backend"'
+ACCESS = 'env="$env", service="caddy-access"'
+
+
+def loki_target(expr, legend="", instant=False):
+    t = {"datasource": LOKI, "expr": expr, "legendFormat": legend, "refId": chr(65 + target.count % 26),
+         "queryType": "instant" if instant else "range"}
+    target.count += 1
+    return t
+
+
+def logs(title, expr, description=""):
+    return {"type": "logs", "title": title, "description": description, "datasource": LOKI,
+            "targets": [loki_target(expr)],
+            "options": {"showTime": True, "wrapLogMessage": True, "prettifyLogMessage": False,
+                        "enableLogDetails": True, "dedupStrategy": "none", "sortOrder": "Descending"}}
+
+
+def loki_timeseries(title, targets, description=""):
+    return {"type": "timeseries", "title": title, "description": description, "datasource": LOKI,
+            "targets": targets,
+            "fieldConfig": {"defaults": {"unit": "short", "custom": {
+                "drawStyle": "bars", "fillOpacity": 60, "lineWidth": 1, "stacking": {"mode": "normal", "group": "A"}}},
+                "overrides": [{"matcher": {"id": "byName", "options": "ERROR"},
+                               "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}]},
+                              {"matcher": {"id": "byName", "options": "WARN"},
+                               "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "orange"}}]}]},
+            "options": {"legend": {"displayMode": "list", "placement": "bottom"},
+                        "tooltip": {"mode": "multi", "sort": "desc"}}}
+
+
+def loki_table(title, expr, columns, description=""):
+    return {"type": "table", "title": title, "description": description, "datasource": LOKI,
+            "targets": [loki_target(expr, instant=True)],
+            "fieldConfig": {"defaults": {}, "overrides": []},
+            "options": {"showHeader": True, "sortBy": [{"displayName": columns[-1], "desc": True}]},
+            "transformations": [{"id": "labelsToFields", "options": {}},
+                                {"id": "organize", "options": {"excludeByName": {"Time": True},
+                                                               "renameByName": {"Value": columns[-1]}}}]}
+
+
+def logs_dashboard():
+    l = Layout()
+    l.row("Backend ($env)")
+    l.add(loki_timeseries("Ostrzeżenia i błędy na minutę", [
+        loki_target(f'sum by (level) (count_over_time({{{BACKEND}, level=~"WARN|ERROR"}} [1m]))', "{{level}}")],
+        description="Linie WARN i ERROR z logu backendu. Każdy ERROR na prod wysyła maila (alert „Błędy w logach backendu”)."),
+        24, 6)
+    l.add(logs("Błędy i ostrzeżenia",
+               f'{{{BACKEND}, level=~"WARN|ERROR"}} |= "$szukaj"',
+               description="Stacktrace jest sklejony z linią błędu. Kliknij „req=…”, żeby zobaczyć wszystkie linie tego żądania."),
+          24, 12)
+    l.add(logs("Cały log backendu", f'{{{BACKEND}}} |= "$szukaj"',
+               description="Wszystkie kolory blue/green razem; log starego koloru zostaje tu po wdrożeniu."), 24, 14)
+
+    l.row("Ruch z zewnątrz — access log Caddy'ego ($env)")
+    l.add(loki_table("Najaktywniejsze adresy IP w wybranym zakresie",
+                     f'topk(15, sum by (ip, site) (count_over_time({{{ACCESS}}} | json ip="request.client_ip" [$__range])))',
+                     ["ip", "site", "Zapytania"],
+                     description="Kto najczęściej puka. Sprawdzenia UptimeRobota nie trafiają do logu."), 12, 10)
+    l.add(loki_table("Najczęstsze odpowiedzi 4xx/5xx",
+                     f'topk(15, sum by (status, uri) (count_over_time({{{ACCESS}}} | json status="status", uri="request.uri" | status >= 400 [$__range])))',
+                     ["status", "uri", "Liczba"]), 12, 10)
+    l.add(logs("Żądania z błędem (4xx/5xx)",
+               f'{{{ACCESS}}} | json status="status" | status >= 400 |= "$szukaj"'), 24, 10)
+    l.add(logs("Cały access log", f'{{{ACCESS}}} |= "$szukaj"',
+               description="Ciasteczka, Authorization i parametr token są zamaskowane. Adres IP to dana osobowa: retencja 30 dni."),
+          24, 12)
+
+    l.row("Pozostałe kontenery ($env)")
+    l.add(logs("Postgres, Redis, Caddy, monitoring", f'{{env="$env", service!~"backend|caddy-access"}} |= "$szukaj"'),
+          24, 12)
+
+    variables = [
+        {"name": "env", "label": "Środowisko", "type": "custom", "query": "prod,dev",
+         "current": {"selected": True, "text": "prod", "value": "prod"},
+         "options": [{"selected": True, "text": "prod", "value": "prod"},
+                     {"selected": False, "text": "dev", "value": "dev"}],
+         "includeAll": False, "multi": False},
+        {"name": "szukaj", "label": "Szukaj (np. id żądania, userId, apiId)", "type": "textbox", "query": "",
+         "current": {"text": "", "value": ""}},
+    ]
+    return dashboard("fiply-logs", "Fiply — logi", l, variables, ["fiply"])
+
+
 def main():
     OUT.mkdir(exist_ok=True)
-    for build, name in ((app_dashboard, "fiply-app.json"), (infra_dashboard, "fiply-infra.json")):
+    for build, name in ((app_dashboard, "fiply-app.json"), (infra_dashboard, "fiply-infra.json"),
+                        (logs_dashboard, "fiply-logs.json")):
         target.count = 0
         text = json.dumps(build(), ensure_ascii=False, indent=2) + "\n"
         (OUT / name).write_text(text, encoding="utf-8", newline="\r\n")

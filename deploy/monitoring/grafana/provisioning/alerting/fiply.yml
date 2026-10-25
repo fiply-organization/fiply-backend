@@ -1,0 +1,137 @@
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: fiply-mail
+    receivers:
+      - uid: fiply-mail
+        type: email
+        settings:
+          addresses: ${ALERT_EMAIL}
+          singleEmail: true
+
+policies:
+  - orgId: 1
+    receiver: fiply-mail
+    group_by: ["grafana_folder", "alertname"]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
+
+groups:
+  - orgId: 1
+    name: Fiply
+    folder: Fiply
+    interval: 1m
+    rules:
+      - uid: fiply-backend-errors
+        title: Błędy w logach backendu (prod)
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: "Backend prod zalogował {{ $$values.B.Value }} linii ERROR w ostatnich 5 minutach."
+          description: 'Grafana → Explore → Loki: {env="prod", service="backend", level="ERROR"}'
+        data:
+          - refId: A
+            datasourceUid: loki
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              refId: A
+              queryType: range
+              expr: 'sum(count_over_time({env="prod", service="backend", level="ERROR"}[5m]))'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              settings:
+                mode: replaceNN
+                replaceWithValue: 0
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0]
+
+      - uid: fiply-backend-down
+        title: Backend prod nie działa
+        condition: C
+        for: 2m
+        noDataState: Alerting
+        execErrState: Error
+        annotations:
+          summary: "Żadna kopia backendu prod nie odpowiada Prometheusowi od 2 minut."
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 120
+              to: 0
+            model:
+              refId: A
+              instant: true
+              expr: 'count(up{job="backend", env="prod"} == 1) or vector(0)'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: lt
+                    params: [1]
+
+      - uid: fiply-api-football-quota
+        title: Kończy się dzienny limit API-Football (prod)
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: "Zostało {{ $$values.B.Value }} z 7 500 zapytań API-Football na dziś (reset o 00:00 UTC). Backfille już stoją, potem stanie sync na żywo."
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 600
+              to: 0
+            model:
+              refId: A
+              instant: true
+              expr: 'min(api_football_quota_remaining{window="day", env="prod"})'
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: lt
+                    params: [1000]

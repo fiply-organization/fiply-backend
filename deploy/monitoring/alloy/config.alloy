@@ -1,0 +1,128 @@
+logging {
+  level  = "warn"
+  format = "logfmt"
+}
+
+discovery.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "15s"
+}
+
+discovery.relabel "containers" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    regex         = "fiply-.+"
+    action        = "keep"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    regex         = "fiply-(.+)"
+    target_label  = "env"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    regex         = "(.+?)(-blue|-green)?"
+    target_label  = "service"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.+)"
+    target_label  = "container"
+  }
+}
+
+loki.source.docker "containers" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.containers.targets
+  relabel_rules = discovery.relabel.containers.rules
+  forward_to    = [loki.process.containers.receiver]
+}
+
+loki.process "containers" {
+  stage.match {
+    selector = "{service=\"backend\"}"
+
+    stage.multiline {
+      firstline     = `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}`
+      max_wait_time = "3s"
+      max_lines     = 500
+    }
+
+    stage.regex {
+      expression = `^\S+\s+(?P<level>TRACE|DEBUG|INFO|WARN|ERROR)\s`
+    }
+
+    stage.labels {
+      values = { level = "" }
+    }
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+local.file_match "caddy_access" {
+  path_targets = [{
+    "__path__" = "/caddy/logs/*-access.log",
+  }]
+  sync_period = "30s"
+}
+
+discovery.relabel "caddy_access" {
+  targets = local.file_match.caddy_access.targets
+
+  rule {
+    source_labels = ["__path__"]
+    regex         = `/caddy/logs/(.+)-access\.log`
+    target_label  = "site"
+  }
+
+  rule {
+    target_label = "service"
+    replacement  = "caddy-access"
+  }
+
+  rule {
+    target_label = "env"
+    replacement  = "prod"
+  }
+
+  rule {
+    source_labels = ["site"]
+    regex         = "dev-api"
+    target_label  = "env"
+    replacement   = "dev"
+  }
+}
+
+loki.source.file "caddy_access" {
+  targets    = discovery.relabel.caddy_access.output
+  forward_to = [loki.process.caddy_access.receiver]
+}
+
+loki.process "caddy_access" {
+  stage.json {
+    expressions = { ts = "ts" }
+  }
+
+  stage.timestamp {
+    source = "ts"
+    format = "Unix"
+  }
+
+  stage.label_drop {
+    values = ["filename"]
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

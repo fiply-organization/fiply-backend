@@ -130,6 +130,27 @@ actuator zapamiętuje tylko wywołania przez własny adres, a kontroler woła be
   każdym wdrożeniu, więc `deploy.sh` **przed `docker rm` zrzuca jego log** do `logs/<kontener>-<czas>.log.gz`
   w katalogu stacku i kasuje archiwa starsze niż `DEPLOY_LOG_KEEP_DAYS` (30). To samo przy nieudanym starcie.
 
+**Loki + Alloy (2026-10-25)** — wszystkie logi serwera w Grafanie, dashboard **„Fiply — logi”** (generowany jak reszta)
+i Explore → Loki. Jak Prometheus: jedna instancja w stacku **prod** (`compose.monitoring.yml`), dev i prod rozdziela
+etykieta `env`. **Alloy** (następca Promtaila, który ma EOL) czyta:
+- logi kontenerów z Docker API (`/var/run/docker.sock`, tylko projekty `fiply-*`) z etykietami `env` (z projektu),
+  `service` (usługa compose bez `-blue|-green`, więc oba kolory to `backend`) i `container`. Dla backendu skleja
+  stacktrace z linią błędu (`stage.multiline`, linia zaczyna się od daty) i wyciąga `level`. Log starego koloru zostaje
+  w Loki po wdrożeniu.
+- access logi Caddy'ego z wolumenu `caddy-data` (ro): `service="caddy-access"`, `site`, `env` (`dev-api` → `dev`),
+  czas z pola `ts`. Status, IP, URI wyciąga się w zapytaniu (`| json`), nie są etykietami — to by mnożyło strumienie.
+⚠️ Socket Dockera to w praktyce root na hoście, nawet z `:ro` — Alloy nie ma portu ani domeny (cAdvisor i tak
+ma podobny dostęp). Regexy w `config.alloy` pisz w backtickach: w `"..."` Alloy odrzuca `\d`, `\S` jako nieznane escape'y.
+**Loki**: system plików na wolumenie `loki-data`, schemat `v13`/tsdb, **retencja 30 dni** (compactor) — tyle co access log,
+bo jest w nim IP. Nie jest wystawiony na zewnątrz; Grafana pyta go po sieci compose.
+W Grafanie link `req=…` w linii backendu (pole pochodne) otwiera wszystkie linie tego żądania.
+
+**Alerty Grafany (2026-10-25, #36)** — `provisioning/alerting/fiply.yml`, mail przez SES (`GF_SMTP_*` z tych samych
+`MAIL_*` co backend, nadawca `AUTH_MAIL_FROM`) na `ALERT_EMAIL` (domyślnie `contact@fiply.app`):
+**ERROR w logu backendu prod** (każda linia w oknie 5 min), **backend prod nie odpowiada** Prometheusowi przez 2 min,
+**limit API-Football** poniżej 1 000 na dziś (backfille stają już przy 5 000). Powtórka co 4 h, gdy stan trwa.
+W provisioningu Grafana podstawia zmienne środowiskowe, więc szablon alertu pisze się `$$values`, nie `$values`.
+
 **Metryki: Prometheus + Grafana na `metrics.fiply.app`** (2026-10-21). Jeden Prometheus i jedna Grafana na serwer,
 w stacku **prod** (`deploy/compose.monitoring.yml`, dopisany tylko do `COMPOSE_FILE` prod), bo prod i tak trzyma
 jedynego Caddy'ego, a bramka zna wyłącznie `dev|prod`. Dev i prod rozdziela **etykieta `env`**, nie osobne instancje:
