@@ -17,10 +17,10 @@ import java.util.Map;
 @RequiredArgsConstructor
 class FriendNotifier {
 
-    private static final String INVITED_TITLE_KEY = "push.friend.invited.title";
-    private static final String INVITED_BODY_KEY = "push.friend.invited.body";
-    private static final String ACCEPTED_TITLE_KEY = "push.friend.accepted.title";
-    private static final String ACCEPTED_BODY_KEY = "push.friend.accepted.body";
+    private static final String INVITED_TITLE_KEY = "push_friend_invited_title";
+    private static final String INVITED_BODY_KEY = "push_friend_invited_body";
+    private static final String ACCEPTED_TITLE_KEY = "push_friend_accepted_title";
+    private static final String ACCEPTED_BODY_KEY = "push_friend_accepted_body";
 
     private final UserDirectoryPort userDirectory;
     private final NotificationsApi notifications;

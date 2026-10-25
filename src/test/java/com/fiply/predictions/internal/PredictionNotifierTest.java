@@ -125,7 +125,7 @@ class PredictionNotifierTest {
 
         PushMessage message = captureSent().getFirst();
         assertThat(message.category()).isEqualTo(com.fiply.notifications.PushCategory.MATCH_GOAL);
-        assertThat(message.titleKey()).isEqualTo("push.goal.title");
+        assertThat(message.titleKey()).isEqualTo("push_goal_title");
         assertThat(message.bodyArgs())
                 .as("the client renders the text from its own strings, so the backend ships no wording")
                 .containsExactly("2", "1");
@@ -154,9 +154,9 @@ class PredictionNotifierTest {
         PushMessage lost = sent.stream().filter(m -> m.userId().equals(OTHER_BETTOR)).findFirst().orElseThrow();
 
         assertThat(won.category()).isEqualTo(com.fiply.notifications.PushCategory.MATCH_RESULT);
-        assertThat(won.titleKey()).isEqualTo("push.settled.won.title");
+        assertThat(won.titleKey()).isEqualTo("push_settled_won_title");
         assertThat(won.bodyArgs()).containsExactly("4");
-        assertThat(lost.titleKey()).isEqualTo("push.settled.lost.title");
+        assertThat(lost.titleKey()).isEqualTo("push_settled_lost_title");
         assertThat(lost.bodyArgs()).isEmpty();
     }
 
@@ -169,7 +169,7 @@ class PredictionNotifierTest {
                 .singleElement()
                 .extracting(PushMessage::titleKey)
                 .as("telling somebody they lost a bet on a game nobody played is simply untrue")
-                .isEqualTo("push.settled.void.title");
+                .isEqualTo("push_settled_void_title");
     }
 
     @Test
@@ -190,7 +190,7 @@ class PredictionNotifierTest {
         List<PushMessage> sent = captureSent();
         assertThat(sent).extracting(PushMessage::userId).containsExactlyInAnyOrder(BETTOR, OTHER_BETTOR);
         assertThat(sent.getFirst().category()).isEqualTo(com.fiply.notifications.PushCategory.MATCH_START);
-        assertThat(sent.getFirst().titleKey()).isEqualTo("push.kickoff.title");
+        assertThat(sent.getFirst().titleKey()).isEqualTo("push_kickoff_title");
         assertThat(sent.getFirst().bodyArgs()).containsExactly("Legia", "Lech");
     }
 
@@ -208,8 +208,8 @@ class PredictionNotifierTest {
         PushMessage message = captureSent().getFirst();
         assertThat(message.titleKey())
                 .as("nothing is settled: the bets wait for a new date or for the result")
-                .isEqualTo("push.postponed.title");
-        assertThat(message.bodyKey()).isEqualTo("push.postponed.body");
+                .isEqualTo("push_postponed_title");
+        assertThat(message.bodyKey()).isEqualTo("push_postponed_body");
         assertThat(message.data()).containsEntry("type", "FIXTURE_POSTPONED");
     }
 

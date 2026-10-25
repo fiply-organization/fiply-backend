@@ -17,8 +17,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 class GroupNotifier {
 
-    private static final String JOINED_TITLE_KEY = "push.group.joined.title";
-    private static final String JOINED_BODY_KEY = "push.group.joined.body";
+    private static final String JOINED_TITLE_KEY = "push_group_joined_title";
+    private static final String JOINED_BODY_KEY = "push_group_joined_body";
 
     private final UserDirectoryPort userDirectory;
     private final NotificationsApi notifications;

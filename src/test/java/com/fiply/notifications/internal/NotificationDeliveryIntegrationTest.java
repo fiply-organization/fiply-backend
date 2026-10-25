@@ -85,11 +85,11 @@ class NotificationDeliveryIntegrationTest {
     }
 
     private static PushMessage message(PushCategory category) {
-        return PushMessage.to(PLAYER, category, titleKeyOf(category), "push.key.body", List.of(), Map.of());
+        return PushMessage.to(PLAYER, category, titleKeyOf(category), "push_key_body", List.of(), Map.of());
     }
 
     private static String titleKeyOf(PushCategory category) {
-        return "push." + category.name() + ".title";
+        return "push_" + category.name() + "_title";
     }
 
     @Test
