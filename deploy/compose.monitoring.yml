@@ -43,10 +43,47 @@ services:
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
       GF_NEWS_NEWS_FEED_ENABLED: "false"
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/fiply-app.json
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: ${MAIL_HOST:?set up}:${MAIL_PORT:-587}
+      GF_SMTP_USER: ${MAIL_USERNAME:?set up}
+      GF_SMTP_PASSWORD: ${MAIL_PASSWORD:?set up}
+      GF_SMTP_FROM_ADDRESS: ${AUTH_MAIL_FROM:?set up}
+      GF_SMTP_FROM_NAME: Fiply monitoring
+      GF_SMTP_STARTTLS_POLICY: MandatoryStartTLS
+      ALERT_EMAIL: ${ALERT_EMAIL:-contact@fiply.app}
     volumes:
       - ./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./deploy/monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
+
+  loki:
+    image: grafana/loki:3.7.9
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: ${LOKI_MEM_LIMIT:-768m}
+    command:
+      - -config.file=/etc/loki/loki.yml
+    volumes:
+      - ./deploy/monitoring/loki:/etc/loki:ro
+      - loki-data:/loki
+
+  alloy:
+    image: grafana/alloy:v1.21.2
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: ${ALLOY_MEM_LIMIT:-256m}
+    command:
+      - run
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./deploy/monitoring/alloy:/etc/alloy:ro
+      - alloy-data:/var/lib/alloy/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - caddy-data:/caddy:ro
+    depends_on:
+      - loki
 
   node-exporter:
     image: prom/node-exporter:v1.9.1
@@ -84,3 +121,5 @@ services:
 volumes:
   prometheus-data:
   grafana-data:
+  loki-data:
+  alloy-data:

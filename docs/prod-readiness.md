@@ -421,6 +421,8 @@ Claude Code tego nie zrobi, co najwyżej przygotuje skrypt albo opis.
       **Stan 2026-10-19:** uptime na UptimeRobot (konto usera, co 5 min, darmowy plan wysyła HEAD): `https://api.fiply.app/api/health`,
       to samo na `dev-api` (`/api/health` sprawdza bazę i Redisa, `docs/agent/infra.md`) i `https://fiply.app/`.
       Alert nieudanej kopii bazy na healthchecks.io (`DO-USTAWIENIA.md`, #35). Zostały: alert na ERROR, stan puli API-Football, porządki na serwerze.
+      **Stan 2026-10-25:** Loki + Alloy + alerty Grafany mailem (ERROR w logu, backend nie działa, limit API-Football;
+      `docs/agent/infra.md`, „Loki + Alloy”). Do sprawdzenia po wdrożeniu prod: czy mail testowy z Grafany dochodzi.
 - [x] **O-5 Zamrożenie migracji w dniu deployu** (2026-10-12, `CLAUDE.md` i `docs/agent/model-i-dane.md` §6). Instrukcje `docker compose down -v` zostały tylko dla lokalnej bazy.
 - [x] ~~**O-6 CI przed deployem:**~~ zastąpione 2026-10-14 hookiem `pre-push` i statusem `tests`, bez którego `deploy.yml` nie wdraża.
 

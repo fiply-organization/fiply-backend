@@ -112,6 +112,45 @@ Wynik jest **zapamiętany na 10 s w samym kontrolerze** (`REUSE_FOR`, zegar z be
 a każde sprawdzenie dotyka bazy i Redisa. `management.endpoint.health.cache.time-to-live` by tu nie zadziałało:
 actuator zapamiętuje tylko wywołania przez własny adres, a kontroler woła bean `HealthEndpoint` bezpośrednio.
 
+**Logi (2026-10-25).** Trzy źródła, każde z inną retencją:
+- **Access log Caddy'ego** — JSON per witryna w `/data/logs/<witryna>-access.log` (wolumen `caddy-data`, więc
+  przeżywa `--force-recreate proxy`): `web`, `api`, `dev-api`, `metrics`. Rotacja 50 MiB × 10 i **30 dni**
+  (`roll_keep_for`), bo adres IP to dana osobowa (§8). Caddy sam zamienia `Cookie`, `Set-Cookie` i `Authorization`
+  na `REDACTED`; filtr dokłada parametr `token` z query (stary klient `DELETE /api/devices?token=`).
+  `HEAD /api/health` UptimeRobota jest pomijany (`log_skip`). Czytanie:
+  `docker compose exec proxy tail -f /data/logs/api-access.log` (na serwerze z `/srv/fiply-prod`).
+- **Identyfikator żądania.** Caddy nadaje każdemu żądaniu UUID: wpisuje go do access logu (`request_id`)
+  i wysyła backendowi w `X-Request-Id`. `config/RequestIdFilter` (pierwszy filtr) bierze go do MDC i odsyła
+  w odpowiedzi (CORS go eksponuje), a `UserIdLogContextFilter` (po Spring Security) dokłada `sub` z JWT.
+  Linia logu z żądania ma prefiks `[req=<id> user=<uuid>]` (`RequestContextConverter` jako
+  `LOG_CORRELATION_PATTERN`), linie jobów go nie mają. Nagłówek od klienta przechodzi tylko jako
+  `[A-Za-z0-9-]{8,64}` — inaczej nowy UUID, żeby nikt nie wstrzyknął sfałszowanej linii logu.
+  Gracz zgłaszający błąd może podać ten identyfikator; z nim znajdziesz i linię Caddy'ego, i błąd backendu.
+- **Logi backendu** — konsola kontenera (`docker logs`, json-file 20 MB × 5). Kontener starego koloru znika przy
+  każdym wdrożeniu, więc `deploy.sh` **przed `docker rm` zrzuca jego log** do `logs/<kontener>-<czas>.log.gz`
+  w katalogu stacku i kasuje archiwa starsze niż `DEPLOY_LOG_KEEP_DAYS` (30). To samo przy nieudanym starcie.
+
+**Loki + Alloy (2026-10-25)** — wszystkie logi serwera w Grafanie, dashboard **„Fiply — logi”** (generowany jak reszta)
+i Explore → Loki. Jak Prometheus: jedna instancja w stacku **prod** (`compose.monitoring.yml`), dev i prod rozdziela
+etykieta `env`. **Alloy** (następca Promtaila, który ma EOL) czyta:
+- logi kontenerów z Docker API (`/var/run/docker.sock`, tylko projekty `fiply-*`) z etykietami `env` (z projektu),
+  `service` (usługa compose bez `-blue|-green`, więc oba kolory to `backend`) i `container`. Dla backendu skleja
+  stacktrace z linią błędu (`stage.multiline`, linia zaczyna się od daty) i wyciąga `level`. Log starego koloru zostaje
+  w Loki po wdrożeniu.
+- access logi Caddy'ego z wolumenu `caddy-data` (ro): `service="caddy-access"`, `site`, `env` (`dev-api` → `dev`),
+  czas z pola `ts`. Status, IP, URI wyciąga się w zapytaniu (`| json`), nie są etykietami — to by mnożyło strumienie.
+⚠️ Socket Dockera to w praktyce root na hoście, nawet z `:ro` — Alloy nie ma portu ani domeny (cAdvisor i tak
+ma podobny dostęp). Regexy w `config.alloy` pisz w backtickach: w `"..."` Alloy odrzuca `\d`, `\S` jako nieznane escape'y.
+**Loki**: system plików na wolumenie `loki-data`, schemat `v13`/tsdb, **retencja 30 dni** (compactor) — tyle co access log,
+bo jest w nim IP. Nie jest wystawiony na zewnątrz; Grafana pyta go po sieci compose.
+W Grafanie link `req=…` w linii backendu (pole pochodne) otwiera wszystkie linie tego żądania.
+
+**Alerty Grafany (2026-10-25, #36)** — `provisioning/alerting/fiply.yml`, mail przez SES (`GF_SMTP_*` z tych samych
+`MAIL_*` co backend, nadawca `AUTH_MAIL_FROM`) na `ALERT_EMAIL` (domyślnie `contact@fiply.app`):
+**ERROR w logu backendu prod** (każda linia w oknie 5 min), **backend prod nie odpowiada** Prometheusowi przez 2 min,
+**limit API-Football** poniżej 1 000 na dziś (backfille stają już przy 5 000). Powtórka co 4 h, gdy stan trwa.
+W provisioningu Grafana podstawia zmienne środowiskowe, więc szablon alertu pisze się `$$values`, nie `$values`.
+
 **Metryki: Prometheus + Grafana na `metrics.fiply.app`** (2026-10-21). Jeden Prometheus i jedna Grafana na serwer,
 w stacku **prod** (`deploy/compose.monitoring.yml`, dopisany tylko do `COMPOSE_FILE` prod), bo prod i tak trzyma
 jedynego Caddy'ego, a bramka zna wyłącznie `dev|prod`. Dev i prod rozdziela **etykieta `env`**, nie osobne instancje:

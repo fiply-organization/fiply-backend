@@ -52,7 +52,7 @@ i alert nieudanej kopii na healthchecks.io (#36). Klucze aplikacji wpisane na de
       anulowane w ostatnich kilku minutach.
 
 **Infra i człowiek:**
-- [#36](https://github.com/fiply-organization/fiply-backend/issues/36) **Monitoring** — zostały alert na ERROR (np. Sentry), alert na pulę API-Football
+- [#36](https://github.com/fiply-organization/fiply-backend/issues/36) **Monitoring** — od 2026-10-25 na gałęzi: Loki + alerty Grafany (ERROR, backend, pula API-Football); zostało sprawdzić maila po wdrożeniu prod. Wcześniej: alert na ERROR (np. Sentry), alert na pulę API-Football
       (`ApiFootballHealthIndicator`), na serwerze łatki, firewall, fail2ban (najpierw sprawdzić stan).
 - [#44](https://github.com/fiply-organization/fiply-backend/issues/44) **Ubuntu 26 w Actions** — 2026-10-19 `Deploy` szedł jeszcze na `ubuntu-24.04` (obraz 20261012);
       sprawdzić pierwszy przebieg na nowym obrazie.

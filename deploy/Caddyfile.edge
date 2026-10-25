@@ -1,9 +1,12 @@
 {$DEV_API_ADDRESS:dev-api.localhost} {
 
+	import access_log dev-api
+	log_skip /api/health
 	encode zstd gzip
 
 	handle /api/* {
 		reverse_proxy {
+			header_up X-Request-Id {http.request.uuid}
 			dynamic a {
 				name fiply-dev-backend
 				port 8080
@@ -23,6 +26,7 @@
 
 {$METRICS_ADDRESS:metrics.localhost} {
 
+	import access_log metrics
 	encode zstd gzip
 
 	header {
