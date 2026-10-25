@@ -28,15 +28,15 @@ import java.util.UUID;
 @RequiredArgsConstructor
 class PredictionNotifier {
 
-    private static final String KICKOFF_TITLE_KEY = "push.kickoff.title";
-    private static final String KICKOFF_BODY_KEY = "push.kickoff.body";
-    private static final String GOAL_TITLE_KEY = "push.goal.title";
-    private static final String GOAL_BODY_KEY = "push.goal.body";
-    private static final String SETTLED_WON_KEY = "push.settled.won";
-    private static final String SETTLED_LOST_KEY = "push.settled.lost";
-    private static final String SETTLED_VOID_KEY = "push.settled.void";
-    private static final String POSTPONED_TITLE_KEY = "push.postponed.title";
-    private static final String POSTPONED_BODY_KEY = "push.postponed.body";
+    private static final String KICKOFF_TITLE_KEY = "push_kickoff_title";
+    private static final String KICKOFF_BODY_KEY = "push_kickoff_body";
+    private static final String GOAL_TITLE_KEY = "push_goal_title";
+    private static final String GOAL_BODY_KEY = "push_goal_body";
+    private static final String SETTLED_WON_KEY = "push_settled_won";
+    private static final String SETTLED_LOST_KEY = "push_settled_lost";
+    private static final String SETTLED_VOID_KEY = "push_settled_void";
+    private static final String POSTPONED_TITLE_KEY = "push_postponed_title";
+    private static final String POSTPONED_BODY_KEY = "push_postponed_body";
     private static final Duration LIVE_PUSH_DEADLINE = Duration.ofMinutes(3);
 
     private final UserPredictionRepository repository;
@@ -129,8 +129,8 @@ class PredictionNotifier {
         return PushMessage.to(
                 userId,
                 PushCategory.MATCH_RESULT,
-                key + ".title",
-                key + ".body",
+                key + "_title",
+                key + "_body",
                 points > 0 ? List.of(String.valueOf(points)) : List.of(),
                 Map.of("type", "FIXTURE_SETTLED",
                         "fixtureId", String.valueOf(fixtureApiId),

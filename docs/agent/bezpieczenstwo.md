@@ -298,7 +298,7 @@ robiła to samo dla gola, którego cofnięto.
 **Start meczu to przejście `UPCOMING`/`POSTPONED` → `LIVE` w `upsertFixture`** (2026-09-28,
 `FixtureKickedOffEvent`), czyli ta sama ścieżka co gol, więc push przychodzi z opóźnieniem pollingu na
 żywo (do minuty). Mecz wznowiony po przerwaniu (`ABANDONED` → `LIVE`) startu nie ogłasza. Push niesie
-nazwy obu drużyn jako argumenty (`push.kickoff.*`), a wychodzi tylko do obstawiających.
+nazwy obu drużyn jako argumenty (`push_kickoff_*`), a wychodzi tylko do obstawiających.
 
 **Co user dostaje, wybiera user — jeden przełącznik na rodzaj pusha.** `notification_settings` trzyma
 przełącznik per `PushCategory` (`match_start`, `match_goals`, `match_results`, `friends`, `groups`), a

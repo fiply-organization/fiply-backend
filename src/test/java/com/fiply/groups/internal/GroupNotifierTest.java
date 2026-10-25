@@ -58,7 +58,7 @@ class GroupNotifierTest {
         PushMessage message = sent.getValue().getFirst();
         assertThat(message.userId()).isEqualTo(OWNER);
         assertThat(message.category()).isEqualTo(PushCategory.GROUP_JOINED);
-        assertThat(message.titleKey()).isEqualTo("push.group.joined.title");
+        assertThat(message.titleKey()).isEqualTo("push_group_joined_title");
         assertThat(message.bodyArgs()).containsExactly("Ola", "Ekipa");
         assertThat(message.data()).containsEntry("groupId", GROUP.toString());
     }

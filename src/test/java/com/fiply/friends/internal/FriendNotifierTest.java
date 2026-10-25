@@ -49,7 +49,7 @@ class FriendNotifierTest {
         PushMessage message = sent();
         assertThat(message.userId()).isEqualTo(BARTEK);
         assertThat(message.category()).isEqualTo(PushCategory.FRIENDS);
-        assertThat(message.titleKey()).isEqualTo("push.friend.invited.title");
+        assertThat(message.titleKey()).isEqualTo("push_friend_invited_title");
         assertThat(message.bodyArgs()).containsExactly("ala");
         assertThat(message.data()).containsEntry("type", "FRIEND_INVITED").containsEntry("userId", ALA.toString());
     }
@@ -64,7 +64,7 @@ class FriendNotifierTest {
 
         PushMessage message = sent();
         assertThat(message.userId()).isEqualTo(ALA);
-        assertThat(message.titleKey()).isEqualTo("push.friend.accepted.title");
+        assertThat(message.titleKey()).isEqualTo("push_friend_accepted_title");
         assertThat(message.data()).containsEntry("type", "FRIEND_ACCEPTED");
     }
 }
