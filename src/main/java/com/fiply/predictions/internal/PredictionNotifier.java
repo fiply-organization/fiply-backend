@@ -21,6 +21,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -56,8 +57,13 @@ class PredictionNotifier {
         if (truth == null || truth.goalsHome() == null || truth.goalsAway() == null) {
             return;
         }
+        Optional<FixturePort.FixtureListItem> fixture = fixturePort.listFixtures(List.of(fixtureApiId)).stream()
+                .findFirst();
         eventPublisher.publishEvent(new FixtureGoalDetected(fixtureApiId,
-                String.valueOf(truth.goalsHome()), String.valueOf(truth.goalsAway()), bettors));
+                String.valueOf(truth.goalsHome()), String.valueOf(truth.goalsAway()),
+                fixture.map(item -> teamName(item.home())).orElse(""),
+                fixture.map(item -> teamName(item.away())).orElse(""),
+                bettors));
     }
 
     @ApplicationModuleListener
@@ -88,7 +94,7 @@ class PredictionNotifier {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     void onGoalDetected(FixtureGoalDetected event) {
         sendToEach(event.bettors(), PushCategory.MATCH_GOAL, GOAL_TITLE_KEY, GOAL_BODY_KEY,
-                List.of(event.goalsHome(), event.goalsAway()),
+                List.of(event.goalsHome(), event.goalsAway(), event.homeTeam(), event.awayTeam()),
                 Map.of("type", "SCORE_CHANGED",
                         "fixtureId", String.valueOf(event.fixtureApiId()),
                         "goalsHome", event.goalsHome(),
