@@ -120,6 +120,11 @@ class PredictionNotifierTest {
     void theMessageCarriesKeysAndArgumentsRatherThanReadyProse() {
         when(repository.findBettorsOfFixture(FIXTURE)).thenReturn(Set.of(BETTOR));
         scoreIs(2, 1);
+        when(fixturePort.listFixtures(List.of(FIXTURE))).thenReturn(List.of(new FixturePort.FixtureListItem(
+                FIXTURE, 39L, NOW.atOffset(ZoneOffset.UTC), null, FixturePort.FixtureState.LIVE, 1,
+                new FixturePort.TeamRef(1L, "Legia", "LEG", null),
+                new FixturePort.TeamRef(2L, "Lech", "LPO", null),
+                2, 1, null, null, null, null, null)));
 
         goalIsDetectedAndDelivered();
 
@@ -127,8 +132,9 @@ class PredictionNotifierTest {
         assertThat(message.category()).isEqualTo(com.fiply.notifications.PushCategory.MATCH_GOAL);
         assertThat(message.titleKey()).isEqualTo("push_goal_title");
         assertThat(message.bodyArgs())
-                .as("the client renders the text from its own strings, so the backend ships no wording")
-                .containsExactly("2", "1");
+                .as("the client renders the text from its own strings, so the backend ships no wording; "
+                        + "the team names come last so builds that only read the score keep working")
+                .containsExactly("2", "1", "Legia", "Lech");
         assertThat(message.data()).containsEntry("type", "SCORE_CHANGED")
                 .containsEntry("fixtureId", "555");
     }
