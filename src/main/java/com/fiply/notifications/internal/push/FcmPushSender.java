@@ -1,5 +1,7 @@
 package com.fiply.notifications.internal.push;
 
+import com.google.firebase.FirebaseException;
+import com.google.firebase.IncomingHttpResponse;
 import com.google.firebase.messaging.AndroidConfig;
 import com.google.firebase.messaging.AndroidNotification;
 import com.google.firebase.messaging.ApnsConfig;
@@ -79,7 +81,20 @@ class FcmPushSender implements PushSender {
     }
 
     private static String describe(SendResponse result) {
-        return result.getException() == null ? "unknown error" : String.valueOf(result.getException().getMessage());
+        return result.getException() == null ? "unknown error" : describe(result.getException());
+    }
+
+    static String describe(FirebaseException e) {
+        IncomingHttpResponse response = e.getHttpResponse();
+        MessagingErrorCode messagingCode = e instanceof FirebaseMessagingException messaging
+                ? messaging.getMessagingErrorCode() : null;
+        return "%s (code %s, messaging code %s, HTTP %s, cause %s): %s".formatted(
+                e.getMessage(),
+                e.getErrorCode(),
+                messagingCode,
+                response == null ? null : response.getStatusCode(),
+                e.getCause() == null ? null : e.getCause().getClass().getSimpleName(),
+                response == null ? null : response.getContent());
     }
 
     private static Message toMessage(Delivery delivery) {

@@ -1,5 +1,7 @@
 package com.fiply.notifications.internal.push;
 
+import com.google.firebase.ErrorCode;
+import com.google.firebase.FirebaseException;
 import com.google.firebase.messaging.MessagingErrorCode;
 import org.junit.jupiter.api.Test;
 
@@ -23,6 +25,17 @@ class FcmPushSenderTest {
         assertThat(FcmPushSender.forgetToken(MessagingErrorCode.UNAVAILABLE)).isFalse();
         assertThat(FcmPushSender.forgetToken(MessagingErrorCode.INTERNAL)).isFalse();
         assertThat(FcmPushSender.forgetToken(MessagingErrorCode.QUOTA_EXCEEDED)).isFalse();
+    }
+
+    @Test
+    void aRejectionIsLoggedWithItsCodeSoAPermissionProblemIsVisible() {
+        FirebaseException rejected = new FirebaseException(ErrorCode.PERMISSION_DENIED,
+                "Unexpected HTTP response with status: 403", new java.util.zip.ZipException("Not in GZIP format"));
+
+        assertThat(FcmPushSender.describe(rejected))
+                .as("the bare message said only 403, which hid a missing IAM role on the service account")
+                .contains("PERMISSION_DENIED")
+                .contains("ZipException");
     }
 
     @Test
