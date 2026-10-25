@@ -31,7 +31,7 @@ groups:
         noDataState: OK
         execErrState: Error
         annotations:
-          summary: "Backend prod zalogował {{ $$values.B.Value }} linii ERROR w ostatnich 5 minutach."
+          summary: "Backend prod zalogował {{ .Values.B.Value }} linii ERROR w ostatnich 5 minutach."
           description: 'Grafana → Explore → Loki: {env="prod", service="backend", level="ERROR"}'
         data:
           - refId: A
@@ -107,7 +107,7 @@ groups:
         noDataState: OK
         execErrState: Error
         annotations:
-          summary: "Zostało {{ $$values.B.Value }} z 7 500 zapytań API-Football na dziś (reset o 00:00 UTC). Backfille już stoją, potem stanie sync na żywo."
+          summary: "Zostało {{ .Values.B.Value }} z 7 500 zapytań API-Football na dziś (reset o 00:00 UTC). Backfille już stoją, potem stanie sync na żywo."
         data:
           - refId: A
             datasourceUid: prometheus

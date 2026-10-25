@@ -149,7 +149,7 @@ W Grafanie link `req=…` w linii backendu (pole pochodne) otwiera wszystkie lin
 `MAIL_*` co backend, nadawca `AUTH_MAIL_FROM`) na `ALERT_EMAIL` (domyślnie `contact@fiply.app`):
 **ERROR w logu backendu prod** (każda linia w oknie 5 min), **backend prod nie odpowiada** Prometheusowi przez 2 min,
 **limit API-Football** poniżej 1 000 na dziś (backfille stają już przy 5 000). Powtórka co 4 h, gdy stan trwa.
-W provisioningu Grafana podstawia zmienne środowiskowe, więc szablon alertu pisze się `$$values`, nie `$values`.
+W szablonach alertów **nie używaj `$`**: provisioning podstawia zmienne środowiskowe, a `$$values` nie wraca do `$values` (Grafana 12 — „bad character U+0024”, treść maila się nie składa). Pisz `{{ .Values.B.Value }}`.
 
 **Metryki: Prometheus + Grafana na `metrics.fiply.app`** (2026-10-21). Jeden Prometheus i jedna Grafana na serwer,
 w stacku **prod** (`deploy/compose.monitoring.yml`, dopisany tylko do `COMPOSE_FILE` prod), bo prod i tak trzyma
