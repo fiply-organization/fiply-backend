@@ -4,8 +4,10 @@
     <conversionRule conversionWord="msg" class="com.fiply.config.logging.MaskingMessageConverter"/>
     <conversionRule conversionWord="message" class="com.fiply.config.logging.MaskingMessageConverter"/>
     <conversionRule conversionWord="maskedEx" class="com.fiply.config.logging.MaskingThrowableConverter"/>
+    <conversionRule conversionWord="requestContext" class="com.fiply.config.logging.RequestContextConverter"/>
 
     <property name="LOG_EXCEPTION_CONVERSION_WORD" value="%maskedEx"/>
+    <property name="LOG_CORRELATION_PATTERN" value="%requestContext"/>
 
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
     <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>

@@ -58,3 +58,4 @@ keycloak/
 *.stackdump
 *.class
 /org/
+/logs/

@@ -554,6 +554,8 @@ Trzy różne kategorie — nie mieszać:
   Poziom naszych pakietów to `LOG_LEVEL_APP` (**domyślnie `INFO`**, dev podnosi do `DEBUG`).
   ⚠️ Maskowanie działa na **naszych** logach; biblioteki logujące własnym kanałem (Hibernate SQL,
   Spring) go nie przechodzą — trzymaj je na `INFO` i nie włączaj `show-sql` na produkcji.
+  **Access log Caddy'ego trzyma adres IP** (dana osobowa) — dlatego retencja 30 dni i redakcja nagłówków
+  z poświadczeniami (`docs/agent/infra.md`, „Logi”). Nie włączaj `log_credentials` i nie wydłużaj retencji bez powodu.
 
 ---
 

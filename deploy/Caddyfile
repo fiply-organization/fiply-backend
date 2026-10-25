@@ -4,8 +4,27 @@
 	}
 }
 
+(access_log) {
+	log {
+		output file /data/logs/{args[0]}-access.log {
+			mode 0640
+			roll_size 50MiB
+			roll_keep 10
+			roll_keep_for 720h
+		}
+		format filter {
+			wrap json
+			request>uri query {
+				replace token REDACTED
+			}
+		}
+	}
+	log_append request_id {http.request.uuid}
+}
+
 {$SITE_ADDRESS:localhost} {
 
+	import access_log web
 	encode zstd gzip
 
 	handle /.well-known/apple-app-site-association {
@@ -42,10 +61,13 @@ www.{$SITE_ADDRESS:localhost} {
 
 {$API_ADDRESS:api.localhost} {
 
+	import access_log api
+	log_skip /api/health
 	encode zstd gzip
 
 	handle /api/* {
 		reverse_proxy {
+			header_up X-Request-Id {http.request.uuid}
 			dynamic a {
 				name {$API_BACKEND_NAME:backend}
 				port 8080

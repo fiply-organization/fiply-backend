@@ -7,6 +7,7 @@ REGISTRY="${DEPLOY_REGISTRY:-ghcr.io/fiply-organization}"
 HEALTH_TIMEOUT="${DEPLOY_HEALTH_TIMEOUT:-240}"
 DRAIN_SECONDS="${DEPLOY_DRAIN_SECONDS:-5}"
 STOP_TIMEOUT="${DEPLOY_STOP_TIMEOUT:-45}"
+LOG_KEEP_DAYS="${DEPLOY_LOG_KEEP_DAYS:-30}"
 MODE="${1:-}"
 TAG="${2:-}"
 
@@ -19,6 +20,14 @@ if [[ -z "$project" ]]; then
     log "could not tell the compose project name"
     exit 1
 fi
+
+archive_logs() {
+    local container="$1" name
+    name="$(docker inspect -f '{{.Name}}' "$container" | tr -d /)"
+    mkdir -p logs
+    docker logs "$container" 2>&1 | gzip > "logs/$name-$(date -u +%Y%m%dT%H%M%SZ).log.gz" || true
+    find logs -name '*.log.gz' -mtime +"$LOG_KEEP_DAYS" -delete || true
+}
 
 container_of() {
     echo "$project-backend-$1"
@@ -187,6 +196,7 @@ switch_to() {
 
     if ! wait_healthy "$name"; then
         docker logs --tail 80 "$name" || true
+        archive_logs "$name"
         log "removing $name, the running backend keeps serving"
         docker rm -f "$name" > /dev/null
         exit 1
@@ -199,6 +209,7 @@ switch_to() {
     for container in $old; do
         log "stopping $(docker inspect -f '{{.Name}}' "$container" | tr -d /) gracefully"
         docker stop --time "$STOP_TIMEOUT" "$container" > /dev/null
+        archive_logs "$container"
         docker rm "$container" > /dev/null
     done
     log "done, $name serves"

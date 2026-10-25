@@ -24,7 +24,13 @@ class MaskingLogPatternTest {
     }
 
     private LoggingEvent event(LoggerContext context, String message, Throwable throwable) {
+        return event(context, message, throwable, java.util.Map.of());
+    }
+
+    private LoggingEvent event(LoggerContext context, String message, Throwable throwable,
+                               java.util.Map<String, String> mdc) {
         LoggingEvent event = new LoggingEvent();
+        event.setMDCPropertyMap(mdc);
         event.setLoggerName("com.fiply.test");
         event.setLevel(ch.qos.logback.classic.Level.convertAnSLF4JLevel(Level.ERROR));
         event.setMessage(message);
@@ -104,5 +110,23 @@ class MaskingLogPatternTest {
                 .contains("<jwt>")
                 .doesNotContain("jan.kowalski@")
                 .doesNotContain(JWT);
+    }
+
+    @Test
+    void theShippedConsoleAppenderPrefixesARequestLineWithItsIdAndUser() throws Exception {
+        LoggerContext context = configuredFromShippedFile();
+        ch.qos.logback.core.ConsoleAppender<ch.qos.logback.classic.spi.ILoggingEvent> console =
+                (ch.qos.logback.core.ConsoleAppender<ch.qos.logback.classic.spi.ILoggingEvent>)
+                        context.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME).getAppender("CONSOLE");
+        LoggingEvent withRequest = event(context, "inside a request", null, java.util.Map.of(
+                RequestContextConverter.REQUEST_ID, "req-1234",
+                RequestContextConverter.USER_ID, "user-5678"));
+        LoggingEvent scheduled = event(context, "nightly job", null);
+
+        String request = new String(console.getEncoder().encode(withRequest));
+        String job = new String(console.getEncoder().encode(scheduled));
+
+        assertThat(request).contains("[req=req-1234 user=user-5678] ");
+        assertThat(job).doesNotContain("[req=");
     }
 }
