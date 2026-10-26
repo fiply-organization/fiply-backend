@@ -77,7 +77,7 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
       w `/srv/fiply-landing`). Compose stawia własnego Caddy'ego na tych samych portach, więc **przed pierwszym
       `docker compose up` usuń tymczasowy**: `docker rm -f fiply-landing`. W `.env`: `SITE_ADDRESS=fiply.app` (bez
       `www`, przekierowanie `www` robi Caddyfile), `WEB_DIST_PATH=/srv/fiply-web`, a API ma osobny host (`API_ADDRESS`).
-      Aktualizacja strony: z `D:\fiply-web` skopiować pliki do `/srv/fiply-web` (opis w README tego repo).
+      Aktualizacja strony: od 2026-10-26 sama, push na `master` w `fiply-web` (`docs/agent/infra.md`).
 
 ### Etap testowy: backend z mockiem API-Football
 

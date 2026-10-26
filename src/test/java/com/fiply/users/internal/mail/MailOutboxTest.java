@@ -29,7 +29,7 @@ class MailOutboxTest {
 
     private final JavaMailSender mailSender = mock(JavaMailSender.class);
     private final MailOutbox outbox = new MailOutbox(mailSender, authProperties(),
-            new MailProperties("Fiply", "https://fiply.app", "https://fiply.app/static/icon-192.png"), messages());
+            new MailProperties("Fiply", "https://fiply.app", "https://fiply.app/apple-touch-icon.png"), messages());
 
     private static AuthProperties authProperties() {
         return new AuthProperties("iss", Duration.ofMinutes(15), Duration.ofDays(30), Duration.ofSeconds(30), Duration.ofMinutes(10),
@@ -91,7 +91,7 @@ class MailOutboxTest {
         assertThat(parts(message, "text/plain")).singleElement().asString()
                 .contains("113403", "Kod wygasa za 10 min.", "https://fiply.app");
         assertThat(parts(message, "text/html")).singleElement().asString()
-                .contains("113403", "https://fiply.app/static/icon-192.png", "Rubik", "lang=\"pl\"")
+                .contains("113403", "https://fiply.app/apple-touch-icon.png", "Rubik", "lang=\"pl\"")
                 .doesNotContain("{{", "—");
     }
 

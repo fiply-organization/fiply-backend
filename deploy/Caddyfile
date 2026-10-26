@@ -27,6 +27,9 @@
 	import access_log web
 	encode zstd gzip
 
+	@trailingSlash path_regexp trailingSlash ^(.+)/$
+	redir @trailingSlash {re.trailingSlash.1}{?query} 308
+
 	handle /.well-known/apple-app-site-association {
 		header Content-Type application/json
 		respond `{"applinks":{"details":[{"appIDs":["{$APPLE_TEAM_ID}.{$APP_BUNDLE_ID:com.fiply.app}"],"components":[{"/":"/join/*"},{"/":"/friend/*"}]}]}}` 200
