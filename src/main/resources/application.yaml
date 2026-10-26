@@ -116,6 +116,13 @@ football:
     kit-backfill-interval: ${FOOTBALL_SYNC_KIT_BACKFILL_INTERVAL:PT6H}
     kit-backfill-batch: ${FOOTBALL_SYNC_KIT_BACKFILL_BATCH:2000}
     kit-backfill-reserve: ${FOOTBALL_SYNC_KIT_BACKFILL_RESERVE:5000}
+  media:
+    dir: ${FOOTBALL_MEDIA_DIR:/data/media}
+    source-host: ${FOOTBALL_MEDIA_SOURCE_HOST:media.api-sports.io}
+    cron: ${FOOTBALL_MEDIA_CRON:0 20 5 * * *}
+    batch: ${FOOTBALL_MEDIA_BATCH:3000}
+    max-bytes: ${FOOTBALL_MEDIA_MAX_BYTES:2097152}
+    min-request-interval: ${FOOTBALL_MEDIA_MIN_REQUEST_INTERVAL:200ms}
 
 app:
   display-zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}

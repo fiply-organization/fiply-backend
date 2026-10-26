@@ -16,7 +16,8 @@ RUN mv build/libs/*.jar application.jar \
 FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 
-RUN addgroup -S spring && adduser -S spring -G spring
+RUN addgroup -S spring && adduser -S spring -G spring \r
+    && mkdir -p /data/media && chown spring:spring /data/media
 USER spring:spring
 
 COPY --from=build --chown=spring:spring /workspace/extracted/dependencies/ ./

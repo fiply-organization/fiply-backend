@@ -140,6 +140,12 @@ services:
       EVENTS_RESUBMIT_INTERVAL:
       EVENTS_RESUBMIT_MIN_AGE:
       EVENTS_STALE_AFTER:
+      FOOTBALL_MEDIA_BATCH:
+      FOOTBALL_MEDIA_CRON:
+      FOOTBALL_MEDIA_DIR:
+      FOOTBALL_MEDIA_MAX_BYTES:
+      FOOTBALL_MEDIA_MIN_REQUEST_INTERVAL:
+      FOOTBALL_MEDIA_SOURCE_HOST:
       FOOTBALL_PERSON_PHOTOS:
       FOOTBALL_SYNC_CLEAN_SHEET_BACKFILL_BATCH:
       FOOTBALL_SYNC_CLEAN_SHEET_BACKFILL_CRON:
@@ -199,6 +205,7 @@ services:
       - "${DOCKER_BIND_HOST:-127.0.0.1}:${APP_HOST_PORT:-8080}:8080"
     volumes:
       - ${FCM_CREDENTIALS_FILE:-./deploy/web-placeholder}:${FCM_CREDENTIALS_PATH:-/run/secrets/unused}:ro
+      - media-data:/data/media
     depends_on:
       postgres:
         condition: service_healthy
@@ -231,6 +238,7 @@ services:
 
 volumes:
   pg-data:
+  media-data:
   redis-data:
   caddy-data:
   caddy-config:
