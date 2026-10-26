@@ -16,7 +16,7 @@ RUN mv build/libs/*.jar application.jar \
 FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 
-RUN addgroup -S spring && adduser -S spring -G spring \r
+RUN addgroup -S spring && adduser -S spring -G spring \
     && mkdir -p /data/media && chown spring:spring /data/media
 USER spring:spring
 
