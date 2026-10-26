@@ -102,6 +102,15 @@ Zmiana `Caddyfile` wchodzi przez `caddy reload` (skrypt robi to sam, gdy w stack
 pojedynczego pliku trzyma stary i-węzeł — gdy `tar` podmieni plik, przeładowanie przeczyta starą treść. Wtedy
 jednorazowo `docker compose up -d --force-recreate proxy` (kilka sekund przerwy na wszystkich domenach).
 
+**Strona `fiply.app` (repo `fiply-web`, od 2026-10-26) wdraża się sama**: push na `master` tamtego repo odpala
+jego `deploy.yml`, który buduje Astro i wysyła `dist/` przez `rsync --delete` do `/srv/fiply-web` (montowane
+w Caddym jako `/srv/web`, `WEB_DIST_PATH`). Klucz SSH tego workflow ma w `authorized_keys` wymuszone
+`command="/usr/bin/rrsync -wo /srv/fiply-web",restrict` — może tylko pisać do tego katalogu, niezależnie od
+`ci-gate.sh`. Skoro `--delete` czyści katalog, **backend nie może wskazywać plików spoza buildu strony**:
+logo maili (`MAIL_LOGO_URL`) to `https://fiply.app/apple-touch-icon.png`, a stary `/static/icon-192.png`
+zniknął z pierwszym wdrożeniem nowej strony. Caddy przekierowuje ścieżkę kończącą się na `/` (poza samym `/`)
+na tę samą bez ukośnika (308, z query), bo strona ma pliki `en.html`, `privacy.html`, a nie katalogi.
+
 **Health z zewnątrz (2026-10-19): `GET|HEAD /api/health`.** `/actuator` nie wychodzi przez Caddy (proxy tylko
 `/api/*`), więc monitory spoza serwera (UptimeRobot, darmowy plan wysyła wyłącznie HEAD) pytają
 `PublicHealthController`. Ten czyta grupę health `public` (`db` + `redis`, `application.yaml`) i oddaje sam status:
