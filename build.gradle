@@ -71,5 +71,6 @@ dependencyManagement {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	maxHeapSize = '2g'
 	inputs.file('docker-compose.yml').withPathSensitivity(PathSensitivity.RELATIVE)
 }
