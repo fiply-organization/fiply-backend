@@ -110,6 +110,13 @@ w Caddym jako `/srv/web`, `WEB_DIST_PATH`). Klucz SSH tego workflow ma w `author
 logo maili (`MAIL_LOGO_URL`) to `https://fiply.app/apple-touch-icon.png`, a stary `/static/icon-192.png`
 zniknął z pierwszym wdrożeniem nowej strony. Caddy przekierowuje ścieżkę kończącą się na `/` (poza samym `/`)
 na tę samą bez ukośnika (308, z query), bo strona ma pliki `en.html`, `privacy.html`, a nie katalogi.
+**Nieistniejący adres to prawdziwe 404** (2026-10-26, SEO): `try_files {path} {path}.html` nie ma już powrotu do
+`/index.html`, więc Google nie widzi tysięcy „miękkich 404” ze stroną główną pod kodem 200. Stronę główną dostają
+tylko linki zaproszeń: `/join/*` i `/friend/*` → `/index.html`, `/en/join/*` i `/en/friend/*` → `/en.html` (to
+oszczędza też przeskok z polskiej strony na angielską). Reszta idzie do `handle_errors 404`: `/404.html`, a pod
+`/en` `/en/404.html`, z kodem 404; gdy takiego pliku nie ma, Caddy oddaje gołe 404. `disable_canonical_uris` jest
+konieczne: katalog bez pliku `.html` obok (`/assets`) file_server przekierowałby na `/assets/`, a reguła ukośnika
+z powrotem na `/assets` — pętla.
 
 **Health z zewnątrz (2026-10-19): `GET|HEAD /api/health`.** `/actuator` nie wychodzi przez Caddy (proxy tylko
 `/api/*`), więc monitory spoza serwera (UptimeRobot, darmowy plan wysyła wyłącznie HEAD) pytają

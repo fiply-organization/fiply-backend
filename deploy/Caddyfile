@@ -47,10 +47,36 @@
 		respond 404
 	}
 
+	@inviteEn path /en/join/* /en/friend/*
+	handle @inviteEn {
+		root * /srv/web
+		rewrite * /en.html
+		file_server
+	}
+
+	@invite path /join/* /friend/*
+	handle @invite {
+		root * /srv/web
+		rewrite * /index.html
+		file_server
+	}
+
 	handle {
 		root * /srv/web
-		try_files {path} {path}.html /index.html
-		file_server
+		try_files {path} {path}.html
+		file_server {
+			disable_canonical_uris
+		}
+	}
+
+	handle_errors 404 {
+		root * /srv/web
+		@en path /en /en/*
+		rewrite @en /en/404.html
+		rewrite * /404.html
+		file_server {
+			status 404
+		}
 	}
 
 	header /assets/* Cache-Control "public, max-age=31536000, immutable"
