@@ -38,6 +38,7 @@ public class SyncJobRunner {
     private final MatchDetailsBackfillService matchDetailsBackfill;
     private final LineupKitBackfillService kitBackfill;
     private final CleanSheetBackfillService cleanSheetBackfill;
+    private final MediaMirrorService mediaMirror;
     private final LockingTaskExecutor lockingTaskExecutor;
     private final Clock clock;
     private final SimpleAsyncTaskExecutor executor;
@@ -58,6 +59,7 @@ public class SyncJobRunner {
                          MatchDetailsBackfillService matchDetailsBackfill,
                          LineupKitBackfillService kitBackfill,
                          CleanSheetBackfillService cleanSheetBackfill,
+                         MediaMirrorService mediaMirror,
                          LockProvider lockProvider,
                          Clock clock) {
         this.referenceSync = referenceSync;
@@ -76,6 +78,7 @@ public class SyncJobRunner {
         this.matchDetailsBackfill = matchDetailsBackfill;
         this.kitBackfill = kitBackfill;
         this.cleanSheetBackfill = cleanSheetBackfill;
+        this.mediaMirror = mediaMirror;
         this.lockingTaskExecutor = new DefaultLockingTaskExecutor(lockProvider);
         this.clock = clock;
         this.executor = new SimpleAsyncTaskExecutor("football-admin-sync-");
@@ -122,6 +125,7 @@ public class SyncJobRunner {
             case MATCH_DETAILS_BACKFILL -> () -> matchDetailsBackfill.backfillMatchDetails(limits);
             case KIT_BACKFILL -> () -> kitBackfill.backfillKits(limits);
             case CLEAN_SHEET_BACKFILL -> () -> cleanSheetBackfill.countPreviousSeasonCleanSheets(limits);
+            case MEDIA_MIRROR -> mediaMirror::mirrorMissing;
         };
     }
 

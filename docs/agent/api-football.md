@@ -298,6 +298,25 @@ domyślne limity backfilli) i `POST /api/admin/sync/jobs/{job}/runs` → 202 alb
 opóźnienia się zsumują. Test sprawdza odstęp i arytmetykę granicy minuty
 (`ApiFootballRateLimitInterceptorTest`), bez Dockera.
 
+### Kopie obrazków u nas (`media-mirror`, 2026-10-26)
+
+Herby, logo rozgrywek i flagi to adresy `media.api-sports.io` zapisane w bazie (`teams.logo`, `leagues.logo`,
+`leagues.country_flag`, logo w `head_to_head_matches` i `team_form_matches`). Decyzja usera: **zbieramy ich
+kopie na naszym serwerze**, żeby nie zależeć od API-Football; na razie **tylko zbieramy** — klienci dalej
+dostają adresy API-Football, przełączenie serwowania to osobny krok.
+- `MediaMirrorService` co noc (`FOOTBALL_MEDIA_CRON`, 05:20) i na żądanie admina (`SyncJob.MEDIA_MIRROR`)
+  bierze adresy, których nie ma jeszcze w `media_files`, i zapisuje plik pod **ścieżką z adresu**
+  (`football/teams/347.png`, `flags/pl.svg`) w `FOOTBALL_MEDIA_DIR` (`/data/media`, wolumen `media-data`).
+  Przełączenie serwowania to wtedy tylko podmiana hosta w adresie.
+- `media_files` trzyma adres źródłowy, ścieżkę, typ, rozmiar, SHA-256 i datę pobrania. Plik jest
+  zapisywany atomowo (plik tymczasowy + `move`), wiersz dopiero po zapisie pliku.
+- Bierze tylko host `FOOTBALL_MEDIA_SOURCE_HOST`, ścieżki ze zwykłych segmentów (bez `..`, bez query),
+  odpowiedzi `image/*` do `FOOTBALL_MEDIA_MAX_BYTES`. 404 i inne błędy pomija (spróbuje następnej nocy),
+  na 429 kończy przebieg. Pobrania obrazków **nie liczą się do dziennego limitu** API-Football, ale mają
+  własny limit na sekundę — dławik `MediaRequestPacer` na kliencie (`FOOTBALL_MEDIA_MIN_REQUEST_INTERVAL`).
+- Logo raz pobrane **nie jest odświeżane** (klub zmienia herb rzadko); gdy będzie trzeba, wystarczy
+  skasować jego wiersz z `media_files`.
+
 ### Czego API-Football nie da — nie szukaj
 
 | Czego brakuje | Co robimy |

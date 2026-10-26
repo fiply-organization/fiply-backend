@@ -39,7 +39,9 @@ public enum SyncJob {
     KIT_BACKFILL("kit-backfill", "football.kit-backfill", Duration.ofHours(1), true,
             "Kit colours of line-ups saved before colours were kept"),
     CLEAN_SHEET_BACKFILL("clean-sheet-backfill", "football.clean-sheet-backfill", Duration.ofHours(1), true,
-            "Clean sheets of last season's goalkeepers and defenders");
+            "Clean sheets of last season's goalkeepers and defenders"),
+    MEDIA_MIRROR("media-mirror", "football.media-mirror", Duration.ofHours(1), false,
+            "Copies of the club crests, competition logos and country flags not stored on our server yet");
 
     private final String key;
     private final String lockName;

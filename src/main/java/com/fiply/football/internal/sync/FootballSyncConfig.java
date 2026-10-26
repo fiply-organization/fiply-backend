@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.concurrent.SimpleAsyncTaskScheduler;
 
 @Configuration
-@EnableConfigurationProperties(FootballSyncProperties.class)
+@EnableConfigurationProperties({FootballSyncProperties.class, MediaMirrorProperties.class})
 class FootballSyncConfig {
 
     static final String LIVE_POLL_SCHEDULER = "livePollScheduler";
