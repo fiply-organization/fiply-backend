@@ -302,8 +302,18 @@ opóźnienia się zsumują. Test sprawdza odstęp i arytmetykę granicy minuty
 
 Herby, logo rozgrywek i flagi to adresy `media.api-sports.io` zapisane w bazie (`teams.logo`, `leagues.logo`,
 `leagues.country_flag`, logo w `head_to_head_matches` i `team_form_matches`). Decyzja usera: **zbieramy ich
-kopie na naszym serwerze**, żeby nie zależeć od API-Football; na razie **tylko zbieramy** — klienci dalej
-dostają adresy API-Football, przełączenie serwowania to osobny krok.
+kopie na naszym serwerze**, żeby nie zależeć od API-Football. Od 2026-10-27 **serwujemy je sami**:
+- Caddy wystawia wolumen pod `{API_ADDRESS}/media/*` (`deploy/Caddyfile`, `handle_path`, tylko odczyt, cache
+  7 dni, CSP z `sandbox`, bo wśród flag są SVG).
+- `MediaUrls` w `football` podmienia adres **tylko wtedy, gdy plik leży na dysku** — inaczej zostaje adres
+  API-Football (decyzja usera: nowa liga albo drużyna przed nocnym zbieraniem dalej ma logo). Podmiana stoi
+  w miejscach, gdzie powstają `TeamInfo`, `TeamCandidate`, `CandidateRef`, `CompetitionInfo` i
+  `FixtureForm.RecentMatch`; nowy rekord publiczny z logo musi przejść przez `mediaUrls.resolve`.
+  Encje trzymają zawsze adres źródłowy — po nim zbieracz rozpoznaje, czego jeszcze nie ma.
+- Baza adresu to `FOOTBALL_MEDIA_PUBLIC_URL`, domyślnie `PUBLIC_URL` + `/media`. Lista plików odświeża się
+  co 10 minut i po każdym przebiegu zbieracza; wpisy w cache katalogu (Redis) zmienią adres po swoim TTL.
+- Dev: blok `dev-api` w `Caddyfile.edge` nie ma `/media`, ale dev bierze dane z mocka, więc nic nie zbiera
+  i niczego nie podmienia.
 - `MediaMirrorService` co noc (`FOOTBALL_MEDIA_CRON`, 05:20) i na żądanie admina (`SyncJob.MEDIA_MIRROR`)
   bierze adresy, których nie ma jeszcze w `media_files`, i zapisuje plik pod **ścieżką z adresu**
   (`football/teams/347.png`, `flags/pl.svg`) w `FOOTBALL_MEDIA_DIR` (`/data/media`, wolumen `media-data`).
