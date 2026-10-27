@@ -1,5 +1,6 @@
 package com.fiply.football.internal.sync;
 
+import com.fiply.football.internal.MediaUrls;
 import com.fiply.football.internal.domain.MediaFile;
 import com.fiply.football.internal.domain.MediaFileRepository;
 import com.sun.net.httpserver.HttpServer;
@@ -75,7 +76,7 @@ class MediaMirrorServiceTest {
     private MediaMirrorService service(boolean syncEnabled) {
         FootballSyncProperties sync = new FootballSyncProperties(syncEnabled, null, null, null, null, null);
         MediaMirrorProperties media = new MediaMirrorProperties(dir, "127.0.0.1", 100, 1024, Duration.ZERO);
-        return new MediaMirrorService(sync, media, repository, Clock.fixed(NOW, ZoneOffset.UTC));
+        return new MediaMirrorService(sync, media, repository, mock(MediaUrls.class), Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test

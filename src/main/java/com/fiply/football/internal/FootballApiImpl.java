@@ -124,6 +124,7 @@ public class FootballApiImpl implements FootballApi {
     private final FixtureStatisticRepository fixtureStatisticRepository;
     private final BracketPathRepository bracketPathRepository;
     private final FixtureFormAssembler formAssembler;
+    private final MediaUrls mediaUrls;
     private final PickerHistory pickerHistory;
     private final TeamKits teamKits;
     private final Clock clock;
@@ -144,6 +145,7 @@ public class FootballApiImpl implements FootballApi {
                            FixtureStatisticRepository fixtureStatisticRepository,
                            BracketPathRepository bracketPathRepository,
                            FixtureFormAssembler formAssembler,
+                           MediaUrls mediaUrls,
                            PickerHistory pickerHistory,
                            TeamKits teamKits,
                            Clock clock,
@@ -165,6 +167,7 @@ public class FootballApiImpl implements FootballApi {
         this.fixtureStatisticRepository = fixtureStatisticRepository;
         this.bracketPathRepository = bracketPathRepository;
         this.formAssembler = formAssembler;
+        this.mediaUrls = mediaUrls;
         this.pickerHistory = pickerHistory;
         this.teamKits = teamKits;
         this.clock = clock;
@@ -679,7 +682,7 @@ public class FootballApiImpl implements FootballApi {
         return byPair.values();
     }
 
-    private static BracketTie toTie(List<Fixture> legs, List<BracketTie> previous) {
+    private BracketTie toTie(List<Fixture> legs, List<BracketTie> previous) {
         Fixture opener = legs.getFirst();
         Team home = opener.getHomeTeam();
         Team away = opener.getAwayTeam();
@@ -931,7 +934,7 @@ public class FootballApiImpl implements FootballApi {
                         team.getApiId(),
                         team.getName(),
                         team.getCode(),
-                        team.getLogo(),
+                        mediaUrls.resolve(team.getLogo()),
                         ranks.get(team.getApiId()),
                         seasonLabel,
                         previousLabel,
@@ -978,7 +981,8 @@ public class FootballApiImpl implements FootballApi {
         return teamRepository.findByApiIdIn(teamApiIds).stream()
                 .collect(Collectors.toMap(
                         Team::getApiId,
-                        team -> new CandidateRef(team.getApiId(), team.getName(), team.getLogo(), null, null),
+                        team -> new CandidateRef(team.getApiId(), team.getName(), mediaUrls.resolve(team.getLogo()), null,
+                                null),
                         (first, second) -> first));
     }
 
@@ -1053,9 +1057,9 @@ public class FootballApiImpl implements FootballApi {
                 league.getApiId(),
                 league.getName(),
                 league.getType(),
-                league.getLogo(),
+                mediaUrls.resolve(league.getLogo()),
                 league.getCountryName(),
-                league.getCountryFlag(),
+                mediaUrls.resolve(league.getCountryFlag()),
                 currentSeason == null ? null : currentSeason.getYear(),
                 SeasonLabels.of(currentSeason),
                 seasonId != null && shapes.containsKey(seasonId),
@@ -1118,8 +1122,9 @@ public class FootballApiImpl implements FootballApi {
         );
     }
 
-    private static TeamInfo toTeamInfo(Team team) {
-        return new TeamInfo(team.getApiId(), team.getName(), team.getCode(), team.getLogo(), team.getNational());
+    private TeamInfo toTeamInfo(Team team) {
+        return new TeamInfo(team.getApiId(), team.getName(), team.getCode(), mediaUrls.resolve(team.getLogo()),
+                team.getNational());
     }
 
     private PlayerCandidate toCandidate(List<PlayerStatistic> rows, String previousLabel,
@@ -1210,7 +1215,7 @@ public class FootballApiImpl implements FootballApi {
         return value == null ? 0 : value;
     }
 
-    private static FixtureStatistics.TeamStatistics toTeamStatistics(Team team, FixtureStatistic row) {
+    private FixtureStatistics.TeamStatistics toTeamStatistics(Team team, FixtureStatistic row) {
         if (row == null) {
             return new FixtureStatistics.TeamStatistics(toTeamInfo(team), null, null, null, null, null, null,
                     null, null, null, null, null, null, null, null);
@@ -1282,7 +1287,7 @@ public class FootballApiImpl implements FootballApi {
         return groupStage ? QualificationZone.fromGroupDescription(standing.getDescription()) : standing.getZone();
     }
 
-    private static StandingRow toStandingRow(Standing standing, QualificationZone zone) {
+    private StandingRow toStandingRow(Standing standing, QualificationZone zone) {
         return new StandingRow(
                 standing.getRank(),
                 toTeamInfo(standing.getTeam()),

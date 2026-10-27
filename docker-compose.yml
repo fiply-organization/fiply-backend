@@ -145,6 +145,7 @@ services:
       FOOTBALL_MEDIA_DIR:
       FOOTBALL_MEDIA_MAX_BYTES:
       FOOTBALL_MEDIA_MIN_REQUEST_INTERVAL:
+      FOOTBALL_MEDIA_PUBLIC_URL:
       FOOTBALL_MEDIA_SOURCE_HOST:
       FOOTBALL_PERSON_PHOTOS:
       FOOTBALL_SYNC_CLEAN_SHEET_BACKFILL_BATCH:
@@ -230,6 +231,7 @@ services:
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ${WEB_DIST_PATH:-./deploy/web-placeholder}:/srv/web:ro
+      - media-data:/srv/media:ro
       - caddy-data:/data
       - caddy-config:/config
     depends_on:

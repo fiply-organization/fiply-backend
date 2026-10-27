@@ -64,7 +64,7 @@ class FixtureFormAssemblerTest {
     @BeforeEach
     void setUp() {
         assembler = new FixtureFormAssembler(fixtureRepository, predictionRepository, headToHeadRepository,
-                teamFormMatchRepository, teamRepository);
+                teamFormMatchRepository, teamRepository, MediaUrlsTest.passThrough());
         League league = League.fromApi(1001L, "La liga", "League", "https://media.api-sports.io/football/leagues/140.png", "Hiszpania", "ES", null);
         season = Season.fromApi(league, 2026, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"), true);
         home = Team.fromApi(2001L, "FC Barcelona", "FCB", null, null);

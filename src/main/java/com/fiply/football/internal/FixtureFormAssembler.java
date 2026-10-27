@@ -49,6 +49,7 @@ class FixtureFormAssembler {
     private final HeadToHeadRepository headToHeadRepository;
     private final TeamFormMatchRepository teamFormMatchRepository;
     private final TeamRepository teamRepository;
+    private final MediaUrls mediaUrls;
 
     FixtureForm assemble(Fixture fixture, Long competitionApiId) {
         Team home = fixture.getHomeTeam();
@@ -107,7 +108,7 @@ class FixtureFormAssembler {
                 .collect(Collectors.toMap(Team::getApiId, Function.identity()));
     }
 
-    private static FixtureForm.TeamForm teamForm(Team team, List<FixtureForm.RecentMatch> matches) {
+    private FixtureForm.TeamForm teamForm(Team team, List<FixtureForm.RecentMatch> matches) {
         int goalsFor = sumKnown(matches, FixtureForm.RecentMatch::goalsFor);
         int goalsAgainst = sumKnown(matches, FixtureForm.RecentMatch::goalsAgainst);
 
@@ -172,7 +173,7 @@ class FixtureFormAssembler {
                 comparisons);
     }
 
-    private static FixtureForm.RecentMatch toRecentMatch(Fixture match, Team team) {
+    private FixtureForm.RecentMatch toRecentMatch(Fixture match, Team team) {
         boolean playedAtHome = match.getHomeTeam().getApiId().equals(team.getApiId());
         League league = match.getSeason().getLeague();
         return recentMatch(match.getApiId(), match.getKickoffAt(), league.getApiId(), league.getName(),
@@ -180,19 +181,20 @@ class FixtureFormAssembler {
                 playedAtHome, match.getGoalsHome(), match.getGoalsAway());
     }
 
-    private static FixtureForm.RecentMatch toRecentMatch(HeadToHeadMatch match, Team team, Team opponent) {
+    private FixtureForm.RecentMatch toRecentMatch(HeadToHeadMatch match, Team team, Team opponent) {
         return recentMatch(match.getFixtureApiId(), match.getKickoffAt(), match.getLeagueApiId(),
                 match.getLeagueName(), match.getLeagueLogo(), toTeamInfo(opponent),
                 match.getHomeTeamApiId().equals(team.getApiId()), match.getGoalsHome(), match.getGoalsAway());
     }
 
-    private static FixtureForm.RecentMatch toRecentMatch(TeamFormMatch match, Team team,
-                                                         Map<Long, Team> knownOpponents) {
+    private FixtureForm.RecentMatch toRecentMatch(TeamFormMatch match, Team team,
+                                                  Map<Long, Team> knownOpponents) {
         TeamFormMatch.ProviderTeam opponent = opponentOf(match, team);
         Team known = knownOpponents.get(opponent.apiId());
         TeamInfo opponentInfo = known != null
                 ? toTeamInfo(known)
-                : new TeamInfo(opponent.apiId(), opponent.name(), null, opponent.logo(), team.getNational());
+                : new TeamInfo(opponent.apiId(), opponent.name(), null, mediaUrls.resolve(opponent.logo()),
+                        team.getNational());
         return recentMatch(match.getFixtureApiId(), match.getKickoffAt(), match.getLeagueApiId(),
                 match.getLeagueName(), match.getLeagueLogo(), opponentInfo,
                 match.getHomeTeamApiId().equals(team.getApiId()), match.getGoalsHome(), match.getGoalsAway());
@@ -202,12 +204,12 @@ class FixtureFormAssembler {
         return match.getHomeTeamApiId().equals(team.getApiId()) ? match.away() : match.home();
     }
 
-    private static FixtureForm.RecentMatch recentMatch(long fixtureApiId, OffsetDateTime kickoffAt, Long leagueApiId,
-                                                       String leagueName, String leagueLogo, TeamInfo opponent,
-                                                       boolean playedAtHome, Integer goalsHome, Integer goalsAway) {
+    private FixtureForm.RecentMatch recentMatch(long fixtureApiId, OffsetDateTime kickoffAt, Long leagueApiId,
+                                                String leagueName, String leagueLogo, TeamInfo opponent,
+                                                boolean playedAtHome, Integer goalsHome, Integer goalsAway) {
         Integer goalsFor = playedAtHome ? goalsHome : goalsAway;
         Integer goalsAgainst = playedAtHome ? goalsAway : goalsHome;
-        return new FixtureForm.RecentMatch(fixtureApiId, kickoffAt, leagueApiId, leagueName, leagueLogo,
+        return new FixtureForm.RecentMatch(fixtureApiId, kickoffAt, leagueApiId, leagueName, mediaUrls.resolve(leagueLogo),
                 opponent, playedAtHome, goalsFor, goalsAgainst, outcome(goalsFor, goalsAgainst));
     }
 
@@ -253,7 +255,8 @@ class FixtureFormAssembler {
                 .sum();
     }
 
-    private static TeamInfo toTeamInfo(Team team) {
-        return new TeamInfo(team.getApiId(), team.getName(), team.getCode(), team.getLogo(), team.getNational());
+    private TeamInfo toTeamInfo(Team team) {
+        return new TeamInfo(team.getApiId(), team.getName(), team.getCode(), mediaUrls.resolve(team.getLogo()),
+                team.getNational());
     }
 }

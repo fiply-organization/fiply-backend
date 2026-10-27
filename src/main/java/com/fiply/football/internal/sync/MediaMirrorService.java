@@ -1,5 +1,6 @@
 package com.fiply.football.internal.sync;
 
+import com.fiply.football.internal.MediaUrls;
 import com.fiply.football.internal.domain.MediaFile;
 import com.fiply.football.internal.domain.MediaFileRepository;
 import com.fiply.shared.LogMasking;
@@ -43,16 +44,19 @@ public class MediaMirrorService {
     private final FootballSyncProperties syncProperties;
     private final MediaMirrorProperties properties;
     private final MediaFileRepository repository;
+    private final MediaUrls mediaUrls;
     private final Clock clock;
     private final RestClient client;
 
     public MediaMirrorService(FootballSyncProperties syncProperties,
                               MediaMirrorProperties properties,
                               MediaFileRepository repository,
+                              MediaUrls mediaUrls,
                               Clock clock) {
         this.syncProperties = syncProperties;
         this.properties = properties;
         this.repository = repository;
+        this.mediaUrls = mediaUrls;
         this.clock = clock;
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .connectTimeout(CONNECT_TIMEOUT)
@@ -99,6 +103,9 @@ public class MediaMirrorService {
             }
         }
         log.info("Media mirror: {} stored, {} skipped, {} failed of {} missing", stored, skipped, failed, urls.size());
+        if (stored > 0) {
+            mediaUrls.reload();
+        }
     }
 
     static Optional<String> localPath(String url, String sourceHost) {

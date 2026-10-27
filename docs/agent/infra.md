@@ -251,8 +251,9 @@ Blok `dev-api` w Caddym żyje w `/srv/fiply-prod/deploy/Caddyfile.edge`, więc j
 - **Kopia bazy przed każdym `deploy prod`** — robi ją bramka (`deploy/backup-postgres.sh`, ten sam co nocny z crona,
   do `/var/backups/fiply-prod`), zanim nowy backend puści migracje. Kopia nieudana = wdrożenie nie startuje.
   Na dev kopii nie ma — tam baza jest do wyrzucenia.
-  Wolumen `media-data` (kopie herbów i logo, `docs/agent/api-football.md`) **nie** wchodzi do kopii: da się go
-  zebrać od nowa, póki API-Football działa. Gdy zaczniemy serwować z niego obrazki, trzeba go dołączyć.
+  Ten sam skrypt archiwizuje wolumen `media-data` (kopie herbów i logo serwowane pod `/media`,
+  `docs/agent/api-football.md`) do `fiply-media-<czas>.tar.gz` obok zrzutu. Ten krok jest **niekrytyczny** —
+  jego błąd tylko loguje, bo blokowałby wdrożenie prod. Bez pliku na dysku backend wraca do adresu API-Football.
 - **Automatyczny rollback po nieudanym smoke teście** — krok w `deploy.yml` odpala `rollback <env>` przez bramkę
   tylko wtedy, gdy `deploy.sh` przeszedł, a API potem nie odpowiada. Gdy padnie sam `deploy.sh` (nowy kontener nie
   wstał), cofać nie ma czego: stary obsługuje ruch dalej. Rollback wraca do obrazu, schematu **nie** cofa — dlatego

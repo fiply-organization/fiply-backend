@@ -99,11 +99,22 @@ proxy_sees_current_files() {
     fi
 }
 
+proxy_definition_changed() {
+    local running wanted
+    running="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.config-hash"}}' \
+        "$(docker compose ps -q proxy)")"
+    wanted="$(docker compose config --hash proxy | awk '{print $2}')"
+    [[ -n "$wanted" && "$running" != "$wanted" ]]
+}
+
 reload_proxy() {
     if [[ -z "$(docker compose ps -q proxy 2> /dev/null)" ]]; then
         return 0
     fi
-    if proxy_sees_current_files; then
+    if proxy_definition_changed; then
+        log "the proxy's definition changed (volumes, ports or environment), recreating it"
+        docker compose up -d --no-deps --force-recreate proxy
+    elif proxy_sees_current_files; then
         log "reloading the proxy configuration"
         docker compose exec -T proxy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
     else
