@@ -8,6 +8,8 @@ KEEP_DAYS="${BACKUP_KEEP_DAYS:-14}"
 REMOTE="${BACKUP_RCLONE_REMOTE:-}"
 REMOTE_KEEP_DAYS="${BACKUP_REMOTE_KEEP_DAYS:-60}"
 PING_URL="${BACKUP_PING_URL:-}"
+MEDIA_VOLUME="${BACKUP_MEDIA_VOLUME:-${PROJECT}_media-data}"
+MEDIA_IMAGE="${BACKUP_MEDIA_IMAGE:-postgres:16-alpine}"
 
 log() {
     printf '%s backup: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"
@@ -70,6 +72,30 @@ fi
 
 find "$BACKUP_DIR" -maxdepth 1 -name 'fiply-*.dump*' -mtime +"$KEEP_DAYS" -print -delete \
     | sed 's/^/removed old local copy: /' || true
+
+backup_media() {
+    local archive="$BACKUP_DIR/fiply-media-$stamp.tar.gz"
+    if ! docker volume inspect "$MEDIA_VOLUME" > /dev/null 2>&1; then
+        log "no media volume $MEDIA_VOLUME, skipping the media copy"
+        return 0
+    fi
+    log "archiving media volume $MEDIA_VOLUME"
+    if ! docker run --rm --entrypoint tar -v "$MEDIA_VOLUME:/media:ro" "$MEDIA_IMAGE" czf - -C /media . \
+        > "$archive.partial"; then
+        rm -f "$archive.partial"
+        log "the media copy FAILED, the database copy stands"
+        return 0
+    fi
+    mv "$archive.partial" "$archive"
+    log "wrote $archive ($(du -h "$archive" | cut -f1))"
+    if [[ -n "$REMOTE" ]]; then
+        rclone copy "$archive" "$REMOTE" || log "could not copy the media archive to $REMOTE"
+        rclone delete "$REMOTE" --min-age "${REMOTE_KEEP_DAYS}d" --include 'fiply-media-*.tar.gz' || true
+    fi
+    find "$BACKUP_DIR" -maxdepth 1 -name 'fiply-media-*.tar.gz' -mtime +"$KEEP_DAYS" -print -delete \
+        | sed 's/^/removed old local media copy: /' || true
+}
+backup_media
 
 ping_monitor ""
 log "done"
