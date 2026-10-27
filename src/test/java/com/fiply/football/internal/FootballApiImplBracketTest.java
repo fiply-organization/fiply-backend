@@ -77,7 +77,7 @@ class FootballApiImplBracketTest {
         return new FootballApiImpl(leagueRepository, seasonRepository, fixtureRepository,
                 fixtureEventRepository, playerRepository, null, standingRepository, playerStatisticRepository,
                 teamRepository, lineupRepository, fixtureStatisticRepository,
-                mock(BracketPathRepository.class), formAssembler, null,
+                mock(BracketPathRepository.class), formAssembler, MediaUrlsTest.passThrough(), null,
                 new TeamKits(mock(TeamSeasonKitRepository.class)), CLOCK,
                 "Europe/Warsaw", knockoutLeagues, true);
     }
