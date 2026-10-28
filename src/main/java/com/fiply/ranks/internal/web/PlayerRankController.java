@@ -11,6 +11,8 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -56,16 +58,19 @@ class PlayerRankController {
         return rankService.historyOf(userId, sport);
     }
 
-    @Operation(summary = "Another player's rank over the last seven days")
+    @Operation(summary = "Another player's rank over the last days")
     @ApiResponses({
             @ApiResponse(responseCode = "404", description = "No such player, or the account was deleted"),
-            @ApiResponse(responseCode = "400", description = "Unknown sport")
+            @ApiResponse(responseCode = "400", description = "Unknown sport, or days outside 1-90")
     })
     @GetMapping("/form")
     List<RankFormDay> form(@Parameter(description = "The player") @PathVariable UUID userId,
                            @Parameter(description = "Sport id; only \"football\" exists today")
-                           @RequestParam(defaultValue = RankSport.FOOTBALL) String sport) {
-        return rankService.formOf(userId, sport);
+                           @RequestParam(defaultValue = RankSport.FOOTBALL) String sport,
+                           @Parameter(description = "How many days back, today included; 7 by default, "
+                                   + "at most 90. Days of an earlier rank season show where the player stood in it")
+                           @RequestParam(defaultValue = "7") @Min(1) @Max(90) int days) {
+        return rankService.formOf(userId, sport, days);
     }
 
     @Operation(summary = "Another player's finished rank seasons")

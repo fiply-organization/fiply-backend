@@ -5,6 +5,7 @@ import com.fiply.groups.internal.domain.GroupLeagueRow;
 import com.fiply.groups.internal.domain.GroupMember;
 import com.fiply.groups.internal.domain.GroupMemberRepository;
 import com.fiply.groups.internal.domain.GroupRepository;
+import com.fiply.groups.internal.domain.InviteCode;
 import com.fiply.groups.internal.port.CurrentUserPort;
 import com.fiply.groups.internal.port.UserDirectoryPort;
 import com.fiply.shared.CompetitionCalendar;
@@ -39,21 +40,8 @@ public class GroupQueryService {
         List<GroupMember> members = memberRepository.findByGroup(group);
         Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(
                 members.stream().map(GroupMember::getUserId).toList());
-        List<GroupLeagueRow> tracked = groupRepository.findLeaguesByGroupIds(List.of(groupId));
-        Map<CompetitionSeason, SeasonFacts> facts = competitionCalendar.facts(
-                tracked.stream().map(GroupLeagueRow::season).toList());
-        List<GroupDetail.TrackedSeason> seasons = tracked.stream()
-                .map(row -> trackedSeason(row, facts.get(row.season())))
-                .sorted(Comparator.comparing((GroupDetail.TrackedSeason season) ->
-                                season.status() == GroupDetail.SeasonStatus.FINISHED)
-                        .thenComparing(Comparator.comparingInt(GroupDetail.TrackedSeason::seasonYear).reversed())
-                        .thenComparingLong(GroupDetail.TrackedSeason::leagueApiId))
-                .toList();
-        List<Long> active = seasons.stream()
-                .filter(season -> season.status() != GroupDetail.SeasonStatus.FINISHED)
-                .map(GroupDetail.TrackedSeason::leagueApiId)
-                .sorted()
-                .toList();
+        List<GroupDetail.TrackedSeason> seasons = seasonsOf(groupId);
+        List<Long> active = activeLeagues(seasons);
         List<Long> inPlay = seasons.stream()
                 .filter(season -> season.status() == GroupDetail.SeasonStatus.IN_PLAY)
                 .map(GroupDetail.TrackedSeason::leagueApiId)
@@ -73,6 +61,37 @@ public class GroupQueryService {
                 inPlay,
                 inPlay.isEmpty(),
                 seasons);
+    }
+
+    @Transactional(readOnly = true)
+    public GroupInvitation invitation(String code) {
+        Group group = groupRepository.findByInviteCode(InviteCode.normalize(code))
+                .orElseThrow(() -> new InvalidInviteCodeException(code));
+        boolean alreadyMember = memberRepository.findByGroupAndUserId(group, currentUserPort.currentUserId())
+                .isPresent();
+        return new GroupInvitation(group.getId(), group.getName(), memberRepository.countByGroup(group),
+                activeLeagues(seasonsOf(group.getId())), alreadyMember);
+    }
+
+    private List<GroupDetail.TrackedSeason> seasonsOf(UUID groupId) {
+        List<GroupLeagueRow> tracked = groupRepository.findLeaguesByGroupIds(List.of(groupId));
+        Map<CompetitionSeason, SeasonFacts> facts = competitionCalendar.facts(
+                tracked.stream().map(GroupLeagueRow::season).toList());
+        return tracked.stream()
+                .map(row -> trackedSeason(row, facts.get(row.season())))
+                .sorted(Comparator.comparing((GroupDetail.TrackedSeason season) ->
+                                season.status() == GroupDetail.SeasonStatus.FINISHED)
+                        .thenComparing(Comparator.comparingInt(GroupDetail.TrackedSeason::seasonYear).reversed())
+                        .thenComparingLong(GroupDetail.TrackedSeason::leagueApiId))
+                .toList();
+    }
+
+    private static List<Long> activeLeagues(List<GroupDetail.TrackedSeason> seasons) {
+        return seasons.stream()
+                .filter(season -> season.status() != GroupDetail.SeasonStatus.FINISHED)
+                .map(GroupDetail.TrackedSeason::leagueApiId)
+                .sorted()
+                .toList();
     }
 
     private static GroupDetail.TrackedSeason trackedSeason(GroupLeagueRow row, SeasonFacts facts) {

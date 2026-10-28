@@ -20,6 +20,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,7 +35,6 @@ import java.util.stream.Stream;
 public class RankService {
 
     private static final int HISTORY_LIMIT = 50;
-    private static final int FORM_DAYS = 7;
     static final int UNRANKED_INDEX = -1;
 
     private final PlayerRankSeasonRepository playerSeasons;
@@ -103,13 +103,13 @@ public class RankService {
     }
 
     @Transactional(readOnly = true)
-    public List<RankFormDay> myForm(String sport) {
-        return formFor(currentUserPort.currentUserId(), RankSport.require(sport));
+    public List<RankFormDay> myForm(String sport, int days) {
+        return formFor(currentUserPort.currentUserId(), RankSport.require(sport), days);
     }
 
     @Transactional(readOnly = true)
-    public List<RankFormDay> formOf(UUID playerId, String sport) {
-        return ofVisible(playerId, sport, this::formFor);
+    public List<RankFormDay> formOf(UUID playerId, String sport, int days) {
+        return ofVisible(playerId, sport, (userId, stored) -> formFor(userId, stored, days));
     }
 
     @Transactional(readOnly = true)
@@ -254,28 +254,31 @@ public class RankService {
                 .toList();
     }
 
-    private List<RankFormDay> formFor(UUID userId, String sport) {
+    private List<RankFormDay> formFor(UUID userId, String sport, int days) {
         LocalDate today = calendar.today();
-        RankSeason season = calendar.latestStarted(today);
-        List<RankDay> days = dayRepository.findByUserIdAndSportAndSeasonKeyOrderByDay(userId, sport, season.key());
-        List<RankFormDay> form = new ArrayList<>(FORM_DAYS);
-        for (LocalDate date = today.minusDays(FORM_DAYS - 1L); !date.isAfter(today); date = date.plusDays(1)) {
-            if (!season.contains(date)) {
-                form.add(new RankFormDay(date, null, null));
+        Map<String, List<RankDay>> daysBySeason = new HashMap<>();
+        List<RankFormDay> form = new ArrayList<>(days);
+        for (LocalDate date = today.minusDays(days - 1L); !date.isAfter(today); date = date.plusDays(1)) {
+            Optional<RankSeason> season = calendar.seasonOn(date);
+            if (season.isEmpty()) {
+                form.add(new RankFormDay(date, null, null, null));
                 continue;
             }
+            String seasonKey = season.get().key();
+            List<RankDay> seasonDays = daysBySeason.computeIfAbsent(seasonKey,
+                    key -> dayRepository.findByUserIdAndSportAndSeasonKeyOrderByDay(userId, sport, key));
             RankDay last = null;
-            for (RankDay day : days) {
+            for (RankDay day : seasonDays) {
                 if (day.getDay().isAfter(date)) {
                     break;
                 }
                 last = day;
             }
             if (last == null) {
-                form.add(new RankFormDay(date, RankTier.UNRANKED,
+                form.add(new RankFormDay(date, seasonKey, RankTier.UNRANKED,
                         new RankView.Progress(0, engine.minPredictions())));
             } else {
-                form.add(new RankFormDay(date, last.getTier(),
+                form.add(new RankFormDay(date, seasonKey, last.getTier(),
                         progress(last.getTier(), last.getBar(), last.getSettledCount())));
             }
         }

@@ -654,8 +654,9 @@ w `ranks` (`RankEngine`, `RankCalendar`, `RankService`), a każda liczba jest w 
   bez `distribution` (K118); na razie tylko sezony bieżące. Parametr `sport` przyjmuje dziś tylko `football`
   (inny to 400); w bazie kolumna `sport` jest od początku, bo sezony rang mają być osobne per sport.
 
-Endpointy: `GET /api/me/rank` (karta), `/history` (zmiany progu, najnowsze pierwsze), `/form` (7 dni do
-wykresu, `null` poza sezonem), `/seasons` (zamknięte sezony) i to samo pod `/api/users/{userId}/rank/**`.
+Endpointy: `GET /api/me/rank` (karta), `/history` (zmiany progu, najnowsze pierwsze), `/form` (dni do
+wykresu: `days` 1–90, domyślnie 7; od 2026-10-28 dzień z poprzedniego sezonu rang pokazuje stan gracza w tamtym
+sezonie, a każdy dzień niesie `seasonKey`, żeby aplikacja odróżniła reset sezonu od spadku; `null` tylko w lipcowej przerwie), `/seasons` (zamknięte sezony) i to samo pod `/api/users/{userId}/rank/**`.
 **Odliczanie („za 3 dni”, „za 48 h”) liczy aplikacja** (jej decyzje 107–111), więc karta niesie obok dat do
 napisów (`endsOn`, `nextSeasonStartsOn`) chwile ze strefą: `season.endsAt` i `nextSeasonStartsAt`, obie
 o północy czasu warszawskiego. Sama data nie wystarcza — poniżej 48 h aplikacja liczy godziny i minuty.
@@ -723,6 +724,10 @@ materializować (§5). Rozjazd „stawki grupy na ekranie meczu ≠ tabela grupy
   gdyby istniał, id nadal byłoby zaproszeniem i rotacja niczego by nie unieważniała. Kod rotuje
   właściciel (`POST /api/groups/{id}/invite-code`) **i rotuje się sam przy usunięciu członka**: to
   jedyna droga, żeby wyrzucony nie wrócił tym samym linkiem. Listy wykluczonych nie budujemy.
+  Od 2026-10-28 link `fiply.app/join/KOD` pokazuje najpierw kartę zaproszenia: `GET /api/groups/by-code/{code}`
+  (prośba Patryka) czyta nazwę, liczbę członków, `leagueApiIds` i `alreadyMember` **bez dołączania**, z tą samą
+  normalizacją kodu i 404 dla kodu nieznanego albo wymienionego. Zwraca też `groupId`, żeby członek mógł od razu
+  wejść do grupy; to nie osłabia rotacji, bo kto ma ważny kod, i tak może dołączyć i zobaczyć id.
   Alfabet kodu jest bez znaków mylących (`0/O/1/I/L`), a wejście **odsiewa wszystko, co nie jest znakiem
   kodu** — wielkość liter, spacje i myślnik (poprawione 2026-09-13), więc `twng2ycd`, `TWNG 2YCD`
   i `TWNG-2YCD` wchodzą tak samo; dotąd normalizacja robiła sam `trim().toUpperCase()` i spacja

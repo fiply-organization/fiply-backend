@@ -153,12 +153,36 @@ class RankIntegrationTest {
         rankService.recalculate(PLAYER);
         signedInAs(PLAYER);
 
-        List<RankFormDay> form = rankService.myForm("football");
+        List<RankFormDay> form = rankService.myForm("football", 7);
 
         assertThat(form).hasSize(7);
         assertThat(form.getLast().date()).isEqualTo(LocalDate.of(2026, 9, 29));
         assertThat(form.getLast().tier()).isEqualTo(rankService.myRank("football").tier());
         assertThat(form).allSatisfy(day -> assertThat(day.progress()).isNotNull());
+        assertThat(form).allSatisfy(day -> assertThat(day.seasonKey()).isEqualTo(AUTUMN));
+    }
+
+    @Test
+    void aLongerFormChartReachesIntoThePreviousSeasonWhereThePlayerStoodThen() {
+        rankService.recalculate(PLAYER);
+        jdbcTemplate.update("""
+                insert into rank_days (user_id, sport, season_key, day, tier, tier_index, bar, settled_count, accuracy)
+                values (?, 'FOOTBALL', ?, '2026-06-20', 'SILVER_3', 7, 42.5, 40, 0.28)
+                """, PLAYER, SPRING);
+        signedInAs(PLAYER);
+
+        List<RankFormDay> form = rankService.myForm("football", 100);
+
+        assertThat(form).hasSize(100);
+        assertThat(form.getFirst().date()).isEqualTo(LocalDate.of(2026, 6, 22));
+        assertThat(form.getFirst().seasonKey()).isEqualTo(SPRING);
+        assertThat(form.getFirst().tier()).as("the last spring day before the chart starts").isEqualTo(RankTier.SILVER_3);
+        assertThat(form).filteredOn(day -> day.date().equals(LocalDate.of(2026, 8, 1))).singleElement()
+                .satisfies(day -> {
+                    assertThat(day.seasonKey()).isEqualTo(AUTUMN);
+                    assertThat(day.tier()).as("the autumn starts from scratch").isEqualTo(RankTier.UNRANKED);
+                });
+        assertThat(form.getLast().tier()).isEqualTo(rankService.myRank("football").tier());
     }
 
     @Test
@@ -243,7 +267,7 @@ class RankIntegrationTest {
         UUID nobody = UUID.fromString("a7e00000-0000-0000-0000-0000000000ff");
         assertThatThrownBy(() -> rankService.rankOf(nobody, "football"))
                 .isInstanceOf(RankNotVisibleException.class);
-        assertThatThrownBy(() -> rankService.formOf(nobody, "football"))
+        assertThatThrownBy(() -> rankService.formOf(nobody, "football", 7))
                 .isInstanceOf(RankNotVisibleException.class);
     }
 

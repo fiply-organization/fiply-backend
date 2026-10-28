@@ -2,6 +2,7 @@ package com.fiply.ranks.internal.web;
 
 import com.fiply.ranks.RankTier;
 import com.fiply.ranks.internal.RankDirection;
+import com.fiply.ranks.internal.RankFormDay;
 import com.fiply.ranks.internal.RankHistoryEntry;
 import com.fiply.ranks.internal.RankSeasonView;
 import com.fiply.ranks.internal.RankService;
@@ -98,5 +99,33 @@ class RankControllerTest {
                 .andExpect(jsonPath("$[0].seasonKey").value("2026-AUTUMN"))
                 .andExpect(jsonPath("$[1].previousTier").doesNotExist())
                 .andExpect(jsonPath("$[1].direction").value("FIRST"));
+    }
+
+    @Test
+    void form_takesTheNumberOfDaysAndMarksTheSeasonOfEachDay() throws Exception {
+        when(rankService.myForm("football", 30)).thenReturn(List.of(
+                new RankFormDay(LocalDate.of(2026, 7, 31), null, null, null),
+                new RankFormDay(LocalDate.of(2026, 8, 1), "2026-AUTUMN", RankTier.UNRANKED,
+                        new RankView.Progress(0, 15))));
+
+        mockMvc.perform(get("/api/me/rank/form").param("days", "30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].seasonKey").doesNotExist())
+                .andExpect(jsonPath("$[1].seasonKey").value("2026-AUTUMN"))
+                .andExpect(jsonPath("$[1].tier").value("UNRANKED"));
+    }
+
+    @Test
+    void form_showsSevenDaysByDefault() throws Exception {
+        when(rankService.myForm("football", 7)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/me/rank/form"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void form_refusesMoreThanNinetyDays() throws Exception {
+        mockMvc.perform(get("/api/me/rank/form").param("days", "91"))
+                .andExpect(status().isBadRequest());
     }
 }

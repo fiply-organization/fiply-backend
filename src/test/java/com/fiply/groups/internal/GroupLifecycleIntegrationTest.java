@@ -169,6 +169,39 @@ class GroupLifecycleIntegrationTest {
     }
 
     @Test
+    void anInvitationShowsTheGroupWithoutLettingTheCallerIn() {
+        UUID groupId = groupOwnedByOwner();
+        String code = inviteCodeOf(groupId);
+        List<Long> leagues = queryService.detail(groupId).leagueApiIds();
+        signedInAs(FRIEND);
+
+        GroupInvitation invitation = queryService.invitation(code.toLowerCase());
+
+        assertThat(invitation.groupId()).isEqualTo(groupId);
+        assertThat(invitation.name()).isEqualTo("IT Ekipa");
+        assertThat(invitation.memberCount()).isEqualTo(1);
+        assertThat(invitation.leagueApiIds()).isEqualTo(leagues).isNotEmpty();
+        assertThat(invitation.alreadyMember()).isFalse();
+        assertThatThrownBy(() -> queryService.detail(groupId)).as("reading the invitation joins nobody")
+                .isInstanceOf(GroupNotFoundException.class);
+
+        joinWithTheCode(groupId);
+
+        assertThat(queryService.invitation(code).alreadyMember()).isTrue();
+        assertThat(queryService.invitation(code).memberCount()).isEqualTo(2);
+    }
+
+    @Test
+    void anInvitationWithAReplacedCodeLeadsNowhere() {
+        UUID groupId = groupOwnedByOwner();
+        String oldCode = inviteCodeOf(groupId);
+        commandService.rotateInviteCode(groupId);
+        signedInAs(FRIEND);
+
+        assertThatThrownBy(() -> queryService.invitation(oldCode)).isInstanceOf(InvalidInviteCodeException.class);
+    }
+
+    @Test
     void theOwnerCanRotateTheCodeWithoutRemovingAnybody() {
         UUID groupId = groupOwnedByOwner();
         String oldCode = inviteCodeOf(groupId);
