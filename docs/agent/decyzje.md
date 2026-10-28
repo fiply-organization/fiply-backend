@@ -724,6 +724,10 @@ materializować (§5). Rozjazd „stawki grupy na ekranie meczu ≠ tabela grupy
   gdyby istniał, id nadal byłoby zaproszeniem i rotacja niczego by nie unieważniała. Kod rotuje
   właściciel (`POST /api/groups/{id}/invite-code`) **i rotuje się sam przy usunięciu członka**: to
   jedyna droga, żeby wyrzucony nie wrócił tym samym linkiem. Listy wykluczonych nie budujemy.
+  Od 2026-10-28 link `fiply.app/join/KOD` pokazuje najpierw kartę zaproszenia: `GET /api/groups/by-code/{code}`
+  (prośba Patryka) czyta nazwę, liczbę członków, `leagueApiIds` i `alreadyMember` **bez dołączania**, z tą samą
+  normalizacją kodu i 404 dla kodu nieznanego albo wymienionego. Zwraca też `groupId`, żeby członek mógł od razu
+  wejść do grupy; to nie osłabia rotacji, bo kto ma ważny kod, i tak może dołączyć i zobaczyć id.
   Alfabet kodu jest bez znaków mylących (`0/O/1/I/L`), a wejście **odsiewa wszystko, co nie jest znakiem
   kodu** — wielkość liter, spacje i myślnik (poprawione 2026-09-13), więc `twng2ycd`, `TWNG 2YCD`
   i `TWNG-2YCD` wchodzą tak samo; dotąd normalizacja robiła sam `trim().toUpperCase()` i spacja

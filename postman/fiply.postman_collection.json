@@ -2167,6 +2167,34 @@
           "response": []
         },
         {
+          "name": "Which group an invite code leads to",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/groups/by-code/:code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groups",
+                "by-code",
+                ":code"
+              ],
+              "variable": [
+                {
+                  "key": "code",
+                  "value": "{{code}}",
+                  "description": "The code from the invitation link"
+                }
+              ]
+            },
+            "description": "Reads the group behind the code without joining it, so the app can show an invitation card before POST /join. Case, spaces and a dash in the code do not matter.\n\nResponses:\n- **200** OK\n- **404** No group answers to that code: it is unknown or was replaced by a new one"
+          },
+          "response": []
+        },
+        {
           "name": "Join a group with an invite code",
           "request": {
             "method": "POST",

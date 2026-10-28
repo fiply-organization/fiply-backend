@@ -209,6 +209,7 @@ class SecurityRulesTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"7X3K9QMF\"}"))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/groups/by-code/7X3K9QMF")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/groups")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Ekipa\"}"))

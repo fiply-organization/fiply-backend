@@ -3,6 +3,7 @@ package com.fiply.groups.internal.web;
 import com.fiply.groups.internal.ConflictRetry;
 import com.fiply.groups.internal.GroupCommandService;
 import com.fiply.groups.internal.GroupDetail;
+import com.fiply.groups.internal.GroupInvitation;
 import com.fiply.groups.internal.GroupQueryService;
 import com.fiply.groups.internal.JoinOutcome;
 import io.swagger.v3.oas.annotations.Operation;
@@ -79,6 +80,17 @@ class GroupController {
     void update(@Parameter(description = "Group id") @PathVariable UUID groupId,
                 @Valid @RequestBody SaveGroupRequest request) {
         commandService.update(groupId, request.name(), request.leagueApiIds());
+    }
+
+    @Operation(summary = "Which group an invite code leads to",
+            description = "Reads the group behind the code without joining it, so the app can show an invitation "
+                    + "card before POST /join. Case, spaces and a dash in the code do not matter.")
+    @ApiResponse(responseCode = "404", description = "No group answers to that code: it is unknown or was "
+            + "replaced by a new one")
+    @GetMapping("/by-code/{code}")
+    GroupInvitation byCode(@Parameter(description = "The code from the invitation link", example = "7X3K9QMF")
+                           @PathVariable String code) {
+        return queryService.invitation(code);
     }
 
     @Operation(summary = "Join a group with an invite code",
