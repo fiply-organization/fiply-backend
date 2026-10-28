@@ -90,12 +90,20 @@ public class FixturePrediction {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
-    private FixturePrediction(Fixture fixture) {
+    @Column(name = "fetched_at", nullable = false)
+    private OffsetDateTime fetchedAt;
+
+    private FixturePrediction(Fixture fixture, OffsetDateTime fetchedAt) {
         this.fixture = fixture;
+        this.fetchedAt = fetchedAt;
     }
 
-    public static FixturePrediction fromApi(Fixture fixture) {
-        return new FixturePrediction(fixture);
+    public static FixturePrediction fromApi(Fixture fixture, OffsetDateTime fetchedAt) {
+        return new FixturePrediction(fixture, fetchedAt);
+    }
+
+    public void markFetched(OffsetDateTime fetchedAt) {
+        this.fetchedAt = fetchedAt;
     }
 
     public void updateOutcome(Long winnerTeamApiId, String advice,

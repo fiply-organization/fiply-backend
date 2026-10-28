@@ -38,6 +38,11 @@ Reguły DTO (pod pułapki API i scoring §5/§6):
   biorą mecze rozegrane przed jego gwizdkiem, więc karta meczu sprzed miesięcy pokazuje formę, z jaką
   drużyny do niego przystępowały, a nie dzisiejszą — łącznie z tym, że sam mecz nie wlicza się do swojej
   formy. „Potencjał" (`fixture_predictions`) i tak jest przedmeczowy, bo dostawca liczy go per mecz.
+  **Potencjał pobieramy tydzień przed meczem i odświeżamy co 12 h** (decyzja usera 2026-10-28; wcześniej raz,
+  dobę przed meczem, i już bez odświeżania). `FixturePredictionSyncService` co 30 min bierze mecze `UPCOMING`
+  w ciągu 7 dni i woła `/predictions` dla tych bez zapisu albo z `fetched_at` starszym niż 12 h. Licz na to
+  `fetched_at`, nie `updated_at`: `@UpdateTimestamp` nie ruszy się, gdy dostawca odda te same liczby, a wtedy
+  mecz wracałby co 30 min. Koszt: ok. 14 zapytań na mecz w tygodniu przed nim, przy 11 ligach ok. 200–300 na dobę.
   **Wyjątek: mecze bezpośrednie sięgają poza naszą bazę** (decyzja usera 2026-10-14). Z samych `fixtures`
   para miała w październiku 0–1 mecz, bo trzymamy tylko bieżący sezon. `HeadToHeadSyncService` co 30 min
   bierze mecze `UPCOMING` w ciągu 7 dni (od 2026-10-14; było 48 h, ale mecz da się typować wcześniej, a H2H
@@ -98,7 +103,7 @@ z `/leagues` (to zapytanie zostaje), a sezon bez `end_date` nigdy nie uchodzi za
 **Dzienny koszt przy 11 ligach (szacunek 2026-10-15, plan PRO 7 500/dobę):** ~700 w nocnym bloku (składy
 ~220 po zmianach wyżej, `/players` ~430 przy limicie 200 stron, terminarz, ligi), okno meczów ~550–800,
 polling na żywo ~1 na minutę z meczem (2, gdy gra naraz ponad 20), plus ~5 na mecz (zdarzenia, korekta,
-prognoza, H2H, składy i statystyki paczkami). Najcięższa sobota (~40 meczów od 12:30 do 22:45) to ~2 500–2 800,
+prognoza, H2H, składy i statystyki paczkami) i ok. 200–300 na odświeżanie potencjału (od 2026-10-28). Najcięższa sobota (~40 meczów od 12:30 do 22:45) to ~2 500–2 800,
 czyli poniżej 40% puli. Pierwsze źródło do sprawdzenia przy zmianie: `GET /api/admin/sync/quota` wieczorem.
 
 **Limit planu darmowego to 100 requestów/dzień.** Dlatego statystyki zawodników chodzą

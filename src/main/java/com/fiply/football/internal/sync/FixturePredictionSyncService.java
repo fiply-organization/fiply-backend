@@ -26,7 +26,8 @@ import java.util.Set;
 @Slf4j
 public class FixturePredictionSyncService {
 
-    private static final Duration LOOKAHEAD = Duration.ofHours(24);
+    static final Duration LOOKAHEAD = Duration.ofDays(7);
+    static final Duration REFRESH_AFTER = Duration.ofHours(12);
     private static final Set<FixtureStatus> PENDING_STATUSES = Set.of(FixtureStatus.UPCOMING);
 
     private final FootballSyncProperties properties;
@@ -47,14 +48,14 @@ public class FixturePredictionSyncService {
         if (candidates.isEmpty()) {
             return;
         }
-        Set<Long> alreadySynced = new HashSet<>(predictionRepository.findSyncedFixtureApiIds(candidates));
+        Set<Long> fresh = new HashSet<>(predictionRepository.findFreshFixtureApiIds(candidates, now.minus(REFRESH_AFTER)));
         for (Long fixtureApiId : candidates) {
-            if (alreadySynced.contains(fixtureApiId)) {
+            if (fresh.contains(fixtureApiId)) {
                 continue;
             }
             try {
                 predictionApiClient.predictionByFixture(fixtureApiId)
-                        .ifPresent(dto -> writer.upsertPrediction(fixtureApiId, dto));
+                        .ifPresent(dto -> writer.upsertPrediction(fixtureApiId, dto, now));
             } catch (ApiFootballBackoffException e) {
                 log.warn("Prediction sync aborted at fixture apiId={}: {}", fixtureApiId, e.getMessage());
                 return;
