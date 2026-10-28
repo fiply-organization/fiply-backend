@@ -2376,7 +2376,7 @@
           "response": []
         },
         {
-          "name": "My rank over the last seven days",
+          "name": "My rank over the last days",
           "request": {
             "method": "GET",
             "header": [],
@@ -2397,10 +2397,16 @@
                   "value": "football",
                   "description": "Sport id; only \"football\" exists today",
                   "disabled": true
+                },
+                {
+                  "key": "days",
+                  "value": "7",
+                  "description": "How many days back, today included; 7 by default, at most 90. Days of an earlier rank season show where the player stood in it",
+                  "disabled": true
                 }
               ]
             },
-            "description": "Seven entries, oldest first, each the tier and bar at the end of that day; a day without settled bets repeats the day before, and a day outside the season has neither.\n\nResponses:\n- **200** OK\n- **400** Unknown sport"
+            "description": "One entry per day, oldest first, each the tier and bar at the end of that day in the rank season the day belongs to; a day without settled bets repeats the day before, and a day of the July break has neither.\n\nResponses:\n- **200** OK\n- **400** Unknown sport, or days outside 1-90"
           },
           "response": []
         },
@@ -2499,7 +2505,7 @@
           "response": []
         },
         {
-          "name": "Another player's rank over the last seven days",
+          "name": "Another player's rank over the last days",
           "request": {
             "method": "GET",
             "header": [],
@@ -2521,6 +2527,12 @@
                   "value": "football",
                   "description": "Sport id; only \"football\" exists today",
                   "disabled": true
+                },
+                {
+                  "key": "days",
+                  "value": "7",
+                  "description": "How many days back, today included; 7 by default, at most 90. Days of an earlier rank season show where the player stood in it",
+                  "disabled": true
                 }
               ],
               "variable": [
@@ -2531,7 +2543,7 @@
                 }
               ]
             },
-            "description": "Responses:\n- **200** OK\n- **400** Unknown sport\n- **404** No such player, or the account was deleted"
+            "description": "Responses:\n- **200** OK\n- **400** Unknown sport, or days outside 1-90\n- **404** No such player, or the account was deleted"
           },
           "response": []
         },

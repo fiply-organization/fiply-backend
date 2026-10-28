@@ -5,11 +5,14 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDate;
 
-@Schema(description = "The rank at the end of one day, for the seven-day chart.")
+@Schema(description = "The rank at the end of one day, for the form chart.")
 public record RankFormDay(
         LocalDate date,
-        @Schema(description = "Tier at the end of the day; null for a day outside the season") RankTier tier,
-        @Schema(description = "The bar out of 100, or settled bets out of 15 while unranked; null outside the "
-                + "season") RankView.Progress progress
+        @Schema(description = "Key of the rank season the day belongs to, e.g. 2026-AUTUMN; null during the July "
+                + "break. Every season starts from scratch, so a change of key is a reset, not a drop")
+        String seasonKey,
+        @Schema(description = "Tier at the end of the day; null during the July break") RankTier tier,
+        @Schema(description = "The bar out of 100, or settled bets out of 15 while unranked; null during the "
+                + "July break") RankView.Progress progress
 ) {
 }

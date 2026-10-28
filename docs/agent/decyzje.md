@@ -654,8 +654,9 @@ w `ranks` (`RankEngine`, `RankCalendar`, `RankService`), a każda liczba jest w 
   bez `distribution` (K118); na razie tylko sezony bieżące. Parametr `sport` przyjmuje dziś tylko `football`
   (inny to 400); w bazie kolumna `sport` jest od początku, bo sezony rang mają być osobne per sport.
 
-Endpointy: `GET /api/me/rank` (karta), `/history` (zmiany progu, najnowsze pierwsze), `/form` (7 dni do
-wykresu, `null` poza sezonem), `/seasons` (zamknięte sezony) i to samo pod `/api/users/{userId}/rank/**`.
+Endpointy: `GET /api/me/rank` (karta), `/history` (zmiany progu, najnowsze pierwsze), `/form` (dni do
+wykresu: `days` 1–90, domyślnie 7; od 2026-10-28 dzień z poprzedniego sezonu rang pokazuje stan gracza w tamtym
+sezonie, a każdy dzień niesie `seasonKey`, żeby aplikacja odróżniła reset sezonu od spadku; `null` tylko w lipcowej przerwie), `/seasons` (zamknięte sezony) i to samo pod `/api/users/{userId}/rank/**`.
 **Odliczanie („za 3 dni”, „za 48 h”) liczy aplikacja** (jej decyzje 107–111), więc karta niesie obok dat do
 napisów (`endsOn`, `nextSeasonStartsOn`) chwile ze strefą: `season.endsAt` i `nextSeasonStartsAt`, obie
 o północy czasu warszawskiego. Sama data nie wystarcza — poniżej 48 h aplikacja liczy godziny i minuty.

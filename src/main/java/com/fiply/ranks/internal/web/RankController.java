@@ -10,6 +10,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -48,14 +50,18 @@ class RankController {
         return rankService.myHistory(sport);
     }
 
-    @Operation(summary = "My rank over the last seven days",
-            description = "Seven entries, oldest first, each the tier and bar at the end of that day; a day "
-                    + "without settled bets repeats the day before, and a day outside the season has neither.")
-    @ApiResponse(responseCode = "400", description = "Unknown sport")
+    @Operation(summary = "My rank over the last days",
+            description = "One entry per day, oldest first, each the tier and bar at the end of that day in the rank "
+                    + "season the day belongs to; a day without settled bets repeats the day before, and a day of "
+                    + "the July break has neither.")
+    @ApiResponse(responseCode = "400", description = "Unknown sport, or days outside 1-90")
     @GetMapping("/form")
     List<RankFormDay> form(@Parameter(description = "Sport id; only \"football\" exists today")
-                           @RequestParam(defaultValue = RankSport.FOOTBALL) String sport) {
-        return rankService.myForm(sport);
+                           @RequestParam(defaultValue = RankSport.FOOTBALL) String sport,
+                           @Parameter(description = "How many days back, today included; 7 by default, "
+                                   + "at most 90. Days of an earlier rank season show where the player stood in it")
+                           @RequestParam(defaultValue = "7") @Min(1) @Max(90) int days) {
+        return rankService.myForm(sport, days);
     }
 
     @Operation(summary = "My finished rank seasons",
