@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -22,14 +23,15 @@ class FixturePredictionSyncWriter {
     private final FixtureRepository fixtureRepository;
 
     @Transactional
-    public void upsertPrediction(long fixtureApiId, PredictionDto dto) {
+    public void upsertPrediction(long fixtureApiId, PredictionDto dto, OffsetDateTime fetchedAt) {
         Optional<Fixture> fixture = fixtureRepository.findDetailedByApiId(fixtureApiId);
         if (fixture.isEmpty()) {
             log.warn("Prediction skipped, fixture apiId={} is not synced yet", fixtureApiId);
             return;
         }
         FixturePrediction prediction = predictionRepository.findByFixture(fixture.get())
-                .orElseGet(() -> predictionRepository.save(FixturePrediction.fromApi(fixture.get())));
+                .orElseGet(() -> predictionRepository.save(FixturePrediction.fromApi(fixture.get(), fetchedAt)));
+        prediction.markFetched(fetchedAt);
 
         PredictionDto.Predictions predictions = dto.predictions();
         prediction.updateOutcome(
