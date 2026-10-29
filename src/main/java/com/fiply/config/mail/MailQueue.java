@@ -1,4 +1,4 @@
-package com.fiply.users.internal.mail;
+package com.fiply.config.mail;
 
 import com.fiply.shared.LogMasking;
 import lombok.extern.slf4j.Slf4j;

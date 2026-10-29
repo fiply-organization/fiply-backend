@@ -1,4 +1,4 @@
-package com.fiply.users.internal.mail;
+package com.fiply.config.mail;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.core.task.SyncTaskExecutor;
