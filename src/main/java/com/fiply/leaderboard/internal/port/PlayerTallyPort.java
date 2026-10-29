@@ -2,7 +2,6 @@ package com.fiply.leaderboard.internal.port;
 
 import com.fiply.shared.game.CompetitionSeason;
 
-import java.time.Instant;
 import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
@@ -12,9 +11,6 @@ public interface PlayerTallyPort {
     Map<UUID, Tally> lifetime(Collection<UUID> userIds);
 
     Map<UUID, Tally> inSeasons(Collection<UUID> userIds, Collection<CompetitionSeason> seasons);
-
-    Map<UUID, Tally> inSeasonsSettledBefore(Collection<UUID> userIds, Collection<CompetitionSeason> seasons,
-                                            Instant settledBefore);
 
     Map<UUID, Map<CompetitionSeason, Long>> pointsPerSeason(Collection<UUID> userIds,
                                                             Collection<CompetitionSeason> seasons);

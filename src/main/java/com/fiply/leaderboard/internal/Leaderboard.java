@@ -13,7 +13,7 @@ public record Leaderboard(
                 + "counts all the group's active seasons") Long leagueApiId,
         @Schema(description = "Season year of that competition season; null alongside leagueApiId") Integer seasonYear,
         @Schema(description = "True for a finished season's final standing, which no longer moves: its "
-                + "members are the ones the group had when the season ended, and previousRank is null") boolean finished,
+                + "members are the ones the group had when the season ended") boolean finished,
         @Schema(description = "Players by points, highest first; level players by accuracy, then by the "
                 + "player's id, which never changes, so a rename never reorders a tie. The global standing keeps "
                 + "the order of the ranking store inside a tie")
@@ -32,11 +32,8 @@ public record Leaderboard(
             @Schema(description = "Avatar, null when the player has none") Avatar avatar,
             @Schema(description = "Place, 1-based. Players level on points share it and the next one skips "
                     + "ahead: 1, 1, 3", example = "1") int rank,
-            @Schema(description = "Where the player stood at the last daily snapshot, counted the same way and "
-                    + "over the same scope, so the badge can show movement. Null when they were not in that "
-                    + "snapshot, on a finished season, and before the first snapshot. Compare it with rank "
-                    + "yourself: a smaller previousRank means they have dropped. The snapshot is taken every day "
-                    + "at 04:00 Warsaw time")
+            @Schema(description = "Always null: movement is no longer tracked. Kept so the contract does not "
+                    + "change", deprecated = true)
             Integer previousRank,
             @Schema(description = "Points in the standing's scope: everything for the global and the friends "
                     + "standing, the group's active seasons (or the one chosen) for a group") int points,

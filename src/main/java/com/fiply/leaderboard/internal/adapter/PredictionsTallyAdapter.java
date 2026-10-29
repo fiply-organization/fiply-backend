@@ -6,7 +6,6 @@ import com.fiply.shared.game.CompetitionSeason;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
 import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
@@ -26,12 +25,6 @@ class PredictionsTallyAdapter implements PlayerTallyPort {
     @Override
     public Map<UUID, Tally> inSeasons(Collection<UUID> userIds, Collection<CompetitionSeason> seasons) {
         return convert(playerTallyApi.inSeasons(userIds, seasons));
-    }
-
-    @Override
-    public Map<UUID, Tally> inSeasonsSettledBefore(Collection<UUID> userIds, Collection<CompetitionSeason> seasons,
-                                                   Instant settledBefore) {
-        return convert(playerTallyApi.inSeasonsSettledBefore(userIds, seasons, settledBefore));
     }
 
     @Override

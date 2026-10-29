@@ -73,7 +73,7 @@ jedno — zmień oba (i tabelę w `docs/agent/architektura.md`).
 
 - Spring Boot 4.1.0 (Spring Framework 7) + Spring Modulith, **Java 25**, **Gradle**
 - PostgreSQL 16, Flyway, `ddl-auto: validate`
-- Redis 7 — rate-limit, cache, dzienne migawki (ruch w rankingu grupy, „wczorajsze pozycje” tabeli rangi)
+- Redis 7 — rate-limit, cache
 - **Auth passwordless** — backend **sam wystawia i waliduje JWT** (§7a), brak zewnętrznego IdP
 - Mail: dev Mailpit, prod Amazon SES SMTP
 - Docker Compose (cała infra lokalnie), springdoc-openapi 2.8.6

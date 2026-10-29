@@ -10,16 +10,13 @@ import com.fiply.shared.game.CompetitionSeason;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
-import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -28,7 +25,6 @@ public class LeaderboardQueryService {
     private static final int DEFAULT_LIMIT = 20;
     private static final int MAX_LIMIT = 100;
 
-    private final MovementSnapshot snapshot;
     private final UserDirectoryPort userDirectoryPort;
     private final GroupMembershipPort groupMembershipPort;
     private final PlayerTallyPort tallyPort;
@@ -55,27 +51,15 @@ public class LeaderboardQueryService {
         Map<UUID, PlayerTallyPort.Tally> tallies = tallyPort.inSeasons(scope.members(), scope.seasons());
         Map<UUID, Long> points = new HashMap<>();
         tallies.forEach((member, tally) -> points.put(member, tally.points()));
-        Map<UUID, Integer> previousRanks = scope.finished() ? Map.of() : previousGroupRanks(scope);
-        Page page = standingOf(scope.members(), points, accuracyOf(tallies), previousRanks, userId, window, pageSize);
+        Page page = standingOf(scope.members(), points, accuracyOf(tallies), userId, window, pageSize);
         return new Leaderboard(groupId,
                 season == null ? null : season.leagueApiId(),
                 season == null ? null : season.seasonYear(),
                 scope.finished(), page.rows(), page.nextCursor(), page.previousCursor());
     }
 
-    private Map<UUID, Integer> previousGroupRanks(GroupScope scope) {
-        Optional<Instant> snapshotAt = snapshot.takenAt();
-        if (snapshotAt.isEmpty() || scope.seasons().isEmpty()) {
-            return Map.of();
-        }
-        Map<UUID, PlayerTallyPort.Tally> before =
-                tallyPort.inSeasonsSettledBefore(scope.members(), scope.seasons(), snapshotAt.get());
-        return placesByPoints(scope.members().stream().map(member -> new Standing(member,
-                before.getOrDefault(member, PlayerTallyPort.Tally.EMPTY).points(), null)));
-    }
-
     private Page standingOf(Set<UUID> members, Map<UUID, Long> points, Map<UUID, Double> accuracy,
-                            Map<UUID, Integer> previousRanks, UUID userId, Window window, int pageSize) {
+                            UUID userId, Window window, int pageSize) {
         if (members.isEmpty()) {
             return new Page(List.of(), null, null);
         }
@@ -93,7 +77,7 @@ public class LeaderboardQueryService {
                 page.stream().map(Standing::userId).toList());
         List<Leaderboard.Row> rows = page.stream()
                 .map(standing -> row(standing.userId(), (int) standing.points(), standing.accuracy(), places,
-                        previousRanks, profiles, userId))
+                        profiles, userId))
                 .toList();
         long next = offset + (long) rows.size();
         return new Page(rows, next < ordered.size() ? String.valueOf(next) : null, Window.previousOf(offset));
@@ -106,10 +90,6 @@ public class LeaderboardQueryService {
             }
         }
         return null;
-    }
-
-    private static Map<UUID, Integer> placesByPoints(Stream<Standing> standings) {
-        return sharedPlaces(standings.sorted(Comparator.comparingLong(Standing::points).reversed()).toList(), 0, 1);
     }
 
     static Map<UUID, Integer> sharedPlaces(List<Standing> orderedFromTheTop, int offset, int firstPlace) {
@@ -126,7 +106,6 @@ public class LeaderboardQueryService {
     }
 
     private static Leaderboard.Row row(UUID member, int points, Double accuracy, Map<UUID, Integer> places,
-                                       Map<UUID, Integer> previousRanks,
                                        Map<UUID, UserDirectoryPort.PlayerProfile> profiles, UUID userId) {
         UserDirectoryPort.PlayerProfile profile = profiles.get(member);
         return new Leaderboard.Row(
@@ -134,7 +113,7 @@ public class LeaderboardQueryService {
                 profile == null ? null : profile.login(),
                 profile == null ? null : profile.avatar(),
                 places.get(member),
-                previousRanks.get(member),
+                null,
                 points,
                 accuracy,
                 member.equals(userId));

@@ -235,7 +235,10 @@ Mailpit nie wstaje. Wszystko jako `deploy`, w `ssh.exe deploy@62.238.4.89`.
 - [x] **Stare kopie `.env.before-edge` i `.env.before-social`** z sekretami skasowane 2026-10-14 (dev i prod).
 - [x] **Po wdrożeniu usunięcia rankingu punktowego** skasuj osierocone klucze w Redisie prod i dev
   (zrobione 2026-10-14: `leaderboard:global`, `leaderboard:global:previous`, `leaderboard:calculated-at`).
-  Został `leaderboard:global:previous:at` — to chwila migawki dla strzałek w rankingu grupy, **nie kasuj**.
+  Został `leaderboard:global:previous:at` — to chwila migawki dla strzałek w rankingu grupy.
+- [ ] **Po wdrożeniu wyłączenia ruchu w rankingach (2026-10-29)** skasuj osierocone klucze w Redisie prod i dev:
+  `DEL leaderboard:global:previous:at` oraz wszystkie `ranks:previous:*` (`redis-cli --scan --pattern 'ranks:previous:*' | xargs -r redis-cli DEL`).
+  Hashe `ranks:previous:*` wygasają same po 26 h, licznik `…:generation` nie.
 - [x] **Bramka `~/ci-gate.sh`** kasuje pliki usunięte z repo i puste po nich katalogi — wgrana 2026-10-14.
 - [x] **Przejście na obrazy z GHCR i blue/green** — zrobione 2026-10-14 (dev i prod na `…-backend-blue`,
   stary kod z `/srv/fiply-prod` skasowany ręcznie). Opis w `docs/agent/infra.md`.

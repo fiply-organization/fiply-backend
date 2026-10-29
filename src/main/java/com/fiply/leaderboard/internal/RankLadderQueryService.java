@@ -65,7 +65,7 @@ public class RankLadderQueryService {
                 spot.accuracy(),
                 spot.position(),
                 spot.placeInTier(),
-                spot.previousPosition(),
+                null,
                 spot.userId().equals(userId));
     }
 

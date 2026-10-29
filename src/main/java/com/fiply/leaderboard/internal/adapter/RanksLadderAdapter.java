@@ -20,7 +20,7 @@ class RanksLadderAdapter implements RankLadderPort {
         RankLadderApi.LadderPage page = rankLadderApi.ladder(sport, circle, family, viewer, start, size);
         return new Slice(page.seasonKey(), page.total(), page.start(), page.entries().stream()
                 .map(entry -> new Spot(entry.userId(), entry.tier(), entry.progress(), entry.progressTarget(),
-                        entry.accuracy(), entry.position(), entry.placeInTier(), entry.previousPosition()))
+                        entry.accuracy(), entry.position(), entry.placeInTier()))
                 .toList());
     }
 }

@@ -12,7 +12,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -24,8 +23,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -40,9 +37,6 @@ class LeaderboardQueryServiceTest {
     private static final CompetitionSeason LAST_SEASON = new CompetitionSeason(140, 2024);
 
     @Mock
-    MovementSnapshot snapshot;
-
-    @Mock
     UserDirectoryPort userDirectoryPort;
 
     @Mock
@@ -55,7 +49,7 @@ class LeaderboardQueryServiceTest {
     CurrentUserPort currentUserPort;
 
     private LeaderboardQueryService service() {
-        return new LeaderboardQueryService(snapshot, userDirectoryPort, groupMembershipPort, tallyPort,
+        return new LeaderboardQueryService(userDirectoryPort, groupMembershipPort, tallyPort,
                 currentUserPort);
     }
 
@@ -144,22 +138,17 @@ class LeaderboardQueryServiceTest {
     }
 
     @Test
-    void movementInAGroupComparesWithTheSameScopeAtTheLastSnapshot() {
-        Instant takenAt = Instant.parse("2026-09-28T02:00:00Z");
+    void movementIsNoLongerTracked() {
         when(currentUserPort.currentUserId()).thenReturn(ME);
         groupScope(null, new GroupScope(Set.of(ME, PEER), List.of(LA_LIGA), false));
         when(tallyPort.inSeasons(anyCollection(), anyCollection()))
                 .thenReturn(Map.of(ME, new Tally(30, 50), PEER, new Tally(20, 50)));
-        when(snapshot.takenAt()).thenReturn(Optional.of(takenAt));
-        when(tallyPort.inSeasonsSettledBefore(anyCollection(), anyCollection(), eq(takenAt)))
-                .thenReturn(Map.of(ME, new Tally(10, 20), PEER, new Tally(20, 30)));
         profilesResolve();
 
         Leaderboard leaderboard = service().standing(GROUP, null, null, null, null, null);
 
         assertThat(leaderboard.rows()).extracting(Leaderboard.Row::previousRank)
-                .as("I was second in the group's seasons before today's matches, now I lead")
-                .containsExactly(2, 1);
+                .containsOnlyNulls();
     }
 
     @Test
@@ -176,10 +165,6 @@ class LeaderboardQueryServiceTest {
         assertThat(leaderboard.finished()).isTrue();
         assertThat(leaderboard.leagueApiId()).isEqualTo(140L);
         assertThat(leaderboard.seasonYear()).isEqualTo(2024);
-        assertThat(leaderboard.rows()).extracting(Leaderboard.Row::previousRank)
-                .as("a standing that no longer moves has no movement to show")
-                .containsOnlyNulls();
-        verify(snapshot, never()).takenAt();
     }
 
     @Test

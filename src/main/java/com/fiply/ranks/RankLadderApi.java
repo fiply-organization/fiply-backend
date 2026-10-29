@@ -12,6 +12,6 @@ public interface RankLadderApi {
     }
 
     record LadderEntry(UUID userId, RankTier tier, int progress, int progressTarget, Double accuracy, int position,
-                       int placeInTier, Integer previousPosition) {
+                       int placeInTier) {
     }
 }
