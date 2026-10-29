@@ -41,18 +41,21 @@ class ReportIntegrationTest {
     }
 
     @Test
-    void reportingThePlayerAgainReplacesTheEarlierReason() {
+    void eachReasonIsKeptAndTheSameReasonAgainIsNotDuplicated() {
         signedInAs(ALA);
         reportService.report(BARTEK, ReportReason.SPAM);
         reportService.report(BARTEK, ReportReason.HARASSMENT);
+        reportService.report(BARTEK, ReportReason.SPAM);
 
         List<ReportView> reports = ours(reportService.recent(100));
 
-        assertThat(reports).hasSize(1);
-        assertThat(reports.getFirst().reason()).isEqualTo(ReportReason.HARASSMENT);
-        assertThat(reports.getFirst().reporterLogin()).isEqualTo("md_ala");
-        assertThat(reports.getFirst().reportedLogin()).isEqualTo("md_bartek");
-        assertThat(reports.getFirst().reportsAgainstPlayer()).isEqualTo(1);
+        assertThat(reports).extracting(ReportView::reason)
+                .containsExactlyInAnyOrder(ReportReason.SPAM, ReportReason.HARASSMENT);
+        assertThat(reports).extracting(ReportView::reporterLogin).containsOnly("md_ala");
+        assertThat(reports).extracting(ReportView::reportedLogin).containsOnly("md_bartek");
+        assertThat(reports).extracting(ReportView::reportsAgainstPlayer)
+                .as("one reporter counts once, whatever the number of reasons")
+                .containsOnly(1L);
     }
 
     @Test

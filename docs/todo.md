@@ -252,7 +252,7 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
     i `previousSeasonLabel` w `CompetitionInfo` (najnowszy sezon z historią przed bieżącym). Mecze poprzedniego
     sezonu są w `fixtures` od 2026-10-21. Front podpina sam (app: przełącznik dziś pokazuje stały pusty stan).
   - [x] ~~Zgłaszanie gracza (potrzeba 136)~~ — **zrobione 2026-10-12**: moduł `moderation`, `POST /api/users/{userId}/report`
-    (`{reason}`, 204; siebie 422, nieaktywny 404; powtórka nadpisuje powód), lista `GET /api/admin/reports` dla ADMIN-a,
+    (`{reason}`, 204; siebie 422, nieaktywny 404; każdy powód osobno, powtórka tego samego powodu odświeża czas, licznik = różni zgłaszający), lista `GET /api/admin/reports` dla ADMIN-a,
     RODO (eksport własnych zgłoszeń, kasowanie obu stron przy usunięciu konta). Otwarte dalej: K33, K34 (obsługa i kary).
   - [x] ~~„Zdobyte punkty” na ekranie rangi (potrzeba 245)~~ — **zrobione 2026-10-13**: `RankView.windowPoints`,
     suma punktów z rozliczonych typów meczowych w oknie rangi, liczona przy odczycie z tych samych typów co

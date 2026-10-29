@@ -3262,7 +3262,7 @@
                 }
               ]
             },
-            "description": "Sends the player to moderation with one reason from the closed list. Any active player can be reported, a group in common is not needed. Reporting the same player again replaces the earlier reason, so it never counts twice; the answer is the same either way.\n\nResponses:\n- **204** Report received\n- **404** No active player with that id\n- **422** The player is the caller",
+            "description": "Sends the player to moderation with one reason from the closed list. Any active player can be reported, a group in common is not needed. Each reason is kept on its own; reporting the same player again for the same reason only refreshes the time. The count of reports against a player counts distinct reporters, so it never grows from one person. The answer is the same either way.\n\nResponses:\n- **204** Report received\n- **404** No active player with that id\n- **422** The player is the caller",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"SPAM\"\n}",
