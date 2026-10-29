@@ -26,7 +26,7 @@ Moduły (`com.fiply.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 | `notifications` | `shared` | **wyłącznie dostarczanie**: rejestr device-tokenów + wysyłka push. Nie wie nic o meczach ani typach. |
 | `ranks` | `shared`, `predictions` | drabinka rang (27 progów) w **sezonach rang** (jesień/wiosna), pasek dywizji, historia awansów/spadków i wykres dnia. Pasek rusza się ze **skutecznością z okna ostatnich 50 rozliczonych typów meczowych** względem oczekiwań dywizji, więc spada tak samo jak rośnie (§11, 2026-09-29). |
 | `achievements` | `shared`, `predictions` | odznaki (12 progów na czterech licznikach). Nadawane po rozliczeniu, **bez punktów** — nie zmieniają gry. Pusha o odznace **nie ma** (decyzja aplikacji 71, przyjęta przez usera 2026-10-05), więc moduł nie zależy od `notifications`. |
-| `moderation` | `shared`, `users` | zgłoszenia graczy (jeden wiersz na parę zgłaszający–zgłoszony, powtórka nadpisuje powód) i ich lista dla ADMIN-a (decyzje usera 2026-10-12). Od `users` bierze tylko `isActive` i nick do listy. Kto obsługuje zgłoszenia i jakie są kary (K33, K34) — otwarte. |
+| `moderation` | `shared`, `users` | zgłoszenia graczy (jeden wiersz na trójkę zgłaszający–zgłoszony–powód, powtórka tego samego powodu odświeża tylko czas; licznik liczy różnych zgłaszających — decyzja usera 2026-10-29) i ich lista dla ADMIN-a (decyzje usera 2026-10-12). Od `users` bierze tylko `isActive` i nick do listy. Kto obsługuje zgłoszenia i jakie są kary (K33, K34) — otwarte. |
 | `shared` | — | wspólne typy bazowe i typy zdarzeń. BEZ logiki domenowej. |
 
 `config` to nie moduł Modulitha, tylko konfiguracja aplikacji (`SecurityConfig`,

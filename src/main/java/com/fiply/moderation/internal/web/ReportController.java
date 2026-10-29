@@ -27,8 +27,10 @@ class ReportController {
 
     @Operation(summary = "Report a player",
             description = "Sends the player to moderation with one reason from the closed list. Any active player "
-                    + "can be reported, a group in common is not needed. Reporting the same player again replaces "
-                    + "the earlier reason, so it never counts twice; the answer is the same either way.")
+                    + "can be reported, a group in common is not needed. Each reason is kept on its own; reporting "
+                    + "the same player again for the same reason only refreshes the time. The count of reports against "
+                    + "a player counts distinct reporters, so it never grows from one person. The answer is the same "
+                    + "either way.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Report received"),
             @ApiResponse(responseCode = "404", description = "No active player with that id"),
