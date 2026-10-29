@@ -337,6 +337,11 @@ z tej listy**: FCM zwraca go równie chętnie za wadliwy payload, co za martwy t
 wysyłka wyrejestrowałaby całą paczkę 500 urządzeń — a niedokasowany token kosztuje jedno zapytanie
 na mecz. Koszty są niesymetryczne i dlatego reguła jest wąska. Awaria dostawcy (`UNAVAILABLE`,
 `INTERNAL`, `QUOTA_EXCEEDED`) tym bardziej nie może wyczyścić nikomu urządzeń.
+Wyjątek (decyzja usera 2026-10-29): **HTTP 404 bez kodu messaging** też kasuje token. FCM odpowiada na martwy
+token 404 z treścią oznaczoną jako gzip, której `google-http-client` nie umie odczytać (`ZipException: Not in
+GZIP format` w logu), więc `UNREGISTERED` ginie, a token zostawał na zawsze. Ten sam 404 dałby zły
+identyfikator projektu Firebase — dlatego fallback działa tylko, gdy w tej samej paczce coś doszło albo
+paczka ma jedną wiadomość; 404 na całej paczce nie czyści nikomu urządzeń.
 
 ### 7b. OpenAPI / Swagger
 

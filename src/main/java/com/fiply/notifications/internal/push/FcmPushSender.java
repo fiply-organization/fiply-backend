@@ -1,5 +1,6 @@
 package com.fiply.notifications.internal.push;
 
+import com.google.firebase.ErrorCode;
 import com.google.firebase.FirebaseException;
 import com.google.firebase.IncomingHttpResponse;
 import com.google.firebase.messaging.AndroidConfig;
@@ -57,13 +58,14 @@ class FcmPushSender implements PushSender {
         }
         List<String> unregistered = new ArrayList<>();
         List<SendResponse> results = response.getResponses();
+        boolean projectReachable = results.size() == 1 || results.stream().anyMatch(SendResponse::isSuccessful);
         for (int index = 0; index < results.size(); index++) {
             SendResponse result = results.get(index);
             if (result.isSuccessful()) {
                 continue;
             }
             String token = batch.get(index).token();
-            if (forgetToken(errorCodeOf(result))) {
+            if (forgetToken(result.getException(), projectReachable)) {
                 unregistered.add(token);
             } else {
                 log.warn("Firebase could not deliver a message: {}", describe(result));
@@ -72,11 +74,14 @@ class FcmPushSender implements PushSender {
         return unregistered;
     }
 
-    private static MessagingErrorCode errorCodeOf(SendResponse result) {
-        return result.getException() == null ? null : result.getException().getMessagingErrorCode();
-    }
-
-    static boolean forgetToken(MessagingErrorCode code) {
+    static boolean forgetToken(FirebaseMessagingException e, boolean projectReachable) {
+        if (e == null) {
+            return false;
+        }
+        MessagingErrorCode code = e.getMessagingErrorCode();
+        if (code == null) {
+            return projectReachable && e.getErrorCode() == ErrorCode.NOT_FOUND;
+        }
         return code == MessagingErrorCode.UNREGISTERED;
     }
 
