@@ -1,4 +1,4 @@
-package com.fiply.users.internal.mail;
+package com.fiply.config.mail;
 
 import java.util.List;
 import java.util.Locale;

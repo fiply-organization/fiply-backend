@@ -58,6 +58,21 @@ class SecurityRulesTest {
     }
 
     @Test
+    void petitionsAreSignedAndCountedFromThePublicWebsiteWithoutAToken() throws Exception {
+        mockMvc.perform(get("/api/petitions/lewandowski-2020")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/petitions/no-such-petition")).andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/petition-signatures")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/petition-signatures/confirm")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"not-a-token-we-sent\"}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/petition-signatures/withdraw")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"not-a-token-we-sent\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void livenessAndReadinessAnswerTheOrchestratorWithoutAToken() throws Exception {
         answersAnonymously("/actuator/health");
         answersAnonymously("/actuator/health/readiness");

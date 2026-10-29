@@ -117,7 +117,7 @@
                 "start"
               ]
             },
-            "description": "Always responds 200 regardless of whether an account exists, to avoid leaking account existence. Every new code retires the previous one and starts its own five attempts; a code lives ten minutes, and an address gets at most one a minute.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **429** Too many requests: 20 a minute from one address across every path under this prefix, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait\n- **503** The mail provider refused or timed out; the code was not sent, so asking again is safe",
+            "description": "Always responds 200 regardless of whether an account exists, to avoid leaking account existence. Every new code retires the previous one and starts its own five attempts; a code lives ten minutes, and an address gets at most one a minute.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **429** Too many requests: 20 a minute from one address across every rate-limited path, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait\n- **503** The mail provider refused or timed out; the code was not sent, so asking again is safe",
             "auth": {
               "type": "noauth"
             },
@@ -160,7 +160,7 @@
                 "verify"
               ]
             },
-            "description": "Verifies the code against the email and returns access and refresh tokens.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **401** Code is invalid, expired or too many attempts\n- **429** Too many requests: 20 a minute from one address across every path under this prefix, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait",
+            "description": "Verifies the code against the email and returns access and refresh tokens.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **401** Code is invalid, expired or too many attempts\n- **429** Too many requests: 20 a minute from one address across every rate-limited path, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait",
             "auth": {
               "type": "noauth"
             },
@@ -202,7 +202,7 @@
                 "social"
               ]
             },
-            "description": "Verifies the provider id_token, provisions or links the local user, and returns access and refresh tokens. One account per verified address: an address that already signs in by code reaches that same account. An Apple private relay address is a different address, so it is a different account; POST /api/me/account/identities joins the two.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **401** Invalid or untrusted identity token\n- **409** The provider does not vouch for the address (email_verified is not true) and an account with that address already exists, so it is not linked: sign in with the method that created the account\n- **429** Too many requests: 20 a minute from one address across every path under this prefix, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait\n- **502** Apple or Google could not be reached to check the token, so nothing is known about it yet. Worth retrying; the request said nothing about whether the token is good",
+            "description": "Verifies the provider id_token, provisions or links the local user, and returns access and refresh tokens. One account per verified address: an address that already signs in by code reaches that same account. An Apple private relay address is a different address, so it is a different account; POST /api/me/account/identities joins the two.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **401** Invalid or untrusted identity token\n- **409** The provider does not vouch for the address (email_verified is not true) and an account with that address already exists, so it is not linked: sign in with the method that created the account\n- **429** Too many requests: 20 a minute from one address across every rate-limited path, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait\n- **502** Apple or Google could not be reached to check the token, so nothing is known about it yet. Worth retrying; the request said nothing about whether the token is good",
             "auth": {
               "type": "noauth"
             },
@@ -276,7 +276,7 @@
                 "logout"
               ]
             },
-            "description": "Revokes the refresh token and clears the cookie when one was used.\n\nResponses:\n- **204** No Content\n- **401** No refresh token in either the cookie or the body\n- **429** Too many requests: 20 a minute from one address across every path under this prefix, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait",
+            "description": "Revokes the refresh token and clears the cookie when one was used.\n\nResponses:\n- **204** No Content\n- **401** No refresh token in either the cookie or the body\n- **429** Too many requests: 20 a minute from one address across every rate-limited path, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait",
             "auth": {
               "type": "noauth"
             },
@@ -436,7 +436,7 @@
                 "start"
               ]
             },
-            "description": "Changing the address starts by proving the current one still belongs to the player, so a stolen session cannot walk the address away. The code goes to the address on the account, which the client does not have to send. Only accounts that sign in by email can do this at all: an account that also signs in through Apple or Google is fine, one that signs in only through them gets PROVIDER_OWNS_EMAIL. Changing the address leaves those sign-ins working.\n\nResponses:\n- **200** Code sent to the current address\n- **409** This account signs in through a provider that owns the address; \"reason\" is PROVIDER_OWNS_EMAIL\n- **429** Too many requests: 20 a minute from one address across every path under this prefix, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait\n- **503** The mail provider refused or timed out; the code was not sent, so asking again is safe"
+            "description": "Changing the address starts by proving the current one still belongs to the player, so a stolen session cannot walk the address away. The code goes to the address on the account, which the client does not have to send. Only accounts that sign in by email can do this at all: an account that also signs in through Apple or Google is fine, one that signs in only through them gets PROVIDER_OWNS_EMAIL. Changing the address leaves those sign-ins working.\n\nResponses:\n- **200** Code sent to the current address\n- **409** This account signs in through a provider that owns the address; \"reason\" is PROVIDER_OWNS_EMAIL\n- **429** Too many requests: 20 a minute from one address across every rate-limited path, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait\n- **503** The mail provider refused or timed out; the code was not sent, so asking again is safe"
           },
           "response": []
         },
@@ -464,7 +464,7 @@
                 "verify"
               ]
             },
-            "description": "Unlocks the two steps below for 30 minutes by default (app.auth.email-change-ttl). Until this succeeds they answer 409 with \"reason\": CURRENT_EMAIL_NOT_CONFIRMED, so the client cannot skip a step by calling them directly.\n\nResponses:\n- **204** Current address confirmed\n- **401** Code is invalid, expired or too many attempts\n- **409** This account signs in through a provider that owns the address; \"reason\" is PROVIDER_OWNS_EMAIL\n- **429** Too many requests: 20 a minute from one address across every path under this prefix, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait",
+            "description": "Unlocks the two steps below for 30 minutes by default (app.auth.email-change-ttl). Until this succeeds they answer 409 with \"reason\": CURRENT_EMAIL_NOT_CONFIRMED, so the client cannot skip a step by calling them directly.\n\nResponses:\n- **204** Current address confirmed\n- **401** Code is invalid, expired or too many attempts\n- **409** This account signs in through a provider that owns the address; \"reason\" is PROVIDER_OWNS_EMAIL\n- **429** Too many requests: 20 a minute from one address across every rate-limited path, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"code\": 123456\n}",
@@ -500,7 +500,7 @@
                 "start"
               ]
             },
-            "description": "The code goes to the new address, since that is the one being proven. Responds 200 whether or not the address is free, so the endpoint cannot be used to discover who has an account here. Requires step 2 to have succeeded.\n\nResponses:\n- **200** Request accepted\n- **400** Validation failed\n- **409** Address already on this account, or \"reason\" says which step is missing: CURRENT_EMAIL_NOT_CONFIRMED or PROVIDER_OWNS_EMAIL\n- **429** Too many requests: 20 a minute from one address across every path under this prefix, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait\n- **503** The mail provider refused or timed out; the code was not sent, so asking again is safe",
+            "description": "The code goes to the new address, since that is the one being proven. Responds 200 whether or not the address is free, so the endpoint cannot be used to discover who has an account here. Requires step 2 to have succeeded.\n\nResponses:\n- **200** Request accepted\n- **400** Validation failed\n- **409** Address already on this account, or \"reason\" says which step is missing: CURRENT_EMAIL_NOT_CONFIRMED or PROVIDER_OWNS_EMAIL\n- **429** Too many requests: 20 a minute from one address across every rate-limited path, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait\n- **503** The mail provider refused or timed out; the code was not sent, so asking again is safe",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"patryk@example.com\"\n}",
@@ -536,7 +536,7 @@
                 "verify"
               ]
             },
-            "description": "On success the address becomes the one the account signs in with, the old one stops working immediately, and the confirmation from step 2 is spent. Every other device is signed out; the one that made the change stays signed in.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **401** Code is invalid, expired or too many attempts\n- **409** Address was taken in the meantime, or \"reason\" says which step is missing: CURRENT_EMAIL_NOT_CONFIRMED or PROVIDER_OWNS_EMAIL\n- **429** Too many requests: 20 a minute from one address across every path under this prefix, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait",
+            "description": "On success the address becomes the one the account signs in with, the old one stops working immediately, and the confirmation from step 2 is spent. Every other device is signed out; the one that made the change stays signed in.\n\nResponses:\n- **200** OK\n- **400** Validation failed\n- **401** Code is invalid, expired or too many attempts\n- **409** Address was taken in the meantime, or \"reason\" says which step is missing: CURRENT_EMAIL_NOT_CONFIRMED or PROVIDER_OWNS_EMAIL\n- **429** Too many requests: 20 a minute from one address across every rate-limited path, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"patryk@example.com\",\n  \"code\": 123456\n}",
@@ -3560,6 +3560,152 @@
               ]
             },
             "description": "UP when the database and Redis both answer, DOWN otherwise. Only the overall status, never which part failed or why. Answers HEAD as well, for monitors that only send HEAD. A result is reused for 10 seconds, so calling it often does not load the database.\n\nResponses:\n- **200** OK\n- **503** The database or Redis does not answer; status is DOWN",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Petitions",
+      "description": "Fan petitions on the public website: a signature counter and signing with an email confirmation (double opt-in). Signers are not Fiply accounts.",
+      "item": [
+        {
+          "name": "Sign a petition",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/petition-signatures",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "petition-signatures"
+              ]
+            },
+            "description": "Always answers 202 the same way, whether or not the address has signed already, so it says nothing about who signed. A new signature gets an email with a link to confirm it (?confirm=) and one to withdraw it (?withdraw=), both pointing at the petition page in the signer's language. Until it is confirmed it is not counted, and once the link expires it is deleted. Signing again before confirming sends a fresh link, at most one every ten minutes, and replaces the details given. A confirmed signature is left as it is.\n\nResponses:\n- **202** Received; a confirmation email may follow\n- **400** Validation failed, or an unknown country code\n- **404** No such petition\n- **429** Too many requests: 20 a minute from one address across every rate-limited path. Retry-After carries the seconds to wait\n- **503** The mail queue is full; try again in a moment",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"petition\": \"lewandowski-2020\",\n  \"name\": \"Karol\",\n  \"country\": \"PL\",\n  \"city\": \"Kraków\",\n  \"email\": \"jan@example.com\",\n  \"language\": \"pl\",\n  \"signed\": false,\n  \"marketingConsent\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Confirm a signature",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/petition-signatures/confirm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "petition-signatures",
+                "confirm"
+              ]
+            },
+            "description": "Takes the token from the confirm link of the email. Confirming twice is fine.\n\nResponses:\n- **204** The signature counts\n- **400** Validation failed\n- **404** Invalid or expired link\n- **429** Too many requests: 20 a minute from one address across every rate-limited path. Retry-After carries the seconds to wait",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Withdraw a signature",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/petition-signatures/withdraw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "petition-signatures",
+                "withdraw"
+              ]
+            },
+            "description": "Takes the token from the withdraw link of the email and deletes the signature with everything it holds, confirmed or not.\n\nResponses:\n- **204** The signature is gone\n- **400** Validation failed\n- **404** Invalid link, or the signature is already withdrawn\n- **429** Too many requests: 20 a minute from one address across every rate-limited path. Retry-After carries the seconds to wait",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Count a petition's signatures",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/petitions/:petition",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "petitions",
+                ":petition"
+              ],
+              "variable": [
+                {
+                  "key": "petition",
+                  "value": "{{petition}}",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Only confirmed signatures count, from every language of the page together.\n\nResponses:\n- **200** OK\n- **404** No such petition",
             "auth": {
               "type": "noauth"
             }

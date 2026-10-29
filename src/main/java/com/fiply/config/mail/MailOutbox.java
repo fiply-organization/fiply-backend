@@ -1,8 +1,8 @@
-package com.fiply.users.internal.mail;
+package com.fiply.config.mail;
 
-import com.fiply.users.internal.identity.AuthProperties;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.MessageSource;
 import org.springframework.core.io.ClassPathResource;
@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 public class MailOutbox {
 
     private final JavaMailSender mailSender;
-    private final AuthProperties authProperties;
+    private final String mailFrom;
     private final MailProperties properties;
     private final MessageSource messages;
     private final String layout;
@@ -33,10 +33,10 @@ public class MailOutbox {
     private final String buttonBlock;
     private final String noteBlock;
 
-    public MailOutbox(JavaMailSender mailSender, AuthProperties authProperties, MailProperties properties,
+    public MailOutbox(JavaMailSender mailSender, @Value("${app.auth.mail-from}") String mailFrom, MailProperties properties,
                       MessageSource messages) {
         this.mailSender = mailSender;
-        this.authProperties = authProperties;
+        this.mailFrom = mailFrom;
         this.properties = properties;
         this.messages = messages;
         this.layout = resource("mail/layout.html");
@@ -50,7 +50,7 @@ public class MailOutbox {
         try {
             MimeMessageHelper helper = new MimeMessageHelper(message, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED,
                     StandardCharsets.UTF_8.name());
-            helper.setFrom(authProperties.mailFrom(), properties.fromName());
+            helper.setFrom(mailFrom, properties.fromName());
             helper.setTo(mail.to());
             helper.setSubject(mail.subject());
             helper.setText(text(mail), html(mail));

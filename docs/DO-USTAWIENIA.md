@@ -58,6 +58,12 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
       wpisany ręcznie w `.env`, nowy `AUTH_RSA_PRIVATE_KEY` i hasło bazy, SES skopiowany z deva.
 - [x] [#37](https://github.com/fiply-organization/fiply-backend/issues/37) **Po pierwszej nocy na prod** (2026-10-19): checklista P2-1 przeszła, backupy (O-3) zrobione,
       migracje zamrożone (O-5). Monitoring (O-4) w #36.
+- [ ] **Petycja „Złota Piłka 2020 dla Lewego” (2026-10-29) — przed publikacją strony:** dopisać do `/privacy`
+      (PL i EN) nowy cel przetwarzania: podpis pod petycją (imię, kraj, miasto, e-mail; przekazanie imienia, kraju
+      i miasta organizatorowi plebiscytu; e-mail zostaje u nas), osobno zgodę marketingową, okres przechowywania
+      i wycofanie podpisu linkiem z maila. Treść checkboxów na stronie musi się zgadzać z
+      `Petition.LEWANDOWSKI_2020.consentVersion` — zmiana tekstu = nowa wersja (§7g). Bez zdjęć zawodnika
+      i logo Ballon d'Or; w stopce zastrzeżenie, że to inicjatywa kibiców.
 
 ## 1. Lokalnie, na komputerze deweloperskim
 

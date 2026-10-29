@@ -120,7 +120,7 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
    **po commicie**. Kolejność z §11 (2026-09-06) zostaje: `sendBudget` przed `budget.refill`,
    a zajęty adres dostaje wystawiony kod bez wysyłki.
    **Od 2026-10-19 (C7, #42) mail z kodem nie idzie w żądaniu**: `EmailCodeService` oddaje go do
-   `users.internal.mail.MailQueue`, czyli na własną pulę `mailExecutor` (`config/AsyncConfig`: 4 wątki,
+   `config.mail.MailQueue` (do 2026-10-29 w `users.internal.mail`), czyli na własną pulę `mailExecutor` (`config/AsyncConfig`: 4 wątki,
    kolejka 1000, `MAIL_QUEUE_*`), a `/email/start` odpowiada od razu po zapisie kodu. Powód: test obciążenia
    (S3a) — przy ~40 kodach/s synchroniczny SMTP dawał p95 5,2 s i 503, choć backend i baza stały bezczynne.
    Chwilowy błąd dostawcy (np. limit SES na sekundę) kolejka ponawia w tle (`attempts` 3, przerwa
@@ -178,7 +178,7 @@ maila woła go metoda `@Transactional`, której rollback po odrzuceniu kodu **ka
 z odmową** i bezpiecznik nigdy nie przepalał (poprawione 2026-08-23 po przeglądzie). Trzymaj tę własność przy każdej zmianie; do domknięcia zostaje
 ujednolicenie komunikatu konfliktu (anty-enumeracja, `docs/todo.md` §6 K1).
 
-**Maile wychodzą wyłącznie przez `users.internal.mail.MailOutbox`** (2026-10-11): HTML w barwach aplikacji
+**Maile wychodzą wyłącznie przez `config.mail.MailOutbox`** (2026-10-11, do `config` przeniesiony 2026-10-29): HTML w barwach aplikacji
 (szablony `resources/mail/*.html`, wszystkie wstawki escapowane) plus wersja tekstowa, nadawca `MAIL_FROM_NAME`
 („Fiply”) przed `AUTH_MAIL_FROM`. Logo jest **hostowanym PNG** (`MAIL_LOGO_URL`, domyślnie ikona z landingu),
 nie załącznikiem — mail zostaje lekki, a bez obrazków nagłówek i tak niesie napis „Fiply”; SVG odpada, bo Gmail
@@ -337,6 +337,11 @@ z tej listy**: FCM zwraca go równie chętnie za wadliwy payload, co za martwy t
 wysyłka wyrejestrowałaby całą paczkę 500 urządzeń — a niedokasowany token kosztuje jedno zapytanie
 na mecz. Koszty są niesymetryczne i dlatego reguła jest wąska. Awaria dostawcy (`UNAVAILABLE`,
 `INTERNAL`, `QUOTA_EXCEEDED`) tym bardziej nie może wyczyścić nikomu urządzeń.
+Wyjątek (decyzja usera 2026-10-29): **HTTP 404 bez kodu messaging** też kasuje token. FCM odpowiada na martwy
+token 404 z treścią oznaczoną jako gzip, której `google-http-client` nie umie odczytać (`ZipException: Not in
+GZIP format` w logu), więc `UNREGISTERED` ginie, a token zostawał na zawsze. Ten sam 404 dałby zły
+identyfikator projektu Firebase — dlatego fallback działa tylko, gdy w tej samej paczce coś doszło albo
+paczka ma jedną wiadomość; 404 na całej paczce nie czyści nikomu urządzeń.
 
 ### 7b. OpenAPI / Swagger
 
@@ -460,6 +465,39 @@ wiersz urządzenia i tak jest w komplecie rozpoznawalny po platformie i datach.
 jego dane, a `ModularityTests` tego nie złapie, bo brak implementacji nie jest naruszeniem granicy.
 To ta sama pułapka co lista sprzątająca przy `UserDeletedEvent` (§7e); pilnuje jej
 `AccountExportIntegrationTest`, wyliczając sekcje po nazwie.
+
+### 7g. Petycje na stronie (decyzje usera 2026-10-29)
+
+Moduł `petitions` zbiera podpisy pod petycjami kibiców z podstron fiply.app. Pierwsza to `lewandowski-2020`
+(Złota Piłka 2020): strona PL `/lewandowski-zlota-pilka-2020` i EN `/en/lewandowski-ballon-dor-2020`, wspólna
+baza i jeden licznik. Petycja to wpis w enumie `Petition` (slug, wersja treści zgód, strona w każdym języku),
+tabeli katalogu nie ma. Progi (20 200 / 100 000 / 550 000) zna wyłącznie front.
+
+- **Double opt-in.** `POST /api/petition-signatures` zapisuje podpis i wysyła mail z linkiem
+  `?confirm=<token>` na stronę petycji w języku podpisu. Strona woła `POST …/confirm`. Licznik
+  (`GET /api/petitions/{slug}`) liczy **wyłącznie potwierdzone** podpisy. Potwierdzenie przez `GET`
+  w linku odpada, bo skanery poczty otwierają linki i potwierdzałyby za ludzi.
+- **Bez wycieku.** Podpis zawsze odpowiada 202, a mail idzie przez `MailQueue`, więc ani treść, ani czas
+  odpowiedzi nie zdradzają, czy adres już podpisał. Ponowny podpis przed potwierdzeniem wysyła świeży link
+  najwyżej raz na `resend-spacing` (10 min) i nadpisuje dane; wcześniejszy link przestaje działać.
+  Potwierdzonego podpisu nic nie zmienia. Odstęp sprawdza warunkowy `UPDATE` w jednej instrukcji.
+- **Token** ma 32 losowe bajty, w bazie leży tylko jego SHA-256. Ten sam token z linku `?withdraw=`
+  wycofuje podpis (twardy `DELETE`) w każdej chwili. Niepotwierdzony podpis po `confirm-ttl` (7 dni) przestaje
+  się dać potwierdzić i kasuje go nocny `UnconfirmedSignatureCleanupJob`.
+- **Dwie zgody, jedna wymagana.** `signed` (wymagany checkbox) to podpis **razem ze zgodą na przekazanie
+  imienia, kraju i miasta organizatorowi plebiscytu**. Celowo nie ma trzeciego checkboxa (decyzja usera),
+  bo podpis, którego nie wolno przekazać, nie ma sensu. `marketingConsent` jest osobny, niezaznaczony
+  i nie warunkuje podpisu (art. 7 ust. 4 RODO). Przy podpisie zapisujemy `consent_version` (wersję treści
+  zgód z enumu) — zmiana tekstu checkboxów na stronie = nowa wersja w `Petition`. Zgoda marketingowa
+  zaczyna obowiązywać dopiero po potwierdzeniu adresu (`confirmed_at`).
+- **Adresy e-mail nigdy nie wychodzą od nas.** Z petycją idą tylko imię, kraj i miasto.
+- **Podpisujący nie są kontami**, więc nie ma tu `PersonalDataContributor` ani sprzątania na `UserDeletedEvent`.
+  Prawo do usunięcia realizuje link wycofania. Mailingu marketingowego jeszcze nie ma — kiedy powstanie,
+  każdy mail musi mieć link wypisania, który zdejmuje samą zgodę marketingową.
+- **Limit zapytań:** `/api/petition-signatures` leży pod `AuthRateLimitFilter` (20/min na IP, **wspólny
+  kubełek** z logowaniem). Licznik (`/api/petitions/*`) celowo nie ma limitu, bo czyta go każde wejście
+  na stronę. Ryzyko: przy fali udostępnień za jednym CGNAT-em operatora komórkowego część podpisów dostanie
+  429. Jeśli to wyjdzie w praktyce, następny krok to osobny, wyższy limit i Turnstile, nie zdejmowanie limitu.
 
 ### 7e. Usunięcie konta (decyzja 2026-08-22)
 

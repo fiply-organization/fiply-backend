@@ -17,7 +17,7 @@ trafia do pliku swojego obszaru; tutaj co najwyżej jedna linijka streszczenia.
 | §2, 2a, 2b | moduły, zależności, URL-e, gotowość do wydzielenia, ponawianie zdarzeń, pula async | `docs/agent/architektura.md` |
 | §4, §6 | tabele i migracje, model domeny, konwencje warstwy danych, cache katalogu | `docs/agent/model-i-dane.md` |
 | §5 | punktacja, rynki sezonowe, rozliczanie, VOID/ABD/PST, skuteczność, blokada punktów | `docs/agent/scoring.md` |
-| §7, 7a–7f, §8 | security, auth passwordless, push, OpenAPI, błędy, RODO, usunięcie konta, sekrety, logi | `docs/agent/bezpieczenstwo.md` |
+| §7, 7a–7g, §8 | security, auth passwordless, push, OpenAPI, błędy, RODO, usunięcie konta, petycje, sekrety, logi | `docs/agent/bezpieczenstwo.md` |
 | §9 | docker-compose, produkcja, Caddy, mock API-Football, mail | `docs/agent/infra.md` |
 | §10 | klient API-Football, limity, flagi `covers_*`, synchronizacje | `docs/agent/api-football.md` |
 | §11 | otwarte decyzje i wszystkie „Rozstrzygnięte …" | `docs/agent/decyzje.md` |
@@ -55,7 +55,7 @@ jedno — zmień oba (i tabelę w `docs/agent/architektura.md`).
 | moduł | zależy od | odpowiedzialność |
 |---|---|---|
 | `football` | `shared` | sync i odczyt API-Football; pierwszy kandydat do wydzielenia — trzymaj najczyściej |
-| `users` | `shared` | profil, konto, tożsamość passwordless |
+| `users` | `shared`, `config` | profil, konto, tożsamość passwordless; maile wysyła przez `config.mail` |
 | `groups` | `shared`, `users`, `notifications` | grupy, członkostwo, sezony grupy, `PointRuleset` |
 | `predictions` | `shared`, `football`, `groups`, `users`, `notifications` | typy, deadline, widoczność cudzych typów, ranking meczu |
 | `scoring` | `shared`, `predictions`, `football`, `groups` | rozliczanie po meczu |
@@ -65,6 +65,7 @@ jedno — zmień oba (i tabelę w `docs/agent/architektura.md`).
 | `ranks` | `shared`, `predictions` | drabinka 27 progów, pasek dywizji, sezony rang |
 | `achievements` | `shared`, `predictions` | odznaki, bez punktów i bez pusha |
 | `moderation` | `shared`, `users` | zgłoszenia graczy i ich podgląd dla ADMIN-a; kary (K34) jeszcze nie |
+| `petitions` | `shared`, `config` | petycje kibiców ze strony: licznik i podpis z double opt-in; podpisujący to nie konta |
 | `shared` | — | typy bazowe i zdarzeń, interfejsy odwracające zależności; **bez logiki domenowej** |
 
 `config` to konfiguracja aplikacji, nie moduł. Kto włada którymi URL-ami — `docs/agent/architektura.md`.

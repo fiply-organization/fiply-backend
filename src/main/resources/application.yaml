@@ -155,6 +155,10 @@ app:
       capacity: ${MAIL_QUEUE_CAPACITY:1000}
       attempts: ${MAIL_QUEUE_ATTEMPTS:3}
       retry-delay: ${MAIL_QUEUE_RETRY_DELAY:2s}
+  petitions:
+    confirm-ttl: ${PETITIONS_CONFIRM_TTL:7d}
+    resend-spacing: ${PETITIONS_RESEND_SPACING:10m}
+    cleanup-cron: ${PETITIONS_CLEANUP_CRON:0 40 5 * * *}
   auth:
     issuer: ${AUTH_ISSUER:https://api.fiply.local}
     access-ttl: ${AUTH_ACCESS_TTL:15m}

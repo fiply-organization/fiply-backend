@@ -1,6 +1,5 @@
-package com.fiply.users.internal.mail;
+package com.fiply.config.mail;
 
-import com.fiply.users.internal.identity.AuthProperties;
 import jakarta.mail.BodyPart;
 import jakarta.mail.Multipart;
 import jakarta.mail.Part;
@@ -12,7 +11,6 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.mail.javamail.JavaMailSender;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -28,15 +26,8 @@ class MailOutboxTest {
     private static final Locale POLISH = Locale.of("pl");
 
     private final JavaMailSender mailSender = mock(JavaMailSender.class);
-    private final MailOutbox outbox = new MailOutbox(mailSender, authProperties(),
+    private final MailOutbox outbox = new MailOutbox(mailSender, "noreply@fiply.app",
             new MailProperties("Fiply", "https://fiply.app", "https://fiply.app/apple-touch-icon.png"), messages());
-
-    private static AuthProperties authProperties() {
-        return new AuthProperties("iss", Duration.ofMinutes(15), Duration.ofDays(30), Duration.ofSeconds(30), Duration.ofMinutes(10),
-                Duration.ofMinutes(30), "noreply@fiply.app", null,
-                new AuthProperties.CodeSends(5, Duration.ofHours(1), Duration.ofSeconds(60)),
-                new AuthProperties.Cookie(true, "Strict"));
-    }
 
     private static ResourceBundleMessageSource messages() {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
