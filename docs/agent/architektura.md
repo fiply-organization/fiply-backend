@@ -17,7 +17,7 @@ Moduły (`com.fiply.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 | moduł | zależy od | odpowiedzialność |
 |---|---|---|
 | `football` | `shared` | sync + odczyt danych z API-Football; scheduler, cache. Profil I/O-heavy. **Pierwszy kandydat do wydzielenia** — trzymaj najczystiej. |
-| `users` | `shared` | profil, punkty, rangi. Tożsamość passwordless (§7a). |
+| `users` | `shared`, `config` | profil, punkty, rangi. Tożsamość passwordless (§7a). Od `config` bierze tylko wysyłkę maili (`config.mail`). |
 | `groups` | `shared`, `users`, `notifications` | grupy, członkostwo, ligi grupy, `PointRuleset`. Zależność od `users` wyłącznie prezentacyjna (nick/avatar członka); od `notifications` dla pusha do właściciela, gdy ktoś dołączy kodem (§7c). |
 | `predictions` | `shared`, `football`, `groups`, `users`, `notifications` | typy usera; walidacja deadline'u, zamrażanie `oddSnapshot`. Warstwa społeczna ekranu meczu. |
 | `scoring` | `shared`, `predictions`, `football`, `groups` | rozliczanie po meczu, aktualizacja rankingów. |
@@ -27,10 +27,13 @@ Moduły (`com.fiply.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 | `ranks` | `shared`, `predictions` | drabinka rang (27 progów) w **sezonach rang** (jesień/wiosna), pasek dywizji, historia awansów/spadków i wykres dnia. Pasek rusza się ze **skutecznością z okna ostatnich 50 rozliczonych typów meczowych** względem oczekiwań dywizji, więc spada tak samo jak rośnie (§11, 2026-09-29). |
 | `achievements` | `shared`, `predictions` | odznaki (12 progów na czterech licznikach). Nadawane po rozliczeniu, **bez punktów** — nie zmieniają gry. Pusha o odznace **nie ma** (decyzja aplikacji 71, przyjęta przez usera 2026-10-05), więc moduł nie zależy od `notifications`. |
 | `moderation` | `shared`, `users` | zgłoszenia graczy (jeden wiersz na trójkę zgłaszający–zgłoszony–powód, powtórka tego samego powodu odświeża tylko czas; licznik liczy różnych zgłaszających — decyzja usera 2026-10-29) i ich lista dla ADMIN-a (decyzje usera 2026-10-12). Od `users` bierze tylko `isActive` i nick do listy. Kto obsługuje zgłoszenia i jakie są kary (K33, K34) — otwarte. |
+| `petitions` | `shared`, `config` | petycje kibiców ze strony (pierwsza: Złota Piłka 2020 dla Lewandowskiego, decyzja usera 2026-10-29): licznik i podpis z potwierdzeniem mailem. Podpisujący **nie są kontami** — moduł nie zna `users`. Szczegóły w `docs/agent/bezpieczenstwo.md` §7g. |
 | `shared` | — | wspólne typy bazowe i typy zdarzeń. BEZ logiki domenowej. |
 
 `config` to nie moduł Modulitha, tylko konfiguracja aplikacji (`SecurityConfig`,
-`ClockConfig`, `AppJwtAuthenticationConverter`, `OpenApiConfig`).
+`ClockConfig`, `AppJwtAuthenticationConverter`, `OpenApiConfig`). Od 2026-10-29 mieszka tu też wysyłka maili
+(`config.mail`: `MailOutbox`, `MailQueue`, `BrandedMail`), przeniesiona z `users`, żeby `petitions` mógł wysyłać
+maile bez zależności od `users` (decyzja usera). Moduł, który z niej korzysta, ma `config` w `allowedDependencies`.
 
 **Zależność od `users` jest WYŁĄCZNIE prezentacyjna.** Mają ją `groups`, `predictions`,
 `leaderboard` i `friends`, i w każdym z nich sprowadza się do jednego `UsersDirectoryAdapter`, który woła
@@ -150,7 +153,7 @@ wiedzieć:
   w kolejce za ~8000 zadaniami przeliczeń po rozliczeniu i przychodził po 38 s
   (`docs/raporty/obciazenie-2026-10.md`, scenariusz 2). Pilnuje tego `AfterCommitListenersTest`.
 - **Maile z kodem mają własną pulę `mailExecutor`** (4 wątki, kolejka 1000, `app.mail.queue.*`, 2026-10-19):
-  `MailQueue` w `users`, uzasadnienie w `docs/agent/bezpieczenstwo.md` §7a. To **jedyna** pula z ograniczoną
+  `config.mail.MailQueue`, uzasadnienie w `docs/agent/bezpieczenstwo.md` §7a. To **jedyna** pula z ograniczoną
   kolejką — pełna odmawia (`TaskRejectedException` → 503), zamiast rosnąć bez końca, i dlatego ma sztywne
   `maxPoolSize`. Pule listenerów zostają nieograniczone (zakleszczenie przy limicie, wyżej).
 

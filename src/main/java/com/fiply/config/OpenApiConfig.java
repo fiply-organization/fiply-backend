@@ -84,13 +84,19 @@ class OpenApiConfig {
             if (RateLimitedPaths.covers(path)) {
                 item.readOperations().forEach(operation -> operation.getResponses()
                         .addApiResponse(String.valueOf(HttpStatus.TOO_MANY_REQUESTS.value()), new ApiResponse()
-                                .description("Too many requests: 20 a minute from one address across every "
-                                        + "path under this prefix, and separately a cap on how many sign-in "
-                                        + "codes one email address may ask for, at most one a minute. "
-                                        + "Retry-After carries the seconds to wait")
+                                .description(tooManyRequests(path))
                                 .content(problemContent())));
             }
         });
+    }
+
+    private static String tooManyRequests(String path) {
+        String perAddress = "Too many requests: 20 a minute from one address across every rate-limited path";
+        if (path.startsWith("/api/petition-signatures")) {
+            return perAddress + ". Retry-After carries the seconds to wait";
+        }
+        return perAddress + ", and separately a cap on how many sign-in codes one email address may ask for, "
+                + "at most one a minute. Retry-After carries the seconds to wait";
     }
 
     private static void declareSuccess(ApiResponses responses, String code) {
