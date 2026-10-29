@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -84,13 +85,17 @@ class GroupController {
 
     @Operation(summary = "Which group an invite code leads to",
             description = "Reads the group behind the code without joining it, so the app can show an invitation "
-                    + "card before POST /join. Case, spaces and a dash in the code do not matter.")
+                    + "card before POST /join. Case, spaces and a dash in the code do not matter. A \"from\" token "
+                    + "that is unknown or belongs to somebody who has left only leaves invitedBy empty")
     @ApiResponse(responseCode = "404", description = "No group answers to that code: it is unknown or was "
             + "replaced by a new one")
     @GetMapping("/by-code/{code}")
     GroupInvitation byCode(@Parameter(description = "The code from the invitation link", example = "7X3K9QMF")
-                           @PathVariable String code) {
-        return queryService.invitation(code);
+                           @PathVariable String code,
+                           @Parameter(description = "The \"from\" token from the invitation link: the sharing "
+                                   + "member's GroupDetail.shareToken", example = "K7MQ2XW9PRTA")
+                           @RequestParam(required = false) String from) {
+        return queryService.invitation(code, from);
     }
 
     @Operation(summary = "Join a group with an invite code",

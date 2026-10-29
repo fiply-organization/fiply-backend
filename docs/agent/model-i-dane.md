@@ -66,13 +66,9 @@ migracje `V1`–`V23`, 38 tabel (36 aplikacyjnych + `event_publication` Modulith
   indeksu nie użyje**, bo nie zna daty i zaniża liczbę wierszy, więc wybiera Seq Scan i sort na dysku
   (pomiar 2026-10-14: 160 ms zamiast 32 ms). Dlatego `RankLadderService.ladder` zaczyna transakcję od
   `planWithActualValues()` (`set_config('plan_cache_mode', 'force_custom_plan', true)`, tylko do końca tej
-  transakcji). **Nie usuwaj tego** — wynik wygląda tak samo, różnicę widać dopiero pod obciążeniem.
-  Od 2026-10-14 (C2) wariant „wszyscy” nie idzie do bazy przy każdym wejściu: `PreviousPositions` liczy
-  pozycje całej tabeli raz na dobę i zakres dywizji, trzyma je w Redisie jako hash
-  `ranks:previous:{sport}:{sezon}:{dzień}:{min}:{max}:{generacja}` (26 h) i czyta tylko graczy ze strony.
-  Hash powstaje pod kluczem tymczasowym i wchodzi `RENAME`-em, więc nikt nie czyta połowy. Przeliczenie
-  rangi, które przepisze **dzień sprzed dziś**, oraz usunięcie gracza podbijają `ranks:previous:{sport}:generation`
-  po commicie. Krąg znajomych nadal liczy się zapytaniem, bo jest mały.
+  transakcji). Od 2026-10-29 zapytań „wczorajszej pozycji” nie ma (ruchu w rankingach nie liczymy,
+  `decyzje.md`), więc indeks i `planWithActualValues()` straciły pierwotny powód; zostały, bo ich
+  usunięcie wymaga osobnego pomiaru tabeli rangi.
 - **`V17` (football), `V18` (groups)** — usunięte indeksy będące prefiksem unikatu na tej samej tabeli
   (`idx_seasons_league`, `idx_fixture_lineups_fixture`, `idx_fixture_lineup_players_lineup`,
   `idx_fixture_statistics_fixture`, `idx_group_members_group`, `idx_group_leagues_group`). Zapytania obsługuje
@@ -127,6 +123,9 @@ migracje `V1`–`V23`, 38 tabel (36 aplikacyjnych + `event_publication` Modulith
 - **`V27` (football)** — `bracket_paths`: ścieżka drabinki z losowania wpisana przez admina, jedna runda na sezon,
   pary w kolejności drabinki (`position`) po `apiId` obu drużyn (#98, `docs/agent/decyzje.md`). Nowa tabela,
   więc zgodna wstecz.
+- **`V31` (groups)** — `group_members.share_token`: token udostępniającego w linku zaproszenia (`?from=`,
+  `docs/agent/decyzje.md`). Domyślna wartość jest losowa dla każdego wiersza, więc obecni członkowie dostają
+  token od razu, a stara wersja aplikacji przy blue/green dalej wstawia członków bez tej kolumny. Zgodna wstecz.
 
 ⚠️ **Produkcja działa od 2026-10-12, więc każda zmiana schematu to nowy plik na końcu** (`V12` i dalej) —
 Flyway sprawdza sumy kontrolne i edycja wdrożonej migracji wywraca start backendu na prod. Nazwa pliku

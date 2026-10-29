@@ -27,7 +27,6 @@ class RankLadderService implements RankLadderApi {
     private final PlayerRankSeasonRepository playerSeasons;
     private final RankCalendar calendar;
     private final RankEngine engine;
-    private final PreviousPositions previousPositions;
 
     @Override
     @Transactional(readOnly = true)
@@ -64,36 +63,9 @@ class RankLadderService implements RankLadderApi {
         }
         if (viewerMissing && from < total && from + size >= total) {
             entries.add(new LadderEntry(viewer, RankTier.UNRANKED, 0, engine.minPredictions(), null, total,
-                    unranked + 1, null));
+                    unranked + 1));
         }
-        return new LadderPage(seasonKey, total, from, withPreviousPositions(entries, stored, seasonKey, today,
-                players, bounds));
-    }
-
-    private List<LadderEntry> withPreviousPositions(List<LadderEntry> entries, String sport, String seasonKey,
-                                                    LocalDate today, List<UUID> players,
-                                                    Bounds bounds) {
-        if (entries.isEmpty()) {
-            return List.of();
-        }
-        List<UUID> pageUsers = entries.stream().map(LadderEntry::userId).toList();
-        Map<UUID, Integer> previous = players == null
-                ? previousPositions.ofEveryone(sport, seasonKey, today, bounds.min(), bounds.max(), pageUsers)
-                : previousInCircle(sport, seasonKey, today, players, bounds, pageUsers);
-        return entries.stream()
-                .map(entry -> new LadderEntry(entry.userId(), entry.tier(), entry.progress(), entry.progressTarget(),
-                        entry.accuracy(), entry.position(), entry.placeInTier(), previous.get(entry.userId())))
-                .toList();
-    }
-
-    private Map<UUID, Integer> previousInCircle(String sport, String seasonKey, LocalDate today, List<UUID> players,
-                                                Bounds bounds, List<UUID> pageUsers) {
-        Map<UUID, Integer> previous = new HashMap<>();
-        for (PlayerRankSeasonRepository.PreviousPosition row : playerSeasons.previousPositionsInCircle(sport,
-                seasonKey, today, players, bounds.min(), bounds.max(), pageUsers)) {
-            previous.put(UUID.fromString(row.getUserId()), row.getPosition().intValue());
-        }
-        return previous;
+        return new LadderPage(seasonKey, total, from, entries);
     }
 
     private static int ahead(Map<Integer, Integer> tierSizes, int tierIndex) {
@@ -108,9 +80,9 @@ class RankLadderService implements RankLadderApi {
         UUID userId = UUID.fromString(row.getUserId());
         return tier.isRanked()
                 ? new LadderEntry(userId, tier, (int) Math.floor(row.getBar()), BAR_TARGET, row.getAccuracy(),
-                position, placeInTier, null)
+                position, placeInTier)
                 : new LadderEntry(userId, tier, row.getSettledCount(), engine.minPredictions(), row.getAccuracy(),
-                position, placeInTier, null);
+                position, placeInTier);
     }
 
     static int aroundViewer(int viewerPosition, int total, int size) {

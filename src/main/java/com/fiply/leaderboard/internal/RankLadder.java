@@ -37,9 +37,8 @@ public record RankLadder(
                     + "counted over the same scope as position, so with scope=FRIENDS only among friends",
                     example = "3")
             int placeInTier,
-            @Schema(description = "Position on the ladder at the end of yesterday, over the same scope, so the "
-                    + "row can show movement; null when the player was not on it yet. A smaller number than "
-                    + "position means they have dropped") Integer previousPosition,
+            @Schema(description = "Always null: movement is no longer tracked. Kept so the contract does "
+                    + "not change", deprecated = true) Integer previousPosition,
             @Schema(description = "True on the row of the player asking") boolean me
     ) {
     }

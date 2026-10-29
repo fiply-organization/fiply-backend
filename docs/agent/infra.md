@@ -35,7 +35,7 @@ narzędzia deweloperskie nie mają czego szukać obok produkcyjnej bazy. Sprawdz
   kontener dostawałby OOM-kill od jądra zamiast `OutOfMemoryError` od JVM. `redis` ma `REDIS_MEM_LIMIT`
   (768 MB) i `--maxmemory` 512 MB z **`noeviction`**: przy pełnej pamięci Redis ma **odmówić zapisu**,
   a nie po cichu wyrzucić klucz. Pierwotny powód (ranking punktowy jako sorted set bez kopii w bazie)
-  zniknął 2026-10-14 razem z tym rankingiem; dziś Redis trzyma rate-limit, cache i dzienne migawki.
+  zniknął 2026-10-14 razem z tym rankingiem; dziś Redis trzyma rate-limit i cache.
 - **Rotacja logów** — kotwica `x-logging` (`json-file`, 5 × 20 MB) na każdej usłudze. Bez niej logi
   Dockera rosną do zapełnienia dysku.
 - **Czas zamykania.** `stop_grace_period: 45s` dla `backend`, bo Docker domyślnie daje 10 s, a asynchroniczne

@@ -20,6 +20,10 @@ public record GroupDetail(
                 + "rotate it, and removing a member rotates it automatically. Eight characters with no separator, "
                 + "from an alphabet without look-alikes", example = "7X3K9QMF")
         String inviteCode,
+        @Schema(description = "The caller's own token for an invitation link, /join/{inviteCode}?from={shareToken}, "
+                + "so whoever opens it sees who invited them. It stops working once the caller leaves the group",
+                example = "K7MQ2XW9PRTA")
+        String shareToken,
         List<Member> members,
         @Schema(description = "apiIds of the tracked competitions being played right now, from the first "
                 + "kickoff of their season to the end of its last match. None of them may leave the group "

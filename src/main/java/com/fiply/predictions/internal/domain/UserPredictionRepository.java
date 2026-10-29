@@ -194,13 +194,10 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
               and concat(cast(coalesce(p.fixtureLeagueApiId, p.leagueApiId) as String), ':',
                          cast(coalesce(p.fixtureSeasonYear, p.seasonYear) as String)) in :seasonKeys
               and p.settledAt is not null
-              and (:allTime = true or p.settledAt < :settledBefore)
             group by p.userId
             """)
     List<UserTally> tallySeasons(@Param("userIds") Collection<UUID> userIds,
-                                       @Param("seasonKeys") Collection<String> seasonKeys,
-                                       @Param("allTime") boolean allTime,
-                                       @Param("settledBefore") OffsetDateTime settledBefore);
+                                       @Param("seasonKeys") Collection<String> seasonKeys);
 
     @Query("""
             select new com.fiply.predictions.internal.domain.UserSeasonPoints(

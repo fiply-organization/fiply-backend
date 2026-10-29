@@ -2182,6 +2182,14 @@
                 "by-code",
                 ":code"
               ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "K7MQ2XW9PRTA",
+                  "description": "The \"from\" token from the invitation link: the sharing member's GroupDetail.shareToken",
+                  "disabled": true
+                }
+              ],
               "variable": [
                 {
                   "key": "code",
@@ -2190,7 +2198,7 @@
                 }
               ]
             },
-            "description": "Reads the group behind the code without joining it, so the app can show an invitation card before POST /join. Case, spaces and a dash in the code do not matter.\n\nResponses:\n- **200** OK\n- **404** No group answers to that code: it is unknown or was replaced by a new one"
+            "description": "Reads the group behind the code without joining it, so the app can show an invitation card before POST /join. Case, spaces and a dash in the code do not matter. A \"from\" token that is unknown or belongs to somebody who has left only leaves invitedBy empty\n\nResponses:\n- **200** OK\n- **404** No group answers to that code: it is unknown or was replaced by a new one"
           },
           "response": []
         },

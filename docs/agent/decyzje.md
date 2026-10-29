@@ -244,13 +244,14 @@ nazywa Ligę Mistrzów `Cup`, więc typ nie mówi nic o tym, czy jest tabela alb
 (`%final%`/`%knockout%`/`%round of%`). Przed losowaniem drabinki `hasKnockout` jest `false` i to
 jest poprawna odpowiedź — rund uczymy się z meczów.
 
-**`previousRank` w rankingu grupy to pozycja z dziennej migawki**, nie kolumna. Cron
-`app.leaderboard.snapshot-cron` (04:00) zapisuje w Redisie tylko **chwilę** migawki
-(`MovementSnapshot`, klucz `leaderboard:global:previous:at` — nazwa historyczna, zostawiona, żeby
-wdrożenie nie zgubiło strzałek), a pozycję „przed” liczy się z punktów rozliczonych przed tą chwilą.
-Migawka **nie może** ruszać się razem z wynikiem — w tym cała jej wartość. Zakończony sezon nie ma
-ruchu, więc `previousRank` jest tam `null`. Globalny ranking punktowy z kopią wczorajszego sorted setu
-(`leaderboard:global`, `…:previous`, `leaderboard:calculated-at`) usunięto 2026-10-14.
+**Ruchu w rankingach nie liczymy od 2026-10-29** (prośba Patryka: aplikacja przestała pokazywać strzałki
+i kreskę). `LeaderboardRow.previousRank` i `RankLadderRow.previousPosition` **zostają w kontrakcie, zawsze
+`null`** (`deprecated` w OpenAPI), żeby nie zmieniać typów po stronie aplikacji. Zniknęły: cron
+`app.leaderboard.snapshot-cron` z `MovementSnapshot` (klucz `leaderboard:global:previous:at`),
+`PreviousPositions` (hashe `ranks:previous:*`), zapytania „wczorajszej pozycji” po `rank_days`
+i `PlayerTallyApi.inSeasonsSettledBefore`. Sam `rank_days` zostaje — karmi wykres formy.
+Gdyby ruch wracał: wcześniej grupa liczyła pozycję z punktów rozliczonych przed chwilą dziennej migawki
+(04:00), a tabela rangi z ostatniego dnia `rank_days` sprzed dziś (historia w gicie).
 
 **Login jest nazwą wyświetlaną, nie uchwytem.** Wzorzec `[a-zA-Z0-9_]{3,20}` odrzucał „Paweł",
 „Michał" i „Anna-Maria" na pierwszym ekranie po rejestracji, czyli przy wpisaniu własnego imienia.
@@ -551,12 +552,9 @@ w `docs/todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi 
     godzinie po ostatnim gwizdku znikałby z tabeli końcowej. Punkty w tabeli końcowej liczą się dalej na
     żywo, bo rynki sezonowe rozstrzygają się po finale; zamrożony jest skład, nie liczby.
   - **Kontrakt:** `GET /api/leaderboard?groupId=` to aktywne sezony („Wszystkie aktywne rozgrywki”),
-    `&leagueApiId=&season=` jeden sezon, a sezon zakończony wraca z `finished = true` i `previousRank = null`.
+    `&leagueApiId=&season=` jeden sezon, a sezon zakończony wraca z `finished = true`.
     `GroupDetail.seasons` wylicza sezony grupy z etykietą („25/26”) i stanem `UPCOMING`/`IN_PLAY`/`FINISHED`;
     `leagueApiIds` w `GroupDetail` i `GroupInfo` to już tylko aktywne.
-  - **`previousRank` w grupie liczy się z tej samej sumy „rozliczone przed migawką”** (`settled_at` przed
-    chwilą dziennej migawki, którą `LeaderboardSnapshotJob` zapisuje obok niej w Redisie), więc nie trzeba
-    drugiej migawki per grupa i per sezon.
 - **Wspólne miejsca 1, 1, 3**, remis rozstrzyga skuteczność, potem nazwa. Zastępuje `standingOrder`
   (punkty, potem login) z 2026-09-07. **Wdrożone 2026-09-28:** miejsca są wspólne w rankingu globalnym,
   grupowym, znajomych, w `previousRank` i w `myRank`, a wiersze wewnątrz remisu idą po skuteczności
@@ -674,8 +672,7 @@ Cztery rzeczy, które trzeba o niej wiedzieć:
 - **Na tabeli jest każdy z rozliczonym typem meczowym w sezonie rang, a pytający zawsze** — gdy nie ma
   jeszcze żadnego, dopisuje go serwer na samym dole jako `UNRANKED` 0/15.
 - **Miejsce jest dwa razy**: `position` na całej tabeli i `placeInTier`, liczone od 1 w każdej dywizji
-  (tak rysuje makieta). `previousPosition` to pozycja **na koniec wczoraj** w tym samym zakresie, liczona
-  z `rank_days` (stąd `rank_days.tier_index`), więc tabela rangi nie potrzebuje osobnej migawki.
+  (tak rysuje makieta). `previousPosition` jest od 2026-10-29 zawsze `null` (ruchu nie liczymy, wyżej).
 - **Kursor idzie w obie strony**: `nextCursor` to pierwszy wiersz pod stroną, `previousCursor` („-N”) kończy
   się tuż nad nią i przy górze tabeli daje krótszą stronę zamiast powtarzać wiersze; `around=ME` otwiera
   stronę z pytającym na środku.
@@ -728,6 +725,11 @@ materializować (§5). Rozjazd „stawki grupy na ekranie meczu ≠ tabela grupy
   (prośba Patryka) czyta nazwę, liczbę członków, `leagueApiIds` i `alreadyMember` **bez dołączania**, z tą samą
   normalizacją kodu i 404 dla kodu nieznanego albo wymienionego. Zwraca też `groupId`, żeby członek mógł od razu
   wejść do grupy; to nie osłabia rotacji, bo kto ma ważny kod, i tak może dołączyć i zobaczyć id.
+  Od 2026-10-29 karta ma też `memberPreview` (do trzech najstarszych członków, jak `GroupInfo`) i `invitedBy`:
+  link `/join/KOD?from=TOKEN` niesie **`group_members.share_token`** udostępniającego (`GroupDetail.shareToken`,
+  własny dla każdego członka, `V31`). Token jest kolumną członkostwa, nie osobną tabelą, więc wyjście,
+  usunięcie z grupy i usunięcie konta same go unieważniają — bez kontrybutora RODO. Token nieznany albo
+  osoby spoza grupy daje `invitedBy = null`, nie błąd. Podszyć się nie da, bo token zna tylko jego właściciel.
   Alfabet kodu jest bez znaków mylących (`0/O/1/I/L`), a wejście **odsiewa wszystko, co nie jest znakiem
   kodu** — wielkość liter, spacje i myślnik (poprawione 2026-09-13), więc `twng2ycd`, `TWNG 2YCD`
   i `TWNG-2YCD` wchodzą tak samo; dotąd normalizacja robiła sam `trim().toUpperCase()` i spacja

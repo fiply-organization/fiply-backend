@@ -28,7 +28,6 @@ import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -45,7 +44,6 @@ public class RankService {
     private final CurrentUserPort currentUserPort;
     private final RankCalendar calendar;
     private final RankEngine engine;
-    private final PreviousPositions previousPositions;
     private final Clock clock;
 
     @Transactional
@@ -62,9 +60,7 @@ public class RankService {
                     .map(bet -> new RankEngine.Bet(bet.id(), bet.betType(), bet.points(), bet.maxPoints(),
                             bet.settledAt()))
                     .toList();
-            if (persist(userId, sport, season.key(), engine.replay(bets, calendar.zone()), today)) {
-                previousPositions.forgetAfterCommit(sport);
-            }
+            persist(userId, sport, season.key(), engine.replay(bets, calendar.zone()));
         }
     }
 
@@ -133,7 +129,6 @@ public class RankService {
         changeRepository.deleteAllOf(userId);
         dayRepository.deleteAllOf(userId);
         playerSeasons.deleteAllOf(userId);
-        previousPositions.forgetAfterCommit(RankSport.STORED_FOOTBALL);
     }
 
     private <T> T ofVisible(UUID playerId, String sport, BiFunction<UUID, String, T> read) {
@@ -151,13 +146,13 @@ public class RankService {
         return record;
     }
 
-    private boolean persist(UUID userId, String sport, String seasonKey, RankEngine.Result result, LocalDate today) {
+    private void persist(UUID userId, String sport, String seasonKey, RankEngine.Result result) {
         Optional<PlayerRankSeason> existing = playerSeasons.findByUserIdAndSportAndSeasonKey(userId, sport, seasonKey);
         if (result.settledCount() == 0) {
             changeRepository.deleteSeason(userId, sport, seasonKey);
-            int removedDays = dayRepository.deleteSeason(userId, sport, seasonKey);
+            dayRepository.deleteSeason(userId, sport, seasonKey);
             existing.ifPresent(playerSeasons::delete);
-            return removedDays > 0;
+            return;
         }
         PlayerRankSeason row = existing.orElseGet(() -> PlayerRankSeason.of(userId, sport, seasonKey));
         row.apply(new PlayerRankSeason.Snapshot(result.settledCount(), result.tier(),
@@ -172,11 +167,11 @@ public class RankService {
                         change.from() == null ? null : RankEngine.tierOf(change.from()),
                         RankEngine.tierOf(change.to()), change.barAfter(), change.betId(), change.at()))
                 .toList());
-        return replaceDays(userId, sport, seasonKey, result.days().stream()
+        replaceDays(userId, sport, seasonKey, result.days().stream()
                 .map(day -> RankDay.of(userId, sport, seasonKey, day.day(), RankEngine.tierOf(day.division()),
                         day.division() == null ? UNRANKED_INDEX : day.division(), day.bar(), day.settledCount(),
                         day.accuracy()))
-                .toList(), today);
+                .toList());
     }
 
     private void replaceChanges(UUID userId, String sport, String seasonKey, List<RankChange> wanted) {
@@ -192,7 +187,7 @@ public class RankService {
         changeRepository.saveAll(wanted.subList(kept, wanted.size()));
     }
 
-    private boolean replaceDays(UUID userId, String sport, String seasonKey, List<RankDay> wanted, LocalDate today) {
+    private void replaceDays(UUID userId, String sport, String seasonKey, List<RankDay> wanted) {
         Map<LocalDate, RankDay> stored = dayRepository.findByUserIdAndSportAndSeasonKeyOrderByDay(userId, sport,
                 seasonKey).stream().collect(Collectors.toMap(RankDay::getDay, Function.identity()));
         List<RankDay> stale = new ArrayList<>();
@@ -211,8 +206,6 @@ public class RankService {
             dayRepository.deleteAllInBatch(stale);
         }
         dayRepository.saveAll(fresh);
-        return Stream.concat(stale.stream(), fresh.stream())
-                .anyMatch(day -> day.getDay().isBefore(today));
     }
 
     private RankView rankFor(UUID userId, String sport) {

@@ -9,9 +9,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -23,8 +20,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 class PlayerTallyApiImpl implements PlayerTallyApi {
-
-    private static final OffsetDateTime UNUSED = OffsetDateTime.of(1970, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC);
 
     private final UserPredictionRepository repository;
 
@@ -38,13 +33,10 @@ class PlayerTallyApiImpl implements PlayerTallyApi {
 
     @Override
     public Map<UUID, Tally> inSeasons(Collection<UUID> userIds, Collection<CompetitionSeason> seasons) {
-        return seasonal(userIds, seasons, true, UNUSED);
-    }
-
-    @Override
-    public Map<UUID, Tally> inSeasonsSettledBefore(Collection<UUID> userIds, Collection<CompetitionSeason> seasons,
-                                                   Instant settledBefore) {
-        return seasonal(userIds, seasons, false, settledBefore.atOffset(ZoneOffset.UTC));
+        if (userIds.isEmpty() || seasons.isEmpty()) {
+            return Map.of();
+        }
+        return toMap(repository.tallySeasons(userIds, keysOf(seasons)));
     }
 
     @Override
@@ -59,14 +51,6 @@ class PlayerTallyApiImpl implements PlayerTallyApi {
                     .put(new CompetitionSeason(row.leagueApiId(), row.seasonYear()), row.points());
         }
         return points;
-    }
-
-    private Map<UUID, Tally> seasonal(Collection<UUID> userIds, Collection<CompetitionSeason> seasons,
-                                      boolean allTime, OffsetDateTime settledBefore) {
-        if (userIds.isEmpty() || seasons.isEmpty()) {
-            return Map.of();
-        }
-        return toMap(repository.tallySeasons(userIds, keysOf(seasons), allTime, settledBefore));
     }
 
     private static List<String> keysOf(Collection<CompetitionSeason> seasons) {
