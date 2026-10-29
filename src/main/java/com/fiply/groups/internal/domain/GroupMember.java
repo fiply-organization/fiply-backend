@@ -42,12 +42,16 @@ public class GroupMember {
     @Column(name = "joined_at", nullable = false)
     private OffsetDateTime joinedAt;
 
+    @Column(name = "share_token", nullable = false)
+    private String shareToken;
+
     public static GroupMember join(Group group, UUID userId, MemberRole role, OffsetDateTime joinedAt) {
         GroupMember member = new GroupMember();
         member.group = group;
         member.userId = userId;
         member.role = role;
         member.joinedAt = joinedAt;
+        member.shareToken = InviteCode.shareToken();
         return member;
     }
 

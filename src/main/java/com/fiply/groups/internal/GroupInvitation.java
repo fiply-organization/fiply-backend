@@ -1,5 +1,6 @@
 package com.fiply.groups.internal;
 
+import com.fiply.groups.GroupMemberPreview;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
@@ -11,6 +12,12 @@ public record GroupInvitation(
         UUID groupId,
         String name,
         @Schema(description = "How many players are in the group, owner included") long memberCount,
+        @Schema(description = "The first few members by join date, oldest first, the same as "
+                + "GroupInfo.memberPreview. Never more than three; memberCount is the whole group")
+        List<GroupMemberPreview> memberPreview,
+        @Schema(description = "Who shared the link, from its \"from\" token (GroupDetail.shareToken). Null when "
+                + "the link has no token, or its owner is no longer in the group")
+        GroupMemberPreview invitedBy,
         @Schema(description = "apiIds of the competitions whose season the group is playing now, finished "
                 + "seasons excluded; the same list as GroupDetail.leagueApiIds") List<Long> leagueApiIds,
         @Schema(description = "True when the caller is already in the group, so the app can open it instead "

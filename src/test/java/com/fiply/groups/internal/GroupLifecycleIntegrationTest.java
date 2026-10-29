@@ -4,6 +4,7 @@ import com.fiply.IntegrationTest;
 import com.fiply.groups.GroupInfo;
 import com.fiply.groups.GroupMemberPreview;
 import com.fiply.groups.GroupRef;
+import com.fiply.groups.GroupMemberPreview;
 import com.fiply.groups.GroupsApi;
 import com.fiply.groups.internal.domain.MemberRole;
 import org.junit.jupiter.api.AfterEach;
@@ -175,7 +176,7 @@ class GroupLifecycleIntegrationTest {
         List<Long> leagues = queryService.detail(groupId).leagueApiIds();
         signedInAs(FRIEND);
 
-        GroupInvitation invitation = queryService.invitation(code.toLowerCase());
+        GroupInvitation invitation = queryService.invitation(code.toLowerCase(), null);
 
         assertThat(invitation.groupId()).isEqualTo(groupId);
         assertThat(invitation.name()).isEqualTo("IT Ekipa");
@@ -187,8 +188,40 @@ class GroupLifecycleIntegrationTest {
 
         joinWithTheCode(groupId);
 
-        assertThat(queryService.invitation(code).alreadyMember()).isTrue();
-        assertThat(queryService.invitation(code).memberCount()).isEqualTo(2);
+        assertThat(queryService.invitation(code, null).alreadyMember()).isTrue();
+        assertThat(queryService.invitation(code, null).memberCount()).isEqualTo(2);
+    }
+
+    @Test
+    void anInvitationShowsTheFirstMembersAndWhoSharedTheLink() {
+        UUID groupId = groupOwnedByOwner();
+        String code = inviteCodeOf(groupId);
+        signedInAs(FRIEND);
+        joinWithTheCode(groupId);
+        String friendsToken = queryService.detail(groupId).shareToken();
+        signedInAs(OWNER);
+        String ownersToken = queryService.detail(groupId).shareToken();
+        signedInAs(OUTSIDER);
+
+        GroupInvitation invitation = queryService.invitation(code, friendsToken);
+
+        assertThat(invitation.memberPreview()).extracting(GroupMemberPreview::userId).containsExactly(OWNER, FRIEND);
+        assertThat(invitation.memberPreview()).extracting(GroupMemberPreview::login).containsExactly("owner", "friend");
+        assertThat(invitation.invitedBy()).isNotNull();
+        assertThat(invitation.invitedBy().userId()).isEqualTo(FRIEND);
+        assertThat(invitation.invitedBy().login()).isEqualTo("friend");
+        assertThat(ownersToken).as("every member shares their own link").isNotEqualTo(friendsToken);
+        assertThat(queryService.invitation(code, null).invitedBy()).isNull();
+        assertThat(queryService.invitation(code, "NOTATOKEN").invitedBy()).as("a forged token names nobody")
+                .isNull();
+
+        signedInAs(FRIEND);
+        commandService.leave(groupId);
+        signedInAs(OUTSIDER);
+
+        assertThat(queryService.invitation(code, friendsToken).invitedBy())
+                .as("somebody who has left no longer invites anyone")
+                .isNull();
     }
 
     @Test
@@ -198,7 +231,7 @@ class GroupLifecycleIntegrationTest {
         commandService.rotateInviteCode(groupId);
         signedInAs(FRIEND);
 
-        assertThatThrownBy(() -> queryService.invitation(oldCode)).isInstanceOf(InvalidInviteCodeException.class);
+        assertThatThrownBy(() -> queryService.invitation(oldCode, null)).isInstanceOf(InvalidInviteCodeException.class);
     }
 
     @Test

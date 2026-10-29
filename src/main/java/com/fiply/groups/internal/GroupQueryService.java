@@ -1,5 +1,6 @@
 package com.fiply.groups.internal;
 
+import com.fiply.groups.GroupMemberPreview;
 import com.fiply.groups.internal.domain.Group;
 import com.fiply.groups.internal.domain.GroupLeagueRow;
 import com.fiply.groups.internal.domain.GroupMember;
@@ -20,10 +21,13 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
 public class GroupQueryService {
+
+    private static final int PREVIEW_SIZE = 3;
 
     private final GroupRepository groupRepository;
     private final GroupMemberRepository memberRepository;
@@ -53,6 +57,7 @@ public class GroupQueryService {
                 active,
                 me.isOwner(),
                 group.getInviteCode(),
+                me.getShareToken(),
                 members.stream()
                         .map(member -> toMember(member, profiles.get(member.getUserId())))
                         .sorted(Comparator.comparing(GroupDetail.Member::role)
@@ -64,13 +69,30 @@ public class GroupQueryService {
     }
 
     @Transactional(readOnly = true)
-    public GroupInvitation invitation(String code) {
+    public GroupInvitation invitation(String code, String from) {
         Group group = groupRepository.findByInviteCode(InviteCode.normalize(code))
                 .orElseThrow(() -> new InvalidInviteCodeException(code));
         boolean alreadyMember = memberRepository.findByGroupAndUserId(group, currentUserPort.currentUserId())
                 .isPresent();
+        List<UUID> preview = memberRepository.findByGroupOrderByJoinedAtAscIdAsc(group).stream()
+                .limit(PREVIEW_SIZE)
+                .map(GroupMember::getUserId)
+                .toList();
+        UUID inviter = from == null || from.isBlank() ? null : memberRepository.findByGroupAndShareToken(group, from)
+                .map(GroupMember::getUserId)
+                .orElse(null);
+        Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(
+                inviter == null ? preview : Stream.concat(preview.stream(), Stream.of(inviter)).distinct().toList());
         return new GroupInvitation(group.getId(), group.getName(), memberRepository.countByGroup(group),
+                preview.stream().map(member -> memberPreview(member, profiles)).toList(),
+                inviter == null ? null : memberPreview(inviter, profiles),
                 activeLeagues(seasonsOf(group.getId())), alreadyMember);
+    }
+
+    private static GroupMemberPreview memberPreview(UUID userId, Map<UUID, UserDirectoryPort.PlayerProfile> profiles) {
+        UserDirectoryPort.PlayerProfile profile = profiles.get(userId);
+        return new GroupMemberPreview(userId, profile == null ? null : profile.login(),
+                profile == null ? null : profile.avatar());
     }
 
     private List<GroupDetail.TrackedSeason> seasonsOf(UUID groupId) {

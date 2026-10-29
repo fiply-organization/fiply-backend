@@ -26,6 +26,8 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
 
     Optional<GroupMember> findByGroupAndUserId(Group group, UUID userId);
 
+    Optional<GroupMember> findByGroupAndShareToken(Group group, String shareToken);
+
     List<GroupMember> findByUserId(UUID userId);
 
     boolean existsByUserId(UUID userId);

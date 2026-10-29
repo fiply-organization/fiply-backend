@@ -123,6 +123,9 @@ migracje `V1`–`V23`, 38 tabel (36 aplikacyjnych + `event_publication` Modulith
 - **`V27` (football)** — `bracket_paths`: ścieżka drabinki z losowania wpisana przez admina, jedna runda na sezon,
   pary w kolejności drabinki (`position`) po `apiId` obu drużyn (#98, `docs/agent/decyzje.md`). Nowa tabela,
   więc zgodna wstecz.
+- **`V31` (groups)** — `group_members.share_token`: token udostępniającego w linku zaproszenia (`?from=`,
+  `docs/agent/decyzje.md`). Domyślna wartość jest losowa dla każdego wiersza, więc obecni członkowie dostają
+  token od razu, a stara wersja aplikacji przy blue/green dalej wstawia członków bez tej kolumny. Zgodna wstecz.
 
 ⚠️ **Produkcja działa od 2026-10-12, więc każda zmiana schematu to nowy plik na końcu** (`V12` i dalej) —
 Flyway sprawdza sumy kontrolne i edycja wdrożonej migracji wywraca start backendu na prod. Nazwa pliku

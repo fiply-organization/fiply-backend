@@ -725,6 +725,11 @@ materializować (§5). Rozjazd „stawki grupy na ekranie meczu ≠ tabela grupy
   (prośba Patryka) czyta nazwę, liczbę członków, `leagueApiIds` i `alreadyMember` **bez dołączania**, z tą samą
   normalizacją kodu i 404 dla kodu nieznanego albo wymienionego. Zwraca też `groupId`, żeby członek mógł od razu
   wejść do grupy; to nie osłabia rotacji, bo kto ma ważny kod, i tak może dołączyć i zobaczyć id.
+  Od 2026-10-29 karta ma też `memberPreview` (do trzech najstarszych członków, jak `GroupInfo`) i `invitedBy`:
+  link `/join/KOD?from=TOKEN` niesie **`group_members.share_token`** udostępniającego (`GroupDetail.shareToken`,
+  własny dla każdego członka, `V31`). Token jest kolumną członkostwa, nie osobną tabelą, więc wyjście,
+  usunięcie z grupy i usunięcie konta same go unieważniają — bez kontrybutora RODO. Token nieznany albo
+  osoby spoza grupy daje `invitedBy = null`, nie błąd. Podszyć się nie da, bo token zna tylko jego właściciel.
   Alfabet kodu jest bez znaków mylących (`0/O/1/I/L`), a wejście **odsiewa wszystko, co nie jest znakiem
   kodu** — wielkość liter, spacje i myślnik (poprawione 2026-09-13), więc `twng2ycd`, `TWNG 2YCD`
   i `TWNG-2YCD` wchodzą tak samo; dotąd normalizacja robiła sam `trim().toUpperCase()` i spacja
