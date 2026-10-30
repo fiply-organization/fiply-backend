@@ -4,7 +4,6 @@ import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.client.dto.fixture.FixtureDto;
 import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
 import com.fiply.football.internal.client.exception.ApiFootballException;
-import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.gateway.FixtureApiClient;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +18,6 @@ import org.springframework.web.client.RestClientException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -34,7 +32,6 @@ public class LineupSyncService {
 
     private final FootballSyncProperties properties;
     private final FixtureRepository fixtureRepository;
-    private final FixtureLineupRepository lineupRepository;
     private final FixtureApiClient fixtureApiClient;
     private final LineupSyncWriter writer;
     private final Clock clock;
@@ -51,8 +48,7 @@ public class LineupSyncService {
         if (candidates.isEmpty()) {
             return;
         }
-        Set<Long> alreadySynced = new HashSet<>(lineupRepository.findSyncedFixtureApiIds(candidates));
-        sync(candidates.stream().filter(apiId -> !alreadySynced.contains(apiId)).toList());
+        sync(candidates);
     }
 
     @Scheduled(fixedDelayString = "${football.sync.lineup-backfill-interval:PT6H}", initialDelayString = "PT4M")

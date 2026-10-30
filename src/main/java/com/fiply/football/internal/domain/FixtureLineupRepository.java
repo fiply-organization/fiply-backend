@@ -22,12 +22,6 @@ public interface FixtureLineupRepository extends JpaRepository<FixtureLineup, Lo
             """)
     List<FixtureLineup> findByFixtureApiId(@Param("fixtureApiId") long fixtureApiId);
 
-    @Query("select l.fixture.apiId from FixtureLineup l where l.fixture.apiId in :fixtureApiIds")
-    List<Long> findSyncedFixtureApiIds(@Param("fixtureApiIds") List<Long> fixtureApiIds);
-
-    @Query("select distinct l.fixture.apiId from FixtureLineup l where l.fixture.apiId in :fixtureApiIds and l.outfieldShirtColor is null")
-    List<Long> findFixtureApiIdsWithoutKit(@Param("fixtureApiIds") List<Long> fixtureApiIds);
-
     @Query("""
             select new com.fiply.football.internal.domain.PlayerCleanSheetRow(p.playerApiId, l.team.apiId, count(f))
             from FixtureLineupPlayer p

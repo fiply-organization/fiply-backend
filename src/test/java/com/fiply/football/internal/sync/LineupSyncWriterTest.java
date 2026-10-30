@@ -79,7 +79,7 @@ class LineupSyncWriterTest {
                 new LineupDto.Coach(5001L, "Hansi Flick", "coach.png"));
     }
 
-    private static LineupDto.PlayerSlot slot(long id, String name, Integer number, String pos, String grid) {
+    private static LineupDto.PlayerSlot slot(Long id, String name, Integer number, String pos, String grid) {
         return new LineupDto.PlayerSlot(new LineupDto.PlayerSlot.Player(id, name, number, pos, grid));
     }
 
@@ -137,7 +137,7 @@ class LineupSyncWriterTest {
     @Test
     void recordKits_fillsTheColoursOfAStoredLineUpWithoutTouchingItsPlayers() {
         FixtureLineup stored = FixtureLineup.fromApi(fixture, home);
-        stored.replacePlayers(List.of(FixtureLineupPlayer.fromApi(stored, 7001L, "Garcia", 1, "G", "1:1", true)));
+        stored.addPlayers(List.of(FixtureLineupPlayer.fromApi(stored, 7001L, "Garcia", 1, "G", "1:1", true)));
         when(lineupRepository.findByFixtureApiId(FIXTURE_API_ID)).thenReturn(List.of(stored));
 
         writer.recordKits(FIXTURE_API_ID, List.of(lineupDto()));
@@ -181,6 +181,69 @@ class LineupSyncWriterTest {
 
         verify(lineupRepository, never()).save(any());
         assertThat(existing.getPlayers()).hasSize(3);
+    }
+
+    @Test
+    void upsertLineups_keepsAPlayerTheProviderHasNoIdForYet() {
+        when(fixtureRepository.findDetailedByApiId(FIXTURE_API_ID)).thenReturn(Optional.of(fixture));
+        when(teamRepository.findByApiId(2001L)).thenReturn(Optional.of(home));
+        FixtureLineup created = FixtureLineup.fromApi(fixture, home);
+        when(lineupRepository.findByFixtureAndTeam(fixture, home)).thenReturn(Optional.empty());
+        when(lineupRepository.save(any(FixtureLineup.class))).thenReturn(created);
+        LineupDto dto = new LineupDto(new LineupDto.Team(2001L, "Mock United", null, COLORS), "3-4-2-1",
+                List.of(slot(7001L, "Garcia", 1, "G", "1:1"), slot(null, "Lamine N'Diaye", 6, "M", "3:1")),
+                List.of(slot(null, "Hakim Dongopandji", 30, "D", null), slot(null, "Jan Peries", 31, "M", null)),
+                null);
+
+        writer.upsertLineups(FIXTURE_API_ID, List.of(dto));
+
+        assertThat(created.getPlayers()).extracting(FixtureLineupPlayer::getPlayerName)
+                .containsExactlyInAnyOrder("Garcia", "Lamine N'Diaye", "Hakim Dongopandji", "Jan Peries");
+        assertThat(created.getPlayers()).filteredOn(player -> player.getPlayerApiId() == null).hasSize(3);
+    }
+
+    @Test
+    void upsertLineups_replacesAStoredSquadTheProviderHasSinceCorrected() {
+        when(fixtureRepository.findDetailedByApiId(FIXTURE_API_ID)).thenReturn(Optional.of(fixture));
+        when(teamRepository.findByApiId(2001L)).thenReturn(Optional.of(home));
+        FixtureLineup existing = FixtureLineup.fromApi(fixture, home);
+        existing.addPlayers(List.of(FixtureLineupPlayer.fromApi(existing, 7001L, "Garcia", 1, "G", "1:1", true)));
+        when(lineupRepository.findByFixtureAndTeam(fixture, home)).thenReturn(Optional.of(existing));
+
+        writer.upsertLineups(FIXTURE_API_ID, List.of(lineupDto()));
+
+        verify(lineupRepository).flush();
+        assertThat(existing.getPlayers()).hasSize(3);
+    }
+
+    @Test
+    void upsertLineups_leavesAnUnchangedSquadAlone() {
+        when(fixtureRepository.findDetailedByApiId(FIXTURE_API_ID)).thenReturn(Optional.of(fixture));
+        when(teamRepository.findByApiId(2001L)).thenReturn(Optional.of(home));
+        FixtureLineup existing = FixtureLineup.fromApi(fixture, home);
+        when(lineupRepository.findByFixtureAndTeam(fixture, home)).thenReturn(Optional.of(existing));
+        writer.upsertLineups(FIXTURE_API_ID, List.of(lineupDto()));
+        List<FixtureLineupPlayer> stored = List.copyOf(existing.getPlayers());
+
+        writer.upsertLineups(FIXTURE_API_ID, List.of(lineupDto()));
+
+        verify(lineupRepository, never()).flush();
+        assertThat(existing.getPlayers()).containsExactlyElementsOf(stored);
+    }
+
+    @Test
+    void upsertLineups_aTeamSentWithoutPlayersKeepsTheStoredSquad() {
+        when(fixtureRepository.findDetailedByApiId(FIXTURE_API_ID)).thenReturn(Optional.of(fixture));
+        FixtureLineup existing = FixtureLineup.fromApi(fixture, home);
+        existing.addPlayers(List.of(FixtureLineupPlayer.fromApi(existing, 7001L, "Garcia", 1, "G", "1:1", true)));
+        LineupDto empty = new LineupDto(new LineupDto.Team(2001L, "Mock United", null, COLORS), null,
+                List.of(), List.of(), null);
+
+        writer.upsertLineups(FIXTURE_API_ID, List.of(empty));
+
+        verify(lineupRepository, never()).findByFixtureAndTeam(any(), any());
+        assertThat(existing.getPlayers()).singleElement()
+                .extracting(FixtureLineupPlayer::getPlayerName).isEqualTo("Garcia");
     }
 
     @Test

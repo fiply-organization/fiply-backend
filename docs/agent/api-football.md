@@ -217,8 +217,8 @@ w trakcie gry pusta (Lens – Sporting, 2026-10-13). Mock oddaje `events` przy `
 (2026-10-15). Od 3.9.2 `ids` niesie przy każdym meczu bloki `events`, `lineups`, `statistics` i `players`, do
 20 meczów w jednym zapytaniu. Dotąd oba zasoby szły osobnym zapytaniem **na mecz**: statystyki na żywo co 5 minut
 (~24 na mecz), składy co 5 minut w oknie ±1 h (~13 na mecz), a backfille po jednym albo dwa na mecz. Dziś:
-- **Polling na żywo** zapisuje statystyki z odpowiedzi, którą i tak pobiera co minutę, a skład — gdy meczu nie ma
-  jeszcze w `fixture_lineups`. Na żywo statystyki kosztują **zero** i są świeższe (co minutę, nie co 5).
+- **Polling na żywo** zapisuje statystyki i skład z odpowiedzi, którą i tak pobiera co minutę (skład za każdym razem,
+  patrz „Skład odświeżamy” niżej). Na żywo statystyki kosztują **zero** i są świeższe (co minutę, nie co 5).
   Polling nie jest bramkowany `covers_*`: dostawca bez danych oddaje puste listy, a puste nic nie zapisują.
 - `findStatisticsCandidates` bierze już tylko dwa spojrzenia po gwizdku — mecz trwający obsługuje polling.
 - `LineupSyncService`, `FixtureStatisticsSyncService`, `MatchDetailsBackfillService` i `CleanSheetBackfillService`
@@ -239,8 +239,7 @@ Mock oddaje `lineups` i `statistics` przy `id`/`ids` tymi samymi funkcjami co os
   w kółko o mecze, dla których dostawca kolorów nie prowadzi.
 - **Skład sprzed meczu przychodzi bez kolorów** (prod, 2026-10-17: wszystkie składy meczów na żywo zapisane
   ~25 min przed startem miały puste kolory). Dlatego pętla na żywo (`LiveFixtureSyncService`), która i tak co
-  minutę dostaje mecz razem ze składem z `/fixtures?ids=`, dopisuje kolory (`recordKits`), dopóki zapisany
-  skład ich nie ma — bez dodatkowych zapytań. To pomaga tylko tam, gdzie dostawca daje kolory od razu
+  minutę dostaje mecz razem ze składem z `/fixtures?ids=`, zapisuje go ponownie razem z kolorami — bez dodatkowych zapytań. To pomaga tylko tam, gdzie dostawca daje kolory od razu
   (Liga Konferencji: przed meczem). Reszta lig dostaje je **z opóźnieniem 20–46 h po meczu** (prod, 2026-10-17:
   po meczu i nawet po FT tego samego dnia `colors` = null; sprawdzenie po ~20 h — nic, po 46 h — są).
   Dlatego dociąganie bierze też zakończony mecz bez kolorów, którego ostatnie sprawdzenie było przed upływem
@@ -255,8 +254,22 @@ Mock oddaje `lineups` i `statistics` przy `id`/`ids` tymi samymi funkcjami co os
   bez `kit_checked_at` (albo zakończone, jak wyżej), od najnowszych, najwyżej `kit-backfill-batch` (2000, czyli 100 zapytań `ids` — cała
   historia sezonu mieści się w jednym przebiegu), z tą samą rezerwą puli co pozostałe backfille. Pierwszy przebieg
   rusza 5 minut po starcie, więc historia dociąga się zaraz po wdrożeniu. Zapisuje **wyłącznie kolory** (`LineupSyncWriter.recordKits`), nie
-  podmienia zawodników: `replacePlayers` na istniejącym składzie wpadłby w pułapkę „INSERT przed DELETE”
-  (§13) na `uq_fixture_lineup_players`.
+  podmienia zawodników.
+
+**Skład odświeżamy, dopóki mecz trwa, i trzymamy w nim zawodników bez ID** (2026-10-30, Le Havre – PSG).
+- **Dostawca poprawia skład po publikacji.** Le Havre pobraliśmy 25 minut przed meczem jako 4-3-3; API zmieniło
+  potem formację na 3-4-2-1 i pozycje (`grid`) ośmiu graczy. Dotąd skład zapisany raz już się nie zmieniał.
+  Dziś `LineupSyncService` (okno ±1 h) i polling na żywo zapisują skład przy każdym przebiegu, także po gwizdku.
+  `LineupSyncWriter` podmienia zawodników tylko wtedy, gdy coś się zmieniło, a po skasowaniu starych robi `flush()`:
+  bez tego Hibernate wstawiłby nowe wiersze przed kasowaniem i zgłosiłby błąd `uq_fixture_lineup_players` (§13).
+- **Drużyna bez zawodników w odpowiedzi nie nadpisuje zapisanego składu** — to brak danych, nie pusty skład.
+- **API-Football podaje `player.id = null` dla graczy spoza swojej bazy** (juniorzy, świeże transfery: Le Havre
+  i Espanyol stracili tak po jednym graczu z XI i z ławki). Odrzucaliśmy ich, więc aplikacja pokazywała 10 graczy
+  w XI. Dziś `fixture_lineup_players.player_api_id` może być `NULL` (V33), a `LineupPlayer.apiId` w kontrakcie to
+  `Long`, które może być `null`. Unikalność `(lineup_id, player_api_id)` zostaje, bo Postgres nie traktuje
+  dwóch NULL-i jako kolizji. Graczy bez ID nie odsiewamy jako duplikatów.
+- V33 skasowało składy zakończonych meczów z mniej niż 11 graczami w XI i wyzerowało `details_backfilled_at`,
+  żeby backfille pobrały je od nowa.
 
 **Gdy domyślne stroje się zlewają, backend zmienia strój** (2026-10-20, `KitContrast`, `TeamKits.matchKits`).
 Aplikacja rysuje wykresy meczu (forma, statystyki, radar) w kolorach `outfield.shirt` obu drużyn, ale gdy po jej

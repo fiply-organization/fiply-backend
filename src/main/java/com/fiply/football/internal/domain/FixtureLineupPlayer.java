@@ -27,7 +27,7 @@ public class FixtureLineupPlayer {
     @JoinColumn(name = "lineup_id", nullable = false, updatable = false)
     private FixtureLineup lineup;
 
-    @Column(name = "player_api_id", nullable = false)
+    @Column(name = "player_api_id")
     private Long playerApiId;
 
     @Column(name = "player_name")

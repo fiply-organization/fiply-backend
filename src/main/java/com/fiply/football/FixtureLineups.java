@@ -55,7 +55,9 @@ public record FixtureLineups(
 
     @Schema(description = "A player slot in the line-up, with his season numbers for the roster row.")
     public record LineupPlayer(
-            @Schema(description = "Player apiId") long apiId,
+            @Schema(description = "Player apiId; null when the provider has not identified the player yet, "
+                    + "usually a youth player or a fresh signing. Such a player still takes his place in the line-up, "
+                    + "but has no season numbers and nothing to link to") Long apiId,
             String name,
             @Schema(description = "Player photo. Always null for now: Fiply shows no photos of real people, for licensing reasons, and draws the shirt instead. The field stays so it can come back without a contract change") String photo,
             Integer shirtNumber,

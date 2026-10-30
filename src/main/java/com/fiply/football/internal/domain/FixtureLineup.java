@@ -113,8 +113,11 @@ public class FixtureLineup {
                 : new KitColors(goalkeeperShirtColor, goalkeeperNumberColor, goalkeeperBorderColor);
     }
 
-    public void replacePlayers(List<FixtureLineupPlayer> replacements) {
+    public void clearPlayers() {
         players.clear();
-        players.addAll(replacements);
+    }
+
+    public void addPlayers(List<FixtureLineupPlayer> additions) {
+        players.addAll(additions);
     }
 }

@@ -5,7 +5,6 @@ import com.fiply.football.internal.client.dto.fixture.FixtureDto;
 import com.fiply.football.internal.client.exception.ApiFootballException;
 import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
 import com.fiply.football.internal.domain.Fixture;
-import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.gateway.FixtureApiClient;
 import lombok.RequiredArgsConstructor;
@@ -20,9 +19,7 @@ import org.springframework.web.client.RestClientException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -35,7 +32,6 @@ public class LiveFixtureSyncService {
     private final FixtureApiClient fixtureApiClient;
     private final FixtureRepository fixtureRepository;
     private final FixtureSyncWriter writer;
-    private final FixtureLineupRepository lineupRepository;
     private final LineupSyncWriter lineupWriter;
     private final FixtureStatisticsSyncWriter statisticsWriter;
     private final Clock clock;
@@ -90,9 +86,7 @@ public class LiveFixtureSyncService {
         }
         for (List<Long> batch : FixtureApiClient.inBatches(candidateApiIds)) {
             try {
-                Set<Long> withLineups = new HashSet<>(lineupRepository.findSyncedFixtureApiIds(batch));
-                Set<Long> withoutKit = new HashSet<>(lineupRepository.findFixtureApiIdsWithoutKit(batch));
-                applyBatch(fixtureApiClient.fixturesByIds(batch), withLineups, withoutKit, now);
+                applyBatch(fixtureApiClient.fixturesByIds(batch), now);
             } catch (ApiFootballBackoffException e) {
                 log.warn("Live fixture sync aborted: {}", e.getMessage());
                 return;
@@ -102,7 +96,7 @@ public class LiveFixtureSyncService {
         }
     }
 
-    private void applyBatch(List<FixtureDto> dtos, Set<Long> withLineups, Set<Long> withoutKit, OffsetDateTime now) {
+    private void applyBatch(List<FixtureDto> dtos, OffsetDateTime now) {
         for (FixtureDto dto : dtos) {
             if (dto.fixture() == null || dto.fixture().id() == null
                     || dto.fixture().status() == null || dto.fixture().status().shortStatus() == null) {
@@ -117,7 +111,7 @@ public class LiveFixtureSyncService {
                     default -> writer.upsertFixture(dto);
                 }
                 if (status != FixtureStatus.CANCELLED) {
-                    applyDetails(apiId, dto, withLineups.contains(apiId), withoutKit.contains(apiId));
+                    applyDetails(apiId, dto);
                 }
             } catch (OptimisticLockingFailureException e) {
                 log.warn("Live fixture apply hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
@@ -129,12 +123,9 @@ public class LiveFixtureSyncService {
         }
     }
 
-    private void applyDetails(long apiId, FixtureDto dto, boolean lineupsStored, boolean kitMissing) {
-        boolean lineupsSent = dto.lineups() != null && !dto.lineups().isEmpty();
-        if (!lineupsStored && lineupsSent) {
+    private void applyDetails(long apiId, FixtureDto dto) {
+        if (dto.lineups() != null && !dto.lineups().isEmpty()) {
             lineupWriter.upsertLineups(apiId, dto.lineups());
-        } else if (kitMissing && lineupsSent) {
-            lineupWriter.recordKits(apiId, dto.lineups());
         }
         if (dto.statistics() != null && !dto.statistics().isEmpty()) {
             statisticsWriter.upsertStatistics(apiId, dto.statistics());

@@ -64,7 +64,11 @@ class LineupSyncWriterIntegrationTest {
     }
 
     private static LineupDto.PlayerSlot slot(long id, String name, int number, String pos) {
-        return new LineupDto.PlayerSlot(new LineupDto.PlayerSlot.Player(id, name, number, pos, null));
+        return slot(id, name, number, pos, null);
+    }
+
+    private static LineupDto.PlayerSlot slot(Long id, String name, int number, String pos, String grid) {
+        return new LineupDto.PlayerSlot(new LineupDto.PlayerSlot.Player(id, name, number, pos, grid));
     }
 
     @Test
@@ -85,5 +89,32 @@ class LineupSyncWriterIntegrationTest {
         assertThat(rows).extracting(row -> ((Number) row.get("player_api_id")).longValue())
                 .containsExactly(57224L, 57225L, 57226L);
         assertThat(rows.get(0).get("starter")).isEqualTo(true);
+    }
+
+    @Test
+    void aCorrectedLineUpReplacesTheStoredOneWithTheSamePlayersInNewPlaces() {
+        lineupWriter.upsertLineups(FIXTURE, List.of(new LineupDto(new LineupDto.Team(966001L, "Mike FC", null),
+                "4-3-3",
+                List.of(slot(57225L, "K. Keeper", 1, "G", "1:1"), slot(57224L, "D. Twice", 8, "M", "3:2")),
+                List.of(slot(57226L, "S. Sub", 14, "F", null)),
+                null)));
+
+        lineupWriter.upsertLineups(FIXTURE, List.of(new LineupDto(new LineupDto.Team(966001L, "Mike FC", null),
+                "3-4-2-1",
+                List.of(slot(57225L, "K. Keeper", 1, "G", "1:1"), slot(57224L, "D. Twice", 8, "M", "2:2"),
+                        slot(null, "L. Unknown", 6, "M", "3:1")),
+                List.of(slot(57226L, "S. Sub", 14, "F", null), slot(null, "H. Youngster", 30, "D", null)),
+                null)));
+
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
+                select p.player_name, p.player_api_id, p.grid, l.formation from fixture_lineup_players p
+                join fixture_lineups l on l.id = p.lineup_id
+                where l.fixture_id = ? order by p.player_name
+                """, FIXTURE);
+        assertThat(rows).extracting(row -> row.get("player_name"))
+                .containsExactly("D. Twice", "H. Youngster", "K. Keeper", "L. Unknown", "S. Sub");
+        assertThat(rows.get(0).get("grid")).isEqualTo("2:2");
+        assertThat(rows.get(1).get("player_api_id")).isNull();
+        assertThat(rows.get(0).get("formation")).isEqualTo("3-4-2-1");
     }
 }
