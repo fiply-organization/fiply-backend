@@ -265,10 +265,10 @@ Mock oddaje `lineups` i `statistics` przy `id`/`ids` tymi samymi funkcjami co os
 - **Drużyna bez zawodników w odpowiedzi nie nadpisuje zapisanego składu** — to brak danych, nie pusty skład.
 - **API-Football podaje `player.id = null` dla graczy spoza swojej bazy** (juniorzy, świeże transfery: Le Havre
   i Espanyol stracili tak po jednym graczu z XI i z ławki). Odrzucaliśmy ich, więc aplikacja pokazywała 10 graczy
-  w XI. Dziś `fixture_lineup_players.player_api_id` może być `NULL` (V33), a `LineupPlayer.apiId` w kontrakcie to
+  w XI. Dziś `fixture_lineup_players.player_api_id` może być `NULL` (V34), a `LineupPlayer.apiId` w kontrakcie to
   `Long`, które może być `null`. Unikalność `(lineup_id, player_api_id)` zostaje, bo Postgres nie traktuje
   dwóch NULL-i jako kolizji. Graczy bez ID nie odsiewamy jako duplikatów.
-- V33 skasowało składy zakończonych meczów z mniej niż 11 graczami w XI i wyzerowało `details_backfilled_at`,
+- V34 skasowało składy zakończonych meczów z mniej niż 11 graczami w XI i wyzerowało `details_backfilled_at`,
   żeby backfille pobrały je od nowa.
 
 **Gdy domyślne stroje się zlewają, backend zmienia strój** (2026-10-20, `KitContrast`, `TeamKits.matchKits`).
