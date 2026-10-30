@@ -9,7 +9,6 @@ import com.fiply.football.internal.client.dto.fixture.FixtureStatisticsDto;
 import com.fiply.football.internal.client.dto.fixture.LineupDto;
 import com.fiply.football.internal.client.exception.ApiFootballRateLimitException;
 import com.fiply.football.internal.domain.Fixture;
-import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.domain.League;
 import com.fiply.football.internal.domain.Season;
@@ -54,9 +53,6 @@ class LiveFixtureSyncServiceTest {
     FixtureSyncWriter writer;
 
     @Mock
-    FixtureLineupRepository lineupRepository;
-
-    @Mock
     LineupSyncWriter lineupWriter;
 
     @Mock
@@ -64,7 +60,7 @@ class LiveFixtureSyncServiceTest {
 
     private LiveFixtureSyncService service() {
         return new LiveFixtureSyncService(properties, fixtureApiClient, fixtureRepository, writer,
-                lineupRepository, lineupWriter, statisticsWriter, Clock.systemUTC());
+                lineupWriter, statisticsWriter, Clock.systemUTC());
     }
 
     private static Fixture fixture(long apiId) {
@@ -201,38 +197,23 @@ class LiveFixtureSyncServiceTest {
     }
 
     @Test
-    void syncLiveFixtures_leavesAlreadyStoredLineUpsAloneButKeepsTheStatisticsCurrent() {
-        List<FixtureStatisticsDto> statistics = List.of(mock(FixtureStatisticsDto.class));
-        polling(withDetails(liveDto(9001L), List.of(mock(LineupDto.class)), statistics));
-        when(lineupRepository.findSyncedFixtureApiIds(List.of(9001L))).thenReturn(List.of(9001L));
-
-        service().syncLiveFixtures();
-
-        verify(lineupWriter, never()).upsertLineups(anyLong(), any());
-        verify(statisticsWriter).upsertStatistics(9001L, statistics);
-    }
-
-    @Test
-    void syncLiveFixtures_fillsTheKitColoursAStoredLineUpWasSavedWithout() {
+    void syncLiveFixtures_refreshesAStoredLineUpEveryPollSoTheProvidersCorrectionsArrive() {
         List<LineupDto> lineups = List.of(mock(LineupDto.class));
         polling(withDetails(liveDto(9001L), lineups, List.of()));
-        when(lineupRepository.findSyncedFixtureApiIds(List.of(9001L))).thenReturn(List.of(9001L));
-        when(lineupRepository.findFixtureApiIdsWithoutKit(List.of(9001L))).thenReturn(List.of(9001L));
 
         service().syncLiveFixtures();
 
-        verify(lineupWriter).recordKits(9001L, lineups);
-        verify(lineupWriter, never()).upsertLineups(anyLong(), any());
+        verify(lineupWriter).upsertLineups(9001L, lineups);
+        verify(lineupWriter, never()).recordKits(anyLong(), any());
     }
 
     @Test
-    void syncLiveFixtures_leavesTheKitAloneOnceTheStoredLineUpHasIt() {
-        polling(withDetails(liveDto(9001L), List.of(mock(LineupDto.class)), List.of()));
-        when(lineupRepository.findSyncedFixtureApiIds(List.of(9001L))).thenReturn(List.of(9001L));
+    void syncLiveFixtures_anAnswerWithoutLineUpsLeavesTheStoredOnesAlone() {
+        polling(withDetails(liveDto(9001L), List.of(), List.of()));
 
         service().syncLiveFixtures();
 
-        verify(lineupWriter, never()).recordKits(anyLong(), any());
+        verify(lineupWriter, never()).upsertLineups(anyLong(), any());
     }
 
     @Test

@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -71,7 +72,7 @@ class LineupSyncWriter {
     }
 
     private void upsertTeamLineup(Fixture fixture, LineupDto dto) {
-        if (dto.team() == null || dto.team().id() == null) {
+        if (dto.team() == null || dto.team().id() == null || !hasPlayers(dto)) {
             return;
         }
         Optional<Team> team = teamRepository.findByApiId(dto.team().id());
@@ -91,7 +92,36 @@ class LineupSyncWriter {
         List<FixtureLineupPlayer> players = new ArrayList<>();
         players.addAll(toPlayers(lineup, dto.startXI(), true));
         players.addAll(toPlayers(lineup, dto.substitutes(), false));
-        lineup.replacePlayers(oncePerPlayer(fixture, dto.team().id(), players));
+        replacePlayers(lineup, oncePerPlayer(fixture, dto.team().id(), players));
+    }
+
+    private static boolean hasPlayers(LineupDto dto) {
+        return (dto.startXI() != null && !dto.startXI().isEmpty())
+                || (dto.substitutes() != null && !dto.substitutes().isEmpty());
+    }
+
+    private void replacePlayers(FixtureLineup lineup, List<FixtureLineupPlayer> players) {
+        if (slotsOf(lineup.getPlayers()).equals(slotsOf(players))) {
+            return;
+        }
+        if (!lineup.getPlayers().isEmpty()) {
+            lineup.clearPlayers();
+            lineupRepository.flush();
+        }
+        lineup.addPlayers(players);
+    }
+
+    private static Map<Slot, Long> slotsOf(List<FixtureLineupPlayer> players) {
+        return players.stream().collect(Collectors.groupingBy(Slot::of, Collectors.counting()));
+    }
+
+    private record Slot(Long playerApiId, String name, Integer shirtNumber, String position, String grid,
+                        boolean starter) {
+
+        static Slot of(FixtureLineupPlayer player) {
+            return new Slot(player.getPlayerApiId(), player.getPlayerName(), player.getShirtNumber(),
+                    player.getPosition(), player.getGrid(), player.isStarter());
+        }
     }
 
     private static List<FixtureLineupPlayer> oncePerPlayer(Fixture fixture, long teamApiId,
@@ -99,7 +129,7 @@ class LineupSyncWriter {
         Set<Long> seen = new HashSet<>();
         List<FixtureLineupPlayer> unique = new ArrayList<>();
         for (FixtureLineupPlayer player : players) {
-            if (seen.add(player.getPlayerApiId())) {
+            if (player.getPlayerApiId() == null || seen.add(player.getPlayerApiId())) {
                 unique.add(player);
             } else {
                 log.warn("Lineup of fixture apiId={} team apiId={} lists player apiId={} twice, keeping the first",
@@ -115,7 +145,7 @@ class LineupSyncWriter {
         }
         return slots.stream()
                 .map(LineupDto.PlayerSlot::player)
-                .filter(player -> player != null && player.id() != null)
+                .filter(Objects::nonNull)
                 .map(player -> FixtureLineupPlayer.fromApi(lineup, player.id(), player.name(),
                         player.number(), player.pos(), player.grid(), starter))
                 .toList();
