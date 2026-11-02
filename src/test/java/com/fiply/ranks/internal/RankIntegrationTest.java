@@ -135,7 +135,6 @@ class RankIntegrationTest {
         assertThat(rank.tier().isRanked()).isTrue();
         assertThat(rank.accuracy()).isEqualTo(24.0 / 80);
         assertThat(rank.windowPoints()).as("the points behind the accuracy").isEqualTo(24);
-        assertThat(rank.seasonAccuracy()).as("the whole season fits in the window").isEqualTo(24.0 / 80);
         assertThat(rank.wonPredictions()).isEqualTo(6);
         assertThat(rank.rating()).isEqualTo(rank.progress().current());
         assertThat(rank.progress().target()).isEqualTo(100);
@@ -184,7 +183,7 @@ class RankIntegrationTest {
     }
 
     @Test
-    void theSeasonAccuracyAndTheWonBetsCountTheWholeSeasonNotJustTheWindow() {
+    void theWonBetsCountTheWholeSeasonNotJustTheWindow() {
         OffsetDateTime august = OffsetDateTime.of(2026, 8, 1, 18, 0, 0, 0, ZoneOffset.UTC);
         for (int n = 0; n < 40; n++) {
             OffsetDateTime kickoff = august.plusHours(18L * n);
@@ -203,12 +202,13 @@ class RankIntegrationTest {
 
         assertThat(rank.settledPredictions()).isEqualTo(60);
         assertThat(rank.accuracy()).as("the latest 50 only").isEqualTo(26.0 / 200);
-        assertThat(rank.seasonAccuracy()).as("all 60, the ten early exact hits included").isEqualTo(66.0 / 240);
-        assertThat(rank.wonPredictions()).as("a winner-only hit on the score is a won bet").isEqualTo(17);
+        assertThat(rank.wonPredictions())
+                .as("all 60, the ten early exact hits and a winner-only hit on the score included")
+                .isEqualTo(17);
     }
 
     @Test
-    void theSeasonAccuracyAndTheWonBetsAreThereBeforeTheFirstRank() {
+    void theWonBetsAreThereBeforeTheFirstRank() {
         jdbcTemplate.update("delete from user_predictions where user_id = ? and fixture_api_id between ? and ?",
                 PLAYER, 977011, 977020);
         rankService.recalculate(PLAYER);
@@ -217,17 +217,15 @@ class RankIntegrationTest {
         RankView rank = rankService.myRank("football");
 
         assertThat(rank.tier()).isEqualTo(RankTier.UNRANKED);
-        assertThat(rank.seasonAccuracy()).isEqualTo(12.0 / 40);
         assertThat(rank.wonPredictions()).isEqualTo(3);
     }
 
     @Test
-    void aPlayerWithoutASettledBetHasNoSeasonAccuracy() {
+    void aPlayerWithoutASettledBetHasNoWonBets() {
         signedInAs(STRANGER);
 
         RankView rank = rankService.myRank("football");
 
-        assertThat(rank.seasonAccuracy()).isNull();
         assertThat(rank.wonPredictions()).isZero();
     }
 

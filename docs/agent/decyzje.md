@@ -579,6 +579,11 @@ w `docs/todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi 
     a otwarcie go jest przyjęciem. Link zatrzymuje rotacja kodu (`POST /api/me/friends/link`), jak kod grupy.
     Od 2026-10-19 aplikacja pyta przed przyjęciem: `GET /api/me/friends/by-link/{code}` czyta właściciela
     i relację bez skutków (404 jak przy `POST`, 422 dla własnego linku; #70, K128).
+  - **Zaproszenie po nazwie** (`POST /api/me/friends/by-login`, K126, 2026-11-02): nazwa bez wielkości liter
+    i spacji wokół; 200 `INVITED_BY_ME` (zaproszono) albo `FRIENDS` (ta osoba zaprosiła już pytającego),
+    404 brak nazwy (także nazwa wygenerowana i konto usunięte), 409 `ALREADY_INVITED` / `ALREADY_FRIENDS` /
+    `NICKNAME_REQUIRED`, 422 własna nazwa. W przeciwieństwie do `PUT /{userId}` powtórka nie jest cicha,
+    bo okienko pokazuje każdy przypadek osobno. Zgadywanie nazw hamuje `AuthRateLimitFilter` (niżej §7).
     ⚠️ To propozycja backendu, nie decyzja aplikacji — opisana w `ODPOWIEDZI-BACKEND.md`.
   - **`scope=FRIENDS` znaczy znajomych i mnie**, a nie członków moich grup; gracz bez znajomych widzi
     sam siebie. Od 2026-10-14 żyje tylko w `/api/leaderboard/ladder` (ranking punktowy bez `groupId`

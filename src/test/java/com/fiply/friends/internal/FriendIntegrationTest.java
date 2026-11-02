@@ -56,6 +56,54 @@ class FriendIntegrationTest {
                 .isInstanceOf(FriendLinkNotFoundException.class);
     }
 
+    @Test
+    void aNicknameInvitesRegardlessOfCaseAndSpaces() {
+        signedInAs(ALA);
+
+        FriendshipView view = friendService.inviteByLogin("  FR_Bartek ");
+
+        assertThat(view.userId()).isEqualTo(BARTEK);
+        assertThat(view.state()).isEqualTo(FriendshipState.INVITED_BY_ME);
+        assertThatThrownBy(() -> friendService.inviteByLogin("fr_bartek"))
+                .as("the second attempt says the invitation already waits")
+                .isInstanceOf(AlreadyInvitedException.class);
+    }
+
+    @Test
+    void invitingByNicknameSomebodyWhoAlreadyInvitedMeMakesUsFriends() {
+        signedInAs(BARTEK);
+        friendService.befriend(ALA);
+        signedInAs(ALA);
+
+        assertThat(friendService.inviteByLogin("fr_bartek").state()).isEqualTo(FriendshipState.FRIENDS);
+        assertThatThrownBy(() -> friendService.inviteByLogin("fr_bartek"))
+                .isInstanceOf(AlreadyFriendsException.class);
+    }
+
+    @Test
+    void anUnknownNicknameMyOwnAGeneratedOneAndAGoneAccountAreTold() {
+        signedInAs(ALA);
+
+        assertThatThrownBy(() -> friendService.inviteByLogin("fr_nobody")).isInstanceOf(UnknownLoginException.class);
+        assertThatThrownBy(() -> friendService.inviteByLogin("deleted_f1e4"))
+                .isInstanceOf(UnknownLoginException.class);
+        assertThatThrownBy(() -> friendService.inviteByLogin("FR_ALA"))
+                .isInstanceOf(InvalidFriendRequestException.class);
+        jdbcTemplate.update("update users set login_generated = true where id = ?", CELINA);
+        assertThatThrownBy(() -> friendService.inviteByLogin("fr_celina"))
+                .as("a generated nickname is not one anybody chose to be found by")
+                .isInstanceOf(UnknownLoginException.class);
+    }
+
+    @Test
+    void invitingByNicknameNeedsANicknameOfMyOwn() {
+        jdbcTemplate.update("update users set login_generated = true where id = ?", ALA);
+        signedInAs(ALA);
+
+        assertThatThrownBy(() -> friendService.inviteByLogin("fr_bartek"))
+                .isInstanceOf(NicknameRequiredException.class);
+    }
+
     private void signedInAs(UUID userId) {
         Jwt jwt = Jwt.withTokenValue("test-token")
                 .header("alg", "none")

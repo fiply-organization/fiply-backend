@@ -237,7 +237,7 @@ public class RankService {
         if (row.isEmpty()) {
             return new RankView(RankSport.FOOTBALL, RankTier.UNRANKED, 0,
                     new RankView.Progress(0, engine.minPredictions()), engine.minPredictions(), 0, 0,
-                    engine.windowSize(), 0, null, null, 0, null, null, 0, seasonView, next, nextAt);
+                    engine.windowSize(), 0, null, 0, null, null, 0, seasonView, next, nextAt);
         }
         PlayerRankSeason rank = row.get();
         List<PlayerFormPort.SettledBet> bets = playerFormPort.settledMatchBets(userId, calendar.startOf(season),
@@ -246,7 +246,7 @@ public class RankService {
                 progress(rank.getTier(), rank.getBar(), rank.getSettledCount()), engine.minPredictions(),
                 rank.getSettledCount(),
                 Math.min(rank.getSettledCount(), engine.windowSize()), engine.windowSize(),
-                windowPoints(bets), rank.getAccuracy(), accuracyOf(bets),
+                windowPoints(bets), rank.getAccuracy(),
                 (int) bets.stream().filter(PlayerFormPort.SettledBet::won).count(), rank.getChangedAt(),
                 rank.getPeakTier(),
                 playerFormPort.longestPointsStreak(userId, calendar.startOf(season), calendar.endOf(season)),
@@ -257,11 +257,6 @@ public class RankService {
         return bets.subList(Math.max(0, bets.size() - engine.windowSize()), bets.size()).stream()
                 .mapToInt(PlayerFormPort.SettledBet::points)
                 .sum();
-    }
-
-    private static Double accuracyOf(List<PlayerFormPort.SettledBet> bets) {
-        long max = bets.stream().mapToLong(PlayerFormPort.SettledBet::maxPoints).sum();
-        return max == 0 ? null : (double) bets.stream().mapToLong(PlayerFormPort.SettledBet::points).sum() / max;
     }
 
     private List<RankHistoryEntry> historyFor(UUID userId, String sport) {

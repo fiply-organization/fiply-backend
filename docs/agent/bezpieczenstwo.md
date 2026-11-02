@@ -498,6 +498,8 @@ tabeli katalogu nie ma. Progi (20 200 / 100 000 / 550 000) zna wyłącznie front
   kubełek** z logowaniem). Licznik (`/api/petitions/*`) celowo nie ma limitu, bo czyta go każde wejście
   na stronę. Ryzyko: przy fali udostępnień za jednym CGNAT-em operatora komórkowego część podpisów dostanie
   429. Jeśli to wyjdzie w praktyce, następny krok to osobny, wyższy limit i Turnstile, nie zdejmowanie limitu.
+- **Zaproszenie po nazwie** (`POST /api/me/friends/by-login`, K126) leży pod tym samym filtrem i kubełkiem —
+  bez limitu dałoby się nim sprawdzać, które nazwy istnieją. Ten sam kompromis CGNAT co wyżej.
 
 ### 7e. Usunięcie konta (decyzja 2026-08-22)
 

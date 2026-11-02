@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -39,6 +40,13 @@ class UsersApiImpl implements UsersApi {
         return userRepository.findById(userId)
                 .filter(user -> !user.isDeleted() && !user.isLoginGenerated())
                 .isPresent();
+    }
+
+    @Override
+    public Optional<UUID> findPlayerByLogin(String login) {
+        return userRepository.findByLoginIgnoreCase(login.strip())
+                .filter(user -> !user.isDeleted() && !user.isLoginGenerated())
+                .map(User::getId);
     }
 
     private static UserRef toRef(User user) {

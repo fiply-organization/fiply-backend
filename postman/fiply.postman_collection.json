@@ -3023,6 +3023,41 @@
           "response": []
         },
         {
+          "name": "Invite a player by nickname",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/friends/by-login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "friends",
+                "by-login"
+              ]
+            },
+            "description": "Looks the nickname up regardless of case and surrounding spaces. With no relation yet this sends an invitation and a push, and the answer's state is INVITED_BY_ME; when that player has already invited the caller, it accepts and the state is FRIENDS. Every other case has its own answer below. Guessing nicknames is held back by the same per-address limit as signing in.\n\nResponses:\n- **200** OK\n- **404** No player goes by that nickname\n- **409** \"reason\" says why: ALREADY_INVITED (the caller invited that player before and the invitation still waits), ALREADY_FRIENDS, or NICKNAME_REQUIRED (the caller has not chosen a nickname yet)\n- **422** The nickname is the caller's own\n- **429** Too many requests: 20 a minute from one address across every rate-limited path, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"karol\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Invitations waiting for an answer",
           "request": {
             "method": "GET",

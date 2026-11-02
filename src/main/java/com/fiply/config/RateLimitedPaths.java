@@ -5,7 +5,8 @@ import java.util.Set;
 
 final class RateLimitedPaths {
 
-    static final List<String> PREFIXES = List.of("/api/auth/", "/api/me/account/email/", "/api/petition-signatures");
+    static final List<String> PREFIXES = List.of("/api/auth/", "/api/me/account/email/", "/api/petition-signatures",
+            "/api/me/friends/by-login");
     static final Set<String> EXEMPT = Set.of("/api/auth/refresh");
 
     private RateLimitedPaths() {
