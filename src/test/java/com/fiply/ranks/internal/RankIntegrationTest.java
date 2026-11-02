@@ -135,6 +135,7 @@ class RankIntegrationTest {
         assertThat(rank.tier().isRanked()).isTrue();
         assertThat(rank.accuracy()).isEqualTo(24.0 / 80);
         assertThat(rank.windowPoints()).as("the points behind the accuracy").isEqualTo(24);
+        assertThat(rank.wonPredictions()).isEqualTo(6);
         assertThat(rank.rating()).isEqualTo(rank.progress().current());
         assertThat(rank.progress().target()).isEqualTo(100);
         assertThat(rank.season().key()).isEqualTo(AUTUMN);
@@ -179,6 +180,53 @@ class RankIntegrationTest {
                     assertThat(day.tier()).as("the autumn starts from scratch").isEqualTo(RankTier.UNRANKED);
                 });
         assertThat(form.getLast().tier()).isEqualTo(rankService.myRank("football").tier());
+    }
+
+    @Test
+    void theWonBetsCountTheWholeSeasonNotJustTheWindow() {
+        OffsetDateTime august = OffsetDateTime.of(2026, 8, 1, 18, 0, 0, 0, ZoneOffset.UTC);
+        for (int n = 0; n < 40; n++) {
+            OffsetDateTime kickoff = august.plusHours(18L * n);
+            if (n < 10) {
+                matchBet(976000 + n, "WON", "EXACT_HIT", 4, 4, kickoff);
+            } else if (n == 10) {
+                matchBet(976000 + n, "WON", "WINNER_HIT", 2, 4, kickoff);
+            } else {
+                matchBet(976000 + n, "LOST", "MISS", 0, 4, kickoff);
+            }
+        }
+        rankService.recalculate(PLAYER);
+        signedInAs(PLAYER);
+
+        RankView rank = rankService.myRank("football");
+
+        assertThat(rank.settledPredictions()).isEqualTo(60);
+        assertThat(rank.accuracy()).as("the latest 50 only").isEqualTo(26.0 / 200);
+        assertThat(rank.wonPredictions())
+                .as("all 60, the ten early exact hits and a winner-only hit on the score included")
+                .isEqualTo(17);
+    }
+
+    @Test
+    void theWonBetsAreThereBeforeTheFirstRank() {
+        jdbcTemplate.update("delete from user_predictions where user_id = ? and fixture_api_id between ? and ?",
+                PLAYER, 977011, 977020);
+        rankService.recalculate(PLAYER);
+        signedInAs(PLAYER);
+
+        RankView rank = rankService.myRank("football");
+
+        assertThat(rank.tier()).isEqualTo(RankTier.UNRANKED);
+        assertThat(rank.wonPredictions()).isEqualTo(3);
+    }
+
+    @Test
+    void aPlayerWithoutASettledBetHasNoWonBets() {
+        signedInAs(STRANGER);
+
+        RankView rank = rankService.myRank("football");
+
+        assertThat(rank.wonPredictions()).isZero();
     }
 
     @Test
@@ -272,6 +320,25 @@ class RankIntegrationTest {
         signedInAs(PLAYER);
 
         assertThatThrownBy(() -> rankService.myRank("tennis")).isInstanceOf(UnknownRankSportException.class);
+    }
+
+    @Test
+    void aPlayerRankedLastSeasonStartsThisOneFourDivisionsLowerWithoutWaitingForFifteenBets() {
+        jdbcTemplate.update("""
+                insert into player_rank_seasons (user_id, sport, season_key, settled_count, tier, tier_index, bar,
+                                                 shield_left, bets_since_placement, accuracy, form_z, peak_tier,
+                                                 changed_at, last_settled_at, last_bet_id, updated_at)
+                values (?, 'FOOTBALL', ?, 300, 'MASTER', ?, 80.0, 0, 285, 0.40, 12.0, 'MASTER',
+                        '2026-06-01T20:00:00Z', '2026-06-20T20:00:00Z', null, now())
+                """, PLAYER, SPRING, RankEngine.indexOf(RankTier.MASTER));
+        rankService.recalculate(PLAYER);
+        signedInAs(PLAYER);
+
+        assertThat(rankService.myHistory("football")).last().satisfies(first -> {
+            assertThat(first.direction()).isEqualTo(RankDirection.FIRST);
+            assertThat(first.tier()).as("above the Gold 5 cap of a first placement")
+                    .isEqualTo(RankEngine.tierOf(RankEngine.indexOf(RankTier.MASTER) - 4));
+        });
     }
 
     @Test

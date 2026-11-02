@@ -88,6 +88,11 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
   stron ułamka; brak rozliczonych typów = `accuracy` **`null`**, nie `0`.
   Kafelek rangi (`RankView.accuracy`) liczy tę samą skuteczność, ale **wyłącznie z typów meczowych
   z okna 50 ostatnich w sezonie rang** (§11, 2026-09-29) — rynki sezonowe do rangi nie wchodzą.
+  **Typ wygrany (`wonPredictions`) to `result = WON`**, czyli każdy z punktami: `EXACT_HIT`, `WINNER_HIT`
+  (sam zwycięzca w dokładnym wyniku, 2 z 4 pkt) i `HIT`. Jest w `RankView` (typy meczowe sezonu rang),
+  w `ProfileStats` i w `CompetitionAccuracy` (życiowo, z rynkami sezonowymi, jak `predictions`); w `RankView`
+  liczony na odczycie z typów sezonu, więc jest też przed pierwszą rangą. Skuteczności z całego sezonu rang
+  **nie ma** — aplikacja przestała pokazywać procenty (2026-11-02), pola `accuracy` w API zostają.
   **Liczba typów na profilu (`ProfileStats.predictions`) ma tę samą podstawę** — tylko rozliczone,
   `WON` + `LOST` (decyzja produktowa 2026-09-24). Wcześniej liczyła każdy postawiony typ, a wiersze
   per rozgrywki tylko rozliczone, więc karta „Liczba typów" nie sumowała się do „Wytypowano łącznie".

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Collection;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -26,6 +27,11 @@ class UsersDirectoryAdapter implements UserDirectoryPort {
     @Override
     public boolean isActive(UUID userId) {
         return usersApi.isActive(userId);
+    }
+
+    @Override
+    public Optional<UUID> findPlayerByLogin(String login) {
+        return usersApi.findPlayerByLogin(login);
     }
 
     @Override

@@ -68,6 +68,7 @@ class ProfileStatsIntegrationTest {
         assertThat(stats.predictions()).as("five of the seven bets are settled; the VOID and the PENDING one are not")
                 .isEqualTo(5);
         assertThat(stats.points()).isEqualTo(9);
+        assertThat(stats.wonPredictions()).as("two match bets and the season market").isEqualTo(3);
         assertThat(stats.accuracy())
                 .as("nine points out of the sixteen the five settled bets could bring; the VOID and the PENDING "
                         + "one are out of it")
@@ -156,9 +157,11 @@ class ProfileStatsIntegrationTest {
         assertThat(league.points())
                 .as("three and one from the match bets, five from the season market")
                 .isEqualTo(9);
+        assertThat(league.wonPredictions()).isEqualTo(3);
 
         CompetitionAccuracy cup = rows.get(1);
         assertThat(cup.predictions()).as("the pending bet does not count").isEqualTo(1);
+        assertThat(cup.wonPredictions()).isZero();
         assertThat(cup.accuracy()).isZero();
     }
 

@@ -59,7 +59,7 @@ public class ProfileStatsService {
 
     private ProfileStats statsFor(UUID userId) {
         PredictionTally tally = repository.tallyByUser(userId);
-        return new ProfileStats(tally.settled(), tally.accuracy(), tally.points(),
+        return new ProfileStats(tally.settled(), tally.accuracy(), tally.won(), tally.points(),
                 repository.longestPointsStreak(userId));
     }
 
@@ -85,17 +85,18 @@ public class ProfileStatsService {
 
     private static CompetitionAccuracy row(CompetitionRef competition, Hits hits) {
         return new CompetitionAccuracy(competition.apiId(), competition.name(), competition.logo(),
-                (double) hits.points() / hits.possible(), hits.settled(), hits.points());
+                (double) hits.points() / hits.possible(), hits.settled(), hits.won(), hits.points());
     }
 
-    private record Hits(long settled, long points, long possible) {
+    private record Hits(long settled, long won, long points, long possible) {
 
         static Hits of(GroupedTally tally) {
-            return new Hits(tally.settled(), tally.points(), tally.possible());
+            return new Hits(tally.settled(), tally.won(), tally.points(), tally.possible());
         }
 
         Hits plus(Hits other) {
-            return new Hits(settled + other.settled, points + other.points, possible + other.possible);
+            return new Hits(settled + other.settled, won + other.won, points + other.points,
+                    possible + other.possible);
         }
     }
 }

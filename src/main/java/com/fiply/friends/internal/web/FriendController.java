@@ -96,6 +96,26 @@ class FriendController {
         return ConflictRetry.call(() -> friendService.befriendByLink(request.code()));
     }
 
+    @Operation(summary = "Invite a player by nickname",
+            description = "Looks the nickname up regardless of case and surrounding spaces. With no relation yet "
+                    + "this sends an invitation and a push, and the answer's state is INVITED_BY_ME; when that "
+                    + "player has already invited the caller, it accepts and the state is FRIENDS. Every other "
+                    + "case has its own answer below. Guessing nicknames is held back by the same per-address "
+                    + "limit as signing in.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "404", description = "No player goes by that nickname"),
+            @ApiResponse(responseCode = "409", description = "\"reason\" says why: ALREADY_INVITED (the caller "
+                    + "invited that player before and the invitation still waits), ALREADY_FRIENDS, or "
+                    + "NICKNAME_REQUIRED (the caller has not chosen a nickname yet)"),
+            @ApiResponse(responseCode = "422", description = "The nickname is the caller's own"),
+            @ApiResponse(responseCode = "429", description = "Too many attempts from this address; wait the "
+                    + "seconds in Retry-After")
+    })
+    @PostMapping("/by-login")
+    FriendshipView inviteByLogin(@Valid @RequestBody FriendLoginRequest request) {
+        return ConflictRetry.call(() -> friendService.inviteByLogin(request.login()));
+    }
+
     @Operation(summary = "Where I stand with a player",
             description = "NONE, INVITED_BY_ME, INVITED_ME or FRIENDS, for the row on another player's profile.")
     @ApiResponses({

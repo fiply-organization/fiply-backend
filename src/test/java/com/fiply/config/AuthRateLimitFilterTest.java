@@ -90,6 +90,21 @@ class AuthRateLimitFilterTest {
     }
 
     @Test
+    void invitingByNicknameIsLimitedSoNicknamesCannotBeGuessedInBulk() throws Exception {
+        countReturns(3L);
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/me/friends/by-login");
+        request.setRemoteAddr("1.2.3.4");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = mock(FilterChain.class);
+
+        filter().doFilter(request, response, chain);
+
+        verify(chain, never()).doFilter(any(), any());
+        assertThat(response.getStatus()).isEqualTo(429);
+        assertThat(response.getHeader("Retry-After")).isNotNull();
+    }
+
+    @Test
     void aGetOnAnAuthPathIsLimitedToo() throws Exception {
         countReturns(3L);
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/auth/social");

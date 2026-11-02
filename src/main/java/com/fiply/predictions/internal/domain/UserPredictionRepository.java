@@ -65,7 +65,9 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
 
     @Query("""
             select new com.fiply.predictions.internal.domain.SettledBetRow(
-                p.id, p.betType, p.globalPoints, p.maxPoints, p.settledAt)
+                p.id, p.betType, p.globalPoints, p.maxPoints,
+                case when p.result = com.fiply.predictions.internal.domain.PredictionResult.WON then true else false end,
+                p.settledAt)
             from UserPrediction p
             where p.userId = :userId
               and p.fixtureApiId is not null
@@ -234,6 +236,8 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
                 coalesce(sum(case when p.result in (com.fiply.predictions.internal.domain.PredictionResult.WON,
                                                     com.fiply.predictions.internal.domain.PredictionResult.LOST)
                                   then 1L else 0L end), 0L),
+                coalesce(sum(case when p.result = com.fiply.predictions.internal.domain.PredictionResult.WON
+                                  then 1L else 0L end), 0L),
                 coalesce(sum(p.globalPoints), 0L),
                 coalesce(sum(case when p.result in (com.fiply.predictions.internal.domain.PredictionResult.WON,
                                                     com.fiply.predictions.internal.domain.PredictionResult.LOST)
@@ -293,6 +297,8 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
                 coalesce(sum(case when p.result in (com.fiply.predictions.internal.domain.PredictionResult.WON,
                                                     com.fiply.predictions.internal.domain.PredictionResult.LOST)
                                   then 1L else 0L end), 0L),
+                coalesce(sum(case when p.result = com.fiply.predictions.internal.domain.PredictionResult.WON
+                                  then 1L else 0L end), 0L),
                 coalesce(sum(p.globalPoints), 0L),
                 coalesce(sum(case when p.result in (com.fiply.predictions.internal.domain.PredictionResult.WON,
                                                     com.fiply.predictions.internal.domain.PredictionResult.LOST)
@@ -309,6 +315,8 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
                 count(p),
                 coalesce(sum(case when p.result in (com.fiply.predictions.internal.domain.PredictionResult.WON,
                                                     com.fiply.predictions.internal.domain.PredictionResult.LOST)
+                                  then 1L else 0L end), 0L),
+                coalesce(sum(case when p.result = com.fiply.predictions.internal.domain.PredictionResult.WON
                                   then 1L else 0L end), 0L),
                 coalesce(sum(p.globalPoints), 0L),
                 coalesce(sum(case when p.result in (com.fiply.predictions.internal.domain.PredictionResult.WON,

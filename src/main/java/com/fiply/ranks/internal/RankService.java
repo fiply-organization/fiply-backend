@@ -20,6 +20,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,17 +52,34 @@ public class RankService {
         playerSeasons.lockPlayer(userId);
         String sport = RankSport.STORED_FOOTBALL;
         LocalDate today = calendar.today();
-        for (RankSeason season : calendar.openSeasons(today, seasonRecords.findFrozenKeys(sport))) {
+        Map<String, Integer> justReplayed = new HashMap<>();
+        List<RankSeason> open = calendar.openSeasons(today, seasonRecords.findFrozenKeys(sport)).stream()
+                .sorted(Comparator.comparing(RankSeason::startsOn))
+                .toList();
+        for (RankSeason season : open) {
             if (openRecord(sport, season).isFrozen()) {
                 continue;
             }
             List<RankEngine.Bet> bets = playerFormPort.settledMatchBets(userId, calendar.startOf(season),
                             calendar.endOf(season)).stream()
                     .map(bet -> new RankEngine.Bet(bet.id(), bet.betType(), bet.points(), bet.maxPoints(),
-                            bet.settledAt()))
+                            bet.won(), bet.settledAt()))
                     .toList();
-            persist(userId, sport, season.key(), engine.replay(bets, calendar.zone()));
+            String previousKey = calendar.previous(season).key();
+            Integer previousDivision = justReplayed.containsKey(previousKey)
+                    ? justReplayed.get(previousKey)
+                    : storedDivision(userId, sport, previousKey);
+            RankEngine.Result result = engine.replay(bets, calendar.zone(), previousDivision);
+            justReplayed.put(season.key(), result.division());
+            persist(userId, sport, season.key(), result);
         }
+    }
+
+    private Integer storedDivision(UUID userId, String sport, String seasonKey) {
+        return playerSeasons.findByUserIdAndSportAndSeasonKey(userId, sport, seasonKey)
+                .map(PlayerRankSeason::getTierIndex)
+                .filter(index -> index != UNRANKED_INDEX)
+                .orElse(null);
     }
 
     @Transactional
@@ -219,21 +237,23 @@ public class RankService {
         if (row.isEmpty()) {
             return new RankView(RankSport.FOOTBALL, RankTier.UNRANKED, 0,
                     new RankView.Progress(0, engine.minPredictions()), engine.minPredictions(), 0, 0,
-                    engine.windowSize(), 0, null, null, null, 0, seasonView, next, nextAt);
+                    engine.windowSize(), 0, null, 0, null, null, 0, seasonView, next, nextAt);
         }
         PlayerRankSeason rank = row.get();
+        List<PlayerFormPort.SettledBet> bets = playerFormPort.settledMatchBets(userId, calendar.startOf(season),
+                calendar.endOf(season));
         return new RankView(RankSport.FOOTBALL, rank.getTier(), rank.getTier().isRanked() ? displayed(rank.getBar()) : 0,
                 progress(rank.getTier(), rank.getBar(), rank.getSettledCount()), engine.minPredictions(),
                 rank.getSettledCount(),
                 Math.min(rank.getSettledCount(), engine.windowSize()), engine.windowSize(),
-                windowPoints(userId, season), rank.getAccuracy(), rank.getChangedAt(), rank.getPeakTier(),
+                windowPoints(bets), rank.getAccuracy(),
+                (int) bets.stream().filter(PlayerFormPort.SettledBet::won).count(), rank.getChangedAt(),
+                rank.getPeakTier(),
                 playerFormPort.longestPointsStreak(userId, calendar.startOf(season), calendar.endOf(season)),
                 seasonView, next, nextAt);
     }
 
-    private int windowPoints(UUID userId, RankSeason season) {
-        List<PlayerFormPort.SettledBet> bets = playerFormPort.settledMatchBets(userId, calendar.startOf(season),
-                calendar.endOf(season));
+    private int windowPoints(List<PlayerFormPort.SettledBet> bets) {
         return bets.subList(Math.max(0, bets.size() - engine.windowSize()), bets.size()).stream()
                 .mapToInt(PlayerFormPort.SettledBet::points)
                 .sum();

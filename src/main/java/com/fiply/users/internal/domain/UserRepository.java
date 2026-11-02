@@ -34,6 +34,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("select case when count(u) > 0 then true else false end from User u where lower(u.email) = lower(:email)")
     boolean existsByEmail(@Param("email") String email);
 
+    @Query("select u from User u where lower(u.login) = lower(:login)")
+    Optional<User> findByLoginIgnoreCase(@Param("login") String login);
+
     @Query("select case when count(u) > 0 then true else false end from User u where lower(u.login) = lower(:login)")
     boolean existsByLogin(@Param("login") String login);
 

@@ -198,6 +198,7 @@ app:
     demotion-bar: ${RANK_DEMOTION_BAR:75}
     promotion-shield-bets: ${RANK_PROMOTION_SHIELD_BETS:8}
     legend-bar-cap: ${RANK_LEGEND_BAR_CAP:100}
+    carry-over-divisions: ${RANK_CARRY_OVER_DIVISIONS:4}
     season:
       zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}
       extending-league-ids: ${RANK_EXTENDING_LEAGUE_IDS:1,4,9}

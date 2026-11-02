@@ -74,6 +74,22 @@ public class FriendService {
     }
 
     @Transactional
+    public FriendshipView inviteByLogin(String login) {
+        UUID me = currentUserPort.currentUserId();
+        requireNickname(me);
+        UUID otherId = userDirectory.findPlayerByLogin(login).orElseThrow(UnknownLoginException::new);
+        requireSomebodyElse(me, otherId);
+        Optional<Friendship> existing = friendshipRepository.findBetween(me, otherId);
+        if (existing.isPresent() && existing.get().isAccepted()) {
+            throw new AlreadyFriendsException(otherId);
+        }
+        if (existing.isPresent() && existing.get().getInviterId().equals(me)) {
+            throw new AlreadyInvitedException(otherId);
+        }
+        return befriend(otherId);
+    }
+
+    @Transactional
     public void unfriend(UUID otherId) {
         UUID me = currentUserPort.currentUserId();
         friendshipRepository.findBetween(me, otherId).ifPresent(friendshipRepository::delete);

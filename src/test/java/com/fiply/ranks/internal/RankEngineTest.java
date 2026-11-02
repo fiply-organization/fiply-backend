@@ -28,14 +28,14 @@ class RankEngineTest {
     static RankProperties properties(double targetMin) {
         return new RankProperties(50, 15,
                 Map.of(BetType.EXACT_SCORE, 2900, BetType.SCORER, 3200, BetType.ASSIST, 1800, BetType.CARDS, 5400),
-                targetMin, 0.9, 4.0, 0.5, 1.0, 100, 0.5, RankTier.GOLD_5, 50, 75, 8, 100,
+                targetMin, 0.9, 4.0, 0.5, 1.0, 100, 0.5, RankTier.GOLD_5, 50, 75, 8, 100, 4,
                 new RankProperties.Season("Europe/Warsaw", List.of(1L, 4L, 9L), Duration.ofDays(4), "0 30 5 * * *"));
     }
 
     private final List<RankEngine.Bet> bets = new ArrayList<>();
 
     private void bet(BetType type, int points, int max) {
-        bets.add(new RankEngine.Bet(UUID.randomUUID(), type, points, max, START.plusHours(bets.size())));
+        bets.add(new RankEngine.Bet(UUID.randomUUID(), type, points, max, points > 0, START.plusHours(bets.size())));
     }
 
     private void placementBasket(int exact1, int exact2, int exact3, int exact4) {
@@ -46,7 +46,11 @@ class RankEngineTest {
     }
 
     private RankEngine.Result replay(RankProperties properties) {
-        return new RankEngine(properties).replay(List.copyOf(bets), WARSAW);
+        return new RankEngine(properties).replay(List.copyOf(bets), WARSAW, null);
+    }
+
+    private RankEngine.Result replayFirst(int count, Integer previousSeasonDivision) {
+        return new RankEngine(defaults()).replay(List.copyOf(bets.subList(0, count)), WARSAW, previousSeasonDivision);
     }
 
     private void theAnalystsFifteenBets(int scorer1, int assist3, int cards1, int cards2) {
@@ -202,6 +206,92 @@ class RankEngineTest {
         assertThat(replay(defaults()))
                 .as("the nightly replay from scratch must land exactly where the bet-by-bet updates did")
                 .isEqualTo(replay(defaults()));
+    }
+
+    @Test
+    void aPlayerRankedLastSeasonStartsFourDivisionsLowerFromTheFirstBetWithNoGoldCap() {
+        bet(BetType.EXACT_SCORE, 0, 4);
+        int master = RankEngine.indexOf(RankTier.MASTER);
+
+        RankEngine.Result result = replayFirst(1, master);
+
+        assertThat(result.division()).isEqualTo(master - 4);
+        assertThat(result.bar()).isEqualTo(50.0);
+        assertThat(result.changes()).extracting(RankEngine.Change::direction).containsExactly(RankDirection.FIRST);
+    }
+
+    @Test
+    void aCarriedOverRankNeverGoesBelowTheBottomDivision() {
+        bet(BetType.EXACT_SCORE, 4, 4);
+
+        assertThat(replayFirst(1, 2).tier()).isEqualTo(RankTier.BRONZE_1);
+    }
+
+    @Test
+    void aPlayerUnrankedLastSeasonStillWaitsForTheFifteenthBet() {
+        for (int i = 0; i < 14; i++) {
+            bet(BetType.EXACT_SCORE, 4, 4);
+        }
+
+        assertThat(replayFirst(14, null).tier()).isEqualTo(RankTier.UNRANKED);
+    }
+
+    @Test
+    void aWonBetNeverLowersTheBarEvenWhenAnExactHitLeavesTheWindow() {
+        theAnalystsFifteenBets(2, 2, 1, 1);
+        for (int i = 0; i < 10; i++) {
+            bet(BetType.EXACT_SCORE, 4, 4);
+        }
+        for (int i = 0; i < 60; i++) {
+            bet(BetType.EXACT_SCORE, 2, 4);
+        }
+
+        for (int n = 16; n <= bets.size(); n++) {
+            RankEngine.Result before = replayFirst(n - 1, null);
+            RankEngine.Result after = replayFirst(n, null);
+            if (after.division().equals(before.division())) {
+                assertThat(after.bar()).as("bet %d", n).isGreaterThanOrEqualTo(before.bar());
+            } else {
+                assertThat(after.division()).as("bet %d", n).isGreaterThan(before.division());
+            }
+        }
+    }
+
+    @Test
+    void aWonBetNeverLowersTheBarOfAPlayerCarriedAboveTheirForm() {
+        for (int i = 0; i < 200; i++) {
+            bet(BetType.EXACT_SCORE, i % 5 < 3 ? 2 : 0, 4);
+        }
+        int master = RankEngine.indexOf(RankTier.MASTER);
+
+        for (int n = 2; n <= bets.size(); n++) {
+            if (!bets.get(n - 1).won()) {
+                continue;
+            }
+            RankEngine.Result before = replayFirst(n - 1, master);
+            RankEngine.Result after = replayFirst(n, master);
+            assertThat(after.division()).as("bet %d", n).isGreaterThanOrEqualTo(before.division());
+            if (after.division().equals(before.division())) {
+                assertThat(after.bar()).as("bet %d", n).isGreaterThanOrEqualTo(before.bar());
+            }
+        }
+    }
+
+    @Test
+    void anExactHitLeavingTheWindowLowersTheBarNoFasterThanTheFormItLeavesBehind() {
+        theAnalystsFifteenBets(2, 2, 1, 1);
+        bet(BetType.EXACT_SCORE, 4, 4);
+        for (int i = 0; i < 52; i++) {
+            bet(BetType.CARDS, (i + 1) % 2, 1);
+        }
+        int leaving = 15 + 1 + 50;
+
+        double whenTheHitLeaves = replayFirst(leaving, null).bar() - replayFirst(leaving - 1, null).bar();
+        double theSameBetAfterIt = replayFirst(leaving + 2, null).bar() - replayFirst(leaving + 1, null).bar();
+
+        assertThat(replayFirst(leaving + 2, null).division()).isEqualTo(replayFirst(leaving - 1, null).division());
+        assertThat(whenTheHitLeaves).as("no extra drop on the bet that pushes the hit out")
+                .isEqualTo(theSameBetAfterIt, within(0.5));
     }
 
     @Test

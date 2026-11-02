@@ -1,9 +1,11 @@
 package com.fiply.friends.internal.web;
 
 import com.fiply.friends.internal.AlreadyFriendsException;
+import com.fiply.friends.internal.AlreadyInvitedException;
 import com.fiply.friends.internal.FriendLinkNotFoundException;
 import com.fiply.friends.internal.InvalidFriendRequestException;
 import com.fiply.friends.internal.NicknameRequiredException;
+import com.fiply.friends.internal.UnknownLoginException;
 import com.fiply.friends.internal.UnknownPlayerException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -16,7 +18,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice(assignableTypes = FriendController.class)
 class FriendExceptionHandler {
 
-    @ExceptionHandler({UnknownPlayerException.class, FriendLinkNotFoundException.class})
+    @ExceptionHandler({UnknownPlayerException.class, FriendLinkNotFoundException.class, UnknownLoginException.class})
     ProblemDetail handleNotFound(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
@@ -32,6 +34,13 @@ class FriendExceptionHandler {
     ProblemDetail handleAlreadyFriends(AlreadyFriendsException e) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
         problem.setProperty("reason", "ALREADY_FRIENDS");
+        return problem;
+    }
+
+    @ExceptionHandler(AlreadyInvitedException.class)
+    ProblemDetail handleAlreadyInvited(AlreadyInvitedException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        problem.setProperty("reason", "ALREADY_INVITED");
         return problem;
     }
 

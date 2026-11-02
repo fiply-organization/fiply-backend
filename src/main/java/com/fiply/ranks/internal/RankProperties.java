@@ -25,6 +25,7 @@ public record RankProperties(
         double demotionBar,
         int promotionShieldBets,
         double legendBarCap,
+        int carryOverDivisions,
         Season season
 ) {
 

@@ -47,7 +47,7 @@ class RankEngine {
         return p.windowSize();
     }
 
-    Result replay(List<Bet> bets, ZoneId zone) {
+    Result replay(List<Bet> bets, ZoneId zone, Integer previousSeasonDivision) {
         Deque<Bet> window = new ArrayDeque<>();
         long points = 0;
         long max = 0;
@@ -65,6 +65,8 @@ class RankEngine {
         List<Change> changes = new ArrayList<>();
         Map<LocalDate, Day> days = new LinkedHashMap<>();
         int placementCap = indexOf(p.placementMaxTier());
+        boolean carriedOver = previousSeasonDivision != null;
+        int placementAt = carriedOver ? 1 : p.minPredictions();
 
         for (Bet bet : bets) {
             count++;
@@ -72,6 +74,7 @@ class RankEngine {
             points += bet.points();
             max += bet.max();
             expected += bet.max() * p.baseline(bet.type());
+            double entering = (points * 10000.0 - expected) / max / 100.0;
             if (window.size() > p.windowSize()) {
                 Bet out = window.removeFirst();
                 points -= out.points();
@@ -81,19 +84,22 @@ class RankEngine {
             double z = (points * 10000.0 - expected) / max / 100.0;
             double acc = (double) points / max;
 
-            if (count == p.minPredictions()) {
-                double position = (p.placementShrink() * z - p.targetMin()) / p.targetStep();
-                division = clamp((int) Math.floor(position), 0, placementCap);
+            if (count == placementAt) {
+                division = carriedOver
+                        ? Math.max(0, previousSeasonDivision - p.carryOverDivisions())
+                        : clamp((int) Math.floor((p.placementShrink() * z - p.targetMin()) / p.targetStep()), 0,
+                                placementCap);
                 bar = p.placementBar();
                 shield = 0;
                 sincePlacement = 0;
                 changes.add(new Change(null, division, RankDirection.FIRST, bar, bet.id(), bet.settledAt()));
                 changedAt = bet.settledAt();
-            } else if (count > p.minPredictions()) {
+            } else if (count > placementAt) {
                 sincePlacement++;
                 double boost = 1 + p.driftBoost() * Math.max(0, 1 - sincePlacement / (double) p.driftBoostBets());
                 double expectedForm = p.targetMin() + p.targetStep() * division;
-                bar += p.trackingGain() * (z - previousForm) + p.driftGain() * boost * (z - expectedForm);
+                double step = p.trackingGain() * (entering - previousForm) + p.driftGain() * boost * (z - expectedForm);
+                bar += bet.won() ? Math.max(0, step) : step;
                 boolean guarded = shield > 0;
                 shield = Math.max(0, shield - 1);
                 if (bar >= 100) {
@@ -139,7 +145,7 @@ class RankEngine {
         return Math.max(low, Math.min(high, value));
     }
 
-    record Bet(UUID id, BetType type, int points, int max, OffsetDateTime settledAt) {
+    record Bet(UUID id, BetType type, int points, int max, boolean won, OffsetDateTime settledAt) {
     }
 
     record Change(Integer from, int to, RankDirection direction, double barAfter, UUID betId,
