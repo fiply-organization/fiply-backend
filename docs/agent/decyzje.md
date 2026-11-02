@@ -585,7 +585,7 @@ w `docs/todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi 
     usunięty). Widoczność cudzych typów i profili **zostaje przy wspólnej
     grupie** (`GroupsApi.groupPeers`) — znajomość daje wyłącznie zakładkę w rankingu (decyzja aplikacji 50).
 - **Ranga z paska skuteczności** (punkty ÷ maksimum z 50 ostatnich typów, awans po 100, spadek poniżej 0)
-  **i sezony rang** (jesień 1.08–31.12, wiosna 1.01–30.06, pełny reset, osobno per sport). Zastępuje model
+  **i sezony rang** (jesień 1.08–31.12, wiosna 1.01–30.06, osobno per sport; od 2026-11-02 miękki reset, niżej). Zastępuje model
   z 2026-08-22 (rating = suma punktów z okna) i definicję skuteczności z §5 („odsetek trafionych").
   **Wdrożone 2026-09-29** — model w „Rozstrzygnięte 2026-09-29” niżej.
 - **Grupy nie da się rozwiązać, a konta nie da się usunąć, dopóki gracz prowadzi grupę z innymi** — najpierw
@@ -615,7 +615,11 @@ w `ranks` (`RankEngine`, `RankCalendar`, `RankService`), a każda liczba jest w 
   **minus skuteczność bazowa rynku** w punktach procentowych, `ΔZ` jej zmiana tym typem, a `w_d` to forma,
   jakiej oczekuje dywizja `d` (`target-min + target-step·d`). Pierwszy człon oddaje świeżą zmianę formy,
   drugi ciągnie gracza do dywizji, która do tej formy pasuje; `boost` przyspiesza go przez pierwsze
-  100 typów po umieszczeniu. Bazowa jest **per rodzaj zakładu** (`baseline-bp`: wynik 29%, strzelec 32%,
+  100 typów po umieszczeniu. **Od 2026-11-02 (decyzja usera na prośbę aplikacji)** `ΔZ` liczy tylko
+  wejście nowego typu (`Z` okna z nowym typem, zanim wypadnie najstarszy, minus `Z` poprzednie), a typ `WON`
+  nigdy nie obniża paska (zmiana nie mniejsza niż 0). Wcześniej wypadnięcie starego trafienia z okna
+  potrafiło zabrać kilka punktów paska przy nowym, trafionym typie; wypadanie działa teraz powoli przez `D`.
+  Bazowa jest **per rodzaj zakładu** (`baseline-bp`: wynik 29%, strzelec 32%,
   asysta 18%, kartki 54%) — bez niej gracz typujący same kartki wyglądałby na mistrza.
 - **Umieszczenie po 15 rozliczonych typach** (`min-predictions`): dywizja z `Z` skurczonego o połowę,
   **nie wyżej niż Złoto 5**, pasek 50. Do tego czasu `UNRANKED`, a karta liczy typy „x/15”.
@@ -626,7 +630,12 @@ w `ranks` (`RankEngine`, `RankCalendar`, `RankService`), a każda liczba jest w 
 - **Sezony rang**: jesień 1.08–31.12, wiosna 1.01–30.06, **lipiec to przerwa** (karta pokazuje zakończoną
   wiosnę z `season.running = false`). Wiosna wydłuża się do dnia finału turnieju z `extending-league-ids`
   (1, 4, 9: mundial, Euro, Copa América), najdalej do 31.07 — inaczej mundial grałby się w przerwie. Każdy
-  sezon zaczyna się od zera (**pełny reset**), a typ należy do sezonu **po dniu gwizdka** w strefie
+  sezon zaczyna się od zera, z wyjątkiem **miękkiego resetu** (decyzja usera 2026-11-02, od razu, także
+  w trwającym sezonie): gracz, który skończył poprzedni sezon z rangą, dostaje ją od **pierwszego** rozliczonego
+  typu, `carry-over-divisions` (4) dywizje niżej, z paskiem 50 i **bez limitu Złota 5**; bez rangi albo bez
+  typów w poprzednim sezonie — zwykłe umieszczenie po 15. Poprzedni sezon to sezon tuż przed (jesień →
+  wiosna tego samego roku); w okresie karencji przelicza się go pierwszego, a nowy czyta jego świeży wynik.
+  Typ należy do sezonu **po dniu gwizdka** w strefie
   `season.zone`, nie po dniu rozliczenia.
 - **Rynki sezonowe do rangi nie wchodzą** (K23) — jeden typ za 20–30 punktów rozstrzygany raz w sezonie
   przewracałby pasek, który ma mierzyć regularną formę. `VOID` i typ bez maksimum też nie.

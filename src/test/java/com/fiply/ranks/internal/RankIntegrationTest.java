@@ -325,6 +325,25 @@ class RankIntegrationTest {
     }
 
     @Test
+    void aPlayerRankedLastSeasonStartsThisOneFourDivisionsLowerWithoutWaitingForFifteenBets() {
+        jdbcTemplate.update("""
+                insert into player_rank_seasons (user_id, sport, season_key, settled_count, tier, tier_index, bar,
+                                                 shield_left, bets_since_placement, accuracy, form_z, peak_tier,
+                                                 changed_at, last_settled_at, last_bet_id, updated_at)
+                values (?, 'FOOTBALL', ?, 300, 'MASTER', ?, 80.0, 0, 285, 0.40, 12.0, 'MASTER',
+                        '2026-06-01T20:00:00Z', '2026-06-20T20:00:00Z', null, now())
+                """, PLAYER, SPRING, RankEngine.indexOf(RankTier.MASTER));
+        rankService.recalculate(PLAYER);
+        signedInAs(PLAYER);
+
+        assertThat(rankService.myHistory("football")).last().satisfies(first -> {
+            assertThat(first.direction()).isEqualTo(RankDirection.FIRST);
+            assertThat(first.tier()).as("above the Gold 5 cap of a first placement")
+                    .isEqualTo(RankEngine.tierOf(RankEngine.indexOf(RankTier.MASTER) - 4));
+        });
+    }
+
+    @Test
     void aSeasonPastItsGraceIsFrozenAndListedWithTheTierItEndedOn() {
         jdbcTemplate.update("""
                 insert into rank_seasons (sport, season_key, starts_on, ends_on)
