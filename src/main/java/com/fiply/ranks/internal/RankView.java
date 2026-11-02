@@ -34,6 +34,12 @@ public record RankView(
         @Schema(description = "Points divided by the most they could earn over the rank window (the latest "
                 + "windowSize settled match bets), 0..1; null before the first one", example = "0.31")
         Double accuracy,
+        @Schema(description = "Points divided by the most they could earn over every settled match bet of this "
+                + "season, not just the window, 0..1, counted the way accuracy is; void bets are left out and it is "
+                + "null before the first one, ranked or not", example = "0.28") Double seasonAccuracy,
+        @Schema(description = "Settled match bets of this season that earned something (result WON), a "
+                + "winner-only hit on the score included; 0 before the first one", example = "41")
+        int wonPredictions,
         @Schema(description = "When the tier last changed in this season, null before the first rank")
         OffsetDateTime changedAt,
         @Schema(description = "Highest tier reached this season, null before the first rank") RankTier peakTier,

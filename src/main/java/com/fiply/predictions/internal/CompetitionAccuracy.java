@@ -11,6 +11,8 @@ public record CompetitionAccuracy(
                 + "counted the way the profile counts it", example = "0.85") double accuracy,
         @Schema(description = "Settled bets behind the percentage; cancelled matches are not counted",
                 example = "20") long predictions,
+        @Schema(description = "Settled bets of this competition that earned something (result WON), match bets "
+                + "and season markets", example = "12") long wonPredictions,
         @Schema(description = "Points from this competition's match bets and season markets; the rows add up "
                 + "to the points on the profile", example = "46") long points
 ) {

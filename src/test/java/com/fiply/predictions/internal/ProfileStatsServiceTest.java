@@ -53,18 +53,19 @@ class ProfileStatsServiceTest {
 
     @Test
     void stats_divideThePointsByTheMostTheSettledBetsCouldBring() {
-        when(repository.tallyByUser(PLAYER)).thenReturn(new PredictionTally(100L, 2340L, 4000L));
+        when(repository.tallyByUser(PLAYER)).thenReturn(new PredictionTally(100L, 61L, 2340L, 4000L));
 
         ProfileStats stats = service.stats();
 
         assertThat(stats.predictions()).as("settled bets only, the same base as the accuracy").isEqualTo(100);
         assertThat(stats.accuracy()).isEqualTo(0.585);
+        assertThat(stats.wonPredictions()).isEqualTo(61);
         assertThat(stats.points()).isEqualTo(2340);
     }
 
     @Test
     void stats_withNothingSettled_leavesAccuracyNull() {
-        when(repository.tallyByUser(PLAYER)).thenReturn(new PredictionTally(0L, 0L, 0L));
+        when(repository.tallyByUser(PLAYER)).thenReturn(new PredictionTally(0L, 0L, 0L, 0L));
 
         ProfileStats stats = service.stats();
 
@@ -75,7 +76,7 @@ class ProfileStatsServiceTest {
 
     @Test
     void stats_cancelledMatchesAreOutsideTheDenominator() {
-        when(repository.tallyByUser(PLAYER)).thenReturn(new PredictionTally(4L, 6L, 12L));
+        when(repository.tallyByUser(PLAYER)).thenReturn(new PredictionTally(4L, 3L, 6L, 12L));
 
         assertThat(service.stats().accuracy())
                 .as("six VOID bets neither help nor hurt")
@@ -84,8 +85,8 @@ class ProfileStatsServiceTest {
 
     @Test
     void competitionAccuracy_addsSeasonMarketsToTheMatchBetsOfTheSameCompetition() {
-        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 4L, 4L, 6L, 10L)));
-        when(repository.tallyByLeague(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 6L, 6L, 3L, 5L)));
+        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 4L, 4L, 3L, 6L, 10L)));
+        when(repository.tallyByLeague(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 6L, 6L, 2L, 3L, 5L)));
         catalogHasBothLeagues();
 
         List<CompetitionAccuracy> rows = service.competitionAccuracy();
@@ -93,14 +94,15 @@ class ProfileStatsServiceTest {
         assertThat(rows).hasSize(1);
         assertThat(rows.getFirst().competitionApiId()).isEqualTo(LA_LIGA);
         assertThat(rows.getFirst().predictions()).isEqualTo(10);
+        assertThat(rows.getFirst().wonPredictions()).isEqualTo(5);
         assertThat(rows.getFirst().accuracy()).isEqualTo(0.6, within(1e-9));
     }
 
     @Test
     void competitionAccuracy_ordersTheBestCompetitionFirst() {
         when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(
-                new GroupedTally(LA_LIGA, 4L, 4L, 2L, 10L),
-                new GroupedTally(PREMIER_LEAGUE, 4L, 4L, 4L, 10L)));
+                new GroupedTally(LA_LIGA, 4L, 4L, 1L, 2L, 10L),
+                new GroupedTally(PREMIER_LEAGUE, 4L, 4L, 2L, 4L, 10L)));
         when(repository.tallyByLeague(PLAYER)).thenReturn(List.of());
         catalogHasBothLeagues();
 
@@ -112,7 +114,7 @@ class ProfileStatsServiceTest {
 
     @Test
     void competitionAccuracy_skipsCompetitionsWithNothingSettledYet() {
-        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 4L, 0L, 0L, 0L)));
+        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 4L, 0L, 0L, 0L, 0L)));
         when(repository.tallyByLeague(PLAYER)).thenReturn(List.of());
         catalogHasBothLeagues();
 
@@ -123,7 +125,7 @@ class ProfileStatsServiceTest {
 
     @Test
     void competitionAccuracy_ignoresCompetitionsTheCatalogNoLongerKnows() {
-        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(9999L, 4L, 4L, 4L, 10L)));
+        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(9999L, 4L, 4L, 2L, 4L, 10L)));
         when(repository.tallyByLeague(PLAYER)).thenReturn(List.of());
         when(competitionPort.competitions()).thenReturn(List.of());
 
@@ -132,8 +134,8 @@ class ProfileStatsServiceTest {
 
     @Test
     void competitionAccuracy_addsUpThePointsOfMatchBetsAndSeasonMarkets() {
-        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 4L, 4L, 9L, 12L)));
-        when(repository.tallyByLeague(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 1L, 1L, 30L, 30L)));
+        when(repository.tallyByFixtureCompetition(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 4L, 4L, 3L, 9L, 12L)));
+        when(repository.tallyByLeague(PLAYER)).thenReturn(List.of(new GroupedTally(LA_LIGA, 1L, 1L, 1L, 30L, 30L)));
         catalogHasBothLeagues();
 
         assertThat(service.competitionAccuracy().getFirst().points())
@@ -145,7 +147,7 @@ class ProfileStatsServiceTest {
     void statsOf_anyActivePlayerIsReadableSoTheGlobalRankingCanOpenTheirProfile() {
         UUID mate = UUID.randomUUID();
         when(userDirectoryPort.isActive(mate)).thenReturn(true);
-        when(repository.tallyByUser(mate)).thenReturn(new PredictionTally(10L, 20L, 40L));
+        when(repository.tallyByUser(mate)).thenReturn(new PredictionTally(10L, 6L, 20L, 40L));
 
         assertThat(service.statsOf(mate).points()).isEqualTo(20);
     }

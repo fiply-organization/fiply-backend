@@ -1,4 +1,4 @@
 package com.fiply.predictions.internal.domain;
 
-public record GroupedTally(Long key, Long placed, Long settled, Long points, Long possible) {
+public record GroupedTally(Long key, Long placed, Long settled, Long won, Long points, Long possible) {
 }

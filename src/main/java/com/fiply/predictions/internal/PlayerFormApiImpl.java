@@ -25,7 +25,7 @@ class PlayerFormApiImpl implements PlayerFormApi {
     public List<SettledBet> settledMatchBets(UUID userId, Instant kickoffFrom, Instant kickoffTo) {
         return repository.findSettledMatchBets(userId, kickoffFrom.atOffset(ZoneOffset.UTC),
                         kickoffTo.atOffset(ZoneOffset.UTC)).stream()
-                .map(row -> new SettledBet(row.id(), row.betType(), row.points(), row.maxPoints(), row.settledAt()))
+                .map(row -> new SettledBet(row.id(), row.betType(), row.points(), row.maxPoints(), row.won(), row.settledAt()))
                 .toList();
     }
 

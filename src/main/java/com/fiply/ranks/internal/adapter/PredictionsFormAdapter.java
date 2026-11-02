@@ -18,7 +18,7 @@ class PredictionsFormAdapter implements PlayerFormPort {
     @Override
     public List<SettledBet> settledMatchBets(UUID userId, Instant kickoffFrom, Instant kickoffTo) {
         return playerFormApi.settledMatchBets(userId, kickoffFrom, kickoffTo).stream()
-                .map(bet -> new SettledBet(bet.id(), bet.betType(), bet.points(), bet.maxPoints(), bet.settledAt()))
+                .map(bet -> new SettledBet(bet.id(), bet.betType(), bet.points(), bet.maxPoints(), bet.won(), bet.settledAt()))
                 .toList();
     }
 

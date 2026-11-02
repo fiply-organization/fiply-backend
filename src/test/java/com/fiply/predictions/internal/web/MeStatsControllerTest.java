@@ -40,19 +40,20 @@ class MeStatsControllerTest {
 
     @Test
     void stats_defaultsToFootball() throws Exception {
-        when(profileStatsService.stats()).thenReturn(new ProfileStats(156, 0.57, 2340, 7));
+        when(profileStatsService.stats()).thenReturn(new ProfileStats(156, 0.57, 88, 2340, 7));
 
         mockMvc.perform(get("/api/me/stats"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.predictions").value(156))
                 .andExpect(jsonPath("$.accuracy").value(0.57))
+                .andExpect(jsonPath("$.wonPredictions").value(88))
                 .andExpect(jsonPath("$.points").value(2340))
                 .andExpect(jsonPath("$.longestPointsStreak").value(7));
     }
 
     @Test
     void stats_nothingSettledYet_reportsNullAccuracy() throws Exception {
-        when(profileStatsService.stats()).thenReturn(new ProfileStats(4, null, 0, 0));
+        when(profileStatsService.stats()).thenReturn(new ProfileStats(4, null, 0, 0, 0));
 
         mockMvc.perform(get("/api/me/stats"))
                 .andExpect(status().isOk())
@@ -73,13 +74,14 @@ class MeStatsControllerTest {
     @Test
     void competitions_listsBarsBestFirst() throws Exception {
         when(profileStatsService.competitionAccuracy()).thenReturn(List.of(
-                new CompetitionAccuracy(140, "La Liga", "laliga.png", 1.0, 12, 0),
-                new CompetitionAccuracy(39, "Premier League", "pl.png", 0.85, 20, 0)));
+                new CompetitionAccuracy(140, "La Liga", "laliga.png", 1.0, 12, 12, 0),
+                new CompetitionAccuracy(39, "Premier League", "pl.png", 0.85, 20, 14, 0)));
 
         mockMvc.perform(get("/api/me/stats/competitions"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("La Liga"))
                 .andExpect(jsonPath("$[0].accuracy").value(1.0))
-                .andExpect(jsonPath("$[1].predictions").value(20));
+                .andExpect(jsonPath("$[1].predictions").value(20))
+                .andExpect(jsonPath("$[1].wonPredictions").value(14));
     }
 }
