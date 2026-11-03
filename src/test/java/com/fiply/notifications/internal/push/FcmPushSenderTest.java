@@ -1,12 +1,21 @@
 package com.fiply.notifications.internal.push;
 
+import com.fiply.notifications.DevicePlatform;
 import com.google.firebase.ErrorCode;
 import com.google.firebase.FirebaseException;
+import com.google.firebase.messaging.BatchResponse;
+import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.FirebaseMessagingException;
 import com.google.firebase.messaging.MessagingErrorCode;
+import com.google.firebase.messaging.SendResponse;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+import java.util.Map;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -65,6 +74,34 @@ class FcmPushSenderTest {
         assertThat(FcmPushSender.forgetToken(failure(ErrorCode.NOT_FOUND, MessagingErrorCode.UNREGISTERED), false))
                 .as("an explicit UNREGISTERED is trusted on its own")
                 .isTrue();
+    }
+
+    @Test
+    void everyDeliveryIsCountedByPlatformAndOutcome() throws Exception {
+        FirebaseMessaging messaging = mock(FirebaseMessaging.class);
+        SendResponse sent = mock(SendResponse.class);
+        when(sent.isSuccessful()).thenReturn(true);
+        SendResponse gone = mock(SendResponse.class);
+        FirebaseMessagingException unregistered = failure(ErrorCode.NOT_FOUND, MessagingErrorCode.UNREGISTERED);
+        when(gone.getException()).thenReturn(unregistered);
+        BatchResponse response = mock(BatchResponse.class);
+        when(response.getResponses()).thenReturn(List.of(sent, gone));
+        when(messaging.sendEach(anyList())).thenReturn(response);
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+
+        List<String> forgotten = new FcmPushSender(messaging, meters).send(List.of(
+                delivery("alive", DevicePlatform.IOS), delivery("uninstalled", DevicePlatform.ANDROID)));
+
+        assertThat(forgotten).containsExactly("uninstalled");
+        assertThat(meters.get("push.deliveries").tags("platform", "ios", "outcome", "sent").counter().count())
+                .as("a successful send is otherwise invisible: nothing is logged for it")
+                .isEqualTo(1);
+        assertThat(meters.get("push.deliveries").tags("platform", "android", "outcome", "unregistered").counter().count())
+                .isEqualTo(1);
+    }
+
+    private static PushSender.Delivery delivery(String token, DevicePlatform platform) {
+        return new PushSender.Delivery(token, platform, "push_title", "push_body", List.of(), Map.of());
     }
 
     private static FirebaseMessagingException failure(ErrorCode code, MessagingErrorCode messagingCode) {

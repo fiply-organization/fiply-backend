@@ -264,6 +264,22 @@ def app_dashboard():
         target(f'sum by (cache, result) (rate(cache_gets_total{{{APP}}}[{RI}]))', "{{cache}} {{result}}")],
         unit="ops"), 12, 8)
 
+    l.row("Powiadomienia push")
+    l.add(stat("Wysłane (24 h)", f'sum(increase(push_deliveries_total{{{APP}, outcome="sent"}}[24h])) or vector(0)',
+               description="Wiadomości przyjęte przez Firebase. Licznik działa od wdrożenia z 2026-11-03."), 6, 4)
+    l.add(stat("Wysłane (7 dni)", f'sum(increase(push_deliveries_total{{{APP}, outcome="sent"}}[7d])) or vector(0)'), 6, 4)
+    l.add(stat("Nieudane (24 h)", f'sum(increase(push_deliveries_total{{{APP}, outcome="failed"}}[24h])) or vector(0)',
+               steps=[(None, "green"), (1, "orange"), (20, "red")],
+               description="Firebase odrzucił wiadomość z innego powodu niż martwe urządzenie — szczegóły w logach FcmPushSender."), 6, 4)
+    l.add(stat("Skasowane urządzenia (24 h)", f'sum(increase(push_deliveries_total{{{APP}, outcome="unregistered"}}[24h])) or vector(0)',
+               description="Tokeny, które Firebase zgłosił jako nieznane (odinstalowana aplikacja), więc usunęliśmy je z device_tokens."), 6, 4)
+    l.add(timeseries("Pushe / min wg wyniku", [
+        target(f'sum by (outcome) (rate(push_deliveries_total{{{APP}}}[{RI}])) * 60', "{{outcome}}")],
+        stack=True), 12, 8)
+    l.add(timeseries("Wysłane / min wg platformy", [
+        target(f'sum by (platform) (rate(push_deliveries_total{{{APP}, outcome="sent"}}[{RI}])) * 60', "{{platform}}")],
+        stack=True), 12, 8)
+
     variables = [env_variable('label_values(up{job="backend"}, env)')]
     return dashboard("fiply-app", "Fiply — aplikacja", l, variables, ["fiply"])
 
