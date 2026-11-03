@@ -17,14 +17,21 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 @IntegrationTest
 @Import(NotificationDeliveryIntegrationTest.RecordingSenderConfig.class)
@@ -65,6 +72,12 @@ class NotificationDeliveryIntegrationTest {
 
     @Autowired
     JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    DeviceTokenRetirement retirement;
+
+    @Autowired
+    PlatformTransactionManager transactionManager;
 
     @AfterEach
     void cleanUp() {
@@ -150,6 +163,26 @@ class NotificationDeliveryIntegrationTest {
 
         assertThat(jdbcTemplate.queryForObject(
                 "select count(*) from device_tokens where token = ?", Integer.class, TOKEN)).isEqualTo(1);
+    }
+
+    @Test
+    void twoSendsRetiringTheSameDeadTokenAtOnceBothGoThrough() throws Exception {
+        signedIn();
+        registrationService.register(TOKEN, DevicePlatform.ANDROID);
+        AtomicReference<CompletableFuture<Integer>> second = new AtomicReference<>();
+
+        new TransactionTemplate(transactionManager).executeWithoutResult(first -> {
+            jdbcTemplate.update("delete from device_tokens where token = ?", TOKEN);
+            second.set(CompletableFuture.supplyAsync(() -> retirement.retire(List.of(TOKEN))));
+            await().atMost(Duration.ofSeconds(10)).until(() -> jdbcTemplate.queryForObject(
+                    "select count(*) from pg_stat_activity where wait_event_type = 'Lock' "
+                            + "and datname = current_database()", Integer.class) > 0);
+        });
+
+        assertThat(second.get().get(10, TimeUnit.SECONDS))
+                .as("two kickoffs at the same minute both get the same dead token back from Firebase; "
+                        + "the one that comes second must not fail on a row that is already gone")
+                .isZero();
     }
 
     @Test

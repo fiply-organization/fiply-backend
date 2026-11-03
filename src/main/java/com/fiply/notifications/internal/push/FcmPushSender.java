@@ -15,6 +15,8 @@ import com.google.firebase.messaging.Message;
 import com.google.firebase.messaging.MessagingErrorCode;
 import com.google.firebase.messaging.SendResponse;
 import com.google.firebase.messaging.WebpushConfig;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
@@ -22,6 +24,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 @Component("fcmPushSender")
 @ConditionalOnExpression("!'${fcm.credentials-path:}'.isEmpty() or !'${fcm.credentials-base64:}'.isEmpty()")
@@ -34,8 +37,10 @@ class FcmPushSender implements PushSender {
     private static final String BODY_KEY_DATA = "bodyKey";
     private static final String BODY_ARGS_DATA = "bodyArgs";
     private static final String ARG_SEPARATOR = String.valueOf((char) 0x1F);
+    private static final String DELIVERIES_METRIC = "push.deliveries";
 
     private final FirebaseMessaging messaging;
+    private final MeterRegistry meters;
 
     @Override
     public List<String> send(List<Delivery> deliveries) {
@@ -54,6 +59,7 @@ class FcmPushSender implements PushSender {
             response = messaging.sendEach(messages);
         } catch (FirebaseMessagingException e) {
             log.error("Firebase rejected a batch of {} messages", batch.size(), e);
+            batch.forEach(delivery -> count(delivery, "failed"));
             return List.of();
         }
         List<String> unregistered = new ArrayList<>();
@@ -61,17 +67,29 @@ class FcmPushSender implements PushSender {
         boolean projectReachable = results.size() == 1 || results.stream().anyMatch(SendResponse::isSuccessful);
         for (int index = 0; index < results.size(); index++) {
             SendResponse result = results.get(index);
+            Delivery delivery = batch.get(index);
             if (result.isSuccessful()) {
+                count(delivery, "sent");
                 continue;
             }
-            String token = batch.get(index).token();
             if (forgetToken(result.getException(), projectReachable)) {
-                unregistered.add(token);
+                unregistered.add(delivery.token());
+                count(delivery, "unregistered");
             } else {
                 log.warn("Firebase could not deliver a message: {}", describe(result));
+                count(delivery, "failed");
             }
         }
         return unregistered;
+    }
+
+    private void count(Delivery delivery, String outcome) {
+        Counter.builder(DELIVERIES_METRIC)
+                .description("Push messages handed to Firebase, by how Firebase answered")
+                .tag("platform", delivery.platform().name().toLowerCase(Locale.ROOT))
+                .tag("outcome", outcome)
+                .register(meters)
+                .increment();
     }
 
     static boolean forgetToken(FirebaseMessagingException e, boolean projectReachable) {
