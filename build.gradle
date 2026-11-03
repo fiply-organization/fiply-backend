@@ -42,7 +42,7 @@ dependencies {
 	runtimeOnly 'org.springframework.modulith:spring-modulith-actuator'
 	runtimeOnly 'org.springframework.modulith:spring-modulith-observability-core'
 	runtimeOnly 'org.springframework.modulith:spring-modulith-runtime'
-	implementation 'com.google.firebase:firebase-admin:9.4.1'
+	implementation 'com.google.firebase:firebase-admin:9.11.0'
 	implementation 'net.javacrumbs.shedlock:shedlock-spring:7.10.1'
 	implementation 'net.javacrumbs.shedlock:shedlock-provider-jdbc-template:7.10.1'
 	annotationProcessor 'org.projectlombok:lombok'
