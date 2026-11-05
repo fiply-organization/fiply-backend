@@ -16,6 +16,8 @@ public class AdminActionRefusedException extends RuntimeException {
     public enum Reason {
         OWN_ACCOUNT,
         ADMIN_ACCOUNT,
-        ACCOUNT_DELETED
+        ACCOUNT_DELETED,
+        ACCOUNT_SUSPENDED,
+        INVALID_CODE
     }
 }

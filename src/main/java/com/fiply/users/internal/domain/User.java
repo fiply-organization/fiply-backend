@@ -134,6 +134,14 @@ public class User {
         return status == UserStatus.DELETED;
     }
 
+    public boolean isAdmin() {
+        return role == UserGlobalRole.ADMIN;
+    }
+
+    public void changeRole(UserGlobalRole role) {
+        this.role = role;
+    }
+
     public boolean isSuspended() {
         return status == UserStatus.SUSPENDED;
     }

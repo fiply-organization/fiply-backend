@@ -3314,7 +3314,7 @@
     },
     {
       "name": "Admin",
-      "description": "Back-office endpoints; ADMIN role only, granted by hand in the database.",
+      "description": "Back-office endpoints; ADMIN role only.",
       "item": [
         {
           "name": "Remove the bracket path",
@@ -3779,6 +3779,27 @@
           "response": []
         },
         {
+          "name": "Send a role-change code to the calling admin",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/role-changes/code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "role-changes",
+                "code"
+              ]
+            },
+            "description": "A 6-digit code goes to the calling admin's own address. Changing anybody's role needs it, so a stolen admin session alone cannot make or unmake an admin. A new code replaces the old one.\n\nResponses:\n- **204** No Content\n- **403** The caller is not an admin\n- **429** Too many codes asked for; see Retry-After"
+          },
+          "response": []
+        },
+        {
           "name": "Groups in numbers",
           "request": {
             "method": "GET",
@@ -4062,6 +4083,49 @@
               ]
             },
             "description": "Deleted accounts too, anonymised. Every read is logged with who looked at whom.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin\n- **404** No such account"
+          },
+          "response": []
+        },
+        {
+          "name": "Grant or take away the admin role",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/:userId/role",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                ":userId",
+                "role"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Account id"
+                }
+              ]
+            },
+            "description": "Confirmed with the code from POST /api/admin/role-changes/code. The account gets an e-mail about the change. A new admin gets the role in their token at the next sign-in or refresh; a removed one loses the admin endpoints at once. Setting the role the account already has only uses up the code.\n\nResponses:\n- **204** No Content\n- **400** Missing role or code\n- **403** The caller is not an admin\n- **404** No such account\n- **409** \"reason\" INVALID_CODE (wrong or expired code), OWN_ACCOUNT, ACCOUNT_DELETED or ACCOUNT_SUSPENDED (a suspended account cannot become an admin)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"USER\",\n  \"code\": 123456\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "response": []
         },

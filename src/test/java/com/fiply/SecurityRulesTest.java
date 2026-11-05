@@ -332,7 +332,10 @@ class SecurityRulesTest {
                 () -> put("/api/admin/groups/" + id).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"X\"}"),
                 () -> delete("/api/admin/groups/" + id),
                 () -> put("/api/admin/groups/" + id + "/members/" + other),
-                () -> delete("/api/admin/groups/" + id + "/members/" + other));
+                () -> delete("/api/admin/groups/" + id + "/members/" + other),
+                () -> post("/api/admin/role-changes/code"),
+                () -> put("/api/admin/users/" + id + "/role").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"ADMIN\",\"code\":\"123456\"}"));
         for (Supplier<MockHttpServletRequestBuilder> action : actions) {
             mockMvc.perform(action.get()).andExpect(status().isUnauthorized());
             mockMvc.perform(action.get().with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
