@@ -3,6 +3,7 @@ package com.fiply.groups.internal.domain;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -19,6 +20,16 @@ public interface GroupRepository extends JpaRepository<Group, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select g from Group g where g.inviteCode = :inviteCode")
     Optional<Group> lockByInviteCode(@Param("inviteCode") String inviteCode);
+
+    @Query(value = "select 1 from pg_advisory_xact_lock(hashtext('group-create'), hashtext(cast(:userId as text)))",
+            nativeQuery = true)
+    int lockCreator(@Param("userId") UUID userId);
+
+    long countByCreatedBy(UUID createdBy);
+
+    @Modifying
+    @Query("update Group g set g.createdBy = null where g.createdBy = :userId")
+    void forgetCreator(@Param("userId") UUID userId);
 
     @Query("""
             select new com.fiply.groups.internal.domain.GroupLeagueRow(

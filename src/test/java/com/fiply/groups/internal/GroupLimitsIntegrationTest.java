@@ -4,12 +4,14 @@ import com.fiply.IntegrationTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,9 +46,13 @@ class GroupLimitsIntegrationTest {
     @Autowired
     JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    StringRedisTemplate redis;
+
     @AfterEach
     void cleanUp() {
         SecurityContextHolder.clearContext();
+        redis.delete(redis.keys("groups:wrong-invite-codes:*"));
         jdbcTemplate.update("delete from group_season_members where group_id in (select id from groups where name like 'LIMIT %')");
         jdbcTemplate.update("delete from group_leagues where group_id in (select id from groups where name like 'LIMIT %')");
         jdbcTemplate.update("delete from group_members where group_id in (select id from groups where name like 'LIMIT %')");
@@ -243,6 +249,98 @@ class GroupLimitsIntegrationTest {
                 .isInstanceOf(InvalidGroupException.class);
         assertThatThrownBy(() -> commandService.adminDelete(UUID.randomUUID()))
                 .isInstanceOf(GroupNotFoundException.class);
+    }
+
+    @Test
+    void aPlayerCreatesOneGroupAndHandingItOverDoesNotFreeThePlace() {
+        UUID groupId = groupOf(2, List.of());
+
+        assertThatThrownBy(() -> commandService.createGroup("LIMIT Druga", List.of()))
+                .satisfies(e -> refusedFor(e, GroupLimitException.Reason.GROUP_CREATION_LIMIT_REACHED, 1));
+        GroupLimitsView limits = queryService.limits();
+        assertThat(limits.createdGroups()).isEqualTo(1);
+        assertThat(limits.canCreateGroup()).isFalse();
+
+        commandService.handOver(groupId, player(2));
+        assertThatThrownBy(() -> commandService.createGroup("LIMIT Druga", List.of()))
+                .satisfies(e -> refusedFor(e, GroupLimitException.Reason.GROUP_CREATION_LIMIT_REACHED, 1));
+
+        signedInAs(player(2));
+        assertThat(queryService.limits().canCreateGroup()).isTrue();
+        assertThatCode(() -> commandService.createGroup("LIMIT Własna", List.of())).doesNotThrowAnyException();
+    }
+
+    @Test
+    void aGroupThatIsGoneFreesThePlace() {
+        UUID groupId = groupOf(1, List.of());
+
+        commandService.leave(groupId);
+
+        assertThat(queryService.limits().canCreateGroup()).isTrue();
+        assertThatCode(() -> commandService.createGroup("LIMIT Od nowa", List.of())).doesNotThrowAnyException();
+    }
+
+    @Test
+    void aDeletedAccountLeavesNoTraceAsTheCreator() {
+        UUID groupId = groupOf(2, List.of());
+
+        commandService.forgetMember(player(1));
+
+        assertThat(jdbcTemplate.queryForObject("select created_by from groups where id = ?", UUID.class, groupId))
+                .isNull();
+    }
+
+    @Test
+    void theLimitsAreReadable() {
+        signedInAs(player(1));
+
+        GroupLimitsView limits = queryService.limits();
+
+        assertThat(limits.memberLimit()).isEqualTo(10);
+        assertThat(limits.competitionLimit()).isEqualTo(3);
+        assertThat(limits.createdGroupLimit()).isEqualTo(1);
+        assertThat(limits.createdGroups()).isZero();
+        assertThat(limits.canCreateGroup()).isTrue();
+        assertThat(limits.wrongCodeLimit()).isEqualTo(10);
+        assertThat(limits.wrongCodeLockSeconds()).isEqualTo(900);
+    }
+
+    @Test
+    void tenWrongCodesInARowLockEvenTheRightOne() {
+        String code = inviteCode(groupOf(1, List.of()));
+        signedInAs(player(2));
+
+        for (int attempt = 1; attempt <= 5; attempt++) {
+            assertThatThrownBy(() -> commandService.joinByCode("WRONG234"))
+                    .isInstanceOf(InvalidInviteCodeException.class);
+            assertThatThrownBy(() -> queryService.invitation("WRONG234", null))
+                    .isInstanceOf(InvalidInviteCodeException.class);
+        }
+
+        assertThatThrownBy(() -> queryService.invitation(code, null))
+                .isInstanceOfSatisfying(TooManyWrongCodesException.class, e -> {
+                    assertThat(e.limit()).isEqualTo(10);
+                    assertThat(e.retryAfter()).isPositive().isLessThanOrEqualTo(Duration.ofMinutes(15));
+                });
+        assertThatThrownBy(() -> commandService.joinByCode(code)).isInstanceOf(TooManyWrongCodesException.class);
+    }
+
+    @Test
+    void aRightCodeStartsTheCountAgain() {
+        String code = inviteCode(groupOf(1, List.of()));
+        signedInAs(player(2));
+
+        for (int attempt = 1; attempt <= 9; attempt++) {
+            assertThatThrownBy(() -> queryService.invitation("WRONG234", null))
+                    .isInstanceOf(InvalidInviteCodeException.class);
+        }
+        queryService.invitation(code, null);
+        for (int attempt = 1; attempt <= 9; attempt++) {
+            assertThatThrownBy(() -> queryService.invitation("WRONG234", null))
+                    .isInstanceOf(InvalidInviteCodeException.class);
+        }
+
+        assertThat(commandService.joinByCode(code).alreadyMember()).isFalse();
     }
 
     private static Boolean get(Future<Boolean> result) throws InterruptedException {

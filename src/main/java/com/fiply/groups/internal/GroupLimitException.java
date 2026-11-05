@@ -21,6 +21,7 @@ public class GroupLimitException extends RuntimeException {
 
     public enum Reason {
         GROUP_FULL,
-        COMPETITION_LIMIT_REACHED
+        COMPETITION_LIMIT_REACHED,
+        GROUP_CREATION_LIMIT_REACHED
     }
 }

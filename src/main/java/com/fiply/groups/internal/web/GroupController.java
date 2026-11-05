@@ -33,6 +33,11 @@ import java.util.UUID;
 @RequiredArgsConstructor
 class GroupController {
 
+    private static final String WRONG_CODES = "Too many wrong codes in a row, here and in the other code "
+            + "endpoint together: \"reason\" is TOO_MANY_WRONG_CODES, \"limit\" how many lock the entry and "
+            + "\"retryAfterSeconds\" (also the Retry-After header) when it opens again. Even a right code is "
+            + "refused until then; a code that finds a group starts the count again";
+
     private final GroupCommandService commandService;
     private final GroupQueryService queryService;
 
@@ -44,7 +49,9 @@ class GroupController {
             @ApiResponse(responseCode = "400", description = "Missing name"),
             @ApiResponse(responseCode = "409", description = "The caller has not chosen a nickname yet, "
                     + "\"reason\" is NICKNAME_REQUIRED; or the list has more competitions than a group may "
-                    + "play, \"reason\" is COMPETITION_LIMIT_REACHED and \"limit\" the most allowed"),
+                    + "play, \"reason\" is COMPETITION_LIMIT_REACHED and \"limit\" the most allowed; or the "
+                    + "caller has already created as many groups as they may, \"reason\" is "
+                    + "GROUP_CREATION_LIMIT_REACHED and \"limit\" that number (GET /api/me/groups/limits)"),
             @ApiResponse(responseCode = "422", description = "A competition has no current season to track")
     })
     @PostMapping
@@ -90,8 +97,11 @@ class GroupController {
             description = "Reads the group behind the code without joining it, so the app can show an invitation "
                     + "card before POST /join. Case, spaces and a dash in the code do not matter. A \"from\" token "
                     + "that is unknown or belongs to somebody who has left only leaves invitedBy empty")
-    @ApiResponse(responseCode = "404", description = "No group answers to that code: it is unknown or was "
-            + "replaced by a new one")
+    @ApiResponses({
+            @ApiResponse(responseCode = "404", description = "No group answers to that code: it is unknown or was "
+                    + "replaced by a new one. It counts as a wrong code"),
+            @ApiResponse(responseCode = "429", description = WRONG_CODES)
+    })
     @GetMapping("/by-code/{code}")
     GroupInvitation byCode(@Parameter(description = "The code from the invitation link", example = "7X3K9QMF")
                            @PathVariable String code,
@@ -106,7 +116,9 @@ class GroupController {
                     + "id cannot, which is what makes removing somebody stick. Joining twice is harmless: "
                     + "the answer says so in alreadyMember and changes nothing.")
     @ApiResponses({
-            @ApiResponse(responseCode = "404", description = "No group answers to that code"),
+            @ApiResponse(responseCode = "404", description = "No group answers to that code. It counts as a "
+                    + "wrong code"),
+            @ApiResponse(responseCode = "429", description = WRONG_CODES),
             @ApiResponse(responseCode = "409", description = "The caller has not chosen a nickname yet, "
                     + "\"reason\" is NICKNAME_REQUIRED; or the group is full, \"reason\" is GROUP_FULL and "
                     + "\"limit\" its member limit. A member joining again gets alreadyMember instead")

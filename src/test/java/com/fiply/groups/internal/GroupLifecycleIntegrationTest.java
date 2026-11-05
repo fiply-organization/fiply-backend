@@ -411,9 +411,9 @@ class GroupLifecycleIntegrationTest {
         UUID groupId = groupOwnedByOwner();
         commandService.update(groupId, "IT Ekipa", List.of(975001L, 975002L));
 
-        commandService.update(groupId, "Ekipa z pracy", null);
+        commandService.update(groupId, "IT Ekipa z pracy", null);
 
-        assertThat(queryService.detail(groupId).name()).isEqualTo("Ekipa z pracy");
+        assertThat(queryService.detail(groupId).name()).isEqualTo("IT Ekipa z pracy");
         assertThat(queryService.detail(groupId).leagueApiIds())
                 .as("a body that never mentions competitions must not wipe them")
                 .containsExactlyInAnyOrder(975001L, 975002L);
@@ -424,7 +424,7 @@ class GroupLifecycleIntegrationTest {
         UUID groupId = groupOwnedByOwner();
         commandService.update(groupId, "IT Ekipa", List.of(975001L));
 
-        commandService.update(groupId, "Ekipa", List.of());
+        commandService.update(groupId, "IT Ekipa", List.of());
 
         assertThat(queryService.detail(groupId).leagueApiIds()).isEmpty();
     }

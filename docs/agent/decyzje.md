@@ -30,7 +30,7 @@ Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycię
 - **Zgłoszenia mają status**: admin zamyka je z notatką, a ponowne zgłoszenie tego samego (ten sam zgłaszający,
   gracz, powód) otwiera je znowu.
 
-### Rozstrzygnięte 2026-11-05 (decyzja usera, część K29) — nie podważaj
+### Rozstrzygnięte 2026-11-05 (decyzja usera, K29) — nie podważaj
 
 - **Limity grupy standardowej: 10 graczy (z właścicielem) i 3 rozgrywki naraz, bez względu na sport.**
   Liczą się tylko aktywne sezony; zakończony zostaje w historii grupy i zwalnia miejsce. Stałe w
@@ -42,7 +42,18 @@ Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycię
 - **Dołączenie blokuje wiersz grupy** (`lockByInviteCode`, `PESSIMISTIC_WRITE`) — bez tego dwóch graczy
   walczących o ostatnie miejsce wchodzi obu (test wyścigu w `GroupLimitsIntegrationTest`).
 - **Premium (bez limitów) — na przyszłość, nie zbudowane.** Kontrakt jest gotowy: `null` w limicie znaczy
-  „bez limitu”. Otwarte z K29/K30 zostają: limit grup na gracza, błędne kody z rzędu, los grupy po wygaśnięciu planu.
+  „bez limitu”. Otwarty z K30 zostaje los grupy po wygaśnięciu planu (odłożony).
+- **Gracz zakłada 1 grupę** (`GroupLimits.CREATED_GROUPS`). Liczy się każda założona, póki istnieje
+  (`groups.created_by`, V37) — **także po przekazaniu roli**, inaczej „załóż → przekaż → załóż” obchodzi limit.
+  Prowadzenie kilku grup po przejęciu roli zostaje dozwolone; miejsce zwalnia tylko zniknięcie grupy (ostatni
+  wychodzi, admin kasuje). Istniejące grupy dostały `created_by` = obecny właściciel; nadmiar zostaje jak jest.
+  Odmowa: 409 `GROUP_CREATION_LIMIT_REACHED`. Równoległe tworzenie blokuje `pg_advisory_xact_lock` per gracz.
+  Usunięcie konta zeruje `created_by`.
+- **10 błędnych kodów z rzędu → 15 min blokady** (join i podgląd `by-code` liczą się razem, per gracz, Redis
+  `groups:wrong-invite-codes:{id}`, fail-open). Każdy błędny kod przedłuża blokadę do 15 min od siebie, trafiony
+  kod zeruje licznik; w trakcie blokady nawet dobry kod dostaje 429 `TOO_MANY_WRONG_CODES` z `Retry-After`.
+  To hamulec, nie zabezpieczenie — kod (8 znaków z 31) i tak jest nie do zgadnięcia.
+- **Wartości limitów dla aplikacji: `GET /api/me/groups/limits`** (per gracz, bo płatne limity będą per gracz).
 
 ### Rozstrzygnięte 2026-10-19 (decyzja usera) — nie podważaj
 

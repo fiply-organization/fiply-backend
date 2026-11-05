@@ -8,10 +8,13 @@ import com.fiply.groups.internal.InvalidGroupException;
 import com.fiply.groups.internal.InvalidInviteCodeException;
 import com.fiply.groups.internal.NotGroupOwnerException;
 import com.fiply.groups.internal.OwnerCannotLeaveException;
+import com.fiply.groups.internal.TooManyWrongCodesException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -54,6 +57,18 @@ class GroupExceptionHandler {
         problem.setProperty("reason", e.reason().name());
         problem.setProperty("limit", e.limit());
         return problem;
+    }
+
+    @ExceptionHandler(TooManyWrongCodesException.class)
+    ResponseEntity<ProblemDetail> handleTooManyWrongCodes(TooManyWrongCodesException e) {
+        long retryAfter = Math.max(1, e.retryAfter().toSeconds());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
+        problem.setProperty("reason", "TOO_MANY_WRONG_CODES");
+        problem.setProperty("limit", e.limit());
+        problem.setProperty("retryAfterSeconds", retryAfter);
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfter))
+                .body(problem);
     }
 
     @ExceptionHandler(InvalidGroupException.class)
