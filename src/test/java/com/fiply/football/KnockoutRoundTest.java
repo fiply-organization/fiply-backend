@@ -34,7 +34,8 @@ class KnockoutRoundTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Regular Season - 12", "League Stage - 1", "Group A", "Group Stage - 3"})
+    @ValueSource(strings = {"Regular Season - 12", "League Stage - 1", "Group A", "Group Stage - 3",
+            "League A - 1", "League D - 6", "Play-offs A/B", "Play-offs C/D"})
     void of_aRoundPlayedInATableIsNotAKnockoutRoundAtAll(String round) {
         assertThat(KnockoutRound.of(round))
                 .as("a bracket built out of league matchdays would be nonsense, so these are refused "

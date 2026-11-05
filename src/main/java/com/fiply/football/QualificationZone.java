@@ -45,6 +45,9 @@ public enum QualificationZone {
         if (normalized.contains("third-placed") || normalized.contains("third placed")) {
             return BEST_THIRD;
         }
+        if (normalized.contains("relegation")) {
+            return RELEGATION;
+        }
         if (normalized.contains("promotion") || normalized.contains("round of") || normalized.contains("play off")
                 || normalized.contains("playoff") || normalized.contains("play-off") || normalized.contains("final")
                 || normalized.contains("knockout") || normalized.contains("next round")) {

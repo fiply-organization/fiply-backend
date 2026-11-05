@@ -38,7 +38,9 @@ class QualificationZoneTest {
             "'Promotion - World Cup (Play Offs)',KNOCKOUT_DIRECT",
             "'Round of 32',KNOCKOUT_DIRECT",
             "'Promotion - Euro (Play Offs: 1/8-finals)',KNOCKOUT_DIRECT",
-            "'Ranking of third-placed teams',BEST_THIRD"
+            "'Ranking of third-placed teams',BEST_THIRD",
+            "'Relegation Playoffs',RELEGATION",
+            "'Relegation',RELEGATION"
     })
     void fromGroupDescription_readsTheWordingOfRealTournaments(String description, QualificationZone expected) {
         assertThat(QualificationZone.fromGroupDescription(description)).isEqualTo(expected);

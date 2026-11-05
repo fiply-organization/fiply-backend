@@ -458,6 +458,7 @@ z turniejami = ok. 175 zapytań), który od tej zmiany zapisuje też **przebieg 
 (`/predictions`) dla rozegranych meczów nie pobieramy (1 zapytanie na mecz, decyzja usera 2026-10-21). Skutek
 uboczny: listy meczów po dacie (`fixtures(date)`, miesiąc) pokazują dla dni sprzed bieżącego sezonu mecze
 poprzedniego, jak w każdej aplikacji z wynikami.
+**Liga Narodów UEFA (id 5, dodana 2026-11-05)** to dla dostawcy `Cup` z grupami, jak mundial, ale rundy grupowe nazywa „League A - 1”…„League D - 6”, a baraże o awans i spadek między dywizjami „Play-offs A/B”, „B/C”, „C/D”. `KnockoutRound.namesGroupStage` liczy oba wzorce jako fazę grupową: inaczej cała faza grupowa wpadłaby do drabinki jako `OTHER`, a baraż międzydywizyjny (w tym samym oknie co ćwierćfinały) udawałby rundę przed ćwierćfinałem. Opis wiersza tabeli ze słowem „Relegation” (także „Relegation Playoffs”) daje w grupach `RELEGATION`; „Promotion” i „Promotion Playoffs” zostają `KNOCKOUT_DIRECT`, bo tak samo brzmią opisy wyjścia z grupy mundialu. Rynki sezonowe edycji 2026/27 zamknęły się startem sezonu (24.09), zanim ligę dodaliśmy.
 **Przełącznik sezonu na ekranie rozgrywek** (need 244, 2026-10-22): `standings`, `bracket` i `leaders` biorą
 opcjonalny `season` (rok), a `CompetitionInfo.previousSeasonYear`/`previousSeasonLabel` mówią, który sezon
 zaproponować — najnowszy sprzed bieżącego **z historią** (`history_synced_at`), tak jak picker; sezon bez historii
