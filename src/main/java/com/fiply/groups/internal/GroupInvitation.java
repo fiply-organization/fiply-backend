@@ -22,6 +22,9 @@ public record GroupInvitation(
                 + "seasons excluded; the same list as GroupDetail.leagueApiIds") List<Long> leagueApiIds,
         @Schema(description = "True when the caller is already in the group, so the app can open it instead "
                 + "of asking them to join")
-        boolean alreadyMember
+        boolean alreadyMember,
+        @Schema(description = "True when the group has reached its member limit, so POST /join would be "
+                + "refused with 409 GROUP_FULL; false for a caller who is already in it")
+        boolean full
 ) {
 }

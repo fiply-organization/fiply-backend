@@ -48,15 +48,15 @@ public class GroupCommandService {
     @Transactional
     public UUID createGroup(String name, List<Long> leagueApiIds) {
         String trimmed = requireName(name);
+        Set<Long> leagues = leagueApiIds == null ? Set.of() : new LinkedHashSet<>(leagueApiIds);
+        requireCompetitionRoom(leagues.size(), 0);
         UUID userId = currentUserPort.currentUserId();
         requireNickname(userId);
         OffsetDateTime now = OffsetDateTime.now(clock);
 
         Group group = groupRepository.save(Group.create(trimmed, now));
         memberRepository.save(GroupMember.join(group, userId, MemberRole.OWNER, now));
-        if (leagueApiIds != null) {
-            new LinkedHashSet<>(leagueApiIds).forEach(leagueApiId -> trackCurrentSeason(group, leagueApiId));
-        }
+        leagues.forEach(leagueApiId -> trackCurrentSeason(group, leagueApiId));
         return group.getId();
     }
 
@@ -69,11 +69,15 @@ public class GroupCommandService {
 
     @Transactional
     public JoinOutcome joinByCode(String code) {
-        Group group = groupRepository.findByInviteCode(InviteCode.normalize(code))
+        Group group = groupRepository.lockByInviteCode(InviteCode.normalize(code))
                 .orElseThrow(() -> new InvalidInviteCodeException(code));
         UUID userId = currentUserPort.currentUserId();
         if (memberRepository.findByGroupAndUserId(group, userId).isPresent()) {
             return new JoinOutcome(group.getId(), true);
+        }
+        if (memberRepository.countByGroup(group) >= GroupLimits.MEMBERS) {
+            throw new GroupLimitException(GroupLimitException.Reason.GROUP_FULL, GroupLimits.MEMBERS,
+                    "The group already has " + GroupLimits.MEMBERS + " players");
         }
         requireNickname(userId);
         groupSeasons.activeSeasonsAfterFreezing(group);
@@ -208,6 +212,7 @@ public class GroupCommandService {
         }
         Set<Long> wanted = new LinkedHashSet<>(leagueApiIds);
         List<GroupLeague> active = groupSeasons.activeSeasonsAfterFreezing(group);
+        requireCompetitionRoom(wanted.size(), active.size());
         List<GroupLeague> dropped = active.stream()
                 .filter(season -> !wanted.contains(season.getLeagueApiId()))
                 .toList();
@@ -227,6 +232,14 @@ public class GroupCommandService {
         wanted.stream()
                 .filter(leagueApiId -> !kept.contains(leagueApiId))
                 .forEach(leagueApiId -> trackCurrentSeason(group, leagueApiId));
+    }
+
+    private static void requireCompetitionRoom(int wanted, int tracked) {
+        if (wanted > GroupLimits.COMPETITIONS && wanted > tracked) {
+            throw new GroupLimitException(GroupLimitException.Reason.COMPETITION_LIMIT_REACHED,
+                    GroupLimits.COMPETITIONS,
+                    "A group plays at most " + GroupLimits.COMPETITIONS + " competitions at a time");
+        }
     }
 
     private void trackCurrentSeason(Group group, long leagueApiId) {

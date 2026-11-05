@@ -1952,7 +1952,7 @@
                 "groups"
               ]
             },
-            "description": "The caller becomes its owner. Competitions are optional and can be changed later; the group tracks the current season of each. Answers with the whole group, invite code included, so the app can show the code straight away without asking again.\n\nResponses:\n- **201** Created\n- **400** Missing name\n- **409** The caller has not chosen a nickname yet; \"reason\" is NICKNAME_REQUIRED\n- **422** A competition has no current season to track",
+            "description": "The caller becomes its owner. Competitions are optional and can be changed later; the group tracks the current season of each. Answers with the whole group, invite code included, so the app can show the code straight away without asking again.\n\nResponses:\n- **201** Created\n- **400** Missing name\n- **409** The caller has not chosen a nickname yet, \"reason\" is NICKNAME_REQUIRED; or the list has more competitions than a group may play, \"reason\" is COMPETITION_LIMIT_REACHED and \"limit\" the most allowed\n- **422** A competition has no current season to track",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"string\",\n  \"leagueApiIds\": [\n    1\n  ]\n}",
@@ -2020,7 +2020,7 @@
                 }
               ]
             },
-            "description": "Owner only. A competition list that is present replaces the active competitions wholesale, so send the full set; omitting the field leaves them untouched. A competition added joins with its current season, a season being played cannot be dropped until it ends, and a finished season stays with the group for good. The next season of a competition is never added by itself: once a season has ended, send the competition again to play its next one.\n\nResponses:\n- **204** No Content\n- **400** Missing name\n- **403** Only the owner may change a group\n- **404** No such group you belong to\n- **409** The list drops a competition being played; \"reason\" is COMPETITION_IN_PLAY\n- **422** A competition added has no current season to track",
+            "description": "Owner only. A competition list that is present replaces the active competitions wholesale, so send the full set; omitting the field leaves them untouched. A competition added joins with its current season, a season being played cannot be dropped until it ends, and a finished season stays with the group for good. The next season of a competition is never added by itself: once a season has ended, send the competition again to play its next one.\n\nResponses:\n- **204** No Content\n- **400** Missing name\n- **403** Only the owner may change a group\n- **404** No such group you belong to\n- **409** The list drops a competition being played, \"reason\" is COMPETITION_IN_PLAY; or it is longer than the limit and than the active list, \"reason\" is COMPETITION_LIMIT_REACHED and \"limit\" the most allowed. A group already over the limit may keep or shorten its list\n- **422** A competition added has no current season to track",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"string\",\n  \"leagueApiIds\": [\n    1\n  ]\n}",
@@ -2223,7 +2223,7 @@
                 "join"
               ]
             },
-            "description": "The code is the invitation, not the group id: a code can be rotated and a group id cannot, which is what makes removing somebody stick. Joining twice is harmless: the answer says so in alreadyMember and changes nothing.\n\nResponses:\n- **200** OK\n- **404** No group answers to that code\n- **409** The caller has not chosen a nickname yet; \"reason\" is NICKNAME_REQUIRED. A member joining again gets alreadyMember instead",
+            "description": "The code is the invitation, not the group id: a code can be rotated and a group id cannot, which is what makes removing somebody stick. Joining twice is harmless: the answer says so in alreadyMember and changes nothing.\n\nResponses:\n- **200** OK\n- **404** No group answers to that code\n- **409** The caller has not chosen a nickname yet, \"reason\" is NICKNAME_REQUIRED; or the group is full, \"reason\" is GROUP_FULL and \"limit\" its member limit. A member joining again gets alreadyMember instead",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"code\": \"7X3K9QMF\"\n}",
