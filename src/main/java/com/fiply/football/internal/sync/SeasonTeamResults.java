@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -124,11 +123,10 @@ final class SeasonTeamResults {
     }
 
     private static String tableStage(String round) {
-        String normalized = round == null ? "" : round.toLowerCase(Locale.ROOT);
         if (KnockoutRound.namesLeaguePhase(round)) {
             return LEAGUE_PHASE;
         }
-        if (normalized.contains("group")) {
+        if (KnockoutRound.namesGroupStage(round)) {
             return GROUP_STAGE;
         }
         return REGULAR_SEASON;

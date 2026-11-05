@@ -55,6 +55,22 @@ class SeasonTeamResultsTest {
     }
 
     @Test
+    void nationsLeagueTiersAreTheGroupStageAndTheirPlayOffsAreNotAKnockoutRun() {
+        List<SeasonTeamResults.Result> results = SeasonTeamResults.of(List.of(
+                played("League A - 6", "2024-11-18", 1, true, 2, false),
+                played("League B - 6", "2024-11-18", 3, true, 4, false),
+                played("Quarter-finals", "2025-03-23", 1, true, 5, false),
+                played("Play-offs A/B", "2025-03-23", 2, false, 3, true)));
+
+        assertThat(results).containsExactly(
+                new SeasonTeamResults.Result(1, "QUARTER_FINALS", null, null),
+                new SeasonTeamResults.Result(2, "GROUP_STAGE", null, null),
+                new SeasonTeamResults.Result(3, "GROUP_STAGE", null, null),
+                new SeasonTeamResults.Result(4, "GROUP_STAGE", null, null),
+                new SeasonTeamResults.Result(5, "QUARTER_FINALS", null, null));
+    }
+
+    @Test
     void onlyMatchesPlayedOutOnThePitchAreQueuedForCleanSheets() {
         FixtureDto awarded = new FixtureDto(
                 new FixtureDto.Fixture(2L, OffsetDateTime.parse("2025-03-01T20:00:00Z"),

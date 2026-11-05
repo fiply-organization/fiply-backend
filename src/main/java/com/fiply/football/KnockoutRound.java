@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 @Schema(description = "A knockout round, named so a client can label it in its own language. The provider "
         + "writes rounds as free English text, so OTHER carries everything we cannot name - the early "
@@ -22,6 +23,8 @@ public enum KnockoutRound {
     THIRD_PLACE,
     FINAL,
     OTHER;
+
+    private static final Pattern NATIONS_LEAGUE_TIER_ROUND = Pattern.compile("league [a-d] - \\d+|play-offs [a-d]/[a-d]");
 
     public static Optional<KnockoutRound> of(String round) {
         if (round == null || round.isBlank()) {
@@ -46,8 +49,16 @@ public enum KnockoutRound {
         return normalized.contains("league stage") || normalized.contains("league phase");
     }
 
+    public static boolean namesGroupStage(String round) {
+        if (round == null) {
+            return false;
+        }
+        String normalized = round.toLowerCase(Locale.ROOT).trim();
+        return normalized.contains("group") || NATIONS_LEAGUE_TIER_ROUND.matcher(normalized).matches();
+    }
+
     private static boolean playedInATable(String normalized) {
-        return normalized.contains("group")
+        return namesGroupStage(normalized)
                 || normalized.contains("league stage")
                 || normalized.contains("regular season")
                 || normalized.contains("matchday");
