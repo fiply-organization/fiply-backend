@@ -1952,7 +1952,7 @@
                 "groups"
               ]
             },
-            "description": "The caller becomes its owner. Competitions are optional and can be changed later; the group tracks the current season of each. Answers with the whole group, invite code included, so the app can show the code straight away without asking again.\n\nResponses:\n- **201** Created\n- **400** Missing name\n- **409** The caller has not chosen a nickname yet, \"reason\" is NICKNAME_REQUIRED; or the list has more competitions than a group may play, \"reason\" is COMPETITION_LIMIT_REACHED and \"limit\" the most allowed\n- **422** A competition has no current season to track",
+            "description": "The caller becomes its owner. Competitions are optional and can be changed later; the group tracks the current season of each. Answers with the whole group, invite code included, so the app can show the code straight away without asking again.\n\nResponses:\n- **201** Created\n- **400** Missing name\n- **409** The caller has not chosen a nickname yet, \"reason\" is NICKNAME_REQUIRED; or the list has more competitions than a group may play, \"reason\" is COMPETITION_LIMIT_REACHED and \"limit\" the most allowed; or the caller has already created as many groups as they may, \"reason\" is GROUP_CREATION_LIMIT_REACHED and \"limit\" that number (GET /api/me/groups/limits)\n- **422** A competition has no current season to track",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"string\",\n  \"leagueApiIds\": [\n    1\n  ]\n}",
@@ -2198,7 +2198,7 @@
                 }
               ]
             },
-            "description": "Reads the group behind the code without joining it, so the app can show an invitation card before POST /join. Case, spaces and a dash in the code do not matter. A \"from\" token that is unknown or belongs to somebody who has left only leaves invitedBy empty\n\nResponses:\n- **200** OK\n- **404** No group answers to that code: it is unknown or was replaced by a new one"
+            "description": "Reads the group behind the code without joining it, so the app can show an invitation card before POST /join. Case, spaces and a dash in the code do not matter. A \"from\" token that is unknown or belongs to somebody who has left only leaves invitedBy empty\n\nResponses:\n- **200** OK\n- **404** No group answers to that code: it is unknown or was replaced by a new one. It counts as a wrong code\n- **429** Too many wrong codes in a row, here and in the other code endpoint together: \"reason\" is TOO_MANY_WRONG_CODES, \"limit\" how many lock the entry and \"retryAfterSeconds\" (also the Retry-After header) when it opens again. Even a right code is refused until then; a code that finds a group starts the count again"
           },
           "response": []
         },
@@ -2223,7 +2223,7 @@
                 "join"
               ]
             },
-            "description": "The code is the invitation, not the group id: a code can be rotated and a group id cannot, which is what makes removing somebody stick. Joining twice is harmless: the answer says so in alreadyMember and changes nothing.\n\nResponses:\n- **200** OK\n- **404** No group answers to that code\n- **409** The caller has not chosen a nickname yet, \"reason\" is NICKNAME_REQUIRED; or the group is full, \"reason\" is GROUP_FULL and \"limit\" its member limit. A member joining again gets alreadyMember instead",
+            "description": "The code is the invitation, not the group id: a code can be rotated and a group id cannot, which is what makes removing somebody stick. Joining twice is harmless: the answer says so in alreadyMember and changes nothing.\n\nResponses:\n- **200** OK\n- **404** No group answers to that code. It counts as a wrong code\n- **409** The caller has not chosen a nickname yet, \"reason\" is NICKNAME_REQUIRED; or the group is full, \"reason\" is GROUP_FULL and \"limit\" its member limit. A member joining again gets alreadyMember instead\n- **429** Too many wrong codes in a row, here and in the other code endpoint together: \"reason\" is TOO_MANY_WRONG_CODES, \"limit\" how many lock the entry and \"retryAfterSeconds\" (also the Retry-After header) when it opens again. Even a right code is refused until then; a code that finds a group starts the count again",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"code\": \"7X3K9QMF\"\n}",
@@ -2253,6 +2253,27 @@
               ]
             },
             "description": "Groups the authenticated user belongs to, each flagged with whether they own it and carrying everything a group card shows: how many players are in it, the first few of them for the avatars, and where the caller stands inside it.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        },
+        {
+          "name": "My group limits",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/groups/limits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "groups",
+                "limits"
+              ]
+            },
+            "description": "How many players and competitions a group may have, how many groups the caller may create and how many they already did, and the wrong invite code lock. The app reads the values from here instead of hard-coding them; they may differ per player later.\n\nResponses:\n- **200** OK"
           },
           "response": []
         }

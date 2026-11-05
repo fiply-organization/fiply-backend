@@ -44,6 +44,7 @@ public class GroupCommandService {
     private final CompetitionCalendar competitionCalendar;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
+    private final WrongInviteCodes wrongInviteCodes;
 
     @Transactional
     public UUID createGroup(String name, List<Long> leagueApiIds) {
@@ -52,9 +53,10 @@ public class GroupCommandService {
         requireCompetitionRoom(leagues.size(), 0);
         UUID userId = currentUserPort.currentUserId();
         requireNickname(userId);
+        requireCreationRoom(userId);
         OffsetDateTime now = OffsetDateTime.now(clock);
 
-        Group group = groupRepository.save(Group.create(trimmed, now));
+        Group group = groupRepository.save(Group.create(trimmed, userId, now));
         memberRepository.save(GroupMember.join(group, userId, MemberRole.OWNER, now));
         leagues.forEach(leagueApiId -> trackCurrentSeason(group, leagueApiId));
         return group.getId();
@@ -114,9 +116,15 @@ public class GroupCommandService {
 
     @Transactional
     public JoinOutcome joinByCode(String code) {
-        Group group = groupRepository.lockByInviteCode(InviteCode.normalize(code))
-                .orElseThrow(() -> new InvalidInviteCodeException(code));
         UUID userId = currentUserPort.currentUserId();
+        wrongInviteCodes.requireNotLocked(userId);
+        Optional<Group> found = groupRepository.lockByInviteCode(InviteCode.normalize(code));
+        if (found.isEmpty()) {
+            wrongInviteCodes.recordWrong(userId);
+            throw new InvalidInviteCodeException(code);
+        }
+        wrongInviteCodes.clear(userId);
+        Group group = found.get();
         if (memberRepository.findByGroupAndUserId(group, userId).isPresent()) {
             return new JoinOutcome(group.getId(), true);
         }
@@ -137,6 +145,14 @@ public class GroupCommandService {
                 .findFirst()
                 .ifPresent(owner -> eventPublisher.publishEvent(
                         new MemberJoined(group.getId(), group.getName(), owner.getUserId(), userId)));
+    }
+
+    private void requireCreationRoom(UUID userId) {
+        groupRepository.lockCreator(userId);
+        if (groupRepository.countByCreatedBy(userId) >= GroupLimits.CREATED_GROUPS) {
+            throw new GroupLimitException(GroupLimitException.Reason.GROUP_CREATION_LIMIT_REACHED,
+                    GroupLimits.CREATED_GROUPS, "A player may create at most " + GroupLimits.CREATED_GROUPS + " group");
+        }
     }
 
     private void requireNickname(UUID userId) {
@@ -209,6 +225,7 @@ public class GroupCommandService {
                 memberRepository.delete(member);
             }
         });
+        groupRepository.forgetCreator(userId);
     }
 
     private void passOnOrDiscard(GroupMember owner) {

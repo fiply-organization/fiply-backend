@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -34,6 +35,7 @@ public class GroupQueryService {
     private final UserDirectoryPort userDirectoryPort;
     private final CurrentUserPort currentUserPort;
     private final CompetitionCalendar competitionCalendar;
+    private final WrongInviteCodes wrongInviteCodes;
 
     @Transactional(readOnly = true)
     public GroupDetail detail(UUID groupId) {
@@ -56,6 +58,14 @@ public class GroupQueryService {
                 seasons,
                 GroupLimits.MEMBERS,
                 GroupLimits.COMPETITIONS);
+    }
+
+    @Transactional(readOnly = true)
+    public GroupLimitsView limits() {
+        long created = groupRepository.countByCreatedBy(currentUserPort.currentUserId());
+        return new GroupLimitsView(GroupLimits.MEMBERS, GroupLimits.COMPETITIONS, GroupLimits.CREATED_GROUPS,
+                created, created < GroupLimits.CREATED_GROUPS, GroupLimits.WRONG_CODES_IN_A_ROW,
+                GroupLimits.WRONG_CODE_LOCK.toSeconds());
     }
 
     @Transactional(readOnly = true)
@@ -88,10 +98,16 @@ public class GroupQueryService {
 
     @Transactional(readOnly = true)
     public GroupInvitation invitation(String code, String from) {
-        Group group = groupRepository.findByInviteCode(InviteCode.normalize(code))
-                .orElseThrow(() -> new InvalidInviteCodeException(code));
-        boolean alreadyMember = memberRepository.findByGroupAndUserId(group, currentUserPort.currentUserId())
-                .isPresent();
+        UUID userId = currentUserPort.currentUserId();
+        wrongInviteCodes.requireNotLocked(userId);
+        Optional<Group> found = groupRepository.findByInviteCode(InviteCode.normalize(code));
+        if (found.isEmpty()) {
+            wrongInviteCodes.recordWrong(userId);
+            throw new InvalidInviteCodeException(code);
+        }
+        wrongInviteCodes.clear(userId);
+        Group group = found.get();
+        boolean alreadyMember = memberRepository.findByGroupAndUserId(group, userId).isPresent();
         List<UUID> preview = memberRepository.findByGroupOrderByJoinedAtAscIdAsc(group).stream()
                 .limit(PREVIEW_SIZE)
                 .map(GroupMember::getUserId)

@@ -63,7 +63,7 @@ Kto czym włada w URL-ach:
 `/api/users/{userId}/{fixtures,fixtures/days,season-markets,stats/**}`
 (typy współczłonka grupy od rozpoczęcia meczu i jego wybory sezonowe po zamknięciu rynku — wspólna grupa,
 obcy dostaje 404; statystyki widzi każdy zalogowany, decyzja aplikacji 46);
-`groups` → `/api/groups/**`, `/api/me/groups`;
+`groups` → `/api/groups/**`, `/api/me/groups` (z `/limits`);
 `notifications` → `/api/me/devices` (`DeviceController`)
 i `/api/me/notification-settings` (`NotificationSettingsController`) — **osobne kontrolery celowo**,
 żeby żaden nie mapował gołego `/api/me` i nie zagarniał cudzych podścieżek;

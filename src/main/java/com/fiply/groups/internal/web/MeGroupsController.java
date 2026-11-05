@@ -2,6 +2,8 @@ package com.fiply.groups.internal.web;
 
 import com.fiply.groups.GroupInfo;
 import com.fiply.groups.GroupsApi;
+import com.fiply.groups.internal.GroupLimitsView;
+import com.fiply.groups.internal.GroupQueryService;
 import com.fiply.groups.internal.port.CurrentUserPort;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,6 +22,7 @@ class MeGroupsController {
 
     private final CurrentUserPort currentUserPort;
     private final GroupsApi groupsApi;
+    private final GroupQueryService queryService;
 
     @Operation(summary = "My groups",
             description = "Groups the authenticated user belongs to, each flagged with whether they own it and "
@@ -28,5 +31,14 @@ class MeGroupsController {
     @GetMapping
     List<GroupInfo> myGroups() {
         return groupsApi.userGroups(currentUserPort.currentUserId());
+    }
+
+    @Operation(summary = "My group limits",
+            description = "How many players and competitions a group may have, how many groups the caller may "
+                    + "create and how many they already did, and the wrong invite code lock. The app reads the "
+                    + "values from here instead of hard-coding them; they may differ per player later.")
+    @GetMapping("/limits")
+    GroupLimitsView limits() {
+        return queryService.limits();
     }
 }

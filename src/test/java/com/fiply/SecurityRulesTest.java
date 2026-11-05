@@ -111,6 +111,7 @@ class SecurityRulesTest {
     @Test
     void userEndpoints_return401WithoutToken() throws Exception {
         mockMvc.perform(get("/api/me/groups")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/groups/limits")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/fixtures/555/my-prediction")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/fixtures/555/prediction/result")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/competitions/555/fixtures").param("date", "2026-07-06")).andExpect(status().isUnauthorized());

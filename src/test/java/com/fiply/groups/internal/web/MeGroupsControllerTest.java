@@ -3,6 +3,8 @@ package com.fiply.groups.internal.web;
 import com.fiply.groups.GroupInfo;
 import com.fiply.groups.GroupMemberPreview;
 import com.fiply.groups.GroupsApi;
+import com.fiply.groups.internal.GroupLimitsView;
+import com.fiply.groups.internal.GroupQueryService;
 import com.fiply.groups.internal.port.CurrentUserPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,11 +32,14 @@ class MeGroupsControllerTest {
     @Mock
     GroupsApi groupsApi;
 
+    @Mock
+    GroupQueryService queryService;
+
     MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new MeGroupsController(currentUserPort, groupsApi))
+        mockMvc = MockMvcBuilders.standaloneSetup(new MeGroupsController(currentUserPort, groupsApi, queryService))
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())
                 .build();
     }
@@ -56,5 +61,20 @@ class MeGroupsControllerTest {
                 .andExpect(jsonPath("$[0].memberPreview[0].login").value("karol"))
                 .andExpect(jsonPath("$[0].memberPreview[0].avatar").doesNotExist())
                 .andExpect(jsonPath("$[0].myRank").value(1));
+    }
+
+    @Test
+    void limits_tellTheAppWhatItMayDo() throws Exception {
+        when(queryService.limits()).thenReturn(new GroupLimitsView(10, 3, 1, 1, false, 10, 900));
+
+        mockMvc.perform(get("/api/me/groups/limits"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.memberLimit").value(10))
+                .andExpect(jsonPath("$.competitionLimit").value(3))
+                .andExpect(jsonPath("$.createdGroupLimit").value(1))
+                .andExpect(jsonPath("$.createdGroups").value(1))
+                .andExpect(jsonPath("$.canCreateGroup").value(false))
+                .andExpect(jsonPath("$.wrongCodeLimit").value(10))
+                .andExpect(jsonPath("$.wrongCodeLockSeconds").value(900));
     }
 }

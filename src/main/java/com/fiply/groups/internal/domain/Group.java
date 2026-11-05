@@ -29,12 +29,16 @@ public class Group {
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
-    public static Group create(String name, OffsetDateTime createdAt) {
+    @Column(name = "created_by")
+    private UUID createdBy;
+
+    public static Group create(String name, UUID createdBy, OffsetDateTime createdAt) {
         Group group = new Group();
         group.id = UUID.randomUUID();
         group.name = name;
         group.inviteCode = InviteCode.generate();
         group.createdAt = createdAt;
+        group.createdBy = createdBy;
         return group;
     }
 
