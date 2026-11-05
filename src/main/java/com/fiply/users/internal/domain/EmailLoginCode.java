@@ -79,6 +79,12 @@ public class EmailLoginCode {
                 codeHash, createdAt, expiresAt);
     }
 
+    public static EmailLoginCode issueForAdminRole(String email, UUID userId, String codeHash,
+                                                   OffsetDateTime createdAt, OffsetDateTime expiresAt) {
+        return new EmailLoginCode(UUID.randomUUID(), email, EmailCodePurpose.ADMIN_ROLE, userId,
+                codeHash, createdAt, expiresAt);
+    }
+
     public boolean isUsable(OffsetDateTime now, int maxAttempts) {
         return consumedAt == null && expiresAt.isAfter(now) && attempts < maxAttempts;
     }

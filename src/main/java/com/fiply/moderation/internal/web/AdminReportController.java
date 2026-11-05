@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
-@Tag(name = "Admin", description = "Back-office endpoints; ADMIN role only, granted by hand in the database.")
+@Tag(name = "Admin", description = "Back-office endpoints; ADMIN role only.")
 @RestController
 @RequestMapping("/api/admin/reports")
 @RequiredArgsConstructor

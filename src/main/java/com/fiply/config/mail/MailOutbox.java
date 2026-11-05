@@ -63,6 +63,8 @@ public class MailOutbox {
     String html(BrandedMail mail) {
         String highlight = mail.code() != null
                 ? fill(codeBlock, Map.of("code", mail.code()))
+                : mail.action() == null
+                ? ""
                 : fill(buttonBlock, Map.of(
                         "url", mail.action().url(),
                         "label", mail.action().label(),

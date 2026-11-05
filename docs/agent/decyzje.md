@@ -13,6 +13,13 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
 **zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
 
+### Rozstrzygnięte 2026-11-05 (decyzja usera: role w panelu) — nie podważaj
+
+- **Rolę ADMIN nadaje i odbiera admin w panelu**, zmieniając wcześniejsze „wyłącznie ręcznie w bazie”. Każda zmiana
+  wymaga 6-cyfrowego kodu z maila **nadającego** (cel `ADMIN_ROLE`, migracja V38). Odebranie działa od razu
+  (`AdminRoleFilter` sprawdza rolę w bazie dla `/api/admin/**`). Zmieniony dostaje maila (nadano / odebrano).
+  Ról jest dalej dwie: `USER` i `ADMIN`; moderatora nie ma.
+
 ### Rozstrzygnięte 2026-11-05 (decyzja usera: panel admina) — nie podważaj
 
 - **Panel admina to strona `/admin` w fiply-web**, logowanie kodem z maila; dostęp odcina backend (`/api/admin/**`

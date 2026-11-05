@@ -28,9 +28,14 @@ public record BrandedMail(
         return new BrandedMail(to, locale, subject, heading, intro, null, action, List.copyOf(notes));
     }
 
+    public static BrandedMail notice(String to, Locale locale, String subject, String heading, String intro,
+                                     List<String> notes) {
+        return new BrandedMail(to, locale, subject, heading, intro, null, null, List.copyOf(notes));
+    }
+
     public String text() {
-        String highlight = code != null ? code : action.url();
-        return Stream.concat(Stream.of(heading, intro, highlight), notes.stream())
+        Stream<String> highlight = code != null ? Stream.of(code) : action != null ? Stream.of(action.url()) : Stream.empty();
+        return Stream.of(Stream.of(heading, intro), highlight, notes.stream()).flatMap(part -> part)
                 .reduce((left, right) -> left + System.lineSeparator() + System.lineSeparator() + right)
                 .orElse("");
     }

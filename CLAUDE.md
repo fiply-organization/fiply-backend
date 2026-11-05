@@ -120,7 +120,8 @@ Streszczenie — uzasadnienia i wyjątki w plikach z mapy.
 **Bezpieczeństwo (§7, §8)**
 - Nowy endpoint = adnotacje springdoc + reguła w `SecurityConfig` + test w `SecurityRulesTest`.
   **Pułapka `*`**: łapie dokładnie jeden segment, także literalne rodzeństwo `{id}` (stąd `/api/me/fixtures/days`).
-- Reguły ról stawiaj w `SecurityConfig`, nie `@PreAuthorize`. ADMIN nadawany wyłącznie ręcznie w bazie.
+- Reguły ról stawiaj w `SecurityConfig`, nie `@PreAuthorize`. ADMIN-a nadaje inny admin w panelu, potwierdzając kodem
+  ze **swojego** maila (`AdminRoleService`); `/api/admin/**` sprawdza rolę w bazie przy każdym żądaniu (`AdminRoleFilter`).
 - Refresh: rotacja + reuse-detection; **nie zdejmuj** `noRollbackFor` na `rotate` ani `PESSIMISTIC_WRITE` na `findByTokenHash`.
 - Bez `@Transactional` wokół wywołań zdalnych (JWKS, SMTP, FCM); push idzie **po commicie**.
 - Adres e-mail normalizuj tam, gdzie wchodzi; endpointy kodów nie zdradzają istnienia konta.

@@ -66,6 +66,19 @@ public class EmailCodeService {
         send(email, "mail.emailChangeCurrent", code, languageOfPlayer(userId));
     }
 
+    public void startAdminRoleCheck(String email, UUID userId) {
+        sendBudget.spendOne(email, EmailCodePurpose.ADMIN_ROLE);
+        budget.refill(email, EmailCodePurpose.ADMIN_ROLE);
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        String code = replacePendingCode(email, EmailCodePurpose.ADMIN_ROLE, now,
+                (hash, expiresAt) -> EmailLoginCode.issueForAdminRole(email, userId, hash, now, expiresAt));
+        send(email, "mail.adminRole", code, languageOfPlayer(userId));
+    }
+
+    public void confirmAdminRole(String email, String code, UUID userId) {
+        consume(email, code, EmailCodePurpose.ADMIN_ROLE, userId);
+    }
+
     public void confirmCurrentEmail(String email, String code, UUID userId) {
         consume(email, code, EmailCodePurpose.EMAIL_CHANGE_CURRENT, userId);
     }

@@ -52,7 +52,14 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
   uwierzytelnienie) odrzuca żądania z access tokenem wydanym przed blokadą — po znaczniku w Redisie, nie po bazie,
   żeby nie dokładać zapytania do każdego żądania. **Filtrów servletu nie łapie `webAppContextSetup` w MockMvc**:
   test musi go dodać przez `addFilters` (`AdminAccountIntegrationTest`).
-- **ADMIN-a nadaje się wyłącznie ręcznie w bazie** (`update users set role = 'ADMIN' where …`).
+- **ADMIN-a nadaje i odbiera inny admin w panelu, potwierdzając kodem z własnego maila** (od 2026-11-05,
+  `PUT /api/admin/users/{id}/role` z kodem z `POST /api/admin/role-changes/code`, cel kodu `ADMIN_ROLE`).
+  Kod idzie do **nadającego**, nie do awansowanego: przejęta sesja admina sama nikogo nie awansuje. Nikt nie zmienia
+  własnej roli, zablokowane konto nie zostaje adminem, a zmieniony dostaje maila o zmianie. Pierwszego admina
+  dalej nadaje się w bazie (`update users set role = 'ADMIN' where …`).
+- **Rola z tokenu nie wystarcza dla `/api/admin/**`.** `AdminRoleFilter` (filtr servletu, jak `SuspendedAccountFilter`)
+  sprawdza w bazie, czy konto wciąż jest aktywnym adminem, więc odebranie roli zamyka panel od razu, a nie po
+  15 minutach życia access tokenu. Odczyt z bazy przy każdym żądaniu admina jest celowy: ruch admina jest znikomy.
   Rejestracja zawsze daje `USER`, endpointu nadawania roli nie ma.
 - **`users` NIE trzyma haseł ani `external_id`.** `sub` naszego JWT = `users.id` (UUID);
   federowane tożsamości w `user_identities`.

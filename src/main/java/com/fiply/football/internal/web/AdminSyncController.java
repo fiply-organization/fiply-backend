@@ -31,7 +31,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-@Tag(name = "Admin", description = "Back-office endpoints; ADMIN role only, granted by hand in the database.")
+@Tag(name = "Admin", description = "Back-office endpoints; ADMIN role only.")
 @RestController
 @RequestMapping("/api/admin/sync")
 @RequiredArgsConstructor

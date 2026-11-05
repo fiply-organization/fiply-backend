@@ -1,10 +1,12 @@
 package com.fiply.users.internal.web;
 
 import com.fiply.users.internal.AdminAccountService;
+import com.fiply.users.internal.AdminRoleService;
 import com.fiply.users.internal.AdminUserPage;
 import com.fiply.users.internal.AdminUserService;
 import com.fiply.users.internal.AdminUserStats;
 import com.fiply.users.internal.AdminUserView;
+import com.fiply.users.internal.domain.UserGlobalRole;
 import com.fiply.users.internal.port.CurrentUserPort;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -13,6 +15,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,6 +24,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,7 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
-@Tag(name = "Admin", description = "Back-office endpoints; ADMIN role only, granted by hand in the database.")
+@Tag(name = "Admin", description = "Back-office endpoints; ADMIN role only.")
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
@@ -38,6 +43,7 @@ class AdminUserController {
 
     private final AdminUserService adminUserService;
     private final AdminAccountService adminAccountService;
+    private final AdminRoleService adminRoleService;
     private final CurrentUserPort currentUserPort;
 
     @Operation(summary = "Search accounts",
@@ -112,11 +118,51 @@ class AdminUserController {
         adminAccountService.delete(userId);
     }
 
+    @Operation(summary = "Send a role-change code to the calling admin",
+            description = "A 6-digit code goes to the calling admin's own address. Changing anybody's role needs it, "
+                    + "so a stolen admin session alone cannot make or unmake an admin. A new code replaces the old one.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin"),
+            @ApiResponse(responseCode = "429", description = "Too many codes asked for; see Retry-After")
+    })
+    @PostMapping("/role-changes/code")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void sendRoleCode() {
+        adminRoleService.sendCode();
+    }
+
+    @Operation(summary = "Grant or take away the admin role",
+            description = "Confirmed with the code from POST /api/admin/role-changes/code. The account gets an e-mail "
+                    + "about the change. A new admin gets the role in their token at the next sign-in or refresh; "
+                    + "a removed one loses the admin endpoints at once. Setting the role the account already has "
+                    + "only uses up the code.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "Missing role or code"),
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin"),
+            @ApiResponse(responseCode = "404", description = "No such account"),
+            @ApiResponse(responseCode = "409", description = "\"reason\" INVALID_CODE (wrong or expired code), "
+                    + "OWN_ACCOUNT, ACCOUNT_DELETED or ACCOUNT_SUSPENDED (a suspended account cannot become an admin)")
+    })
+    @PutMapping("/users/{userId}/role")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changeRole(@Parameter(description = "Account id") @PathVariable UUID userId,
+                    @Valid @RequestBody ChangeRoleRequest request) {
+        adminRoleService.change(userId, request.role(), request.code());
+    }
+
     @Operation(summary = "Accounts in numbers")
     @ApiResponse(responseCode = "403", description = "The caller is not an admin")
     @GetMapping("/stats/users")
     AdminUserStats stats() {
         return adminUserService.stats();
+    }
+
+    @Schema(description = "The role to set, confirmed with the calling admin's code.")
+    record ChangeRoleRequest(
+            @Schema(description = "USER or ADMIN") @NotNull(message = "role is required") UserGlobalRole role,
+            @Schema(description = "The 6-digit code from POST /api/admin/role-changes/code", example = "123456")
+            @NotBlank(message = "code is required") String code
+    ) {
     }
 
     @Schema(description = "Why an account is suspended.")
