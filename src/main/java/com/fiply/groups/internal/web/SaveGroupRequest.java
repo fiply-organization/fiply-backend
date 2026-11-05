@@ -14,7 +14,7 @@ record SaveGroupRequest(
         @Schema(description = "apiIds of the competitions to play; the group tracks each one's current season. "
                 + "The list replaces the active ones: a missing competition leaves the group unless its season "
                 + "is being played (409), a new one joins with its current season. Finished seasons are not in "
-                + "the list and always stay")
+                + "the list and always stay. At most GroupDetail.competitionLimit of them")
         List<Long> leagueApiIds
 ) {
 }

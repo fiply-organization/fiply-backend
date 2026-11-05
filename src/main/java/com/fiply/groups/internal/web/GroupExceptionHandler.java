@@ -1,5 +1,6 @@
 package com.fiply.groups.internal.web;
 
+import com.fiply.groups.internal.GroupLimitException;
 import com.fiply.groups.internal.GroupLockedException;
 import com.fiply.groups.internal.NicknameRequiredException;
 import com.fiply.groups.internal.GroupNotFoundException;
@@ -44,6 +45,14 @@ class GroupExceptionHandler {
     ProblemDetail handleLocked(GroupLockedException e) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
         problem.setProperty("reason", e.reason().name());
+        return problem;
+    }
+
+    @ExceptionHandler(GroupLimitException.class)
+    ProblemDetail handleLimit(GroupLimitException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        problem.setProperty("reason", e.reason().name());
+        problem.setProperty("limit", e.limit());
         return problem;
     }
 

@@ -1,6 +1,8 @@
 package com.fiply.groups.internal.domain;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -13,6 +15,10 @@ import java.util.UUID;
 public interface GroupRepository extends JpaRepository<Group, UUID> {
 
     Optional<Group> findByInviteCode(String inviteCode);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select g from Group g where g.inviteCode = :inviteCode")
+    Optional<Group> lockByInviteCode(@Param("inviteCode") String inviteCode);
 
     @Query("""
             select new com.fiply.groups.internal.domain.GroupLeagueRow(

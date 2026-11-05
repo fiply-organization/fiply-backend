@@ -42,8 +42,9 @@ class GroupController {
                     + "included, so the app can show the code straight away without asking again.")
     @ApiResponses({
             @ApiResponse(responseCode = "400", description = "Missing name"),
-            @ApiResponse(responseCode = "409", description = "The caller has not chosen a nickname yet; "
-                    + "\"reason\" is NICKNAME_REQUIRED"),
+            @ApiResponse(responseCode = "409", description = "The caller has not chosen a nickname yet, "
+                    + "\"reason\" is NICKNAME_REQUIRED; or the list has more competitions than a group may "
+                    + "play, \"reason\" is COMPETITION_LIMIT_REACHED and \"limit\" the most allowed"),
             @ApiResponse(responseCode = "422", description = "A competition has no current season to track")
     })
     @PostMapping
@@ -71,8 +72,10 @@ class GroupController {
     @ApiResponses({
             @ApiResponse(responseCode = "400", description = "Missing name"),
             @ApiResponse(responseCode = "403", description = "Only the owner may change a group"),
-            @ApiResponse(responseCode = "409", description = "The list drops a competition being played; "
-                    + "\"reason\" is COMPETITION_IN_PLAY"),
+            @ApiResponse(responseCode = "409", description = "The list drops a competition being played, "
+                    + "\"reason\" is COMPETITION_IN_PLAY; or it is longer than the limit and than the active "
+                    + "list, \"reason\" is COMPETITION_LIMIT_REACHED and \"limit\" the most allowed. A group "
+                    + "already over the limit may keep or shorten its list"),
             @ApiResponse(responseCode = "422", description = "A competition added has no current season to track"),
             @ApiResponse(responseCode = "404", description = "No such group you belong to")
     })
@@ -104,8 +107,9 @@ class GroupController {
                     + "the answer says so in alreadyMember and changes nothing.")
     @ApiResponses({
             @ApiResponse(responseCode = "404", description = "No group answers to that code"),
-            @ApiResponse(responseCode = "409", description = "The caller has not chosen a nickname yet; "
-                    + "\"reason\" is NICKNAME_REQUIRED. A member joining again gets alreadyMember instead")
+            @ApiResponse(responseCode = "409", description = "The caller has not chosen a nickname yet, "
+                    + "\"reason\" is NICKNAME_REQUIRED; or the group is full, \"reason\" is GROUP_FULL and "
+                    + "\"limit\" its member limit. A member joining again gets alreadyMember instead")
     })
     @PostMapping("/join")
     GroupJoinView join(@Valid @RequestBody JoinGroupRequest request) {

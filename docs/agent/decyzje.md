@@ -13,6 +13,20 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
 **zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
 
+### Rozstrzygnięte 2026-11-05 (decyzja usera, część K29) — nie podważaj
+
+- **Limity grupy standardowej: 10 graczy (z właścicielem) i 3 rozgrywki naraz, bez względu na sport.**
+  Liczą się tylko aktywne sezony; zakończony zostaje w historii grupy i zwalnia miejsce. Stałe w
+  `groups.internal.GroupLimits`, nie w konfiguracji. Odmowa to 409 z `reason` `GROUP_FULL` /
+  `COMPETITION_LIMIT_REACHED` i `limit`; `GroupDetail` niesie `memberLimit`/`competitionLimit`, podgląd
+  `by-code` flagę `full`.
+- **Grupa już ponad limitem zostaje, jak jest** — nikogo nie usuwamy i niczego nie odpinamy, blokujemy tylko
+  wzrost: `PUT` przechodzi, gdy lista nie jest dłuższa od limitu **albo** od obecnie aktywnej.
+- **Dołączenie blokuje wiersz grupy** (`lockByInviteCode`, `PESSIMISTIC_WRITE`) — bez tego dwóch graczy
+  walczących o ostatnie miejsce wchodzi obu (test wyścigu w `GroupLimitsIntegrationTest`).
+- **Premium (bez limitów) — na przyszłość, nie zbudowane.** Kontrakt jest gotowy: `null` w limicie znaczy
+  „bez limitu”. Otwarte z K29/K30 zostają: limit grup na gracza, błędne kody z rzędu, los grupy po wygaśnięciu planu.
+
 ### Rozstrzygnięte 2026-10-19 (decyzja usera) — nie podważaj
 
 - **Łączenie kont przez podpięcie Apple/Google** (`POST /api/me/account/identities`). Ukryty adres Apple

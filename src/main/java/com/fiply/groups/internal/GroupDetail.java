@@ -36,7 +36,13 @@ public record GroupDetail(
                 + "ones, newest first. A finished season stays for good with its frozen final standing "
                 + "(GET /api/leaderboard?groupId=&leagueApiId=&season=); the next season of a competition is "
                 + "never added by itself")
-        List<TrackedSeason> seasons
+        List<TrackedSeason> seasons,
+        @Schema(description = "How many players the group may have, owner included. Null means no limit; "
+                + "every group has one today", example = "10")
+        Integer memberLimit,
+        @Schema(description = "How many competitions the group may play at a time, whatever the sport; "
+                + "finished seasons do not count. Null means no limit; every group has one today", example = "3")
+        Integer competitionLimit
 ) {
 
     @Schema(description = "One member of the group.")
