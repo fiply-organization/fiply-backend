@@ -47,7 +47,7 @@ class ReportIntegrationTest {
         reportService.report(BARTEK, ReportReason.HARASSMENT);
         reportService.report(BARTEK, ReportReason.SPAM);
 
-        List<ReportView> reports = ours(reportService.recent(100));
+        List<ReportView> reports = ours(reportService.recent(ReportStatus.ALL, 100));
 
         assertThat(reports).extracting(ReportView::reason)
                 .containsExactlyInAnyOrder(ReportReason.SPAM, ReportReason.HARASSMENT);
@@ -65,7 +65,7 @@ class ReportIntegrationTest {
         signedInAs(CELINA);
         reportService.report(BARTEK, ReportReason.IMPERSONATION);
 
-        assertThat(ours(reportService.recent(100)))
+        assertThat(ours(reportService.recent(ReportStatus.ALL, 100)))
                 .extracting(ReportView::reportsAgainstPlayer)
                 .containsExactly(2L, 2L);
     }
@@ -93,9 +93,37 @@ class ReportIntegrationTest {
 
         assertThat(reportService.forget(BARTEK)).isEqualTo(2);
         assertThat(reportService.forget(BARTEK)).as("a redelivered event finds nothing left").isZero();
-        assertThat(ours(reportService.recent(100)))
+        assertThat(ours(reportService.recent(ReportStatus.ALL, 100)))
                 .extracting(ReportView::reporterId, ReportView::reportedId)
                 .containsExactly(tuple(CELINA, ALA));
+    }
+
+    @Test
+    void anAdminClosesAReportAndReportingAgainReopensIt() {
+        signedInAs(ALA);
+        reportService.report(BARTEK, ReportReason.SPAM);
+        UUID reportId = ours(reportService.recent(ReportStatus.ALL, 100)).getFirst().id();
+
+        signedInAs(CELINA);
+        reportService.resolve(reportId, "  warned by e-mail  ");
+
+        ReportView closed = ours(reportService.recent(ReportStatus.RESOLVED, 500)).getFirst();
+        assertThat(closed.resolvedBy()).isEqualTo(CELINA);
+        assertThat(closed.resolutionNote()).isEqualTo("warned by e-mail");
+        assertThat(ours(reportService.recent(ReportStatus.OPEN, 500))).isEmpty();
+
+        signedInAs(ALA);
+        reportService.report(BARTEK, ReportReason.SPAM);
+        ReportView reopened = ours(reportService.recent(ReportStatus.OPEN, 500)).getFirst();
+        assertThat(reopened.id()).isEqualTo(reportId);
+        assertThat(reopened.resolvedAt()).isNull();
+        assertThat(reopened.resolutionNote()).isNull();
+
+        reportService.resolve(reportId, null);
+        reportService.reopen(reportId);
+        assertThat(ours(reportService.recent(ReportStatus.OPEN, 500))).hasSize(1);
+        assertThatThrownBy(() -> reportService.resolve(UUID.randomUUID(), null))
+                .isInstanceOf(ReportNotFoundException.class);
     }
 
     private static List<ReportView> ours(List<ReportView> reports) {

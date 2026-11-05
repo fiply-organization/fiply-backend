@@ -41,33 +41,49 @@ public class GroupQueryService {
         GroupMember me = memberRepository.findByGroupAndUserId(group, currentUserPort.currentUserId())
                 .orElseThrow(() -> new GroupNotFoundException(groupId));
 
-        List<GroupMember> members = memberRepository.findByGroup(group);
-        Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(
-                members.stream().map(GroupMember::getUserId).toList());
         List<GroupDetail.TrackedSeason> seasons = seasonsOf(groupId);
-        List<Long> active = activeLeagues(seasons);
-        List<Long> inPlay = seasons.stream()
-                .filter(season -> season.status() == GroupDetail.SeasonStatus.IN_PLAY)
-                .map(GroupDetail.TrackedSeason::leagueApiId)
-                .sorted()
-                .toList();
+        List<Long> inPlay = inPlay(seasons);
         return new GroupDetail(
                 group.getId(),
                 group.getName(),
-                active,
+                activeLeagues(seasons),
                 me.isOwner(),
                 group.getInviteCode(),
                 me.getShareToken(),
-                members.stream()
-                        .map(member -> toMember(member, profiles.get(member.getUserId())))
-                        .sorted(Comparator.comparing(GroupDetail.Member::role)
-                                .thenComparing(GroupDetail.Member::joinedAt))
-                        .toList(),
+                membersOf(group),
                 inPlay,
                 inPlay.isEmpty(),
                 seasons,
                 GroupLimits.MEMBERS,
                 GroupLimits.COMPETITIONS);
+    }
+
+    @Transactional(readOnly = true)
+    public AdminGroupView adminDetail(UUID groupId) {
+        Group group = groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+        List<GroupDetail.TrackedSeason> seasons = seasonsOf(groupId);
+        return new AdminGroupView(group.getId(), group.getName(), group.getInviteCode(), group.getCreatedAt(),
+                membersOf(group), activeLeagues(seasons), inPlay(seasons), seasons,
+                GroupLimits.MEMBERS, GroupLimits.COMPETITIONS);
+    }
+
+    private List<GroupDetail.Member> membersOf(Group group) {
+        List<GroupMember> members = memberRepository.findByGroup(group);
+        Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(
+                members.stream().map(GroupMember::getUserId).toList());
+        return members.stream()
+                .map(member -> toMember(member, profiles.get(member.getUserId())))
+                .sorted(Comparator.comparing(GroupDetail.Member::role)
+                        .thenComparing(GroupDetail.Member::joinedAt))
+                .toList();
+    }
+
+    private static List<Long> inPlay(List<GroupDetail.TrackedSeason> seasons) {
+        return seasons.stream()
+                .filter(season -> season.status() == GroupDetail.SeasonStatus.IN_PLAY)
+                .map(GroupDetail.TrackedSeason::leagueApiId)
+                .sorted()
+                .toList();
     }
 
     @Transactional(readOnly = true)

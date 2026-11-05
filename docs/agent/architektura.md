@@ -75,6 +75,12 @@ i `/api/me/notification-settings` (`NotificationSettingsController`) — **osobn
 (`AccountController` — konto zalogowanego gracza; **nie** goły `/api/me`, z tego samego powodu
 co przy `notifications`).
 
+**Panel admina (`/api/admin/**`, tylko `ROLE_ADMIN`)** — każdy moduł wystawia własne dane, panel w fiply-web
+składa je u siebie, więc żaden moduł nie dostaje nowej zależności: `users` → `/api/admin/users/**` i
+`/api/admin/stats/users`; `groups` → `/api/admin/groups/**` i `/api/admin/stats/groups`; `predictions` →
+`/api/admin/stats/predictions`; `notifications` → `/api/admin/stats/push`; `config` → `/api/admin/jobs`
+(wszystkie joby z tabeli `shedlock`, bo ta jest infrastrukturą, nie danymi modułu).
+
 **Reguła kierunku, gdy endpoint katalogowy zaczyna znać usera:** `football` zależy wyłącznie
 od `shared`, więc nie odfiltruje niczego po typach ani grupach. Taki endpoint **przenosi się
 do `predictions`** (tak zawędrowały tam `/api/competitions/{id}/fixtures` i `counts`), a nie

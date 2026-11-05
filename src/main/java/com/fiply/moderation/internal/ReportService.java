@@ -43,9 +43,13 @@ public class ReportService {
     }
 
     @Transactional(readOnly = true)
-    public List<ReportView> recent(int limit) {
-        List<PlayerReport> reports = reportRepository.findAllByOrderByReportedAtDescIdDesc(
-                Limit.of(Math.clamp(limit, 1, MAX_LIMIT)));
+    public List<ReportView> recent(ReportStatus status, int limit) {
+        Limit page = Limit.of(Math.clamp(limit, 1, MAX_LIMIT));
+        List<PlayerReport> reports = switch (status) {
+            case OPEN -> reportRepository.findByResolvedAtIsNullOrderByReportedAtDescIdDesc(page);
+            case RESOLVED -> reportRepository.findByResolvedAtIsNotNullOrderByReportedAtDescIdDesc(page);
+            case ALL -> reportRepository.findAllByOrderByReportedAtDescIdDesc(page);
+        };
         if (reports.isEmpty()) {
             return List.of();
         }
@@ -56,14 +60,37 @@ public class ReportService {
         Map<UUID, Long> counts = reportRepository.countByReported(reportedIds).stream()
                 .collect(Collectors.toMap(ReportCount::reportedId, ReportCount::reports));
         return reports.stream()
-                .map(report -> new ReportView(report.getReporterId(), logins.get(report.getReporterId()),
-                        report.getReportedId(), logins.get(report.getReportedId()),
-                        counts.getOrDefault(report.getReportedId(), 0L), report.getReason(), report.getReportedAt()))
+                .map(report -> new ReportView(report.getId(), report.getReporterId(),
+                        logins.get(report.getReporterId()), report.getReportedId(),
+                        logins.get(report.getReportedId()), counts.getOrDefault(report.getReportedId(), 0L),
+                        report.getReason(), report.getReportedAt(), report.getResolvedAt(), report.getResolvedBy(),
+                        report.getResolutionNote()))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public long openCount() {
+        return reportRepository.countByResolvedAtIsNull();
+    }
+
+    @Transactional
+    public void resolve(UUID reportId, String note) {
+        String trimmed = note == null || note.isBlank() ? null : note.trim();
+        report(reportId).resolve(currentUserPort.currentUserId(), trimmed, OffsetDateTime.now(clock));
+    }
+
+    @Transactional
+    public void reopen(UUID reportId) {
+        report(reportId).reopen();
+    }
+
+    private PlayerReport report(UUID reportId) {
+        return reportRepository.findById(reportId).orElseThrow(() -> new ReportNotFoundException(reportId));
     }
 
     @Transactional
     public int forget(UUID userId) {
+        reportRepository.forgetResolver(userId);
         return reportRepository.deleteInvolving(userId);
     }
 }

@@ -1,5 +1,6 @@
 package com.fiply.users.internal.identity.token;
 
+import com.fiply.users.internal.AccountSuspendedException;
 import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserRepository;
 import com.fiply.users.internal.identity.AuthProperties;
@@ -20,6 +21,7 @@ public class TokenService {
     private final UserRepository userRepository;
 
     public AuthTokens issueFor(User user) {
+        requireNotSuspended(user);
         RefreshTokenService.Issued refresh = refreshTokenService.issue(user.getId());
         return toAuthTokens(tokenIssuer.issueAccessToken(user, refresh.id()), refresh.raw());
     }
@@ -28,12 +30,19 @@ public class TokenService {
         RefreshTokenService.Rotation rotation = refreshTokenService.rotate(refreshToken);
         User user = userRepository.findById(rotation.userId())
                 .orElseThrow(() -> new InvalidCredentialsException("Unknown user"));
+        requireNotSuspended(user);
         String access = tokenIssuer.issueAccessToken(user, rotation.sessionId());
         return toAuthTokens(access, rotation.refreshToken());
     }
 
     public void revoke(String refreshToken) {
         refreshTokenService.revoke(refreshToken);
+    }
+
+    private static void requireNotSuspended(User user) {
+        if (user.isSuspended()) {
+            throw new AccountSuspendedException(user.getId());
+        }
     }
 
     private AuthTokens toAuthTokens(String access, String refresh) {

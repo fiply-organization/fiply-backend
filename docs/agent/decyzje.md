@@ -13,6 +13,23 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
 **zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
 
+### Rozstrzygnięte 2026-11-05 (decyzja usera: panel admina) — nie podważaj
+
+- **Panel admina to strona `/admin` w fiply-web**, logowanie kodem z maila; dostęp odcina backend (`/api/admin/**`
+  tylko `ROLE_ADMIN`). Panel pokazuje e-maile i szuka po nich, a każde otwarcie konta loguje, kto zajrzał.
+- **Blokada konta (`SUSPENDED`) jest do odwołania i widoczna**: gracz zostaje w grupach i rankingach z danymi,
+  ale traci wszystkie sesje od razu. Logowanie i refresh dostają 403 `ACCOUNT_SUSPENDED` (`TokenService`), a już
+  wydany access token zatrzymuje `SuspendedAccountFilter` po znaczniku `users:suspended:{id}` w Redisie (fail-open,
+  bo status w bazie i tak blokuje refresh, więc najgorszy przypadek to 15 min). Powód widzi tylko admin.
+- **Usunięcie konta przez admina = samodzielne usunięcie** (`UserDeletedEvent`, RODO), bez maila, z jedną różnicą:
+  nie odmawia, gdy gracz prowadzi grupy, tylko oddaje je najdłużej obecnemu członkowi. Admin nie blokuje ani nie
+  usuwa siebie ani innego admina (409 `OWN_ACCOUNT` / `ADMIN_ACCOUNT`) — to się robi w bazie.
+- **Admin w grupie obchodzi zabezpieczenia właściciela**: limity 10/3, usuwanie członka i odpinanie rozgrywki
+  w trakcie sezonu (ranking odpiętej rozgrywki znika). Dodanie gracza działa jak dołączenie kodem (nick wymagany,
+  właściciel dostaje push), usunięcie rotuje kod. Usunięcie właściciela oddaje grupę dalej, ostatniego — kasuje ją.
+- **Zgłoszenia mają status**: admin zamyka je z notatką, a ponowne zgłoszenie tego samego (ten sam zgłaszający,
+  gracz, powód) otwiera je znowu.
+
 ### Rozstrzygnięte 2026-11-05 (decyzja usera, część K29) — nie podważaj
 
 - **Limity grupy standardowej: 10 graczy (z właścicielem) i 3 rozgrywki naraz, bez względu na sport.**

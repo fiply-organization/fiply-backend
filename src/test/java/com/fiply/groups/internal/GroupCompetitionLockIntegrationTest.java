@@ -95,6 +95,18 @@ class GroupCompetitionLockIntegrationTest {
     }
 
     @Test
+    void anAdminRemovesAMemberAndDropsACompetitionWhileItIsPlayed() {
+        UUID groupId = groupWithAFriend(List.of(RUNNING, WAITING));
+
+        commandService.adminRemoveMember(groupId, FRIEND);
+        commandService.adminUpdate(groupId, "LOCK Ekipa", List.of(WAITING));
+
+        GroupDetail detail = queryService.detail(groupId);
+        assertThat(detail.members()).hasSize(1);
+        assertThat(detail.leagueApiIds()).containsExactly(WAITING);
+    }
+
+    @Test
     void aCompetitionBeingPlayedCannotLeaveTheGroupButOneStillAheadCan() {
         UUID groupId = groupWithAFriend(List.of(RUNNING, WAITING));
 

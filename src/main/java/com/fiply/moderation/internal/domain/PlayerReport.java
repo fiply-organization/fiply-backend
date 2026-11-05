@@ -36,4 +36,25 @@ public class PlayerReport {
 
     @Column(name = "reported_at", nullable = false)
     private OffsetDateTime reportedAt;
+
+    @Column(name = "resolved_at")
+    private OffsetDateTime resolvedAt;
+
+    @Column(name = "resolved_by")
+    private UUID resolvedBy;
+
+    @Column(name = "resolution_note")
+    private String resolutionNote;
+
+    public void resolve(UUID adminId, String note, OffsetDateTime now) {
+        this.resolvedAt = now;
+        this.resolvedBy = adminId;
+        this.resolutionNote = note;
+    }
+
+    public void reopen() {
+        this.resolvedAt = null;
+        this.resolvedBy = null;
+        this.resolutionNote = null;
+    }
 }

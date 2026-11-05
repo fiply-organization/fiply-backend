@@ -64,7 +64,52 @@ public class GroupCommandService {
     public void update(UUID groupId, String name, List<Long> leagueApiIds) {
         Group group = ownedGroup(groupId);
         group.rename(requireName(name));
-        retrackLeagues(group, leagueApiIds);
+        retrackLeagues(group, leagueApiIds, true);
+    }
+
+    @Transactional
+    public void adminUpdate(UUID groupId, String name, List<Long> leagueApiIds) {
+        Group group = anyGroup(groupId);
+        group.rename(requireName(name));
+        retrackLeagues(group, leagueApiIds, false);
+    }
+
+    @Transactional
+    public void adminDelete(UUID groupId) {
+        discard(anyGroup(groupId));
+    }
+
+    @Transactional
+    public void adminAddMember(UUID groupId, UUID userId) {
+        Group group = anyGroup(groupId);
+        if (memberRepository.findByGroupAndUserId(group, userId).isPresent()) {
+            return;
+        }
+        if (!userDirectoryPort.profiles(List.of(userId)).containsKey(userId)) {
+            throw new InvalidGroupException("Player " + userId + " does not exist");
+        }
+        requireNickname(userId);
+        groupSeasons.activeSeasonsAfterFreezing(group);
+        memberRepository.save(GroupMember.join(group, userId, MemberRole.MEMBER, OffsetDateTime.now(clock)));
+        announceJoin(group, userId);
+    }
+
+    @Transactional
+    public void adminRemoveMember(UUID groupId, UUID memberId) {
+        Group group = anyGroup(groupId);
+        GroupMember member = memberRepository.findByGroupAndUserId(group, memberId)
+                .orElseThrow(() -> new InvalidGroupException("Player " + memberId + " is not in this group"));
+        groupSeasons.activeSeasonsAfterFreezing(group);
+        if (memberRepository.countByGroup(group) == 1) {
+            discard(group);
+            return;
+        }
+        if (member.isOwner()) {
+            passOnOrDiscard(member);
+        } else {
+            memberRepository.delete(member);
+        }
+        group.rotateInviteCode();
     }
 
     @Transactional
@@ -82,12 +127,16 @@ public class GroupCommandService {
         requireNickname(userId);
         groupSeasons.activeSeasonsAfterFreezing(group);
         memberRepository.save(GroupMember.join(group, userId, MemberRole.MEMBER, OffsetDateTime.now(clock)));
+        announceJoin(group, userId);
+        return new JoinOutcome(group.getId(), false);
+    }
+
+    private void announceJoin(Group group, UUID userId) {
         memberRepository.findByGroup(group).stream()
                 .filter(GroupMember::isOwner)
                 .findFirst()
                 .ifPresent(owner -> eventPublisher.publishEvent(
                         new MemberJoined(group.getId(), group.getName(), owner.getUserId(), userId)));
-        return new JoinOutcome(group.getId(), false);
     }
 
     private void requireNickname(UUID userId) {
@@ -185,6 +234,10 @@ public class GroupCommandService {
         groupRepository.delete(group);
     }
 
+    private Group anyGroup(UUID groupId) {
+        return groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+    }
+
     private Group ownedGroup(UUID groupId) {
         Group group = groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
         GroupMember member = memberRepository.findByGroupAndUserId(group, currentUserPort.currentUserId())
@@ -206,17 +259,19 @@ public class GroupCommandService {
                 .collect(Collectors.toSet());
     }
 
-    private void retrackLeagues(Group group, List<Long> leagueApiIds) {
+    private void retrackLeagues(Group group, List<Long> leagueApiIds, boolean guarded) {
         if (leagueApiIds == null) {
             return;
         }
         Set<Long> wanted = new LinkedHashSet<>(leagueApiIds);
         List<GroupLeague> active = groupSeasons.activeSeasonsAfterFreezing(group);
-        requireCompetitionRoom(wanted.size(), active.size());
+        if (guarded) {
+            requireCompetitionRoom(wanted.size(), active.size());
+        }
         List<GroupLeague> dropped = active.stream()
                 .filter(season -> !wanted.contains(season.getLeagueApiId()))
                 .toList();
-        Set<Long> droppedInPlay = inPlay(dropped);
+        Set<Long> droppedInPlay = guarded ? inPlay(dropped) : Set.of();
         if (!droppedInPlay.isEmpty()) {
             throw new GroupLockedException(GroupLockedException.Reason.COMPETITION_IN_PLAY,
                     "Competitions " + droppedInPlay + " are being played and cannot leave the group until they end");

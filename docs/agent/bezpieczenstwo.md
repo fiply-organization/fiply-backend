@@ -47,6 +47,11 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
   a claim wypełnia `TokenIssuer` z kolumny `users.role` (`UserGlobalRole`: `USER`/`ADMIN`).
   Dokładając regułę roli, dopisz ją w `SecurityConfig`, **nie** jako `@PreAuthorize` — reguła
   dostępu ma stać tam, gdzie ją widać obok pozostałych i gdzie sprawdza ją `SecurityRulesTest`.
+- **Zablokowane konto (`SUSPENDED`) odcinają dwa miejsca, oba potrzebne.** `TokenService` nie wydaje mu tokenów
+  (logowanie, refresh), a `SuspendedAccountFilter` (filtr servletu za łańcuchem security, więc widzi już
+  uwierzytelnienie) odrzuca żądania z access tokenem wydanym przed blokadą — po znaczniku w Redisie, nie po bazie,
+  żeby nie dokładać zapytania do każdego żądania. **Filtrów servletu nie łapie `webAppContextSetup` w MockMvc**:
+  test musi go dodać przez `addFilters` (`AdminAccountIntegrationTest`).
 - **ADMIN-a nadaje się wyłącznie ręcznie w bazie** (`update users set role = 'ADMIN' where …`).
   Rejestracja zawsze daje `USER`, endpointu nadawania roli nie ma.
 - **`users` NIE trzyma haseł ani `external_id`.** `sub` naszego JWT = `users.id` (UUID);

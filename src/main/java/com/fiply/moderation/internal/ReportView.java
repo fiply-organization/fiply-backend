@@ -8,6 +8,7 @@ import java.util.UUID;
 @Schema(description = "One player's report on another for one reason. A reporter who picks several reasons "
         + "appears once per reason; the same reason again only refreshes the time.")
 public record ReportView(
+        UUID id,
         UUID reporterId,
         @Schema(description = "Reporter's nickname, null once their account is gone") String reporterLogin,
         UUID reportedId,
@@ -15,6 +16,11 @@ public record ReportView(
         @Schema(description = "How many different players have reported this player, for any reason, this report included", example = "3")
         long reportsAgainstPlayer,
         ReportReason reason,
-        OffsetDateTime reportedAt
+        OffsetDateTime reportedAt,
+        @Schema(description = "When an admin closed it; null while open. Reporting again reopens it")
+        OffsetDateTime resolvedAt,
+        @Schema(description = "The admin who closed it, null while open or once that account is gone")
+        UUID resolvedBy,
+        @Schema(description = "The admin's note, seen only in the back office") String resolutionNote
 ) {
 }

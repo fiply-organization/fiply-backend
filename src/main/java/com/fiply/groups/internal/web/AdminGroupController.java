@@ -1,0 +1,132 @@
+package com.fiply.groups.internal.web;
+
+import com.fiply.groups.internal.AdminGroupPage;
+import com.fiply.groups.internal.AdminGroupService;
+import com.fiply.groups.internal.AdminGroupStats;
+import com.fiply.groups.internal.AdminGroupView;
+import com.fiply.groups.internal.GroupCommandService;
+import com.fiply.groups.internal.GroupQueryService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.UUID;
+
+@Tag(name = "Admin", description = "Back-office endpoints; ADMIN role only, granted by hand in the database.")
+@RestController
+@RequestMapping("/api/admin")
+@RequiredArgsConstructor
+class AdminGroupController {
+
+    private final AdminGroupService adminGroupService;
+    private final GroupQueryService queryService;
+    private final GroupCommandService commandService;
+
+    @Operation(summary = "Search groups",
+            description = "Newest first. The query matches part of the name, case aside, a whole invite code "
+                    + "or a whole group id; memberId keeps only the groups that player is in.")
+    @ApiResponse(responseCode = "403", description = "The caller is not an admin")
+    @GetMapping("/groups")
+    AdminGroupPage groups(
+            @Parameter(description = "Part of a name, an invite code or a group id")
+            @RequestParam(required = false) String query,
+            @Parameter(description = "Only the groups this account is in") @RequestParam(required = false)
+            UUID memberId,
+            @Parameter(description = "How many to skip") @RequestParam(defaultValue = "0") int offset,
+            @Parameter(description = "How many to return, 1..200") @RequestParam(defaultValue = "50") int limit) {
+        return adminGroupService.search(query, memberId, offset, limit);
+    }
+
+    @Operation(summary = "One group", description = "Members, invite code and every season it tracks or tracked.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin"),
+            @ApiResponse(responseCode = "404", description = "No such group")
+    })
+    @GetMapping("/groups/{groupId}")
+    AdminGroupView group(@Parameter(description = "Group id") @PathVariable UUID groupId) {
+        return queryService.adminDetail(groupId);
+    }
+
+    @Operation(summary = "Rename a group and set its competitions",
+            description = "The owner's PUT /api/groups/{groupId} without its guards: the member and competition "
+                    + "limits do not apply, and a competition being played can be dropped, its standing in the "
+                    + "group going with it. Finished seasons always stay. Omitting the list leaves it untouched.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "Missing name"),
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin"),
+            @ApiResponse(responseCode = "404", description = "No such group"),
+            @ApiResponse(responseCode = "422", description = "A competition added has no current season to track")
+    })
+    @PutMapping("/groups/{groupId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void update(@Parameter(description = "Group id") @PathVariable UUID groupId,
+                @Valid @RequestBody SaveGroupRequest request) {
+        commandService.adminUpdate(groupId, request.name(), request.leagueApiIds());
+    }
+
+    @Operation(summary = "Delete a group",
+            description = "With its members, its seasons and their frozen standings. Cannot be undone.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin"),
+            @ApiResponse(responseCode = "404", description = "No such group")
+    })
+    @DeleteMapping("/groups/{groupId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@Parameter(description = "Group id") @PathVariable UUID groupId) {
+        commandService.adminDelete(groupId);
+    }
+
+    @Operation(summary = "Put a player into a group",
+            description = "As if they joined with the code, the member limit aside: the owner gets the usual "
+                    + "push, the player gets nothing. Adding somebody already in the group changes nothing.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin"),
+            @ApiResponse(responseCode = "404", description = "No such group"),
+            @ApiResponse(responseCode = "409", description = "The player has not chosen a nickname yet; "
+                    + "\"reason\" is NICKNAME_REQUIRED"),
+            @ApiResponse(responseCode = "422", description = "No such player")
+    })
+    @PutMapping("/groups/{groupId}/members/{userId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void addMember(@Parameter(description = "Group id") @PathVariable UUID groupId,
+                   @Parameter(description = "Account id") @PathVariable UUID userId) {
+        commandService.adminAddMember(groupId, userId);
+    }
+
+    @Operation(summary = "Take a player out of a group",
+            description = "Also while a competition is being played, which the owner cannot do. The invite code "
+                    + "is rotated, so the old one stops letting them back. Removing the owner passes the group "
+                    + "to the longest-standing member; removing the last player deletes the group.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin"),
+            @ApiResponse(responseCode = "404", description = "No such group"),
+            @ApiResponse(responseCode = "422", description = "The player is not in this group")
+    })
+    @DeleteMapping("/groups/{groupId}/members/{userId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void removeMember(@Parameter(description = "Group id") @PathVariable UUID groupId,
+                      @Parameter(description = "Account id") @PathVariable UUID userId) {
+        commandService.adminRemoveMember(groupId, userId);
+    }
+
+    @Operation(summary = "Groups in numbers")
+    @ApiResponse(responseCode = "403", description = "The caller is not an admin")
+    @GetMapping("/stats/groups")
+    AdminGroupStats stats() {
+        return adminGroupService.stats();
+    }
+}

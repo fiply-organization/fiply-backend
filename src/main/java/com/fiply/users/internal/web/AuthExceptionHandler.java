@@ -4,6 +4,8 @@ import com.fiply.shared.LogMasking;
 import com.fiply.users.internal.AccountDeletionRefusedException;
 import com.fiply.users.internal.EmailChangeRefusedException;
 import com.fiply.users.internal.ExportLinkNotFoundException;
+import com.fiply.users.internal.AccountSuspendedException;
+import com.fiply.users.internal.AdminActionRefusedException;
 import com.fiply.users.internal.PlayerNotFoundException;
 import com.fiply.users.internal.ExportRequestedTooSoonException;
 import com.fiply.users.internal.IdentityLinkRefusedException;
@@ -41,6 +43,20 @@ class AuthExceptionHandler {
         if (e.codeExpired() != null) {
             problem.setProperty("codeExpired", e.codeExpired());
         }
+        return problem;
+    }
+
+    @ExceptionHandler(AdminActionRefusedException.class)
+    ProblemDetail handleAdminRefused(AdminActionRefusedException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        problem.setProperty("reason", e.reason().name());
+        return problem;
+    }
+
+    @ExceptionHandler(AccountSuspendedException.class)
+    ProblemDetail handleSuspended(AccountSuspendedException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "The account is suspended");
+        problem.setProperty("reason", "ACCOUNT_SUSPENDED");
         return problem;
     }
 
