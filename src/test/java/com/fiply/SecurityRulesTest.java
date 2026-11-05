@@ -7,11 +7,13 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -315,6 +317,30 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/admin/groups" + unknown)
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void adminPanelActions_areForAdminsOnly() throws Exception {
+        String id = UUID.randomUUID().toString();
+        String other = UUID.randomUUID().toString();
+        List<Supplier<MockHttpServletRequestBuilder>> actions = List.of(
+                () -> put("/api/admin/reports/" + id + "/resolution").contentType(MediaType.APPLICATION_JSON).content("{}"),
+                () -> delete("/api/admin/reports/" + id + "/resolution"),
+                () -> put("/api/admin/users/" + id + "/suspension").contentType(MediaType.APPLICATION_JSON).content("{}"),
+                () -> delete("/api/admin/users/" + id + "/suspension"),
+                () -> delete("/api/admin/users/" + id),
+                () -> put("/api/admin/groups/" + id).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"X\"}"),
+                () -> delete("/api/admin/groups/" + id),
+                () -> put("/api/admin/groups/" + id + "/members/" + other),
+                () -> delete("/api/admin/groups/" + id + "/members/" + other));
+        for (Supplier<MockHttpServletRequestBuilder> action : actions) {
+            mockMvc.perform(action.get()).andExpect(status().isUnauthorized());
+            mockMvc.perform(action.get().with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                    .andExpect(status().isForbidden());
+            mockMvc.perform(action.get().with(jwt().jwt(token -> token.subject(other))
+                            .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                    .andExpect(status().isNotFound());
+        }
     }
 
     @Test

@@ -20,6 +20,8 @@ public record AdminUserView(
         UserStatus status,
         int points,
         OffsetDateTime createdAt,
+        @Schema(description = "When the account was suspended, null when it is not") OffsetDateTime suspendedAt,
+        @Schema(description = "Why, as the admin wrote it; seen only in the back office") String suspensionReason,
         @Schema(description = "How the account signs in; filled only on the single-account read")
         List<Provider> providers
 ) {

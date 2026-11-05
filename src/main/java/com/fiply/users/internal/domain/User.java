@@ -69,6 +69,12 @@ public class User {
     @Column(name = "points_calculated_at")
     private OffsetDateTime pointsCalculatedAt;
 
+    @Column(name = "suspended_at")
+    private OffsetDateTime suspendedAt;
+
+    @Column(name = "suspension_reason")
+    private String suspensionReason;
+
     private User(UUID id, String login, String email, Language language) {
         this.id = id;
         this.login = login;
@@ -126,5 +132,23 @@ public class User {
 
     public boolean isDeleted() {
         return status == UserStatus.DELETED;
+    }
+
+    public boolean isSuspended() {
+        return status == UserStatus.SUSPENDED;
+    }
+
+    public void suspend(String reason, OffsetDateTime now) {
+        if (!isSuspended()) {
+            this.suspendedAt = now;
+        }
+        this.status = UserStatus.SUSPENDED;
+        this.suspensionReason = reason;
+    }
+
+    public void reinstate() {
+        this.status = UserStatus.ACTIVE;
+        this.suspendedAt = null;
+        this.suspensionReason = null;
     }
 }

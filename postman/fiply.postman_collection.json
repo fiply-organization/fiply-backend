@@ -3485,6 +3485,34 @@
           "response": []
         },
         {
+          "name": "Delete a group",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/groups/:groupId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "groups",
+                ":groupId"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                }
+              ]
+            },
+            "description": "With its members, its seasons and their frozen standings. Cannot be undone.\n\nResponses:\n- **204** No Content\n- **403** The caller is not an admin\n- **404** No such group"
+          },
+          "response": []
+        },
+        {
           "name": "One group",
           "request": {
             "method": "GET",
@@ -3509,6 +3537,118 @@
               ]
             },
             "description": "Members, invite code and every season it tracks or tracked.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin\n- **404** No such group"
+          },
+          "response": []
+        },
+        {
+          "name": "Rename a group and set its competitions",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/groups/:groupId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "groups",
+                ":groupId"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                }
+              ]
+            },
+            "description": "The owner's PUT /api/groups/{groupId} without its guards: the member and competition limits do not apply, and a competition being played can be dropped, its standing in the group going with it. Finished seasons always stay. Omitting the list leaves it untouched.\n\nResponses:\n- **204** No Content\n- **400** Missing name\n- **403** The caller is not an admin\n- **404** No such group\n- **422** A competition added has no current season to track",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"string\",\n  \"leagueApiIds\": [\n    1\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Take a player out of a group",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/groups/:groupId/members/:userId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "groups",
+                ":groupId",
+                "members",
+                ":userId"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                },
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Account id"
+                }
+              ]
+            },
+            "description": "Also while a competition is being played, which the owner cannot do. The invite code is rotated, so the old one stops letting them back. Removing the owner passes the group to the longest-standing member; removing the last player deletes the group.\n\nResponses:\n- **204** No Content\n- **403** The caller is not an admin\n- **404** No such group\n- **422** The player is not in this group"
+          },
+          "response": []
+        },
+        {
+          "name": "Put a player into a group",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/groups/:groupId/members/:userId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "groups",
+                ":groupId",
+                "members",
+                ":userId"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                },
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Account id"
+                }
+              ]
+            },
+            "description": "As if they joined with the code, the member limit aside: the owner gets the usual push, the player gets nothing. Adding somebody already in the group changes nothing.\n\nResponses:\n- **204** No Content\n- **403** The caller is not an admin\n- **404** No such group\n- **409** The player has not chosen a nickname yet; \"reason\" is NICKNAME_REQUIRED\n- **422** No such player"
           },
           "response": []
         },
@@ -3549,6 +3689,12 @@
               ],
               "query": [
                 {
+                  "key": "status",
+                  "value": "ALL",
+                  "description": "OPEN (not closed yet), RESOLVED or ALL One of: OPEN, RESOLVED, ALL",
+                  "disabled": true
+                },
+                {
                   "key": "limit",
                   "value": "100",
                   "description": "How many to return, 1..500",
@@ -3557,6 +3703,78 @@
               ]
             },
             "description": "Newest first. Reports by or about a deleted account are gone with it.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
+          "name": "Reopen a report",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/reports/:reportId/resolution",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "reports",
+                ":reportId",
+                "resolution"
+              ],
+              "variable": [
+                {
+                  "key": "reportId",
+                  "value": "{{reportId}}",
+                  "description": "Report id"
+                }
+              ]
+            },
+            "description": "Responses:\n- **204** No Content\n- **403** The caller is not an admin\n- **404** No such report"
+          },
+          "response": []
+        },
+        {
+          "name": "Close a report",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/reports/:reportId/resolution",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "reports",
+                ":reportId",
+                "resolution"
+              ],
+              "variable": [
+                {
+                  "key": "reportId",
+                  "value": "{{reportId}}",
+                  "description": "Report id"
+                }
+              ]
+            },
+            "description": "Marks it handled, with an optional note for other admins. Closing again replaces the note. The same player reporting the same thing again reopens it.\n\nResponses:\n- **204** No Content\n- **403** The caller is not an admin\n- **404** No such report",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "response": []
         },
@@ -3792,6 +4010,34 @@
           "response": []
         },
         {
+          "name": "Delete an account",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/:userId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                ":userId"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Account id"
+                }
+              ]
+            },
+            "description": "The same erasure as the player's own deletion: personal data goes from every module and the account is anonymised. Groups the player owns pass to their longest-standing member, or go when nobody else is in them. No e-mail is sent. Cannot be undone.\n\nResponses:\n- **204** No Content\n- **403** The caller is not an admin\n- **404** No such account\n- **409** \"reason\" OWN_ACCOUNT, ADMIN_ACCOUNT or ACCOUNT_DELETED"
+          },
+          "response": []
+        },
+        {
           "name": "One account",
           "request": {
             "method": "GET",
@@ -3816,6 +4062,78 @@
               ]
             },
             "description": "Deleted accounts too, anonymised. Every read is logged with who looked at whom.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin\n- **404** No such account"
+          },
+          "response": []
+        },
+        {
+          "name": "Reinstate a suspended account",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/:userId/suspension",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                ":userId",
+                "suspension"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Account id"
+                }
+              ]
+            },
+            "description": "The player signs in again as before.\n\nResponses:\n- **204** No Content\n- **403** The caller is not an admin\n- **404** No such account\n- **409** \"reason\" OWN_ACCOUNT, ADMIN_ACCOUNT or ACCOUNT_DELETED"
+          },
+          "response": []
+        },
+        {
+          "name": "Suspend an account",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/:userId/suspension",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                ":userId",
+                "suspension"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Account id"
+                }
+              ]
+            },
+            "description": "Until an admin reinstates it. Every session ends at once: signing in and refreshing get 403 with \"reason\" ACCOUNT_SUSPENDED, and so does any call with an access token already issued. The player stays visible in groups and rankings and keeps their data. Suspending again only replaces the reason.\n\nResponses:\n- **204** No Content\n- **403** The caller is not an admin\n- **404** No such account\n- **409** \"reason\" OWN_ACCOUNT, ADMIN_ACCOUNT or ACCOUNT_DELETED",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "response": []
         }

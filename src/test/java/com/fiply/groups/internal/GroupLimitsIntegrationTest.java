@@ -197,6 +197,54 @@ class GroupLimitsIntegrationTest {
                 Long.class, groupId)).isEqualTo(10);
     }
 
+    @Test
+    void anAdminIsNotHeldByTheLimits() {
+        UUID groupId = groupOf(10, List.of(A, B, C));
+
+        commandService.adminAddMember(groupId, player(11));
+        commandService.adminUpdate(groupId, "LIMIT Ekipa", List.of(A, B, C, D));
+
+        GroupDetail detail = queryService.detail(groupId);
+        assertThat(detail.members()).hasSize(11);
+        assertThat(detail.leagueApiIds()).containsExactly(A, B, C, D);
+    }
+
+    @Test
+    void anAdminTakesTheOwnerOutAndTheGroupPassesOn() {
+        UUID groupId = groupOf(3, List.of());
+        String code = inviteCode(groupId);
+
+        commandService.adminRemoveMember(groupId, player(1));
+
+        signedInAs(player(2));
+        GroupDetail detail = queryService.detail(groupId);
+        assertThat(detail.members()).extracting(GroupDetail.Member::userId).containsExactly(player(2), player(3));
+        assertThat(detail.iAmOwner()).isTrue();
+        assertThat(detail.inviteCode()).isNotEqualTo(code);
+    }
+
+    @Test
+    void takingOutTheLastPlayerOrDeletingRemovesTheGroup() {
+        UUID alone = groupOf(1, List.of(A));
+        commandService.adminRemoveMember(alone, player(1));
+        assertThat(jdbcTemplate.queryForObject("select count(*) from groups where id = ?", Long.class, alone)).isZero();
+
+        UUID crowded = groupOf(3, List.of(A));
+        commandService.adminDelete(crowded);
+        assertThat(jdbcTemplate.queryForObject("select count(*) from groups where id = ?", Long.class, crowded))
+                .isZero();
+    }
+
+    @Test
+    void anAdminCannotPutInSomebodyWhoDoesNotExist() {
+        UUID groupId = groupOf(1, List.of());
+
+        assertThatThrownBy(() -> commandService.adminAddMember(groupId, UUID.randomUUID()))
+                .isInstanceOf(InvalidGroupException.class);
+        assertThatThrownBy(() -> commandService.adminDelete(UUID.randomUUID()))
+                .isInstanceOf(GroupNotFoundException.class);
+    }
+
     private static Boolean get(Future<Boolean> result) throws InterruptedException {
         try {
             return result.get();

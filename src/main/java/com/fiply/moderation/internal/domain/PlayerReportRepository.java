@@ -18,7 +18,10 @@ public interface PlayerReportRepository extends JpaRepository<PlayerReport, UUID
             insert into player_reports (id, reporter_id, reported_id, reason, reported_at)
             values (:id, :reporterId, :reportedId, :reason, :reportedAt)
             on conflict (reporter_id, reported_id, reason)
-            do update set reported_at = excluded.reported_at
+            do update set reported_at = excluded.reported_at,
+                          resolved_at = null,
+                          resolved_by = null,
+                          resolution_note = null
             """, nativeQuery = true)
     void upsert(@Param("id") UUID id,
                 @Param("reporterId") UUID reporterId,
@@ -29,6 +32,16 @@ public interface PlayerReportRepository extends JpaRepository<PlayerReport, UUID
     List<PlayerReport> findByReporterIdOrderByReportedAtDesc(UUID reporterId);
 
     List<PlayerReport> findAllByOrderByReportedAtDescIdDesc(Limit limit);
+
+    List<PlayerReport> findByResolvedAtIsNullOrderByReportedAtDescIdDesc(Limit limit);
+
+    List<PlayerReport> findByResolvedAtIsNotNullOrderByReportedAtDescIdDesc(Limit limit);
+
+    long countByResolvedAtIsNull();
+
+    @Modifying
+    @Query("update PlayerReport r set r.resolvedBy = null where r.resolvedBy = :userId")
+    int forgetResolver(@Param("userId") UUID userId);
 
     @Query("""
             select new com.fiply.moderation.internal.domain.ReportCount(r.reportedId, count(distinct r.reporterId))

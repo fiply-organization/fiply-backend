@@ -34,8 +34,16 @@ class AccountDeletion {
     }
 
     void delete(User user) {
+        requireNoGroupsToHandOver(user.getId());
+        erase(user);
+    }
+
+    void deleteHandingGroupsOn(User user) {
+        erase(user);
+    }
+
+    private void erase(User user) {
         UUID userId = user.getId();
-        requireNoGroupsToHandOver(userId);
         OffsetDateTime now = OffsetDateTime.now(clock);
         identityRepository.deleteAll(identityRepository.findByUserId(userId));
         refreshTokenRepository.findByUserIdAndRevokedAtIsNull(userId).forEach(token -> token.revoke(now));
