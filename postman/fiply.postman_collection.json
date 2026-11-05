@@ -3439,6 +3439,100 @@
           "response": []
         },
         {
+          "name": "Search groups",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/groups",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "groups"
+              ],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "",
+                  "description": "Part of a name, an invite code or a group id",
+                  "disabled": true
+                },
+                {
+                  "key": "memberId",
+                  "value": "",
+                  "description": "Only the groups this account is in",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "0",
+                  "description": "How many to skip",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "50",
+                  "description": "How many to return, 1..200",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Newest first. The query matches part of the name, case aside, a whole invite code or a whole group id; memberId keeps only the groups that player is in.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
+          "name": "One group",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/groups/:groupId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "groups",
+                ":groupId"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                }
+              ]
+            },
+            "description": "Members, invite code and every season it tracks or tracked.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin\n- **404** No such group"
+          },
+          "response": []
+        },
+        {
+          "name": "Every scheduled job",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "jobs"
+              ]
+            },
+            "description": "Each job that has run at least once, from its lock: when it last started, until when it holds the lock and on which instance. Football sync jobs can be started by hand through /api/admin/sync/jobs; the others only run on their schedule.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
           "name": "Latest player reports",
           "request": {
             "method": "GET",
@@ -3463,6 +3557,90 @@
               ]
             },
             "description": "Newest first. Reports by or about a deleted account are gone with it.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
+          "name": "Groups in numbers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/stats/groups",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "stats",
+                "groups"
+              ]
+            },
+            "description": "Responses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
+          "name": "Predictions and settlement in numbers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/stats/predictions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "stats",
+                "predictions"
+              ]
+            },
+            "description": "Bets still unsettled three hours after kickoff point at a sync or settlement problem.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
+          "name": "Push devices and deliveries in numbers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/stats/push",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "stats",
+                "push"
+              ]
+            },
+            "description": "Responses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
+          "name": "Accounts in numbers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/stats/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "stats",
+                "users"
+              ]
+            },
+            "description": "Responses:\n- **200** OK\n- **403** The caller is not an admin"
           },
           "response": []
         },
@@ -3570,6 +3748,74 @@
               ]
             },
             "description": "Starts the nightly reference sync straight away: competitions, teams and the squad of every team, one provider request per team. It runs in the background and takes minutes, so the answer only says it started. When a reference sync is already running, nightly or asked for earlier, this one is skipped rather than run twice.\n\nResponses:\n- **202** Refresh started in the background\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
+          "name": "Search accounts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "",
+                  "description": "Part of an e-mail or a name, or a whole account id",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "0",
+                  "description": "How many to skip",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "50",
+                  "description": "How many to return, 1..200",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Newest first, deleted accounts left out. The query matches part of the e-mail or the name, case aside, or a whole account id; without one every account is listed.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
+          "name": "One account",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/:userId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                ":userId"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Account id"
+                }
+              ]
+            },
+            "description": "Deleted accounts too, anonymised. Every read is logged with who looked at whom.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin\n- **404** No such account"
           },
           "response": []
         }

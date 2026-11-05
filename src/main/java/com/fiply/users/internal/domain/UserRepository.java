@@ -40,6 +40,23 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("select case when count(u) > 0 then true else false end from User u where lower(u.login) = lower(:login)")
     boolean existsByLogin(@Param("login") String login);
 
+    @Query(value = """
+            select * from users u
+             where u.status <> 'DELETED'
+               and (cast(u.id as text) = :exactId or lower(u.email) like :pattern or lower(u.login) like :pattern)
+             order by u.created_at desc, u.id
+             offset :offset limit :limit
+            """, nativeQuery = true)
+    List<User> searchForAdmin(@Param("pattern") String pattern, @Param("exactId") String exactId,
+                              @Param("offset") int offset, @Param("limit") int limit);
+
+    @Query(value = """
+            select count(*) from users u
+             where u.status <> 'DELETED'
+               and (cast(u.id as text) = :exactId or lower(u.email) like :pattern or lower(u.login) like :pattern)
+            """, nativeQuery = true)
+    long countForAdmin(@Param("pattern") String pattern, @Param("exactId") String exactId);
+
     @Query("""
             select u.id from User u
              where u.loginGenerated = true

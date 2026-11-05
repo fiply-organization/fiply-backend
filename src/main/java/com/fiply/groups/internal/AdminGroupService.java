@@ -1,0 +1,126 @@
+package com.fiply.groups.internal;
+
+import com.fiply.groups.internal.port.UserDirectoryPort;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.sql.Array;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class AdminGroupService {
+
+    private static final int MAX_PAGE = 200;
+    private static final int TOP_COMPETITIONS = 10;
+
+    private final JdbcTemplate jdbcTemplate;
+    private final UserDirectoryPort userDirectoryPort;
+
+    @Transactional(readOnly = true)
+    public AdminGroupPage search(String query, UUID memberId, int offset, int limit) {
+        StringBuilder where = new StringBuilder(" where true");
+        List<Object> params = new ArrayList<>();
+        if (query != null && !query.isBlank()) {
+            where.append(" and (lower(g.name) like ? or upper(g.invite_code) = ? or cast(g.id as text) = ?)");
+            params.add("%" + query.trim().toLowerCase(Locale.ROOT) + "%");
+            params.add(query.trim().toUpperCase(Locale.ROOT));
+            params.add(query.trim().toLowerCase(Locale.ROOT));
+        }
+        if (memberId != null) {
+            where.append(" and exists (select 1 from group_members m where m.group_id = g.id and m.user_id = ?)");
+            params.add(memberId);
+        }
+        long total = Objects.requireNonNull(jdbcTemplate.queryForObject(
+                "select count(*) from groups g" + where, Long.class, params.toArray()));
+        List<Object> pageParams = new ArrayList<>(params);
+        pageParams.add(Math.max(offset, 0));
+        pageParams.add(Math.clamp(limit, 1, MAX_PAGE));
+        List<RawRow> rows = jdbcTemplate.query("""
+                        select g.id, g.name, g.created_at,
+                               (select count(*) from group_members m where m.group_id = g.id) as member_count,
+                               (select m.user_id from group_members m
+                                 where m.group_id = g.id and m.role = 'OWNER' limit 1) as owner_id,
+                               array(select gl.league_api_id from group_leagues gl
+                                      where gl.group_id = g.id and gl.finished_at is null
+                                      order by gl.league_api_id) as league_api_ids
+                        from groups g""" + where + """
+                         order by g.created_at desc, g.id
+                         offset ? limit ?
+                        """,
+                (row, rowNum) -> new RawRow(row.getObject("id", UUID.class), row.getString("name"),
+                        row.getLong("member_count"), row.getObject("owner_id", UUID.class),
+                        longs(row, "league_api_ids"), row.getObject("created_at", OffsetDateTime.class)),
+                pageParams.toArray());
+        Map<UUID, UserDirectoryPort.PlayerProfile> owners = userDirectoryPort.profiles(
+                rows.stream().map(RawRow::ownerId).filter(Objects::nonNull).distinct().toList());
+        return new AdminGroupPage(total, rows.stream()
+                .map(row -> {
+                    UserDirectoryPort.PlayerProfile owner = row.ownerId() == null ? null : owners.get(row.ownerId());
+                    return new AdminGroupPage.Row(row.id(), row.name(), row.memberCount(), row.ownerId(),
+                            owner == null ? null : owner.login(), row.leagueApiIds(), row.createdAt());
+                })
+                .toList());
+    }
+
+    @Transactional(readOnly = true)
+    public AdminGroupStats stats() {
+        AdminGroupStats counts = jdbcTemplate.queryForObject("""
+                        with sizes as (
+                            select g.id, g.created_at,
+                                   (select count(*) from group_members m where m.group_id = g.id) as members,
+                                   exists (select 1 from group_leagues gl
+                                            where gl.group_id = g.id and gl.finished_at is null) as playing
+                            from groups g
+                        )
+                        select count(*) as groups,
+                               count(*) filter (where created_at >= now() - interval '7 days') as last_7,
+                               count(*) filter (where created_at >= now() - interval '30 days') as last_30,
+                               coalesce(round(avg(members), 2), 0) as average_members,
+                               count(*) filter (where members >= ?) as full_groups,
+                               count(*) filter (where members = 1) as solo,
+                               count(*) filter (where not playing) as without_competition,
+                               (select count(distinct user_id) from group_members) as players
+                        from sizes
+                        """,
+                (row, rowNum) -> new AdminGroupStats(row.getLong("groups"), row.getLong("last_7"),
+                        row.getLong("last_30"), row.getObject("average_members", BigDecimal.class),
+                        row.getLong("full_groups"), row.getLong("solo"), row.getLong("without_competition"),
+                        row.getLong("players"), List.of()),
+                GroupLimits.MEMBERS);
+        List<AdminGroupStats.Competition> top = jdbcTemplate.query("""
+                        select league_api_id, count(distinct group_id) as groups
+                        from group_leagues
+                        where finished_at is null
+                        group by league_api_id
+                        order by groups desc, league_api_id
+                        limit ?
+                        """,
+                (row, rowNum) -> new AdminGroupStats.Competition(row.getLong("league_api_id"), row.getLong("groups")),
+                TOP_COMPETITIONS);
+        return new AdminGroupStats(counts.groups(), counts.createdLast7Days(), counts.createdLast30Days(),
+                counts.averageMembers(), counts.full(), counts.solo(), counts.withoutCompetition(),
+                counts.playersInGroups(), top);
+    }
+
+    private static List<Long> longs(ResultSet row, String column) throws SQLException {
+        Array array = row.getArray(column);
+        return array == null ? List.of() : Arrays.stream((Long[]) array.getArray()).toList();
+    }
+
+    private record RawRow(UUID id, String name, long memberCount, UUID ownerId, List<Long> leagueApiIds,
+                          OffsetDateTime createdAt) {
+    }
+}
