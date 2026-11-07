@@ -211,6 +211,7 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/admin/sync/quota")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/admin/sync/jobs")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/admin/sync/jobs/kit-backfill/runs")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/admin/fixtures/555/settlement")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/admin/competitions/2/seasons/2025/bracket-path"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/admin/competitions/2/seasons/2025/bracket-path"))
@@ -258,6 +259,9 @@ class SecurityRulesTest {
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isOk());
         mockMvc.perform(post("/api/admin/sync/squads")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/admin/fixtures/555/settlement")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isForbidden());
         mockMvc.perform(post("/api/admin/sync/squads")

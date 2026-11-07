@@ -175,6 +175,9 @@ app:
       max: ${AUTH_CODE_SENDS_MAX:5}
       window: ${AUTH_CODE_SENDS_WINDOW:1h}
       spacing: ${AUTH_CODE_SENDS_SPACING:60s}
+    review:
+      email: ${AUTH_REVIEW_EMAIL:}
+      code: ${AUTH_REVIEW_CODE:}
     cookie:
       secure: ${AUTH_COOKIE_SECURE:true}
       same-site: ${AUTH_COOKIE_SAME_SITE:Strict}

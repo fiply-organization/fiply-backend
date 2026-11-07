@@ -25,6 +25,8 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
 
     String IN_CIRCLE = " and s.user_id in (:players) ";
 
+    String NOT_HIDDEN = " and s.user_id not in (:hidden) ";
+
     String LADDER_SELECT = """
             select cast(s.user_id as varchar) as "userId", s.tier as tier, s.tier_index as "tierIndex", s.bar as bar,
                    s.settled_count as "settledCount", s.accuracy as accuracy
@@ -84,29 +86,30 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
     @Query("delete from PlayerRankSeason s where s.userId = :userId")
     int deleteAllOf(@Param("userId") UUID userId);
 
-    default List<LadderRow> ladder(String sport, String seasonKey, Collection<UUID> circle, int minTier, int maxTier,
-                                   long skip, int take) {
+    default List<LadderRow> ladder(String sport, String seasonKey, Collection<UUID> circle, Collection<UUID> hidden,
+                                   int minTier, int maxTier, long skip, int take) {
         return circle == null
-                ? ladderOfEveryone(sport, seasonKey, minTier, maxTier, skip, take)
+                ? ladderOfEveryone(sport, seasonKey, hidden, minTier, maxTier, skip, take)
                 : ladderOfCircle(sport, seasonKey, circle, minTier, maxTier, skip, take);
     }
 
-    default Optional<Long> positionOf(String sport, String seasonKey, Collection<UUID> circle, int minTier,
-                                      int maxTier, UUID userId) {
+    default Optional<Long> positionOf(String sport, String seasonKey, Collection<UUID> circle, Collection<UUID> hidden,
+                                      int minTier, int maxTier, UUID userId) {
         return circle == null
-                ? positionAmongEveryone(sport, seasonKey, minTier, maxTier, userId)
+                ? positionAmongEveryone(sport, seasonKey, hidden, minTier, maxTier, userId)
                 : positionInCircle(sport, seasonKey, circle, minTier, maxTier, userId);
     }
 
-    default List<TierSize> tierSizes(String sport, String seasonKey, Collection<UUID> circle, int minTier,
-                                     int maxTier) {
+    default List<TierSize> tierSizes(String sport, String seasonKey, Collection<UUID> circle, Collection<UUID> hidden,
+                                     int minTier, int maxTier) {
         return circle == null
-                ? tierSizesOfEveryone(sport, seasonKey, minTier, maxTier)
+                ? tierSizesOfEveryone(sport, seasonKey, hidden, minTier, maxTier)
                 : tierSizesOfCircle(sport, seasonKey, circle, minTier, maxTier);
     }
 
-    @Query(value = LADDER_SELECT + SEASON + LADDER_PAGE, nativeQuery = true)
+    @Query(value = LADDER_SELECT + SEASON + NOT_HIDDEN + LADDER_PAGE, nativeQuery = true)
     List<LadderRow> ladderOfEveryone(@Param("sport") String sport, @Param("seasonKey") String seasonKey,
+                                     @Param("hidden") Collection<UUID> hidden,
                                      @Param("minTier") int minTier, @Param("maxTier") int maxTier,
                                      @Param("skip") long skip, @Param("take") int take);
 
@@ -116,8 +119,9 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
                                    @Param("minTier") int minTier, @Param("maxTier") int maxTier,
                                    @Param("skip") long skip, @Param("take") int take);
 
-    @Query(value = POSITION_SELECT + SEASON + POSITION_AHEAD, nativeQuery = true)
+    @Query(value = POSITION_SELECT + SEASON + NOT_HIDDEN + POSITION_AHEAD, nativeQuery = true)
     Optional<Long> positionAmongEveryone(@Param("sport") String sport, @Param("seasonKey") String seasonKey,
+                                         @Param("hidden") Collection<UUID> hidden,
                                          @Param("minTier") int minTier, @Param("maxTier") int maxTier,
                                          @Param("userId") UUID userId);
 
@@ -128,8 +132,9 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
                                     @Param("minTier") int minTier, @Param("maxTier") int maxTier,
                                     @Param("userId") UUID userId);
 
-    @Query(value = TIERS_SELECT + SEASON + TIERS_GROUP, nativeQuery = true)
+    @Query(value = TIERS_SELECT + SEASON + NOT_HIDDEN + TIERS_GROUP, nativeQuery = true)
     List<TierSize> tierSizesOfEveryone(@Param("sport") String sport, @Param("seasonKey") String seasonKey,
+                                       @Param("hidden") Collection<UUID> hidden,
                                        @Param("minTier") int minTier, @Param("maxTier") int maxTier);
 
     @Query(value = TIERS_SELECT + SEASON + IN_CIRCLE + TIERS_GROUP, nativeQuery = true)

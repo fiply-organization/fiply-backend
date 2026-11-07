@@ -39,11 +39,14 @@ public class RankLadderQueryService {
         UUID userId = currentUserPort.currentUserId();
         Window window = window(cursor, LeaderboardQueryService.pageSize(limit), around == LadderAround.ME);
         Set<UUID> circle = null;
+        Set<UUID> hidden = Set.of();
         if (scope == LeaderboardScope.FRIENDS) {
             circle = new HashSet<>(friendsPort.friendsOf(userId));
             circle.add(userId);
+        } else {
+            hidden = userDirectoryPort.demoPlayerIds();
         }
-        Slice slice = ladderPort.slice(normalized, circle, family, userId, window.start(), window.size());
+        Slice slice = ladderPort.slice(normalized, circle, hidden, family, userId, window.start(), window.size());
         Map<UUID, PlayerProfile> profiles = userDirectoryPort.profiles(slice.spots().stream()
                 .map(Spot::userId).toList());
         List<RankLadder.Row> rows = slice.spots().stream()

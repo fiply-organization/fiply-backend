@@ -23,6 +23,7 @@ class RankLadderService implements RankLadderApi {
 
     private static final int BAR_TARGET = 100;
     private static final int UNRANKED_INDEX = -1;
+    private static final UUID NOBODY = new UUID(0, 0);
 
     private final PlayerRankSeasonRepository playerSeasons;
     private final RankCalendar calendar;
@@ -30,23 +31,24 @@ class RankLadderService implements RankLadderApi {
 
     @Override
     @Transactional(readOnly = true)
-    public LadderPage ladder(String sport, Set<UUID> circle, RankFamily family, UUID viewer, Integer start,
-                             int size) {
+    public LadderPage ladder(String sport, Set<UUID> circle, Set<UUID> hidden, RankFamily family, UUID viewer,
+                             Integer start, int size) {
         String stored = RankSport.require(sport);
         playerSeasons.planWithActualValues();
         LocalDate today = calendar.today();
         String seasonKey = calendar.latestStarted(today).key();
         List<UUID> players = circle == null ? null : List.copyOf(circle);
+        List<UUID> unlisted = unlisted(hidden, viewer);
         Bounds bounds = Bounds.of(family);
 
         Map<Integer, Integer> tierSizes = new HashMap<>();
-        for (PlayerRankSeasonRepository.TierSize tier : playerSeasons.tierSizes(stored, seasonKey, players,
+        for (PlayerRankSeasonRepository.TierSize tier : playerSeasons.tierSizes(stored, seasonKey, players, unlisted,
                 bounds.min(), bounds.max())) {
             tierSizes.put(tier.getTierIndex(), tier.getPlayers().intValue());
         }
         int ranked = tierSizes.values().stream().mapToInt(Integer::intValue).sum();
         int unranked = tierSizes.getOrDefault(UNRANKED_INDEX, 0);
-        Optional<Long> viewerPosition = playerSeasons.positionOf(stored, seasonKey, players,
+        Optional<Long> viewerPosition = playerSeasons.positionOf(stored, seasonKey, players, unlisted,
                 bounds.min(), bounds.max(), viewer);
         boolean viewerMissing = viewerPosition.isEmpty() && (family == null || family == RankFamily.UNRANKED)
                 && playerSeasons.findByUserIdAndSportAndSeasonKey(viewer, stored, seasonKey).isEmpty();
@@ -56,7 +58,7 @@ class RankLadderService implements RankLadderApi {
 
         List<LadderEntry> entries = new ArrayList<>();
         int position = from;
-        for (PlayerRankSeasonRepository.LadderRow row : playerSeasons.ladder(stored, seasonKey, players, bounds.min(),
+        for (PlayerRankSeasonRepository.LadderRow row : playerSeasons.ladder(stored, seasonKey, players, unlisted, bounds.min(),
                 bounds.max(), from, size)) {
             position++;
             entries.add(entry(row, position, position - ahead(tierSizes, row.getTierIndex())));
@@ -66,6 +68,11 @@ class RankLadderService implements RankLadderApi {
                     unranked + 1));
         }
         return new LadderPage(seasonKey, total, from, entries);
+    }
+
+    private static List<UUID> unlisted(Set<UUID> hidden, UUID viewer) {
+        List<UUID> unlisted = hidden.stream().filter(userId -> !userId.equals(viewer)).toList();
+        return unlisted.isEmpty() ? List.of(NOBODY) : unlisted;
     }
 
     private static int ahead(Map<Integer, Integer> tierSizes, int tierIndex) {

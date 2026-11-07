@@ -16,14 +16,14 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-class ScoringService {
+public class ScoringService {
 
     private final FootballResultsPort footballResultsPort;
     private final PredictionsPort predictionsPort;
     private final RulesetPort rulesetPort;
     private final ResolutionEngine resolutionEngine;
 
-    void rescore(long fixtureApiId) {
+    public void rescore(long fixtureApiId) {
         Optional<MatchResult> result = footballResultsPort.result(fixtureApiId);
         if (result.isEmpty() || !result.get().finished()) {
             log.info("Skipping rescore for fixture apiId={}: result not finished", fixtureApiId);

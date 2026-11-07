@@ -15,6 +15,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     List<User> findByIdIn(Collection<UUID> userIds);
 
+    @Query("select u.id from User u where u.demo = true")
+    List<UUID> findDemoIds();
+
     @Modifying
     @Query("""
             update User u

@@ -265,6 +265,24 @@ efemeryczny keypair na starcie (access nie przeżywa restartu, refresh w bazie �
 **Social login w dev** wymaga `GOOGLE_CLIENT_IDS`/`APPLE_CLIENT_IDS`, inaczej weryfikacja
 `id_token` odrzuca wszystko (401).
 
+**Konto dla recenzentów sklepów** (decyzja usera 2026-11-07). Google Play i App Store logują się kontem,
+którego kod nie przychodzi mailem: `AUTH_REVIEW_EMAIL` + `AUTH_REVIEW_CODE` (sześć cyfr, bo tyle przyjmuje pole
+w aplikacji; inny kod wywraca start). `start` dla tego adresu zapisuje **zwykły** kod logowania o stałej wartości
+i nie wysyła maila, więc weryfikacja idzie tą samą ścieżką co zawsze: te same limity wysyłek i prób, ten sam
+TTL, a kod istnieje tylko dla tego jednego adresu i nigdzie indziej nie przejdzie. Wartość kodu jest sekretem
+(`${ZMIENNA}`), nie trzymamy jej w repo. Puste zmienne wyłączają mechanizm.
+
+Konto recenzenta i jego otoczenie zakłada `deploy/review-account.sql` (idempotentny): gracza `jamie_k`
+na `review@fiply.app`, pięć kont z mailami `@demo.fiply.invalid` (nikt się na nie nie zaloguje), dwie grupy
+w dwóch bieżących rozgrywkach, znajomych z jednym oczekującym zaproszeniem, typy na zakończone i nadchodzące
+mecze oraz rynek sezonowy. Typy na zakończone mecze wstawia jako oczekujące, a rozlicza je prawdziwy silnik:
+skrypt wypisuje mecze, a admin woła dla każdego `POST /api/admin/fixtures/{id}/settlement`
+(rozliczenie jest idempotentne, cudzych typów nie zmienia). Punkty, rangi i odznaki idą zwykłymi zdarzeniami.
+
+**Konta demo (`users.demo`) nie istnieją dla prawdziwych graczy**: nie ma ich w globalnym rankingu rang (każdy
+widzi w nim tylko siebie spośród kont demo), nie da się ich znaleźć po nicku i nie liczą się do procentów typów
+na meczu ani na rynku sezonowym. W zakładce „Znajomi" są, bo znajomi to wyłącznie konta demo.
+
 ### 7c. Powiadomienia push
 
 **Kierunek zależności jest odwrócony względem odruchu.** `notifications` NIE pyta, kto obstawił

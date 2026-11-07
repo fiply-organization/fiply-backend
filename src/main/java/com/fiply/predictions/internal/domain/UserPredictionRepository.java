@@ -334,10 +334,12 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
             from UserPrediction p
             where p.fixtureApiId = :fixtureApiId
               and p.betType = com.fiply.shared.game.BetType.EXACT_SCORE
+              and p.userId not in :hidden
             group by p.predictedHomeGoals, p.predictedAwayGoals
             order by count(p) desc, p.predictedHomeGoals asc, p.predictedAwayGoals asc
             """)
-    List<PickCounts.ExactScore> countExactScorePicks(@Param("fixtureApiId") long fixtureApiId);
+    List<PickCounts.ExactScore> countExactScorePicks(@Param("fixtureApiId") long fixtureApiId,
+                                                     @Param("hidden") Collection<UUID> hidden);
 
     @Query("""
             select new com.fiply.predictions.internal.domain.PickCounts$Player(
@@ -345,10 +347,12 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
             from UserPrediction p
             where p.fixtureApiId = :fixtureApiId
               and p.betType = :type
+              and p.userId not in :hidden
             group by p.predictedPlayerApiId
             order by count(p) desc, p.predictedPlayerApiId asc
             """)
-    List<PickCounts.Player> countPlayerPicks(@Param("fixtureApiId") long fixtureApiId, @Param("type") BetType type);
+    List<PickCounts.Player> countPlayerPicks(@Param("fixtureApiId") long fixtureApiId, @Param("type") BetType type,
+                                             @Param("hidden") Collection<UUID> hidden);
 
     @Query("""
             select new com.fiply.predictions.internal.domain.PickCounts$SeasonCandidate(
@@ -359,11 +363,13 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
             where p.leagueApiId = :leagueApiId
               and p.seasonYear = :seasonYear
               and p.marketType is not null
+              and p.userId not in :hidden
             group by p.marketType, coalesce(p.predictedTeamApiId, p.predictedPlayerApiId)
             order by count(p) desc, coalesce(p.predictedTeamApiId, p.predictedPlayerApiId) asc
             """)
     List<PickCounts.SeasonCandidate> countSeasonPicks(@Param("leagueApiId") long leagueApiId,
-                                                      @Param("seasonYear") int seasonYear);
+                                                      @Param("seasonYear") int seasonYear,
+                                                      @Param("hidden") Collection<UUID> hidden);
 
     @Query("""
             select new com.fiply.predictions.internal.domain.PickCounts$Cards(
@@ -371,8 +377,10 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
             from UserPrediction p
             where p.fixtureApiId = :fixtureApiId
               and p.betType = com.fiply.shared.game.BetType.CARDS
+              and p.userId not in :hidden
             group by p.predictedCardsBucket
             order by count(p) desc, p.predictedCardsBucket asc
             """)
-    List<PickCounts.Cards> countCardsPicks(@Param("fixtureApiId") long fixtureApiId);
+    List<PickCounts.Cards> countCardsPicks(@Param("fixtureApiId") long fixtureApiId,
+                                           @Param("hidden") Collection<UUID> hidden);
 }

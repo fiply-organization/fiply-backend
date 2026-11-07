@@ -3,6 +3,7 @@ package com.fiply.users;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public interface UsersApi {
@@ -14,4 +15,6 @@ public interface UsersApi {
     boolean hasChosenNickname(UUID userId);
 
     Optional<UUID> findPlayerByLogin(String login);
+
+    Set<UUID> demoPlayerIds();
 }

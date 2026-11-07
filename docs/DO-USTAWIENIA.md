@@ -75,6 +75,12 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
 
 ## 2. Serwer produkcyjny
 
+- [ ] **Konto dla recenzentów Google Play / App Store** (2026-11-07). Kod w sklepie musi mieć **6 cyfr**
+      (tyle przyjmuje aplikacja). W `.env` na prodzie: `AUTH_REVIEW_EMAIL=review@fiply.app`,
+      `AUTH_REVIEW_CODE=<kod ze sklepu>`, wdrożenie, potem `deploy/review-account.sql` przez `psql` i
+      `POST /api/admin/fixtures/{id}/settlement` dla każdego meczu, który skrypt wypisze
+      (`docs/agent/bezpieczenstwo.md` §7a).
+
 - [ ] **Serwer `fiply-prod` stoi** (Hetzner CX33, Helsinki, `62.238.4.89` / `2a01:4f9:c015:cb90::1`, od 2026-10-11).
       Logowanie wyłącznie `ssh -i ~/.ssh/fiply_prod deploy@62.238.4.89`; `root` i hasła są wyłączone
       (`/etc/ssh/sshd_config.d/10-fiply.conf`). Docker, swap 2 GB, automatyczne łatki bezpieczeństwa.
