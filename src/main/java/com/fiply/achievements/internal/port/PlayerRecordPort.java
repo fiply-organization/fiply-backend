@@ -7,4 +7,6 @@ import java.util.UUID;
 public interface PlayerRecordPort {
 
     PlayerRecord of(UUID userId);
+
+    boolean isActive(UUID userId);
 }

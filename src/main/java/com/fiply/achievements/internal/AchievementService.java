@@ -28,6 +28,11 @@ public class AchievementService {
 
     @Transactional
     public void unlockEarned(UUID userId) {
+        repository.lockPlayer(userId);
+        if (!playerRecordPort.isActive(userId)) {
+            repository.deleteByUserId(userId);
+            return;
+        }
         PlayerRecord record = playerRecordPort.of(userId);
         Map<Achievement, OffsetDateTime> unlocked = unlockedOf(userId);
         OffsetDateTime now = OffsetDateTime.now(clock);
@@ -58,6 +63,7 @@ public class AchievementService {
 
     @Transactional
     public void forget(UUID userId) {
+        repository.lockPlayer(userId);
         repository.deleteByUserId(userId);
     }
 

@@ -26,6 +26,7 @@ class AchievementsIntegrationTest {
 
     @AfterEach
     void cleanUp() {
+        jdbcTemplate.update("update users set status = 'ACTIVE' where id = ?", PLAYER);
         jdbcTemplate.update("delete from user_achievements where user_id = ?", PLAYER);
     }
 
@@ -74,6 +75,17 @@ class AchievementsIntegrationTest {
         achievementService.unlockEarned(PLAYER);
 
         achievementService.forget(PLAYER);
+
+        assertThat(storedCodes()).isEmpty();
+    }
+
+    @Test
+    void aBetSettledAfterTheAccountWasDeletedDoesNotBringTheBadgesBack() {
+        achievementService.unlockEarned(PLAYER);
+        jdbcTemplate.update("update users set status = 'DELETED' where id = ?", PLAYER);
+        achievementService.forget(PLAYER);
+
+        achievementService.unlockEarned(PLAYER);
 
         assertThat(storedCodes()).isEmpty();
     }

@@ -529,6 +529,14 @@ usunięty był sam, **kasuje razem z nim**, `friends` kasuje znajomości, zapros
 pierwszym podejściu i usunięte konto zostawało w (usuniętym 2026-10-14) globalnym rankingu jako wiersz
 z samym UUID (przegląd 2026-08-23).
 
+**Skasowane dane nie mogą odrosnąć.** Typy usuniętego gracza zostają i rozliczają się dalej, więc
+`UserPointsRecalculatedEvent` przychodzi także po `UserDeletedEvent` (albo przed nim, bo oba idą async).
+`ranks` odbudowywał wtedy rangę i w globalnym rankingu pojawiał się `deleted_…` (zgłoszenie 2026-11-07).
+Tak samo odrastały odznaki. Dlatego `RankService.recalculate` i `AchievementService.unlockEarned` dla
+nieaktywnego gracza tylko kasują, a `forget` bierze tę samą blokadę gracza, żeby przeliczenie, które zaczęło się
+przed usunięciem, nie zapisało nic po sprzątaniu. Dawne wiersze skasowała `V39__ranks_achievements_forget_deleted_players`. **Listener, który na zdarzeniu o punktach albo typach coś
+zakłada, sprawdza, czy gracz jest aktywny.**
+
 **Gracz prowadzący grupę z innymi osobami nie usunie konta, dopóki jej nie przekaże** (decyzja usera
 2026-09-28, K72). Odmowa to 409 z `reason: GROUPS_TO_HAND_OVER` i listą `groups` (`id`, `name`). Grup
 **nie da się rozwiązać** (§11), więc to jedyny sposób, żeby grupa nie została bez nikogo, kto ją prowadzi.

@@ -2,6 +2,7 @@ package com.fiply.achievements.internal.adapter;
 
 import com.fiply.achievements.internal.PlayerRecord;
 import com.fiply.achievements.internal.port.PlayerRecordPort;
+import com.fiply.predictions.PlayerFormApi;
 import com.fiply.predictions.PlayerRecordApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -13,11 +14,17 @@ import java.util.UUID;
 class PredictionsRecordAdapter implements PlayerRecordPort {
 
     private final PlayerRecordApi playerRecordApi;
+    private final PlayerFormApi playerFormApi;
 
     @Override
     public PlayerRecord of(UUID userId) {
         PlayerRecordApi.PlayerRecord record = playerRecordApi.recordOf(userId);
         return new PlayerRecord(record.settledBets(), record.exactScores(),
                 record.seasonMarketHits(), record.points());
+    }
+
+    @Override
+    public boolean isActive(UUID userId) {
+        return playerFormApi.isActive(userId);
     }
 }

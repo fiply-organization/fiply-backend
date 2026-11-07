@@ -52,6 +52,7 @@ class AchievementServiceTest {
 
     @Test
     void unlockEarned_writesTheBadgesTheRecordHasReachedAndNoOthers() {
+        when(playerRecordPort.isActive(USER)).thenReturn(true);
         when(playerRecordPort.of(USER)).thenReturn(new PlayerRecord(12, 1, 0, 40));
         when(repository.findBadgesOf(USER)).thenReturn(List.of());
 
@@ -64,6 +65,7 @@ class AchievementServiceTest {
 
     @Test
     void unlockEarned_deliveredTwice_doesNotRewriteWhatIsAlreadyThere() {
+        when(playerRecordPort.isActive(USER)).thenReturn(true);
         when(playerRecordPort.of(USER)).thenReturn(new PlayerRecord(12, 0, 0, 0));
         when(repository.findBadgesOf(USER)).thenReturn(List.of(
                 new UnlockedBadge(Achievement.FIRST_BET_SETTLED, NOW.minusDays(1))));
@@ -75,6 +77,7 @@ class AchievementServiceTest {
 
     @Test
     void unlockEarned_playerWithNothingSettled_earnsNothing() {
+        when(playerRecordPort.isActive(USER)).thenReturn(true);
         when(playerRecordPort.of(USER)).thenReturn(new PlayerRecord(0, 0, 0, 0));
         when(repository.findBadgesOf(USER)).thenReturn(List.of());
 

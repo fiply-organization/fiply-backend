@@ -11,4 +11,6 @@ public interface PlayerFormApi {
     int longestPointsStreak(UUID userId, Instant kickoffFrom, Instant kickoffTo);
 
     boolean isVisibleTo(UUID viewerId, UUID playerId);
+
+    boolean isActive(UUID playerId);
 }

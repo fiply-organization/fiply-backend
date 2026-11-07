@@ -21,6 +21,10 @@ public interface UnlockedAchievementRepository extends JpaRepository<UnlockedAch
 
     void deleteByUserId(UUID userId);
 
+    @Query(value = "select 1 from pg_advisory_xact_lock(hashtext('player-achievements'), hashtext(cast(:userId as text)))",
+            nativeQuery = true)
+    int lockPlayer(@Param("userId") UUID userId);
+
     @Modifying
     @Query(value = """
             insert into user_achievements (id, user_id, code, unlocked_at)
