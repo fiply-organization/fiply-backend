@@ -75,6 +75,9 @@ public class User {
     @Column(name = "suspension_reason")
     private String suspensionReason;
 
+    @Column(nullable = false)
+    private boolean demo;
+
     private User(UUID id, String login, String email, Language language) {
         this.id = id;
         this.login = login;

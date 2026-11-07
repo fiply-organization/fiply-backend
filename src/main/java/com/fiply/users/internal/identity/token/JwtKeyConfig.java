@@ -8,6 +8,7 @@ import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.fiply.users.internal.identity.AuthProperties;
 import com.fiply.users.internal.identity.OAuthClientProperties;
+import com.fiply.users.internal.identity.ReviewAccountProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -30,7 +31,7 @@ import java.util.Base64;
 
 @Slf4j
 @Configuration
-@EnableConfigurationProperties({AuthProperties.class, OAuthClientProperties.class})
+@EnableConfigurationProperties({AuthProperties.class, OAuthClientProperties.class, ReviewAccountProperties.class})
 class JwtKeyConfig {
 
     private static final String KEY_ID = "fiply-auth";

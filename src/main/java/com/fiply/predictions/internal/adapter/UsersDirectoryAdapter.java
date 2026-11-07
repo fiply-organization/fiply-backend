@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Collection;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -32,6 +33,11 @@ class UsersDirectoryAdapter implements UserDirectoryPort {
     @Override
     public boolean hasChosenNickname(UUID userId) {
         return usersApi.hasChosenNickname(userId);
+    }
+
+    @Override
+    public Set<UUID> demoPlayerIds() {
+        return usersApi.demoPlayerIds();
     }
 
     private static PlayerProfile toProfile(UserRef user) {

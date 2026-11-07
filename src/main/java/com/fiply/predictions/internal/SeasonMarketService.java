@@ -42,6 +42,7 @@ public class SeasonMarketService {
     private final CurrentUserPort currentUserPort;
     private final GroupContextPort groupContextPort;
     private final Clock clock;
+    private final DemoPlayers demoPlayers;
 
     @Transactional(readOnly = true)
     public SeasonMarketView.Summary markets(long leagueApiId) {
@@ -264,7 +265,8 @@ public class SeasonMarketService {
 
     private Map<SeasonMarketType, MarketPicks> tallyPicks(long leagueApiId, int seasonYear) {
         Map<SeasonMarketType, List<PickCounts.SeasonCandidate>> rows = new EnumMap<>(SeasonMarketType.class);
-        for (PickCounts.SeasonCandidate row : predictionRepository.countSeasonPicks(leagueApiId, seasonYear)) {
+        for (PickCounts.SeasonCandidate row : predictionRepository.countSeasonPicks(leagueApiId, seasonYear,
+                demoPlayers.leftOutOfCounts())) {
             if (row.candidateApiId() != null) {
                 rows.computeIfAbsent(row.marketType(), type -> new ArrayList<>()).add(row);
             }

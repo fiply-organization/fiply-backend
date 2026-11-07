@@ -32,6 +32,7 @@ public class PredictionDistributionService {
     private final FixturePort fixturePort;
     private final PredictionLock predictionLock;
     private final CurrentUserPort currentUserPort;
+    private final DemoPlayers demoPlayers;
 
     @Transactional(readOnly = true)
     public PredictionDistribution distribution(long fixtureApiId, UUID groupId) {
@@ -66,7 +67,7 @@ public class PredictionDistributionService {
     private Optional<PredictionDistribution.MarketDistribution> exactScoreMarket(long fixtureApiId,
                                                                                 FixturePort.MatchTruth truth,
                                                                                 UserPrediction mine) {
-        List<PickCounts.ExactScore> counts = repository.countExactScorePicks(fixtureApiId);
+        List<PickCounts.ExactScore> counts = repository.countExactScorePicks(fixtureApiId, demoPlayers.leftOutOfCounts());
         long total = counts.stream().mapToLong(PickCounts.ExactScore::total).sum();
         if (total == 0) {
             return Optional.empty();
@@ -95,7 +96,7 @@ public class PredictionDistributionService {
     private Optional<PredictionDistribution.MarketDistribution> playerMarket(long fixtureApiId, BetType type,
                                                                             Set<Long> livePlayerApiIds,
                                                                             UserPrediction mine) {
-        List<PickCounts.Player> counts = repository.countPlayerPicks(fixtureApiId, type);
+        List<PickCounts.Player> counts = repository.countPlayerPicks(fixtureApiId, type, demoPlayers.leftOutOfCounts());
         long total = counts.stream().mapToLong(PickCounts.Player::total).sum();
         if (total == 0) {
             return Optional.empty();
@@ -126,7 +127,7 @@ public class PredictionDistributionService {
     private Optional<PredictionDistribution.MarketDistribution> cardsMarket(long fixtureApiId,
                                                                            FixturePort.MatchTruth truth,
                                                                            UserPrediction mine) {
-        List<PickCounts.Cards> counts = repository.countCardsPicks(fixtureApiId);
+        List<PickCounts.Cards> counts = repository.countCardsPicks(fixtureApiId, demoPlayers.leftOutOfCounts());
         long total = counts.stream().mapToLong(PickCounts.Cards::total).sum();
         if (total == 0) {
             return Optional.empty();

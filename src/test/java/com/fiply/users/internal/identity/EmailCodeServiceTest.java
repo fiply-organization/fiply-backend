@@ -65,6 +65,7 @@ class EmailCodeServiceTest {
 
             new AuthProperties.CodeSends(5, Duration.ofHours(1), Duration.ofSeconds(60)), new AuthProperties.Cookie(true, "Strict"));
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+    private ReviewAccountProperties reviewAccount = new ReviewAccountProperties(null, null);
 
     private static MessageSource messages() {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
@@ -79,8 +80,8 @@ class EmailCodeServiceTest {
     }
 
     private EmailCodeService service(TransactionOperations transactions) {
-        return new EmailCodeService(repository, attempts, budget, sendBudget, properties, mailQueue, userRepository,
-                messages(), clock, transactions);
+        return new EmailCodeService(repository, attempts, budget, sendBudget, properties, reviewAccount, mailQueue,
+                userRepository, messages(), clock, transactions);
     }
 
     private static OffsetDateTime now() {
@@ -158,6 +159,39 @@ class EmailCodeServiceTest {
         verify(mailQueue).enqueue(mailCaptor.capture());
         assertThat(mailCaptor.getValue().to()).isEqualTo(EMAIL);
         assertThat(mailCaptor.getValue().code()).matches("\\d{6}");
+    }
+
+    @Test
+    void start_forTheReviewAccount_storesItsFixedCodeAndSendsNoMail() {
+        reviewAccount = new ReviewAccountProperties(" Review@Example.com ", "170426");
+        when(repository.findByEmailAndPurposeAndConsumedAtIsNull("review@example.com", EmailCodePurpose.LOGIN))
+                .thenReturn(List.of());
+        when(repository.save(any(EmailLoginCode.class))).thenAnswer(i -> i.getArgument(0));
+
+        service().start("review@example.com", Language.EN);
+
+        ArgumentCaptor<EmailLoginCode> codeCaptor = ArgumentCaptor.forClass(EmailLoginCode.class);
+        verify(repository).save(codeCaptor.capture());
+        assertThat(codeCaptor.getValue().matches(Tokens.sha256Hex("170426"))).isTrue();
+        verify(mailQueue, never()).enqueue(any());
+    }
+
+    @Test
+    void start_forAnyOtherAddress_ignoresTheReviewCode() {
+        reviewAccount = new ReviewAccountProperties("review@example.com", "170426");
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
+
+        BrandedMail sent = sentFor(EMAIL, Language.EN);
+
+        assertThat(sent.code()).matches("\\d{6}");
+    }
+
+    @Test
+    void reviewAccount_refusesACodeTheAppCannotType() {
+        assertThatThrownBy(() -> new ReviewAccountProperties("review@example.com", "17042609"))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new ReviewAccountProperties("review@example.com", ""))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test

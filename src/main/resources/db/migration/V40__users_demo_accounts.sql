@@ -1,0 +1,3 @@
+ALTER TABLE users ADD COLUMN demo BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE INDEX idx_users_demo ON users (id) WHERE demo;

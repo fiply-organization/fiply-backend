@@ -3460,6 +3460,35 @@
           "response": []
         },
         {
+          "name": "Settle a finished match again",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/fixtures/:fixtureId/settlement",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "fixtures",
+                ":fixtureId",
+                "settlement"
+              ],
+              "variable": [
+                {
+                  "key": "fixtureId",
+                  "value": "{{fixtureId}}",
+                  "description": "API-Football fixture id"
+                }
+              ]
+            },
+            "description": "Runs the same settlement as the end of the match, for every bet on it. Settlement is idempotent, so bets already settled stay as they are and only those still open are settled. A match that has not finished yet is left alone.\n\nResponses:\n- **204** Settled, or nothing to settle\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
           "name": "Search groups",
           "request": {
             "method": "GET",

@@ -40,7 +40,7 @@ class FriendIntegrationTest {
         SecurityContextHolder.clearContext();
         jdbcTemplate.update("delete from friendships where inviter_id::text like 'f1e%' or invitee_id::text like 'f1e%'");
         jdbcTemplate.update("delete from friend_links where user_id::text like 'f1e%'");
-        jdbcTemplate.update("update users set login_generated = false where id::text like 'f1e%'");
+        jdbcTemplate.update("update users set login_generated = false, demo = false where id::text like 'f1e%'");
     }
 
     @Test
@@ -92,6 +92,15 @@ class FriendIntegrationTest {
         jdbcTemplate.update("update users set login_generated = true where id = ?", CELINA);
         assertThatThrownBy(() -> friendService.inviteByLogin("fr_celina"))
                 .as("a generated nickname is not one anybody chose to be found by")
+                .isInstanceOf(UnknownLoginException.class);
+    }
+
+    @Test
+    void aDemoAccountCannotBeFoundByItsNickname() {
+        jdbcTemplate.update("update users set demo = true where id = ?", CELINA);
+        signedInAs(ALA);
+
+        assertThatThrownBy(() -> friendService.inviteByLogin("fr_celina"))
                 .isInstanceOf(UnknownLoginException.class);
     }
 

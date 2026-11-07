@@ -17,6 +17,7 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -30,6 +31,7 @@ public class EmailCodeService {
     private final EmailCodeAttemptBudget budget;
     private final EmailCodeSendBudget sendBudget;
     private final AuthProperties properties;
+    private final ReviewAccountProperties reviewAccount;
     private final MailQueue mailQueue;
     private final UserRepository userRepository;
     private final MessageSource messages;
@@ -40,9 +42,13 @@ public class EmailCodeService {
         sendBudget.spendOne(email, EmailCodePurpose.LOGIN);
         budget.refill(email, EmailCodePurpose.LOGIN);
         OffsetDateTime now = OffsetDateTime.now(clock);
+        Optional<String> reviewCode = reviewAccount.codeFor(email);
         String code = replacePendingCode(email, EmailCodePurpose.LOGIN, now,
+                reviewCode.orElseGet(Tokens::sixDigitCode),
                 (hash, expiresAt) -> EmailLoginCode.issueForLogin(email, hash, now, expiresAt));
-        send(email, "mail.login", code, languageOfAddress(email, languageOfNewcomer));
+        if (reviewCode.isEmpty()) {
+            send(email, "mail.login", code, languageOfAddress(email, languageOfNewcomer));
+        }
     }
 
     public void startEmailChange(String email, UUID userId) {
@@ -94,7 +100,11 @@ public class EmailCodeService {
 
     private String replacePendingCode(String email, EmailCodePurpose purpose, OffsetDateTime now,
                                       CodeFactory factory) {
-        String code = Tokens.sixDigitCode();
+        return replacePendingCode(email, purpose, now, Tokens.sixDigitCode(), factory);
+    }
+
+    private String replacePendingCode(String email, EmailCodePurpose purpose, OffsetDateTime now, String code,
+                                      CodeFactory factory) {
         transactions.executeWithoutResult(status -> {
             repository.findByEmailAndPurposeAndConsumedAtIsNull(email, purpose).forEach(pending -> pending.consume(now));
             repository.save(factory.create(Tokens.sha256Hex(code), now.plus(properties.emailCodeTtl())));

@@ -46,9 +46,12 @@ class PredictionDistributionServiceTest {
     @Mock
     CurrentUserPort currentUserPort;
 
+    @Mock
+    DemoPlayers demoPlayers;
+
     private PredictionDistributionService service() {
         return new PredictionDistributionService(repository, fixturePort, new PredictionLock(CLOCK),
-                currentUserPort);
+                currentUserPort, demoPlayers);
     }
 
     private void kickedOff() {
@@ -57,16 +60,16 @@ class PredictionDistributionServiceTest {
     }
 
     private void stubMarkets() {
-        when(repository.countExactScorePicks(FIXTURE)).thenReturn(List.of(
+        when(repository.countExactScorePicks(FIXTURE, List.of())).thenReturn(List.of(
                 new PickCounts.ExactScore(3, 1, 128L),
                 new PickCounts.ExactScore(2, 1, 96L),
                 new PickCounts.ExactScore(1, 0, 64L),
                 new PickCounts.ExactScore(0, 0, 17L)));
-        when(repository.countPlayerPicks(FIXTURE, BetType.SCORER)).thenReturn(List.of(
+        when(repository.countPlayerPicks(FIXTURE, BetType.SCORER, List.of())).thenReturn(List.of(
                 new PickCounts.Player(7001L, 40L),
                 new PickCounts.Player(7002L, 10L)));
-        when(repository.countPlayerPicks(FIXTURE, BetType.ASSIST)).thenReturn(List.of());
-        when(repository.countCardsPicks(FIXTURE)).thenReturn(List.of(
+        when(repository.countPlayerPicks(FIXTURE, BetType.ASSIST, List.of())).thenReturn(List.of());
+        when(repository.countCardsPicks(FIXTURE, List.of())).thenReturn(List.of(
                 new PickCounts.Cards(CardsBucket.ONE_TO_FOUR, 30L),
                 new PickCounts.Cards(CardsBucket.NONE, 10L)));
     }
@@ -129,14 +132,14 @@ class PredictionDistributionServiceTest {
     }
 
     private void fourScorersAndNothingElse() {
-        when(repository.countExactScorePicks(FIXTURE)).thenReturn(List.of());
-        when(repository.countPlayerPicks(FIXTURE, BetType.SCORER)).thenReturn(List.of(
+        when(repository.countExactScorePicks(FIXTURE, List.of())).thenReturn(List.of());
+        when(repository.countPlayerPicks(FIXTURE, BetType.SCORER, List.of())).thenReturn(List.of(
                 new PickCounts.Player(7001L, 40L),
                 new PickCounts.Player(7002L, 30L),
                 new PickCounts.Player(7003L, 20L),
                 new PickCounts.Player(7004L, 10L)));
-        when(repository.countPlayerPicks(FIXTURE, BetType.ASSIST)).thenReturn(List.of());
-        when(repository.countCardsPicks(FIXTURE)).thenReturn(List.of());
+        when(repository.countPlayerPicks(FIXTURE, BetType.ASSIST, List.of())).thenReturn(List.of());
+        when(repository.countCardsPicks(FIXTURE, List.of())).thenReturn(List.of());
         when(fixturePort.playerNames(eq(FIXTURE), anyCollection())).thenReturn(Map.of());
     }
 

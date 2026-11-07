@@ -86,6 +86,7 @@ class RankIntegrationTest {
     @AfterEach
     void cleanUp() {
         SecurityContextHolder.clearContext();
+        jdbcTemplate.update("update users set demo = false where id::text like ?", SEEDED);
         jdbcTemplate.update("delete from user_predictions where user_id = ?", PLAYER);
         jdbcTemplate.update("delete from rank_changes where user_id::text like ?", SEEDED);
         jdbcTemplate.update("delete from rank_days where user_id::text like ?", SEEDED);
@@ -551,5 +552,33 @@ class RankIntegrationTest {
         assertThat(order).containsExactly(MATE, PLAYER, STRANGER);
         assertThat(ladder.rows()).filteredOn(RankLadder.Row::me).singleElement()
                 .satisfies(row -> assertThat(row.userId()).isEqualTo(PLAYER));
+    }
+
+    @Test
+    void aDemoAccountStaysOffTheGlobalLadderOfEveryoneElseButSeesItselfOnIt() {
+        aSmallLadder();
+        signedInAs(PLAYER);
+        RankLadder before = ladderService.ladder("football", LeaderboardScope.GLOBAL, null, LadderAround.ME, 100, null);
+        jdbcTemplate.update("update users set demo = true where id = ?", MATE);
+
+        RankLadder ladder = ladderService.ladder("football", LeaderboardScope.GLOBAL, null, LadderAround.ME, 100, null);
+
+        assertThat(ladder.rows()).extracting(RankLadder.Row::userId).doesNotContain(MATE);
+        assertThat(ladder.total()).isEqualTo(before.total() - 1);
+        assertThat(myPosition(ladder))
+                .as("the gold player above no longer counts ahead of the caller")
+                .isEqualTo(myPosition(before) - 1);
+        assertThat(ladderService.ladder("football", LeaderboardScope.FRIENDS, null, null, null, null).rows())
+                .as("friends see a friend whatever the account is")
+                .extracting(RankLadder.Row::userId).contains(MATE);
+
+        signedInAs(MATE);
+        RankLadder own = ladderService.ladder("football", LeaderboardScope.GLOBAL, null, LadderAround.ME, 100, null);
+        assertThat(own.rows()).filteredOn(RankLadder.Row::me).singleElement()
+                .satisfies(row -> assertThat(row.userId()).isEqualTo(MATE));
+    }
+
+    private static int myPosition(RankLadder ladder) {
+        return ladder.rows().stream().filter(RankLadder.Row::me).findFirst().orElseThrow().position();
     }
 }

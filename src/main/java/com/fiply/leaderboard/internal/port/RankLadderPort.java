@@ -9,7 +9,8 @@ import java.util.UUID;
 
 public interface RankLadderPort {
 
-    Slice slice(String sport, Set<UUID> circle, RankFamily family, UUID viewer, Integer start, int size);
+    Slice slice(String sport, Set<UUID> circle, Set<UUID> hidden, RankFamily family, UUID viewer, Integer start,
+                int size);
 
     record Slice(String seasonKey, int total, int start, List<Spot> spots) {
     }

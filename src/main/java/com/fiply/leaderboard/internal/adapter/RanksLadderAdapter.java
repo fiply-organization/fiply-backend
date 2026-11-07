@@ -16,8 +16,9 @@ class RanksLadderAdapter implements RankLadderPort {
     private final RankLadderApi rankLadderApi;
 
     @Override
-    public Slice slice(String sport, Set<UUID> circle, RankFamily family, UUID viewer, Integer start, int size) {
-        RankLadderApi.LadderPage page = rankLadderApi.ladder(sport, circle, family, viewer, start, size);
+    public Slice slice(String sport, Set<UUID> circle, Set<UUID> hidden, RankFamily family, UUID viewer,
+                       Integer start, int size) {
+        RankLadderApi.LadderPage page = rankLadderApi.ladder(sport, circle, hidden, family, viewer, start, size);
         return new Slice(page.seasonKey(), page.total(), page.start(), page.entries().stream()
                 .map(entry -> new Spot(entry.userId(), entry.tier(), entry.progress(), entry.progressTarget(),
                         entry.accuracy(), entry.position(), entry.placeInTier()))
