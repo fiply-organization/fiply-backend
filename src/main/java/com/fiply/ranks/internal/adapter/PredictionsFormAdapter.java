@@ -31,4 +31,9 @@ class PredictionsFormAdapter implements PlayerFormPort {
     public boolean isVisibleTo(UUID viewerId, UUID playerId) {
         return playerFormApi.isVisibleTo(viewerId, playerId);
     }
+
+    @Override
+    public boolean isActive(UUID playerId) {
+        return playerFormApi.isActive(playerId);
+    }
 }

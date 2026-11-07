@@ -87,6 +87,7 @@ class RankIntegrationTest {
     void cleanUp() {
         SecurityContextHolder.clearContext();
         jdbcTemplate.update("update users set demo = false where id::text like ?", SEEDED);
+        jdbcTemplate.update("update users set status = 'ACTIVE' where id = ?", PLAYER);
         jdbcTemplate.update("delete from user_predictions where user_id = ?", PLAYER);
         jdbcTemplate.update("delete from rank_changes where user_id::text like ?", SEEDED);
         jdbcTemplate.update("delete from rank_days where user_id::text like ?", SEEDED);
@@ -314,6 +315,34 @@ class RankIntegrationTest {
                 .isInstanceOf(RankNotVisibleException.class);
         assertThatThrownBy(() -> rankService.formOf(nobody, "football", 7))
                 .isInstanceOf(RankNotVisibleException.class);
+    }
+
+    @Test
+    void aBetSettledAfterTheAccountWasDeletedDoesNotBringTheRankBack() {
+        rankService.recalculate(PLAYER);
+        jdbcTemplate.update("update users set status = 'DELETED' where id = ?", PLAYER);
+        rankService.forget(PLAYER);
+
+        rankService.recalculate(PLAYER);
+
+        assertThat(count("player_rank_seasons")).isZero();
+        assertThat(count("rank_changes")).isZero();
+        assertThat(count("rank_days")).isZero();
+        signedInAs(MATE);
+        assertThat(ladderService.ladder("football", LeaderboardScope.GLOBAL, null, null, null, null).rows())
+                .noneMatch(row -> row.userId().equals(PLAYER));
+    }
+
+    @Test
+    void recalculatingADeletedAccountClearsWhatTheDeletionMissed() {
+        rankService.recalculate(PLAYER);
+        jdbcTemplate.update("update users set status = 'DELETED' where id = ?", PLAYER);
+
+        rankService.recalculate(PLAYER);
+
+        assertThat(count("player_rank_seasons")).isZero();
+        assertThat(count("rank_changes")).isZero();
+        assertThat(count("rank_days")).isZero();
     }
 
     @Test

@@ -50,6 +50,10 @@ public class RankService {
     @Transactional
     public void recalculate(UUID userId) {
         playerSeasons.lockPlayer(userId);
+        if (!playerFormPort.isActive(userId)) {
+            deleteAllOf(userId);
+            return;
+        }
         String sport = RankSport.STORED_FOOTBALL;
         LocalDate today = calendar.today();
         Map<String, Integer> justReplayed = new HashMap<>();
@@ -144,6 +148,11 @@ public class RankService {
 
     @Transactional
     public void forget(UUID userId) {
+        playerSeasons.lockPlayer(userId);
+        deleteAllOf(userId);
+    }
+
+    private void deleteAllOf(UUID userId) {
         changeRepository.deleteAllOf(userId);
         dayRepository.deleteAllOf(userId);
         playerSeasons.deleteAllOf(userId);

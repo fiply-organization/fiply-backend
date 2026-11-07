@@ -41,4 +41,9 @@ class PlayerFormApiImpl implements PlayerFormApi {
     public boolean isVisibleTo(UUID viewerId, UUID playerId) {
         return viewerId.equals(playerId) || userDirectoryPort.isActive(playerId);
     }
+
+    @Override
+    public boolean isActive(UUID playerId) {
+        return userDirectoryPort.isActive(playerId);
+    }
 }
