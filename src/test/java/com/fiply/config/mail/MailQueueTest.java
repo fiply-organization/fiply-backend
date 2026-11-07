@@ -7,6 +7,7 @@ import org.springframework.mail.MailPreparationException;
 import org.springframework.mail.MailSendException;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
@@ -26,7 +27,8 @@ class MailQueueTest {
             "Sign in", "Enter this code.", "113403", List.of());
 
     private final MailOutbox outbox = mock(MailOutbox.class);
-    private final MailQueue queue = new MailQueue(outbox, new SyncTaskExecutor(), 3, Duration.ZERO);
+    private final MailQueue queue = new MailQueue(outbox, new SyncTaskExecutor(), 3, Duration.ZERO,
+            Clock.systemUTC());
 
     @Test
     void aProviderHiccupIsRetriedUntilTheMailGoesOut() {
@@ -71,7 +73,7 @@ class MailQueueTest {
             release.await(5, TimeUnit.SECONDS);
             return null;
         }).doNothing().when(outbox).send(MAIL);
-        MailQueue small = new MailQueue(outbox, executor, 1, Duration.ZERO);
+        MailQueue small = new MailQueue(outbox, executor, 1, Duration.ZERO, Clock.systemUTC());
         try {
             small.enqueue(MAIL);
             busy.await(5, TimeUnit.SECONDS);

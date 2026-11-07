@@ -15,6 +15,18 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     List<User> findByIdIn(Collection<UUID> userIds);
 
+    @Modifying
+    @Query(value = """
+            update users
+            set last_seen_at = :now,
+                last_seen_client = :client,
+                signup_client = case when signup_client is null and created_at > :signUpWindowStart
+                                     then :client else signup_client end
+            where id = :userId
+            """, nativeQuery = true)
+    int markSeen(@Param("userId") UUID userId, @Param("now") OffsetDateTime now, @Param("client") String client,
+                 @Param("signUpWindowStart") OffsetDateTime signUpWindowStart);
+
     @Query("select u.id from User u where u.demo = true")
     List<UUID> findDemoIds();
 

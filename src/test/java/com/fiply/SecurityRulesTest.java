@@ -26,6 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @IntegrationTest
@@ -212,6 +213,8 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/admin/sync/jobs")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/admin/sync/jobs/kit-backfill/runs")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/admin/fixtures/555/settlement")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/fixtures/unsettled")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/health")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/admin/competitions/2/seasons/2025/bracket-path"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/admin/competitions/2/seasons/2025/bracket-path"))
@@ -294,6 +297,20 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/admin/competitions/999999/seasons/1900/bracket-path")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/admin/fixtures/unsettled")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/fixtures/unsettled")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/admin/health")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/health")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.events.waiting").isNumber())
+                .andExpect(jsonPath("$.mail.sent").isNumber());
     }
 
     @Test

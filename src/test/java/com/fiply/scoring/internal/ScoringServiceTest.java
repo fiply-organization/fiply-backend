@@ -1,9 +1,12 @@
 package com.fiply.scoring.internal;
 
+import com.fiply.football.FixtureStatus;
 import com.fiply.groups.RulesetPoints;
 import com.fiply.predictions.BetOutcome;
+import com.fiply.predictions.OpenMatchBets;
 import com.fiply.predictions.PredictionToScore;
 import com.fiply.scoring.internal.port.FootballResultsPort;
+import com.fiply.scoring.internal.port.FootballResultsPort.MatchCard;
 import com.fiply.scoring.internal.port.FootballResultsPort.MatchResult;
 import com.fiply.scoring.internal.port.PredictionsPort;
 import com.fiply.scoring.internal.port.RulesetPort;
@@ -15,6 +18,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -33,6 +41,7 @@ class ScoringServiceTest {
 
     private static final long FIXTURE = 8001L;
     private static final UUID USER = UUID.randomUUID();
+    private static final Instant NOW = Instant.parse("2026-11-07T18:00:00Z");
 
     @Mock
     FootballResultsPort footballResultsPort;
@@ -44,7 +53,8 @@ class ScoringServiceTest {
     RulesetPort rulesetPort;
 
     private ScoringService service() {
-        return new ScoringService(footballResultsPort, predictionsPort, rulesetPort, new ResolutionEngine());
+        return new ScoringService(footballResultsPort, predictionsPort, rulesetPort, new ResolutionEngine(),
+                Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     private PredictionToScore exact(int home, int away) {
@@ -116,5 +126,23 @@ class ScoringServiceTest {
         assertThat(outcomes.getValue()).containsExactly(
                 BetOutcome.voided(exact.predictionId()),
                 BetOutcome.voided(scorer.predictionId()));
+    }
+
+    @Test
+    void unsettledMatches_listsOldOpenBetsWithTheMatchAndWhetherSettlingNowHelps() {
+        OffsetDateTime kickoff = NOW.minus(Duration.ofHours(5)).atOffset(ZoneOffset.UTC);
+        when(predictionsPort.openMatchBetsKickedOffBefore(NOW.minus(Duration.ofHours(3)), 200)).thenReturn(List.of(
+                new OpenMatchBets(FIXTURE, 4), new OpenMatchBets(8002L, 2), new OpenMatchBets(8003L, 1)));
+        when(footballResultsPort.matches(List.of(FIXTURE, 8002L, 8003L))).thenReturn(List.of(
+                new MatchCard(FIXTURE, 39, "Arsenal", "Chelsea", kickoff, FixtureStatus.FINISHED),
+                new MatchCard(8002L, 39, "Leeds", "Everton", kickoff, FixtureStatus.LIVE)));
+
+        List<UnsettledMatch> unsettled = service().unsettledMatches();
+
+        assertThat(unsettled).extracting(UnsettledMatch::fixtureApiId).containsExactly(FIXTURE, 8002L, 8003L);
+        assertThat(unsettled).extracting(UnsettledMatch::settleable).containsExactly(true, false, false);
+        assertThat(unsettled.getFirst().openBets()).isEqualTo(4);
+        assertThat(unsettled.getFirst().home()).isEqualTo("Arsenal");
+        assertThat(unsettled.getLast().status()).as("gone from the catalogue").isNull();
     }
 }

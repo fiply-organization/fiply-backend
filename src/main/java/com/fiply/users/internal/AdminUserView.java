@@ -1,5 +1,6 @@
 package com.fiply.users.internal;
 
+import com.fiply.users.internal.domain.ClientKind;
 import com.fiply.users.internal.domain.UserGlobalRole;
 import com.fiply.users.internal.domain.UserStatus;
 import com.fiply.users.internal.identity.Provider;
@@ -23,6 +24,15 @@ public record AdminUserView(
         @Schema(description = "When the account was suspended, null when it is not") OffsetDateTime suspendedAt,
         @Schema(description = "Why, as the admin wrote it; seen only in the back office") String suspensionReason,
         @Schema(description = "How the account signs in; filled only on the single-account read")
-        List<Provider> providers
+        List<Provider> providers,
+        @Schema(description = "What the player signed up from, told by the User-Agent; null for accounts older "
+                + "than this field or never used after sign-up")
+        ClientKind signupClient,
+        @Schema(description = "Last authenticated request, to within ten minutes; null when never seen since "
+                + "the field exists")
+        OffsetDateTime lastSeenAt,
+        @Schema(description = "What that last request came from") ClientKind lastSeenClient,
+        @Schema(description = "A made-up account of the store-review set, kept out of everybody else's sight")
+        boolean demo
 ) {
 }
