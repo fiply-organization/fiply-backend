@@ -15,6 +15,8 @@ public interface PlayerFormPort {
 
     boolean isVisibleTo(UUID viewerId, UUID playerId);
 
+    boolean isActive(UUID playerId);
+
     record SettledBet(UUID id, BetType betType, int points, int maxPoints, boolean won, OffsetDateTime settledAt) {
     }
 }
