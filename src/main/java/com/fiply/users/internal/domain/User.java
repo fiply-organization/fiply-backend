@@ -78,6 +78,17 @@ public class User {
     @Column(nullable = false)
     private boolean demo;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "signup_client", insertable = false, updatable = false)
+    private ClientKind signupClient;
+
+    @Column(name = "last_seen_at", insertable = false, updatable = false)
+    private OffsetDateTime lastSeenAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "last_seen_client", insertable = false, updatable = false)
+    private ClientKind lastSeenClient;
+
     private User(UUID id, String login, String email, Language language) {
         this.id = id;
         this.login = login;

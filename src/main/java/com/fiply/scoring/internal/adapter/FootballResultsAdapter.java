@@ -7,6 +7,8 @@ import com.fiply.scoring.internal.port.FootballResultsPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @Component
@@ -18,6 +20,14 @@ class FootballResultsAdapter implements FootballResultsPort {
     @Override
     public Optional<MatchResult> result(long fixtureApiId) {
         return footballApi.resultSnapshot(fixtureApiId).map(this::toMatchResult);
+    }
+
+    @Override
+    public List<MatchCard> matches(Collection<Long> fixtureApiIds) {
+        return footballApi.fixtures(fixtureApiIds).stream()
+                .map(fixture -> new MatchCard(fixture.apiId(), fixture.leagueApiId(), fixture.home().name(),
+                        fixture.away().name(), fixture.kickoffAt(), fixture.status()))
+                .toList();
     }
 
     private MatchResult toMatchResult(FixtureResultSnapshot snapshot) {

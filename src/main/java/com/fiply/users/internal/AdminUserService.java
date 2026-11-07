@@ -107,6 +107,7 @@ public class AdminUserService {
     private static AdminUserView view(User user, List<Provider> providers) {
         return new AdminUserView(user.getId(), user.getLogin(), !user.isLoginGenerated(), user.getEmail(),
                 user.getRole(), user.getStatus(), user.getPoints(), user.getCreatedAt(), user.getSuspendedAt(),
-                user.getSuspensionReason(), providers);
+                user.getSuspensionReason(), providers, user.getSignupClient(), user.getLastSeenAt(),
+                user.getLastSeenClient(), user.isDemo());
     }
 }

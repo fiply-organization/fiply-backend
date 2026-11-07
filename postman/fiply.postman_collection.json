@@ -3489,6 +3489,27 @@
           "response": []
         },
         {
+          "name": "Matches with bets still waiting for their points",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/fixtures/unsettled",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "fixtures",
+                "unsettled"
+              ]
+            },
+            "description": "Matches that kicked off more than three hours ago and still have open bets, postponed ones aside, oldest first, at most 200. A finished one here missed its settlement and is settled with POST /api/admin/fixtures/{id}/settlement; any other status means the sync has not brought the result yet, and an abandoned match waits three days by design.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
           "name": "Search groups",
           "request": {
             "method": "GET",
@@ -3699,6 +3720,26 @@
               ]
             },
             "description": "As if they joined with the code, the member limit aside: the owner gets the usual push, the player gets nothing. Adding somebody already in the group changes nothing.\n\nResponses:\n- **204** No Content\n- **403** The caller is not an admin\n- **404** No such group\n- **409** The player has not chosen a nickname yet; \"reason\" is NICKNAME_REQUIRED\n- **422** No such player"
+          },
+          "response": []
+        },
+        {
+          "name": "Is anything stuck",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "health"
+              ]
+            },
+            "description": "Events whose listener has not finished, and mail sent or lost since this instance started. A growing count of waiting events, or failed mail with none sent after it, needs a look in the logs.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
           },
           "response": []
         },

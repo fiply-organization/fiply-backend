@@ -1,6 +1,7 @@
 package com.fiply.predictions.internal;
 
 import com.fiply.predictions.BetOutcome;
+import com.fiply.predictions.OpenMatchBets;
 import com.fiply.predictions.PredictionScoringApi;
 import com.fiply.predictions.PredictionToScore;
 import com.fiply.predictions.internal.domain.PredictionResult;
@@ -11,12 +12,14 @@ import com.fiply.shared.events.UserPointsRecalculatedEvent;
 import com.fiply.shared.game.PredictionOutcome;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -33,6 +36,12 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
     private final UserPredictionRepository repository;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OpenMatchBets> openMatchBetsKickedOffBefore(Instant kickoffBefore, int limit) {
+        return repository.findOpenMatchBets(kickoffBefore.atOffset(ZoneOffset.UTC), Limit.of(limit));
+    }
 
     @Override
     @Transactional(readOnly = true)

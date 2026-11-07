@@ -1,5 +1,6 @@
 package com.fiply.predictions.internal.domain;
 
+import com.fiply.predictions.OpenMatchBets;
 import com.fiply.predictions.PlayerRecordApi;
 import com.fiply.shared.game.BetType;
 import org.springframework.data.domain.Limit;
@@ -383,4 +384,16 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
             """)
     List<PickCounts.Cards> countCardsPicks(@Param("fixtureApiId") long fixtureApiId,
                                            @Param("hidden") Collection<UUID> hidden);
+
+    @Query("""
+            select new com.fiply.predictions.OpenMatchBets(p.fixtureApiId, count(p))
+            from UserPrediction p
+            where p.fixtureApiId is not null
+              and p.result = com.fiply.predictions.internal.domain.PredictionResult.PENDING
+              and p.heldAt is null
+              and p.kickoffAt < :kickoffBefore
+            group by p.fixtureApiId
+            order by min(p.kickoffAt)
+            """)
+    List<OpenMatchBets> findOpenMatchBets(@Param("kickoffBefore") OffsetDateTime kickoffBefore, Limit limit);
 }

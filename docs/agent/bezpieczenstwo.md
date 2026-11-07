@@ -283,6 +283,20 @@ skrypt wypisuje mecze, a admin woła dla każdego `POST /api/admin/fixtures/{id}
 widzi w nim tylko siebie spośród kont demo), nie da się ich znaleźć po nicku i nie liczą się do procentów typów
 na meczu ani na rynku sezonowym. W zakładce „Znajomi" są, bo znajomi to wyłącznie konta demo.
 
+**Skąd i kiedy gracz wchodzi** (decyzja usera 2026-11-07, po pytaniu „skąd to konto?”). Aplikacja nie wysyła
+platformy ani wersji, więc `ClientKind` czyta zwykły `User-Agent`: `okhttp` to Android, `CFNetwork`/`Darwin`
+to iOS, `Mozilla/` to przeglądarka, reszta `OTHER`. `PlayerSightingFilter` po każdym udanym żądaniu z JWT zapisuje
+`users.last_seen_at`/`last_seen_client`, najwyżej raz na 10 minut na gracza (klucz `users:seen:<id>` w Redisie,
+więc baza dostaje jeden zapis na kwadrans aktywności, nie na żądanie). `signup_client` wypełnia ten sam zapis,
+ale tylko dla konta młodszego niż doba — konto sprzed wdrożenia nie dostaje jako „rejestracji” telefonu z dziś.
+Panel widzi te pola w `GET /api/admin/users/{id}`. Wersji aplikacji nie znamy, dopóki aplikacja jej nie wyśle.
+
+**Panel: co się zacięło.** `GET /api/admin/fixtures/unsettled` — mecze sprzed ponad 3 h z typami wciąż czekającymi
+na punkty (bez wstrzymanych `PST`); zakończony na tej liście przegapił rozliczenie i naprawia go
+`POST /api/admin/fixtures/{id}/settlement`. `GET /api/admin/health` — zdarzenia modułów bez zakończonego
+listenera (jak metryka `events.publications.*`) i maile wysłane/porzucone od startu instancji (`MailQueue.stats`,
+w pamięci, wdrożenie zeruje).
+
 ### 7c. Powiadomienia push
 
 **Kierunek zależności jest odwrócony względem odruchu.** `notifications` NIE pyta, kto obstawił
