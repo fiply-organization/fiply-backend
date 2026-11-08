@@ -1,5 +1,6 @@
 package com.fiply.football.internal.web;
 
+import com.fiply.football.FixtureDetailView;
 import com.fiply.football.FixtureEventInfo;
 import com.fiply.football.FixtureForm;
 import com.fiply.football.FixtureLineups;

@@ -733,6 +733,29 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Sports with their competitions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sports/catalogue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sports",
+                "catalogue"
+              ]
+            },
+            "description": "GET /api/sports with every sport's GET /api/sports/{id}/competitions inside, so a screen that needs the whole catalogue reads it at once instead of one sport after another.\n\nResponses:\n- **200** OK",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -1359,6 +1382,34 @@
               ]
             },
             "description": "GET /api/competitions/{competitionId}/season-markets as the other player sees it, with myPick being their pick. A pick is shown only once its market has closed, so nothing can be copied: an OPEN or UPCOMING market comes without myPick even when they picked it, while betsPlaced still counts it. distribution is always null here. Anybody you do not share the group with answers 404, and so does a competition the group does not track. With season it reads that season, finished ones included, as long as the group tracked it; every market of a finished season is closed, so their picks show. previousSeasonLabel and previousSeason are null for any season but the current one.\n\nResponses:\n- **200** OK\n- **404** Not a group of yours, the other player is not in it, or the group does not track this competition, or did not track that season, or there is no such season"
+          },
+          "response": []
+        },
+        {
+          "name": "Everything that moves during a match, in one read",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/fixtures/:fixtureId/live",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fixtures",
+                ":fixtureId",
+                "live"
+              ],
+              "variable": [
+                {
+                  "key": "fixtureId",
+                  "value": "{{fixtureId}}",
+                  "description": "Fixture apiId"
+                }
+              ]
+            },
+            "description": "GET /api/fixtures/{id}, /events, /stats and /predictions/distribution answered together, each part exactly as its own endpoint answers it, so a match screen refreshing every 30 seconds while the match is played sends one request instead of four. The distribution stays locked=false with no markets until kickoff, as on its own endpoint.\n\nResponses:\n- **200** OK\n- **404** Fixture not found"
           },
           "response": []
         },

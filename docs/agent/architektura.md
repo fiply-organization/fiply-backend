@@ -56,7 +56,8 @@ wywędrowałoby gdzie indziej. **Dane i reguła zostają w jednym module.**
 Kto czym włada w URL-ach:
 `football` → `/api/sports/**`, `/api/competitions/{id}/{standings,leaders,players,teams}`,
 `/api/fixtures/{id}/**` (katalog: detal, `players`, `lineups`, `stats`, `form`, `events`), `/api/admin/sync/**` (pula API-Football, lista jobów syncu i ich ręczne odpalenie, odświeżenie kadr; tylko `ROLE_ADMIN`);
-`predictions` → `/api/fixtures/{id}/{prediction*,predictions/**,ranking}`,
+`predictions` → `/api/fixtures/{id}/{prediction*,predictions/**,ranking,live}` (`live` = detal, `events`, `stats`
+i rozkład typów w jednym odczycie do odświeżania co 30 s; części z `football` bierze przez `LiveMatchPort`),
 `/api/competitions/{id}/{fixtures,season-markets,season-predictions}`, `/api/competitions/counts`,
 `/api/competitions/{id}/users/{userId}/season-markets`,
 `/api/me/{fixtures/days,season-markets,compare/{userId},compare/{userId}/fixtures}`,
