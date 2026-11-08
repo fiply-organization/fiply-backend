@@ -1,6 +1,6 @@
 package com.fiply.predictions;
 
-import com.fiply.shared.game.CompetitionSeason;
+import com.fiply.shared.game.CountedSeason;
 
 import java.util.Collection;
 import java.util.Map;
@@ -10,10 +10,10 @@ public interface PlayerTallyApi {
 
     Map<UUID, Tally> lifetime(Collection<UUID> userIds);
 
-    Map<UUID, Tally> inSeasons(Collection<UUID> userIds, Collection<CompetitionSeason> seasons);
+    Map<UUID, Tally> inSeasons(Collection<UUID> userIds, Collection<CountedSeason> seasons);
 
-    Map<UUID, Map<CompetitionSeason, Long>> pointsPerSeason(Collection<UUID> userIds,
-                                                            Collection<CompetitionSeason> seasons);
+    Map<UUID, Map<CountedSeason, Long>> pointsPerSeason(Collection<UUID> userIds,
+                                                            Collection<CountedSeason> seasons);
 
     record Tally(long points, long possible) {
 

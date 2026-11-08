@@ -60,6 +60,9 @@ public record GroupDetail(
             @Schema(description = "Competition apiId") long leagueApiId,
             @Schema(description = "Season year as the provider keys it", example = "2025") int seasonYear,
             @Schema(description = "Season as people say it", example = "25/26") String label,
+            @Schema(description = "When the group started tracking this season. Only matches kicking off from "
+                    + "then on count in the group's standings, and season-long picks only on markets that were "
+                    + "still open then") OffsetDateTime countedFrom,
             @Schema(description = "UPCOMING (not kicked off, can still be dropped), IN_PLAY (cannot be "
                     + "dropped) or FINISHED (frozen, never dropped)") SeasonStatus status
     ) {

@@ -16,6 +16,7 @@ import com.fiply.groups.internal.domain.PointRuleset;
 import com.fiply.groups.internal.domain.PointRulesetRepository;
 import com.fiply.groups.internal.port.UserDirectoryPort;
 import com.fiply.shared.game.CompetitionSeason;
+import com.fiply.shared.game.CountedSeason;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,10 +49,10 @@ class GroupsApiImpl implements GroupsApi {
             return List.of();
         }
         List<UUID> groupIds = groups.stream().map(Group::getId).toList();
-        Map<UUID, List<CompetitionSeason>> activeByGroup = groupRepository.findLeaguesByGroupIds(groupIds).stream()
+        Map<UUID, List<CountedSeason>> activeByGroup = groupRepository.findLeaguesByGroupIds(groupIds).stream()
                 .filter(GroupLeagueRow::active)
                 .collect(Collectors.groupingBy(GroupLeagueRow::groupId,
-                        Collectors.mapping(GroupLeagueRow::season, Collectors.toList())));
+                        Collectors.mapping(GroupLeagueRow::counted, Collectors.toList())));
         Set<UUID> owned = groupRepository.findGroupIdsOwnedBy(userId);
         Map<UUID, List<UUID>> membersByGroup = groupRepository.findMembersByGroupIds(groupIds).stream()
                 .collect(Collectors.groupingBy(GroupMemberRow::groupId, LinkedHashMap::new,
@@ -72,7 +73,7 @@ class GroupsApiImpl implements GroupsApi {
                     List<UUID> members = membersByGroup.getOrDefault(group.getId(), List.of());
                     return new GroupInfo(group.getId(), group.getName(),
                             activeByGroup.getOrDefault(group.getId(), List.of()).stream()
-                                    .map(CompetitionSeason::leagueApiId)
+                                    .map(counted -> counted.season().leagueApiId())
                                     .sorted()
                                     .toList(),
                             owned.contains(group.getId()),
@@ -143,18 +144,19 @@ class GroupsApiImpl implements GroupsApi {
         List<GroupLeagueRow> tracked = groupRepository.findLeaguesByGroupIds(List.of(groupId));
         if (season == null) {
             return Optional.of(new GroupStandingScope(members,
-                    tracked.stream().filter(GroupLeagueRow::active).map(GroupLeagueRow::season).toList(), false));
+                    tracked.stream().filter(GroupLeagueRow::active).map(GroupLeagueRow::counted).toList(), false));
         }
         Optional<GroupLeagueRow> row = tracked.stream().filter(candidate -> candidate.season().equals(season))
                 .findFirst();
         if (row.isEmpty()) {
             return Optional.of(new GroupStandingScope(members, List.of(), false));
         }
+        List<CountedSeason> counted = List.of(row.get().counted());
         if (row.get().active()) {
-            return Optional.of(new GroupStandingScope(members, List.of(season), false));
+            return Optional.of(new GroupStandingScope(members, counted, false));
         }
         Set<UUID> frozen = seasonMemberRepository.findUserIds(groupId, season.leagueApiId(), season.seasonYear());
-        return Optional.of(new GroupStandingScope(frozen.isEmpty() ? members : frozen, List.of(season), true));
+        return Optional.of(new GroupStandingScope(frozen.isEmpty() ? members : frozen, counted, true));
     }
 
     @Override

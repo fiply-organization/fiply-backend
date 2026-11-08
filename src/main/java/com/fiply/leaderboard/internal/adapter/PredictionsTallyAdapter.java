@@ -2,7 +2,7 @@ package com.fiply.leaderboard.internal.adapter;
 
 import com.fiply.leaderboard.internal.port.PlayerTallyPort;
 import com.fiply.predictions.PlayerTallyApi;
-import com.fiply.shared.game.CompetitionSeason;
+import com.fiply.shared.game.CountedSeason;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -23,13 +23,13 @@ class PredictionsTallyAdapter implements PlayerTallyPort {
     }
 
     @Override
-    public Map<UUID, Tally> inSeasons(Collection<UUID> userIds, Collection<CompetitionSeason> seasons) {
+    public Map<UUID, Tally> inSeasons(Collection<UUID> userIds, Collection<CountedSeason> seasons) {
         return convert(playerTallyApi.inSeasons(userIds, seasons));
     }
 
     @Override
-    public Map<UUID, Map<CompetitionSeason, Long>> pointsPerSeason(Collection<UUID> userIds,
-                                                                   Collection<CompetitionSeason> seasons) {
+    public Map<UUID, Map<CountedSeason, Long>> pointsPerSeason(Collection<UUID> userIds,
+                                                                   Collection<CountedSeason> seasons) {
         return playerTallyApi.pointsPerSeason(userIds, seasons);
     }
 

@@ -2,7 +2,7 @@ package com.fiply.leaderboard.internal;
 
 import com.fiply.leaderboard.internal.port.GroupMembershipPort.GroupScope;
 import com.fiply.leaderboard.internal.port.PlayerTallyPort;
-import com.fiply.shared.game.CompetitionSeason;
+import com.fiply.shared.game.CountedSeason;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -30,17 +30,17 @@ public class GroupRanking {
             return Map.of();
         }
         Set<UUID> members = new HashSet<>();
-        Set<CompetitionSeason> seasons = new HashSet<>();
+        Set<CountedSeason> seasons = new HashSet<>();
         ranked.values().forEach(scope -> {
             members.addAll(scope.members());
             seasons.addAll(scope.seasons());
         });
-        Map<UUID, Map<CompetitionSeason, Long>> points = tallyPort.pointsPerSeason(members, seasons);
+        Map<UUID, Map<CountedSeason, Long>> points = tallyPort.pointsPerSeason(members, seasons);
         Map<UUID, Integer> ranks = new HashMap<>();
         ranked.forEach((groupId, scope) -> {
             Map<UUID, Long> inGroup = new HashMap<>();
             for (UUID member : scope.members()) {
-                Map<CompetitionSeason, Long> perSeason = points.getOrDefault(member, Map.of());
+                Map<CountedSeason, Long> perSeason = points.getOrDefault(member, Map.of());
                 inGroup.put(member, scope.seasons().stream().distinct()
                         .mapToLong(season -> perSeason.getOrDefault(season, 0L))
                         .sum());

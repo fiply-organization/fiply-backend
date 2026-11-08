@@ -155,7 +155,7 @@ public class GroupQueryService {
     private static GroupDetail.TrackedSeason trackedSeason(GroupLeagueRow row, SeasonFacts facts) {
         return new GroupDetail.TrackedSeason(row.leagueApiId(), row.seasonYear(),
                 facts == null ? String.valueOf(row.seasonYear()) : facts.label(),
-                status(row, facts));
+                row.countedFrom(), status(row, facts));
     }
 
     private static GroupDetail.SeasonStatus status(GroupLeagueRow row, SeasonFacts facts) {

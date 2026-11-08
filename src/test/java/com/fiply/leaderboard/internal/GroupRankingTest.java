@@ -3,11 +3,13 @@ package com.fiply.leaderboard.internal;
 import com.fiply.leaderboard.internal.port.GroupMembershipPort.GroupScope;
 import com.fiply.leaderboard.internal.port.PlayerTallyPort;
 import com.fiply.shared.game.CompetitionSeason;
+import com.fiply.shared.game.CountedSeason;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,8 +30,9 @@ class GroupRankingTest {
     private static final UUID QUIET = UUID.fromString("00000000-0000-0000-0000-0000000000cc");
     private static final UUID GROUP = UUID.fromString("00000000-0000-0000-0000-000000000fff");
     private static final UUID OTHER_GROUP = UUID.fromString("00000000-0000-0000-0000-000000000eee");
-    private static final CompetitionSeason LA_LIGA = new CompetitionSeason(140, 2025);
-    private static final CompetitionSeason SERIE_A = new CompetitionSeason(135, 2025);
+    private static final OffsetDateTime SINCE = OffsetDateTime.parse("2025-08-01T00:00:00Z");
+    private static final CountedSeason LA_LIGA = new CountedSeason(new CompetitionSeason(140, 2025), SINCE);
+    private static final CountedSeason SERIE_A = new CountedSeason(new CompetitionSeason(135, 2025), SINCE);
 
     @Mock
     PlayerTallyPort tallyPort;
@@ -38,7 +41,7 @@ class GroupRankingTest {
         return new GroupRanking(tallyPort);
     }
 
-    private static GroupScope scope(List<CompetitionSeason> seasons, UUID... members) {
+    private static GroupScope scope(List<CountedSeason> seasons, UUID... members) {
         return new GroupScope(Set.of(members), seasons, false);
     }
 
@@ -96,6 +99,23 @@ class GroupRankingTest {
                 .containsEntry(GROUP, 1)
                 .containsEntry(OTHER_GROUP, 2);
         verify(tallyPort, times(1)).pointsPerSeason(Set.of(ME, PEER), Set.of(LA_LIGA, SERIE_A));
+    }
+
+    @Test
+    void theSameSeasonCountsFromWhenEachGroupStartedTrackingIt() {
+        CountedSeason laLigaSinceNovember = new CountedSeason(LA_LIGA.season(),
+                OffsetDateTime.parse("2025-11-08T00:00:00Z"));
+        when(tallyPort.pointsPerSeason(anyCollection(), anyCollection())).thenReturn(Map.of(
+                ME, Map.of(LA_LIGA, 74L, laLigaSinceNovember, 2L),
+                PEER, Map.of(LA_LIGA, 30L, laLigaSinceNovember, 6L)));
+
+        Map<UUID, Integer> ranks = ranking().ranksOf(ME, Map.of(
+                GROUP, scope(List.of(LA_LIGA), ME, PEER),
+                OTHER_GROUP, scope(List.of(laLigaSinceNovember), ME, PEER)));
+
+        assertThat(ranks).as("points from before a group tracked the season do not carry into it")
+                .containsEntry(GROUP, 1)
+                .containsEntry(OTHER_GROUP, 2);
     }
 
     @Test

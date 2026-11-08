@@ -193,40 +193,6 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
                                                     com.fiply.predictions.internal.domain.PredictionResult.LOST)
                                   then p.maxPoints else 0 end), 0L))
             from UserPrediction p
-            where p.userId in :userIds
-              and concat(cast(coalesce(p.fixtureLeagueApiId, p.leagueApiId) as String), ':',
-                         cast(coalesce(p.fixtureSeasonYear, p.seasonYear) as String)) in :seasonKeys
-              and p.settledAt is not null
-            group by p.userId
-            """)
-    List<UserTally> tallySeasons(@Param("userIds") Collection<UUID> userIds,
-                                       @Param("seasonKeys") Collection<String> seasonKeys);
-
-    @Query("""
-            select new com.fiply.predictions.internal.domain.UserSeasonPoints(
-                p.userId,
-                coalesce(p.fixtureLeagueApiId, p.leagueApiId),
-                coalesce(p.fixtureSeasonYear, p.seasonYear),
-                coalesce(sum(p.globalPoints), 0L))
-            from UserPrediction p
-            where p.userId in :userIds
-              and concat(cast(coalesce(p.fixtureLeagueApiId, p.leagueApiId) as String), ':',
-                         cast(coalesce(p.fixtureSeasonYear, p.seasonYear) as String)) in :seasonKeys
-              and p.settledAt is not null
-            group by p.userId, coalesce(p.fixtureLeagueApiId, p.leagueApiId),
-                     coalesce(p.fixtureSeasonYear, p.seasonYear)
-            """)
-    List<UserSeasonPoints> sumPointsPerSeason(@Param("userIds") Collection<UUID> userIds,
-                                              @Param("seasonKeys") Collection<String> seasonKeys);
-
-    @Query("""
-            select new com.fiply.predictions.internal.domain.UserTally(
-                p.userId,
-                coalesce(sum(p.globalPoints), 0L),
-                coalesce(sum(case when p.result in (com.fiply.predictions.internal.domain.PredictionResult.WON,
-                                                    com.fiply.predictions.internal.domain.PredictionResult.LOST)
-                                  then p.maxPoints else 0 end), 0L))
-            from UserPrediction p
             where p.userId in :userIds and p.settledAt is not null
             group by p.userId
             """)

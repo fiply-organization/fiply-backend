@@ -13,6 +13,21 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
 **zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
 
+### Rozstrzygnięte 2026-11-09 (decyzja usera: punkty grupy od dodania sezonu) — nie podważaj
+
+- **Ranking grupy liczy sezon od chwili, w której grupa zaczęła go śledzić** (`group_leagues.counted_from`, V42),
+  a nie od startu sezonu. Zastępuje decyzję 77 aplikacji („od startu sezonu”) i resztkę zapisu z 2026-09-24
+  niżej. Powód: nowa grupa startowała z przewagą starszych graczy (74:0 w dniu założenia).
+  - **Data jest per sezon, nie per grupa.** Rozgrywki dodane później liczą się od dodania, a istniejące wiersze
+    dostały w migracji `groups.created_at`. Dołączenie członka niczego nie przesuwa: kto wejdzie tydzień później,
+    ma punkty od tej samej daty co reszta, więc „od dnia dołączenia” dalej nie istnieje.
+  - **Mecz liczy się, gdy `kickoff_at >= counted_from`.** Typ sezonowy liczy się, gdy jego rynek był jeszcze
+    otwarty w tej chwili (termin z `SeasonMarketAvailability.deadlineFor` później niż `counted_from`, a brak
+    terminu traktujemy jak otwarty). Wtedy każdy członek mógł postawić ten sam typ.
+  - Odcięcie liczy `PlayerTallyApiImpl` w jednym zapytaniu (sezony jako `VALUES`). `GroupRanking` rozróżnia
+    ten sam sezon w dwóch grupach po `CountedSeason`. `GroupDetail.seasons[].countedFrom` pokazuje datę
+    aplikacji. Profil i ranga liczą dalej wszystko.
+
 ### Rozstrzygnięte 2026-11-05 (decyzja usera: role w panelu) — nie podważaj
 
 - **Rolę ADMIN nadaje i odbiera admin w panelu**, zmieniając wcześniejsze „wyłącznie ręcznie w bazie”. Każda zmiana
@@ -584,7 +599,8 @@ w `docs/todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi 
 
 - **Ranking grupy liczy aktywne sezony, a zakończone są zamrożone.** Grupa śledzi sezony, nie id rozgrywek;
   trwającego nie da się usunąć, nowy dodaje właściciel. Zastępuje 2026-09-13 („tabela grupy z punktów
-  globalnych"); zostaje z niego tylko to, że punkty liczą się od startu sezonu, nie od dołączenia.
+  globalnych"); zostaje z niego tylko to, że punkty liczą się od startu sezonu, nie od dołączenia
+  *(od 2026-11-09 od dodania sezonu do grupy, patrz wyżej)*.
   **Wdrożone 2026-09-28.** Pięć rzeczy, które trzymają to razem:
   - **Sezon typu meczowego to snapshot** (`user_predictions.fixture_season_year`, obok `fixture_league_api_id`):
     sezon meczu nigdy się nie zmienia, więc tak jak liga nie potrzebuje zdarzenia (§6). Sumy per gracz

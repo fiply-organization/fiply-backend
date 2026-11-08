@@ -7,11 +7,13 @@ import com.fiply.leaderboard.internal.port.PlayerTallyPort;
 import com.fiply.leaderboard.internal.port.PlayerTallyPort.Tally;
 import com.fiply.leaderboard.internal.port.UserDirectoryPort;
 import com.fiply.shared.game.CompetitionSeason;
+import com.fiply.shared.game.CountedSeason;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -35,6 +37,10 @@ class LeaderboardQueryServiceTest {
     private static final UUID GROUP = UUID.fromString("00000000-0000-0000-0000-000000000fff");
     private static final CompetitionSeason LA_LIGA = new CompetitionSeason(140, 2025);
     private static final CompetitionSeason LAST_SEASON = new CompetitionSeason(140, 2024);
+    private static final CountedSeason COUNTED_LA_LIGA = new CountedSeason(LA_LIGA,
+            OffsetDateTime.parse("2025-08-01T00:00:00Z"));
+    private static final CountedSeason COUNTED_LAST_SEASON = new CountedSeason(LAST_SEASON,
+            OffsetDateTime.parse("2024-08-01T00:00:00Z"));
 
     @Mock
     UserDirectoryPort userDirectoryPort;
@@ -67,8 +73,8 @@ class LeaderboardQueryServiceTest {
     @Test
     void aGroupCountsOnlyItsActiveSeasonsAndListsEveryMember() {
         when(currentUserPort.currentUserId()).thenReturn(ME);
-        groupScope(null, new GroupScope(Set.of(ME, PEER, QUIET), List.of(LA_LIGA), false));
-        when(tallyPort.inSeasons(anyCollection(), eq(List.of(LA_LIGA))))
+        groupScope(null, new GroupScope(Set.of(ME, PEER, QUIET), List.of(COUNTED_LA_LIGA), false));
+        when(tallyPort.inSeasons(anyCollection(), eq(List.of(COUNTED_LA_LIGA))))
                 .thenReturn(Map.of(ME, new Tally(17, 40), PEER, new Tally(42, 60)));
         profilesResolve();
 
@@ -89,7 +95,7 @@ class LeaderboardQueryServiceTest {
     @Test
     void levelPlayersShareAPlaceAndTheNextOneSkipsIt() {
         when(currentUserPort.currentUserId()).thenReturn(ME);
-        groupScope(null, new GroupScope(Set.of(ME, PEER, QUIET), List.of(LA_LIGA), false));
+        groupScope(null, new GroupScope(Set.of(ME, PEER, QUIET), List.of(COUNTED_LA_LIGA), false));
         when(tallyPort.inSeasons(anyCollection(), anyCollection())).thenReturn(Map.of(
                 ME, new Tally(42, 60), PEER, new Tally(42, 60), QUIET, new Tally(17, 60)));
         profilesResolve();
@@ -102,7 +108,7 @@ class LeaderboardQueryServiceTest {
     @Test
     void levelPlayersInAGroupAreListedByAccuracyThenByTheirIdNotTheirName() {
         when(currentUserPort.currentUserId()).thenReturn(ME);
-        groupScope(null, new GroupScope(Set.of(ME, PEER, QUIET), List.of(LA_LIGA), false));
+        groupScope(null, new GroupScope(Set.of(ME, PEER, QUIET), List.of(COUNTED_LA_LIGA), false));
         when(tallyPort.inSeasons(anyCollection(), anyCollection())).thenReturn(Map.of(
                 ME, new Tally(20, 40), PEER, new Tally(20, 25), QUIET, new Tally(20, 40)));
         profilesResolve();
@@ -119,7 +125,7 @@ class LeaderboardQueryServiceTest {
     @Test
     void aGroupStandingOpensOnMyRowAndPagesUpward() {
         when(currentUserPort.currentUserId()).thenReturn(ME);
-        groupScope(null, new GroupScope(Set.of(ME, PEER, QUIET), List.of(LA_LIGA), false));
+        groupScope(null, new GroupScope(Set.of(ME, PEER, QUIET), List.of(COUNTED_LA_LIGA), false));
         when(tallyPort.inSeasons(anyCollection(), anyCollection()))
                 .thenReturn(Map.of(ME, new Tally(17, 40), PEER, new Tally(42, 60)));
         profilesResolve();
@@ -140,7 +146,7 @@ class LeaderboardQueryServiceTest {
     @Test
     void movementIsNoLongerTracked() {
         when(currentUserPort.currentUserId()).thenReturn(ME);
-        groupScope(null, new GroupScope(Set.of(ME, PEER), List.of(LA_LIGA), false));
+        groupScope(null, new GroupScope(Set.of(ME, PEER), List.of(COUNTED_LA_LIGA), false));
         when(tallyPort.inSeasons(anyCollection(), anyCollection()))
                 .thenReturn(Map.of(ME, new Tally(30, 50), PEER, new Tally(20, 50)));
         profilesResolve();
@@ -154,8 +160,8 @@ class LeaderboardQueryServiceTest {
     @Test
     void aFinishedSeasonIsItsFrozenFinalStanding() {
         when(currentUserPort.currentUserId()).thenReturn(ME);
-        groupScope(LAST_SEASON, new GroupScope(Set.of(ME, PEER), List.of(LAST_SEASON), true));
-        when(tallyPort.inSeasons(anyCollection(), eq(List.of(LAST_SEASON))))
+        groupScope(LAST_SEASON, new GroupScope(Set.of(ME, PEER), List.of(COUNTED_LAST_SEASON), true));
+        when(tallyPort.inSeasons(anyCollection(), eq(List.of(COUNTED_LAST_SEASON))))
                 .thenReturn(Map.of(ME, new Tally(90, 200), PEER, new Tally(70, 200)));
         profilesResolve();
 
@@ -210,7 +216,7 @@ class LeaderboardQueryServiceTest {
     @Test
     void aCursorNearTheIntegerLimitPagesPastTheEndInsteadOfCrashing() {
         when(currentUserPort.currentUserId()).thenReturn(ME);
-        groupScope(null, new GroupScope(Set.of(ME, PEER), List.of(LA_LIGA), false));
+        groupScope(null, new GroupScope(Set.of(ME, PEER), List.of(COUNTED_LA_LIGA), false));
         when(tallyPort.inSeasons(anyCollection(), anyCollection()))
                 .thenReturn(Map.of(ME, new Tally(17, 40), PEER, new Tally(42, 60)));
         profilesResolve();

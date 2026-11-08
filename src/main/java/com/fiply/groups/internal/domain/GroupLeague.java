@@ -36,14 +36,18 @@ public class GroupLeague {
     @Column(name = "season_year", nullable = false)
     private int seasonYear;
 
+    @Column(name = "counted_from", nullable = false, updatable = false)
+    private OffsetDateTime countedFrom;
+
     @Column(name = "finished_at")
     private OffsetDateTime finishedAt;
 
-    public static GroupLeague track(Group group, CompetitionSeason season) {
+    public static GroupLeague track(Group group, CompetitionSeason season, OffsetDateTime now) {
         GroupLeague tracked = new GroupLeague();
         tracked.group = group;
         tracked.leagueApiId = season.leagueApiId();
         tracked.seasonYear = season.seasonYear();
+        tracked.countedFrom = now;
         return tracked;
     }
 

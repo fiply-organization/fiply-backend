@@ -20,7 +20,7 @@ migracje `V1`–`V23`, 38 tabel (36 aplikacyjnych + `event_publication` Modulith
   `standings`, `player_statistics`,
   `fixture_lineups`, `fixture_lineup_players`, `fixture_statistics`, `fixture_predictions`.
 - **`V4` (groups)** — `point_rulesets` (+ seed domyślnego), `groups`, `group_members`,
-  `group_leagues` (wiersz na **sezon**, `finished_at` po jego końcu; najwyżej jeden aktywny na rozgrywki),
+  `group_leagues` (wiersz na **sezon**, `counted_from` od kiedy liczy się w rankingu grupy, `finished_at` po jego końcu; najwyżej jeden aktywny na rozgrywki),
   `group_season_members` (skład grupy zamrożony w chwili końca sezonu).
 - **`V5` (predictions)** — `user_predictions` (+ `max_points` do skuteczności, `fixture_season_year`,
   snapshot sezonu meczu, i `held_at`, typ wstrzymany przez przełożenie, §5), `season_market_results`.

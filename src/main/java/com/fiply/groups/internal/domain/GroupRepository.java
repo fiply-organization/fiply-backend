@@ -33,7 +33,7 @@ public interface GroupRepository extends JpaRepository<Group, UUID> {
 
     @Query("""
             select new com.fiply.groups.internal.domain.GroupLeagueRow(
-                gl.group.id, gl.leagueApiId, gl.seasonYear, gl.finishedAt)
+                gl.group.id, gl.leagueApiId, gl.seasonYear, gl.countedFrom, gl.finishedAt)
             from GroupLeague gl
             where gl.group.id in :groupIds
             order by gl.leagueApiId, gl.seasonYear desc
