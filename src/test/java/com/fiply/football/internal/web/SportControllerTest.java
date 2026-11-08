@@ -68,6 +68,22 @@ class SportControllerTest {
     }
 
     @Test
+    void catalogue_carriesEachSportWithItsCompetitions() throws Exception {
+        when(footballApi.competitions()).thenReturn(List.of(
+                new CompetitionInfo(1001L, "Mock League A", "League", "logoA", "Mockland", "flagA", 2026,
+                        "26/27", true, false, false, null, 2025, "25/26")
+        ));
+
+        mockMvc.perform(get("/api/sports/catalogue"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("football"))
+                .andExpect(jsonPath("$[0].available").value(true))
+                .andExpect(jsonPath("$[0].order").value(1))
+                .andExpect(jsonPath("$[0].competitions[0].apiId").value(1001))
+                .andExpect(jsonPath("$[0].competitions[0].seasonLabel").value("26/27"));
+    }
+
+    @Test
     void competitions_unknownSport_returnsNotFound() throws Exception {
         mockMvc.perform(get("/api/sports/basketball/competitions"))
                 .andExpect(status().isNotFound());

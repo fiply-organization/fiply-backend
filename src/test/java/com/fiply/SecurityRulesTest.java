@@ -50,6 +50,7 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/account-export/not-a-token-we-issued")).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/sports")).andExpect(status().isOk());
         mockMvc.perform(get("/api/sports/football/competitions")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/sports/catalogue")).andExpect(status().isOk());
         mockMvc.perform(get("/api/fixtures/999999")).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/fixtures/999999/players")).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/fixtures/999999/events")).andExpect(status().isNotFound());
@@ -118,6 +119,7 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/competitions/555/fixtures").param("date", "2026-07-06")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/competitions/counts").param("date", "2026-07-06")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/fixtures/555/predictions/distribution")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/fixtures/555/live")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/leaderboard").param("groupId", "00000000-0000-0000-0000-000000000001"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/leaderboard/ladder")).andExpect(status().isUnauthorized());

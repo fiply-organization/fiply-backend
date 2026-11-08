@@ -1,5 +1,7 @@
 package com.fiply.predictions.internal.web;
 
+import com.fiply.predictions.internal.LiveFixture;
+import com.fiply.predictions.internal.LiveFixtureService;
 import com.fiply.predictions.internal.MyPrediction;
 import com.fiply.predictions.internal.PredictionCommandService;
 import com.fiply.predictions.internal.PredictionDistribution;
@@ -33,6 +35,7 @@ class PredictionController {
     private final PredictionCommandService commandService;
     private final PredictionQueryService queryService;
     private final PredictionDistributionService distributionService;
+    private final LiveFixtureService liveFixtureService;
 
     @Operation(summary = "How everyone bet on this match",
             description = "The three most popular options per bet type, with counts and percentages, plus a live "
@@ -48,6 +51,17 @@ class PredictionController {
                     + "break clients")
             @RequestParam(required = false) UUID groupId) {
         return distributionService.distribution(fixtureId, groupId);
+    }
+
+    @Operation(summary = "Everything that moves during a match, in one read",
+            description = "GET /api/fixtures/{id}, /events, /stats and /predictions/distribution answered together, "
+                    + "each part exactly as its own endpoint answers it, so a match screen refreshing every 30 "
+                    + "seconds while the match is played sends one request instead of four. The distribution "
+                    + "stays locked=false with no markets until kickoff, as on its own endpoint.")
+    @ApiResponse(responseCode = "404", description = "Fixture not found")
+    @GetMapping("/live")
+    LiveFixture live(@Parameter(description = "Fixture apiId") @PathVariable long fixtureId) {
+        return liveFixtureService.live(fixtureId);
     }
 
     @Operation(summary = "Save (upsert) a match prediction",

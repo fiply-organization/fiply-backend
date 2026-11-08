@@ -36,6 +36,17 @@ class SportController {
         return SPORTS;
     }
 
+    @Operation(summary = "Sports with their competitions",
+            description = "GET /api/sports with every sport's GET /api/sports/{id}/competitions inside, so a screen "
+                    + "that needs the whole catalogue reads it at once instead of one sport after another.")
+    @GetMapping("/catalogue")
+    List<SportCatalogueView> catalogue() {
+        return SPORTS.stream()
+                .map(sport -> new SportCatalogueView(sport.id(), sport.name(), sport.category(), sport.available(),
+                        sport.order(), FOOTBALL_ID.equals(sport.id()) ? footballApi.competitions() : List.of()))
+                .toList();
+    }
+
     @Operation(summary = "List competitions of a sport",
             description = "Leagues and cups for the given sport, ordered by country and name.")
     @ApiResponse(responseCode = "404", description = "Unknown sport id")

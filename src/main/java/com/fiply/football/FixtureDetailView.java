@@ -1,15 +1,11 @@
-package com.fiply.football.internal.web;
+package com.fiply.football;
 
-import com.fiply.football.FixtureInfo;
-import com.fiply.football.FixtureStatus;
-import com.fiply.football.LivePeriod;
-import com.fiply.football.TeamInfo;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.OffsetDateTime;
 
 @Schema(description = "Match detail for the prediction screen.")
-record FixtureDetailView(
+public record FixtureDetailView(
         @Schema(description = "Fixture apiId") long apiId,
         @Schema(description = "Competition apiId") long leagueApiId,
         OffsetDateTime kickoffAt,
@@ -31,7 +27,7 @@ record FixtureDetailView(
         @Schema(description = "Which part of the match is being played, null unless live") LivePeriod livePeriod
 ) {
 
-    static FixtureDetailView from(FixtureInfo fixture) {
+    public static FixtureDetailView from(FixtureInfo fixture) {
         return new FixtureDetailView(
                 fixture.apiId(),
                 fixture.leagueApiId(),
