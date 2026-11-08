@@ -72,9 +72,9 @@ class GroupsApiImplTest {
         when(group.getName()).thenReturn("Ekipa z pracy");
         when(groupRepository.findGroupsByMember(USER_ID)).thenReturn(List.of(group));
         when(groupRepository.findLeaguesByGroupIds(List.of(groupId)))
-                .thenReturn(List.of(new GroupLeagueRow(groupId, 1001L, 2026, null),
-                        new GroupLeagueRow(groupId, 1002L, 2026, null),
-                        new GroupLeagueRow(groupId, 1003L, 2025, OffsetDateTime.now())));
+                .thenReturn(List.of(new GroupLeagueRow(groupId, 1001L, 2026, OffsetDateTime.now(), null),
+                        new GroupLeagueRow(groupId, 1002L, 2026, OffsetDateTime.now(), null),
+                        new GroupLeagueRow(groupId, 1003L, 2025, OffsetDateTime.now(), OffsetDateTime.now())));
         when(groupRepository.findGroupIdsOwnedBy(USER_ID)).thenReturn(Set.of(groupId));
         when(groupRepository.findMembersByGroupIds(List.of(groupId)))
                 .thenReturn(List.of(new GroupMemberRow(groupId, USER_ID), new GroupMemberRow(groupId, FRIEND_ID)));

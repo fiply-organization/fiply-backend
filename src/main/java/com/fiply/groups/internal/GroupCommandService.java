@@ -321,7 +321,7 @@ public class GroupCommandService {
                 .isPresent()) {
             return;
         }
-        leagueRepository.save(GroupLeague.track(group, season));
+        leagueRepository.save(GroupLeague.track(group, season, OffsetDateTime.now(clock)));
     }
 
     private static String requireName(String name) {
