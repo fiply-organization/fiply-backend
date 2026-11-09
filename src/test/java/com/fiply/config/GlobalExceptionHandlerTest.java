@@ -1,10 +1,12 @@
 package com.fiply.config;
 
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.ProblemDetail;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.multipart.MultipartException;
 
 import java.sql.SQLException;
 
@@ -41,5 +43,28 @@ class GlobalExceptionHandlerTest {
         assertThat(handler.handleIntegrityViolation(bug, request).getStatus())
                 .as("a missing parent row or a null in a required column is our fault, not a retryable race")
                 .isEqualTo(500);
+    }
+
+    @Test
+    void aNulCharacterPostgresCannotStoreIsTheClientsMistake() {
+        DataIntegrityViolationException nul = new DataIntegrityViolationException("could not execute statement",
+                new SQLException("ERROR: invalid byte sequence for encoding \"UTF8\": 0x00", "22021"));
+
+        ProblemDetail problem = handler.handleIntegrityViolation(nul, request);
+
+        assertThat(problem.getStatus()).isEqualTo(400);
+        assertThat(problem.getDetail()).doesNotContain("UTF8");
+    }
+
+    @Test
+    void aMultipartBodyWithoutABoundaryIsABadRequest() {
+        assertThat(handler.handleMalformedMultipart(new MultipartException("no multipart boundary was found"))
+                .getStatus()).isEqualTo(400);
+    }
+
+    @Test
+    void aQueryStringTomcatCannotParseIsABadRequest() {
+        assertThat(handler.handleMalformedParameters(new InvalidParameterException("Invalid chunk [=] ignored"))
+                .getStatus()).isEqualTo(400);
     }
 }
