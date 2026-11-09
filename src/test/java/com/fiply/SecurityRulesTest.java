@@ -53,6 +53,7 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/sports/catalogue")).andExpect(status().isOk());
         mockMvc.perform(get("/api/fixtures/999999")).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/fixtures/999999/players")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/fixtures/999999/candidates")).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/fixtures/999999/events")).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/fixtures/999999/lineups")).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/fixtures/999999/stats")).andExpect(status().isNotFound());

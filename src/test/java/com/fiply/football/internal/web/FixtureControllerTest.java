@@ -100,6 +100,39 @@ class FixtureControllerTest {
     }
 
     @Test
+    void candidates_sendsEachPlayerOnceWithBothRankings() throws Exception {
+        when(footballApi.fixture(555L)).thenReturn(Optional.of(fixtureInfo(555L)));
+        when(footballApi.fixtureSquads(555L)).thenReturn(List.of(
+                candidate(1L, "Keeper", "Goalkeeper", 1, 0, 0),
+                candidate(2L, "Defender", "Defender", 4, 0, 0),
+                candidate(3L, "Striker", "Attacker", 9, 5, 2),
+                candidate(4L, "Playmaker", "Midfielder", 8, 1, 6)
+        ));
+
+        mockMvc.perform(get("/api/fixtures/555/candidates"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.players.length()").value(4))
+                .andExpect(jsonPath("$.players[0].apiId").value(3))
+                .andExpect(jsonPath("$.players[0].teamApiId").exists())
+                .andExpect(jsonPath("$.scorerOrder[0]").value(3))
+                .andExpect(jsonPath("$.scorerOrder[1]").value(4))
+                .andExpect(jsonPath("$.scorerOrder[2]").value(2))
+                .andExpect(jsonPath("$.scorerOrder[3]").value(1))
+                .andExpect(jsonPath("$.assistOrder[0]").value(4))
+                .andExpect(jsonPath("$.assistOrder[1]").value(3))
+                .andExpect(jsonPath("$.assistOrder[2]").value(2))
+                .andExpect(jsonPath("$.assistOrder[3]").value(1));
+    }
+
+    @Test
+    void candidates_unknownFixture_returnsNotFound() throws Exception {
+        when(footballApi.fixture(999L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/fixtures/999/candidates"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void players_unknownFixture_returnsNotFound() throws Exception {
         when(footballApi.fixture(999L)).thenReturn(Optional.empty());
 

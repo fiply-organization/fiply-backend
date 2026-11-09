@@ -90,6 +90,27 @@ class FixtureController {
                 .toList();
     }
 
+    @Operation(summary = "Squad candidates for both player bets in one read",
+            description = "Both squads once, with the scorer and the assist ranking as lists of apiIds, so the "
+                    + "match screen needs one request instead of /players for each market. Ranking and fields are "
+                    + "those of /players; searching and filtering by team are left to the client, which holds the "
+                    + "whole list.")
+    @ApiResponse(responseCode = "404", description = "Fixture not found")
+    @EdgeCached
+    @GetMapping("/{id}/candidates")
+    MatchCandidates candidates(@Parameter(description = "Fixture apiId") @PathVariable long id) {
+        footballApi.fixture(id).orElseThrow(() -> new FixtureNotFoundException(id));
+        List<PlayerCandidate> squads = footballApi.fixtureSquads(id).stream()
+                .filter(candidate -> candidate.name() != null)
+                .toList();
+        List<PlayerCandidate> scorers = squads.stream().sorted(CANDIDATE_ORDER).toList();
+        return new MatchCandidates(scorers, apiIds(scorers), apiIds(squads.stream().sorted(ASSIST_ORDER).toList()));
+    }
+
+    private static List<Long> apiIds(List<PlayerCandidate> players) {
+        return players.stream().map(PlayerCandidate::apiId).toList();
+    }
+
     @Operation(summary = "Match line-ups",
             description = "Starting elevens, substitutes, formation and coach of both teams, with each player's "
                     + "season goals and assists. Providers publish line-ups about an hour before kickoff: until then "

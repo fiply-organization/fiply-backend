@@ -1107,6 +1107,37 @@
           "response": []
         },
         {
+          "name": "Squad candidates for both player bets in one read",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/fixtures/:id/candidates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fixtures",
+                ":id",
+                "candidates"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{fixtureId}}",
+                  "description": "Fixture apiId"
+                }
+              ]
+            },
+            "description": "Both squads once, with the scorer and the assist ranking as lists of apiIds, so the match screen needs one request instead of /players for each market. Ranking and fields are those of /players; searching and filtering by team are left to the client, which holds the whole list.\n\nResponses:\n- **200** OK\n- **404** Fixture not found",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Match timeline",
           "request": {
             "method": "GET",
