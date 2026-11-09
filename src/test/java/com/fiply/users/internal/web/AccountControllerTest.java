@@ -132,6 +132,15 @@ class AccountControllerTest {
     }
 
     @Test
+    void changeAvatar_aPartThatIsNotACatalogueId_returns400() throws Exception {
+        mockMvc.perform(put("/api/me/account/avatar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(PARTS + ",\"shirt\":\"shirt\\u000E<b>\"}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(accountUpdateService);
+    }
+
+    @Test
     void changeLogin_returnsTheUpdatedAccount() throws Exception {
         when(accountUpdateService.changeLogin("joki")).thenReturn(account("joki", "patryk@example.com"));
 

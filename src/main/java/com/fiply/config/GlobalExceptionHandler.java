@@ -11,6 +11,8 @@ import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MultipartException;
+import org.apache.tomcat.util.http.InvalidParameterException;
 
 import java.sql.SQLException;
 import java.util.List;
@@ -30,6 +32,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final String VALIDATION_ERRORS_PROPERTY = "errors";
     private static final String UNIQUE_VIOLATION = "23505";
+    private static final String UNSTORABLE_CHARACTER = "22021";
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException e,
@@ -52,6 +55,10 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail handleIntegrityViolation(DataIntegrityViolationException e, HttpServletRequest request) {
+        if (hasSqlState(e, UNSTORABLE_CHARACTER)) {
+            return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+                    "Text contains a character that is not allowed");
+        }
         if (!isUniqueViolation(e)) {
             return handleAnythingElse(e, request);
         }
@@ -63,12 +70,30 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static boolean isUniqueViolation(Throwable e) {
         for (Throwable cause = e; cause != null; cause = cause.getCause()) {
-            if (cause instanceof DuplicateKeyException
-                    || cause instanceof SQLException sql && UNIQUE_VIOLATION.equals(sql.getSQLState())) {
+            if (cause instanceof DuplicateKeyException) {
+                return true;
+            }
+        }
+        return hasSqlState(e, UNIQUE_VIOLATION);
+    }
+
+    private static boolean hasSqlState(Throwable e, String sqlState) {
+        for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SQLException sql && sqlState.equals(sql.getSQLState())) {
                 return true;
             }
         }
         return false;
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    ProblemDetail handleMalformedMultipart(MultipartException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Malformed multipart request");
+    }
+
+    @ExceptionHandler(InvalidParameterException.class)
+    ProblemDetail handleMalformedParameters(InvalidParameterException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Malformed request parameters");
     }
 
     @ExceptionHandler(Exception.class)

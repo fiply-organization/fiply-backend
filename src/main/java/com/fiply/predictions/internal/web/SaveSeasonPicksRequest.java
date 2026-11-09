@@ -15,7 +15,7 @@ import java.util.List;
         + "so a lost request body cannot wipe the lot.")
 record SaveSeasonPicksRequest(
         @NotEmpty(message = "at least one pick is required")
-        @Valid List<Pick> picks
+        List<@NotNull(message = "a pick must not be null") @Valid Pick> picks
 ) {
 
     @Schema(name = "SeasonPickInput",
