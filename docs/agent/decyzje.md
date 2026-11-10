@@ -396,6 +396,16 @@ sposób, żeby w sierpniu odróżnić Ligę Mistrzów od Ekstraklasy: `hasKnocko
 treści pytania o drugie miejsce — raz to wicemistrz, raz przegrany finalista.
 **Zmieniając listę, pamiętaj, że steruje ona trzema rzeczami naraz**: ofertą rynków fazy ligowej,
 terminem rynków pucharowych i pasmami tabeli.
+
+**`nationalTeamTournament` też bierze się z konfiguracji** (prośba Patryka 2026-11-10, wcześniej aplikacja
+rozpoznawała turniej po czterocyfrowej etykiecie): `app.football.national-team-tournament-ids` (domyślnie
+`1,4,9` — MŚ, Euro, Copa América). Liga Narodów **nie** jest turniejem: gra przez dwa lata jak sezon klubowy.
+
+**Sezon zaczynający się od lipca ma dwie liczby w etykiecie, nawet gdy dostawca kończy go w tym samym roku.**
+API-Football ustawia koniec sezonu na ostatni zaplanowany mecz, więc przed losowaniem fazy pucharowej Liga
+Konferencji (start 07-07, koniec 12-17) i Liga Narodów (09-24 → 11-17) wyglądały na sezon jednoroczny
+i dostawały „2026” zamiast „26/27” (zgłoszenie Patryka 2026-11-10). Turniej letni zaczyna się w czerwcu,
+liga kalendarzowa zimą lub wiosną — żadna nie łapie się na ten próg.
 ⚠️ **Prawdziwy dostawca nazywa LM, LE i LK `Cup`, nie `League`** (sprawdzone na `/leagues` 2026-09-29;
 wcześniejsze zapisy tutaj zakładały `League` z dokumentacji). Dlatego lista **wygrywa z typem**
 (`CompetitionFormat`): rozgrywka z listy nigdy nie jest „zwykłym pucharem”, więc ma rynki fazy ligowej,

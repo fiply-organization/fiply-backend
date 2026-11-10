@@ -82,7 +82,7 @@ class FootballApiImplCompetitionsTest {
                 fixtureEventRepository, playerRepository, null, standingRepository, playerStatisticRepository,
                 teamRepository, lineupRepository, fixtureStatisticRepository,
                 mock(BracketPathRepository.class), formAssembler, MediaUrlsTest.passThrough(), null,
-                new TeamKits(mock(TeamSeasonKitRepository.class)), CLOCK, "Europe/Warsaw", Set.of(), true);
+                new TeamKits(mock(TeamSeasonKitRepository.class)), CLOCK, "Europe/Warsaw", Set.of(), Set.of(), true);
     }
 
     private static League league(long apiId, String name) {
@@ -205,6 +205,39 @@ class FootballApiImplCompetitionsTest {
         assertThat(api().competitions().getFirst().seasonLabel())
                 .as("a league played within one calendar year is not a summer tournament")
                 .isEqualTo("2026");
+    }
+
+    @Test
+    void competitions_anAutumnStartWhoseLaterRoundsAreNotScheduledYetHasTwoYears() {
+        League conference = league(848L, "UEFA Europa Conference League");
+        League nations = league(5L, "UEFA Nations League");
+        when(leagueRepository.findAllByOrderByCountryNameAscNameAsc()).thenReturn(List.of(conference, nations));
+        when(seasonRepository.findCurrentWithLeague()).thenReturn(List.of(
+                Season.fromApi(conference, 2026, LocalDate.parse("2026-07-07"), LocalDate.parse("2026-12-17"), true),
+                Season.fromApi(nations, 2026, LocalDate.parse("2026-09-24"), LocalDate.parse("2026-11-17"), true)));
+
+        assertThat(api().competitions()).extracting(CompetitionInfo::seasonLabel)
+                .as("the provider ends the season at its last scheduled fixture, so before the knockout draw "
+                        + "an autumn start still reads as one calendar year")
+                .containsExactly("26/27", "26/27");
+    }
+
+    @Test
+    void competitions_flagsOnlyTheConfiguredNationalTeamTournaments() {
+        League worldCup = league(1L, "World Cup");
+        League nations = league(5L, "UEFA Nations League");
+        when(leagueRepository.findAllByOrderByCountryNameAscNameAsc()).thenReturn(List.of(worldCup, nations));
+        when(seasonRepository.findCurrentWithLeague()).thenReturn(List.of());
+
+        FootballApiImpl api = new FootballApiImpl(leagueRepository, seasonRepository, fixtureRepository,
+                fixtureEventRepository, playerRepository, null, standingRepository, playerStatisticRepository,
+                teamRepository, lineupRepository, fixtureStatisticRepository,
+                mock(BracketPathRepository.class), formAssembler, MediaUrlsTest.passThrough(), null,
+                new TeamKits(mock(TeamSeasonKitRepository.class)), CLOCK, "Europe/Warsaw", Set.of(), Set.of(1L, 4L),
+                true);
+
+        assertThat(api.competitions()).extracting(CompetitionInfo::nationalTeamTournament)
+                .containsExactly(true, false);
     }
 
     @Test

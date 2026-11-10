@@ -33,6 +33,10 @@ public record CompetitionInfo(
         Integer previousSeasonYear,
         @Schema(description = "Label of the previous season, in the same form as seasonLabel, null with "
                 + "previousSeasonYear", example = "25/26")
-        String previousSeasonLabel
+        String previousSeasonLabel,
+        @Schema(description = "True for a national-team finals tournament (World Cup, Euro, Copa America), "
+                + "which goes by its year. False for club competitions and for the Nations League, which runs "
+                + "across two years like a club season. Read this rather than the shape of seasonLabel")
+        boolean nationalTeamTournament
 ) {
 }

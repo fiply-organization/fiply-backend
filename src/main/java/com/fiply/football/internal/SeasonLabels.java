@@ -2,6 +2,8 @@ package com.fiply.football.internal;
 
 import com.fiply.football.internal.domain.Season;
 
+import java.time.Month;
+
 final class SeasonLabels {
 
     private SeasonLabels() {
@@ -12,7 +14,7 @@ final class SeasonLabels {
             return null;
         }
         int year = season.getYear();
-        if (startsInItsYearAndEndsInTheNext(season)) {
+        if (spansTwoYears(season)) {
             return crossYearLabel(year);
         }
         return String.valueOf(year);
@@ -22,10 +24,14 @@ final class SeasonLabels {
         return "%02d/%02d".formatted(firstYear % 100, (firstYear + 1) % 100);
     }
 
-    private static boolean startsInItsYearAndEndsInTheNext(Season season) {
+    private static boolean spansTwoYears(Season season) {
         return season.getStartDate() != null
                 && season.getEndDate() != null
                 && season.getStartDate().getYear() == season.getYear()
-                && season.getEndDate().getYear() > season.getYear();
+                && (season.getEndDate().getYear() > season.getYear() || startsInSecondHalfOfYear(season));
+    }
+
+    private static boolean startsInSecondHalfOfYear(Season season) {
+        return season.getStartDate().getMonth().compareTo(Month.JULY) >= 0;
     }
 }
