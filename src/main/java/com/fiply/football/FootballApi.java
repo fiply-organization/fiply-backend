@@ -1,5 +1,6 @@
 package com.fiply.football;
 
+import com.fiply.shared.game.CompetitionSeason;
 import com.fiply.shared.game.SeasonMarketType;
 
 import java.time.LocalDate;
@@ -24,9 +25,9 @@ public interface FootballApi {
 
     Optional<FixtureInfo> fixture(long fixtureApiId);
 
-    List<PlayerCandidate> fixtureSquads(long fixtureApiId);
+    Optional<List<PlayerCandidate>> fixtureSquads(long fixtureApiId);
 
-    List<FixtureEventInfo> fixtureEvents(long fixtureApiId);
+    Optional<List<FixtureEventInfo>> fixtureEvents(long fixtureApiId);
 
     Optional<FixtureLineups> fixtureLineups(long fixtureApiId);
 
@@ -39,6 +40,8 @@ public interface FootballApi {
     List<SeasonInfo> currentSeasons();
 
     Optional<SeasonInfo> season(long leagueApiId, int seasonYear);
+
+    List<SeasonInfo> seasons(Collection<CompetitionSeason> seasons);
 
     Set<Long> seasonTeamApiIds(long leagueApiId);
 

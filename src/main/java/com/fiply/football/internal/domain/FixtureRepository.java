@@ -108,15 +108,6 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
     List<Fixture> findFinishedFinalCandidates(@Param("season") Season season);
 
     @Query("""
-            select distinct f.season.id from Fixture f
-            where f.season in :seasons
-              and (lower(f.round) like '%final%'
-                   or lower(f.round) like '%knockout%'
-                   or lower(f.round) like '%round of%')
-            """)
-    Set<Long> findSeasonIdsWithKnockoutRounds(@Param("seasons") Collection<Season> seasons);
-
-    @Query("""
             select f from Fixture f
             join fetch f.homeTeam
             join fetch f.awayTeam

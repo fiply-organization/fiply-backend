@@ -29,9 +29,13 @@ import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
 class CompetitionCountsQueryTest {
@@ -72,7 +76,7 @@ class CompetitionCountsQueryTest {
                 item(300, LA_LIGA, FixtureState.LIVE, NOW.minusMinutes(30)),
                 item(400, PREMIER_LEAGUE, FixtureState.FINISHED, NOW.minusHours(3))
         ));
-        when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection())).thenReturn(List.of(
+        lenient().when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection())).thenReturn(List.of(
                 UserPrediction.exactScore(USER, 200, 2, 1)
         ));
     }
@@ -83,6 +87,7 @@ class CompetitionCountsQueryTest {
 
         assertThat(counts(service().competitionCounts(DATE, null, null, ZONE)))
                 .containsExactlyInAnyOrderEntriesOf(Map.of(LA_LIGA, 3, PREMIER_LEAGUE, 1));
+        verify(repository, never()).findByUserIdAndFixtureApiIdIn(any(), anyCollection());
     }
 
     @Test
@@ -125,7 +130,6 @@ class CompetitionCountsQueryTest {
                 item(100, LA_LIGA, FixtureState.UPCOMING, NOW.plusHours(2)),
                 item(400, PREMIER_LEAGUE, FixtureState.FINISHED, NOW.minusHours(3))
         ));
-        when(repository.findByUserIdAndFixtureApiIdIn(eq(USER), anyCollection())).thenReturn(List.of());
 
         assertThat(counts(service().competitionCounts(DATE, FixtureFilter.ALL, groupId, ZONE)))
                 .containsExactlyInAnyOrderEntriesOf(Map.of(PREMIER_LEAGUE, 1));

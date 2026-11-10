@@ -68,13 +68,12 @@ class FixtureControllerTest {
 
     @Test
     void players_ranksByAttackingOutputThenPositionThenNumber() throws Exception {
-        when(footballApi.fixture(555L)).thenReturn(Optional.of(fixtureInfo(555L)));
-        when(footballApi.fixtureSquads(555L)).thenReturn(List.of(
+        when(footballApi.fixtureSquads(555L)).thenReturn(Optional.of(List.of(
                 candidate(1L, "Keeper", "Goalkeeper", 1, 0, 0),
                 candidate(2L, "Defender", "Defender", 4, 0, 0),
                 candidate(3L, "Striker", "Attacker", 9, 5, 2),
                 candidate(4L, "Playmaker", "Midfielder", 8, 1, 6)
-        ));
+        )));
 
         mockMvc.perform(get("/api/fixtures/555/players"))
                 .andExpect(status().isOk())
@@ -86,12 +85,11 @@ class FixtureControllerTest {
 
     @Test
     void players_search_filtersByNameIgnoringCase() throws Exception {
-        when(footballApi.fixture(555L)).thenReturn(Optional.of(fixtureInfo(555L)));
-        when(footballApi.fixtureSquads(555L)).thenReturn(List.of(
+        when(footballApi.fixtureSquads(555L)).thenReturn(Optional.of(List.of(
                 candidate(1L, "Keeper", "Goalkeeper", 1, 0, 0),
                 candidate(3L, "Striker", "Attacker", 9, 5, 2),
                 candidate(4L, "Playmaker", "Midfielder", 8, 1, 6)
-        ));
+        )));
 
         mockMvc.perform(get("/api/fixtures/555/players").param("search", "KEEP"))
                 .andExpect(status().isOk())
@@ -101,13 +99,12 @@ class FixtureControllerTest {
 
     @Test
     void candidates_sendsEachPlayerOnceWithBothRankings() throws Exception {
-        when(footballApi.fixture(555L)).thenReturn(Optional.of(fixtureInfo(555L)));
-        when(footballApi.fixtureSquads(555L)).thenReturn(List.of(
+        when(footballApi.fixtureSquads(555L)).thenReturn(Optional.of(List.of(
                 candidate(1L, "Keeper", "Goalkeeper", 1, 0, 0),
                 candidate(2L, "Defender", "Defender", 4, 0, 0),
                 candidate(3L, "Striker", "Attacker", 9, 5, 2),
                 candidate(4L, "Playmaker", "Midfielder", 8, 1, 6)
-        ));
+        )));
 
         mockMvc.perform(get("/api/fixtures/555/candidates"))
                 .andExpect(status().isOk())
@@ -126,7 +123,6 @@ class FixtureControllerTest {
 
     @Test
     void candidates_unknownFixture_returnsNotFound() throws Exception {
-        when(footballApi.fixture(999L)).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/api/fixtures/999/candidates"))
                 .andExpect(status().isNotFound());
@@ -134,7 +130,6 @@ class FixtureControllerTest {
 
     @Test
     void players_unknownFixture_returnsNotFound() throws Exception {
-        when(footballApi.fixture(999L)).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/api/fixtures/999/players"))
                 .andExpect(status().isNotFound());
@@ -185,13 +180,12 @@ class FixtureControllerTest {
 
     @Test
     void events_returnsTimelineAsReturnedByTheApi() throws Exception {
-        when(footballApi.fixture(555L)).thenReturn(Optional.of(fixtureInfo(555L)));
-        when(footballApi.fixtureEvents(555L)).thenReturn(List.of(
+        when(footballApi.fixtureEvents(555L)).thenReturn(Optional.of(List.of(
                 new FixtureEventInfo(12, null, 10L, 7001L, "Scorer", 7002L, "Assister", "Goal", "Normal Goal",
                         MatchPeriod.FIRST_HALF),
                 new FixtureEventInfo(45, 2, 20L, 7003L, "Booked", null, null, "Card", "Yellow Card",
                         MatchPeriod.FIRST_HALF)
-        ));
+        )));
 
         mockMvc.perform(get("/api/fixtures/555/events"))
                 .andExpect(status().isOk())
@@ -205,7 +199,6 @@ class FixtureControllerTest {
 
     @Test
     void events_unknownFixture_returnsNotFound() throws Exception {
-        when(footballApi.fixture(999L)).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/api/fixtures/999/events"))
                 .andExpect(status().isNotFound());

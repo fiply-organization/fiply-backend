@@ -3,6 +3,7 @@ package com.fiply.predictions.internal;
 import com.fiply.predictions.BetOutcome;
 import com.fiply.predictions.PredictionToScore;
 import com.fiply.predictions.internal.domain.PredictionResult;
+import com.fiply.predictions.internal.domain.ScoredPrediction;
 import com.fiply.predictions.internal.domain.UserPointsTotal;
 import com.fiply.predictions.internal.domain.UserPrediction;
 import com.fiply.predictions.internal.domain.UserPredictionRepository;
@@ -17,7 +18,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -26,8 +26,11 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -49,24 +52,26 @@ class PredictionScoringApiImplTest {
         return new PredictionScoringApiImpl(repository, eventPublisher, CLOCK);
     }
 
+    private static ScoredPrediction pending(UUID userId) {
+        return new ScoredPrediction(UUID.randomUUID(), userId, null, 0, 0);
+    }
+
     @Test
     void applyOutcomes_writesOutcomesAndPublishesAbsoluteTotalPerUser() {
-        UserPrediction exact = UserPrediction.exactScore(USER_A, FIXTURE, 2, 1);
-        UserPrediction scorer = UserPrediction.scorer(USER_B, FIXTURE, 4003);
-        when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of(exact, scorer));
+        ScoredPrediction exact = pending(USER_A);
+        ScoredPrediction scorer = pending(USER_B);
+        when(repository.findScoresByFixtureApiId(FIXTURE)).thenReturn(List.of(exact, scorer));
         when(repository.sumGlobalPointsByUserIds(any())).thenReturn(List.of(
                 new UserPointsTotal(USER_A, 3L), new UserPointsTotal(USER_B, 0L)));
 
         service().applyOutcomes(FIXTURE, List.of(
-                new BetOutcome(exact.getId(), PredictionOutcome.EXACT_HIT, 3, 4),
-                new BetOutcome(scorer.getId(), PredictionOutcome.MISS, 0, 2)));
+                new BetOutcome(exact.id(), PredictionOutcome.EXACT_HIT, 3, 4),
+                new BetOutcome(scorer.id(), PredictionOutcome.MISS, 0, 2)));
 
-        assertThat(exact.getOutcome()).isEqualTo(PredictionOutcome.EXACT_HIT);
-        assertThat(exact.getResult()).isEqualTo(PredictionResult.WON);
-        assertThat(exact.getGlobalPoints()).isEqualTo(3);
-        assertThat(scorer.getResult()).isEqualTo(PredictionResult.LOST);
-        assertThat(scorer.getGlobalPoints()).isZero();
-
+        verify(repository).applyScoring(List.of(exact.id()), PredictionOutcome.EXACT_HIT, PredictionResult.WON, 3, 4,
+                OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC));
+        verify(repository).applyScoring(List.of(scorer.id()), PredictionOutcome.MISS, PredictionResult.LOST, 0, 2,
+                OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC));
         ArgumentCaptor<UserPointsRecalculatedEvent> events = ArgumentCaptor.forClass(UserPointsRecalculatedEvent.class);
         verify(eventPublisher, times(2)).publishEvent(events.capture());
         assertThat(events.getAllValues())
@@ -76,36 +81,30 @@ class PredictionScoringApiImplTest {
     }
 
     @Test
-    void applyOutcomes_isRerunnable_producingSameState() {
-        UserPrediction exact = UserPrediction.exactScore(USER_A, FIXTURE, 2, 1);
-        when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of(exact));
-        when(repository.sumGlobalPointsByUserIds(any())).thenReturn(List.of(new UserPointsTotal(USER_A, 3L)));
-        List<BetOutcome> outcomes = List.of(new BetOutcome(exact.getId(), PredictionOutcome.EXACT_HIT, 3, 4));
+    void applyOutcomes_betsWithTheSameScoreShareOneStatement() {
+        ScoredPrediction first = pending(USER_A);
+        ScoredPrediction second = pending(USER_B);
+        when(repository.findScoresByFixtureApiId(FIXTURE)).thenReturn(List.of(first, second));
+        when(repository.sumGlobalPointsByUserIds(any())).thenReturn(List.of());
 
-        service().applyOutcomes(FIXTURE, outcomes);
-        service().applyOutcomes(FIXTURE, outcomes);
+        service().applyOutcomes(FIXTURE, List.of(
+                new BetOutcome(first.id(), PredictionOutcome.MISS, 0, 4),
+                new BetOutcome(second.id(), PredictionOutcome.MISS, 0, 4)));
 
-        assertThat(exact.getGlobalPoints()).isEqualTo(3);
-        assertThat(exact.getResult()).isEqualTo(PredictionResult.WON);
+        verify(repository, times(1)).applyScoring(any(), any(), any(), anyInt(), anyInt(), any());
+        verify(repository).applyScoring(List.of(first.id(), second.id()), PredictionOutcome.MISS,
+                PredictionResult.LOST, 0, 4, OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC));
     }
 
     @Test
-    void applyOutcomes_aCorrectionKeepsTheOriginalSettlementStamp() {
-        UserPrediction exact = UserPrediction.exactScore(USER_A, FIXTURE, 2, 1);
-        when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of(exact));
-        when(repository.sumGlobalPointsByUserIds(any())).thenReturn(List.of(new UserPointsTotal(USER_A, 3L)));
-        service().applyOutcomes(FIXTURE, List.of(new BetOutcome(exact.getId(), PredictionOutcome.EXACT_HIT, 3, 4)));
-        OffsetDateTime firstSettlement = exact.getSettledAt();
+    void applyOutcomes_alreadyScoredBetsWriteAndPublishNothing() {
+        ScoredPrediction scored = new ScoredPrediction(UUID.randomUUID(), USER_A, PredictionOutcome.EXACT_HIT, 3, 4);
+        when(repository.findScoresByFixtureApiId(FIXTURE)).thenReturn(List.of(scored));
 
-        Clock threeDaysLater = Clock.fixed(NOW.plus(Duration.ofDays(3)), ZoneOffset.UTC);
-        new PredictionScoringApiImpl(repository, eventPublisher, threeDaysLater)
-                .applyOutcomes(FIXTURE, List.of(new BetOutcome(exact.getId(), PredictionOutcome.MISS, 0, 4)));
+        service().applyOutcomes(FIXTURE, List.of(new BetOutcome(scored.id(), PredictionOutcome.EXACT_HIT, 3, 4)));
 
-        assertThat(firstSettlement).isEqualTo(OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC));
-        assertThat(exact.getResult()).isEqualTo(PredictionResult.LOST);
-        assertThat(exact.getSettledAt())
-                .as("a correction must not drag an old bet back into the recent-settled window")
-                .isEqualTo(firstSettlement);
+        verify(repository, never()).applyScoring(any(), any(), any(), anyInt(), anyInt(), any());
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test

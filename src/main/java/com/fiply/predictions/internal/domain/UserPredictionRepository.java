@@ -3,6 +3,7 @@ package com.fiply.predictions.internal.domain;
 import com.fiply.predictions.OpenMatchBets;
 import com.fiply.predictions.PlayerRecordApi;
 import com.fiply.shared.game.BetType;
+import com.fiply.shared.game.PredictionOutcome;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -22,6 +23,25 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
     List<UserPrediction> findByUserIdAndFixtureApiIdIn(UUID userId, Collection<Long> fixtureApiIds);
 
     List<UserPrediction> findByFixtureApiId(long fixtureApiId);
+
+    @Query("""
+            select new com.fiply.predictions.internal.domain.ScoredPrediction(
+                       p.id, p.userId, p.outcome, p.globalPoints, p.maxPoints)
+            from UserPrediction p
+            where p.fixtureApiId = :fixtureApiId
+            """)
+    List<ScoredPrediction> findScoresByFixtureApiId(@Param("fixtureApiId") long fixtureApiId);
+
+    @Modifying
+    @Query("""
+            update UserPrediction p
+            set p.outcome = :outcome, p.result = :result, p.globalPoints = :globalPoints, p.maxPoints = :maxPoints,
+                p.settledAt = coalesce(p.settledAt, :now), p.updatedAt = :now
+            where p.id in :ids
+            """)
+    int applyScoring(@Param("ids") Collection<UUID> ids, @Param("outcome") PredictionOutcome outcome,
+                     @Param("result") PredictionResult result, @Param("globalPoints") int globalPoints,
+                     @Param("maxPoints") int maxPoints, @Param("now") OffsetDateTime now);
 
     List<UserPrediction> findByUserIdAndLeagueApiIdAndSeasonYear(UUID userId, long leagueApiId, int seasonYear);
 

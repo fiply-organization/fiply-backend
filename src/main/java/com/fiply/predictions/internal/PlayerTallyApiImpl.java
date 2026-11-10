@@ -65,15 +65,14 @@ class PlayerTallyApiImpl implements PlayerTallyApi {
             return Map.of();
         }
         List<CountedSeason> windows = seasons.stream().distinct().toList();
-        Map<CompetitionSeason, Optional<CompetitionPort.SeasonView>> views = new HashMap<>();
+        Map<CompetitionSeason, CompetitionPort.SeasonView> views = competitionPort.seasons(
+                windows.stream().map(CountedSeason::season).collect(Collectors.toSet()));
         List<Object> args = new ArrayList<>();
         for (int index = 0; index < windows.size(); index++) {
             CountedSeason window = windows.get(index);
             CompetitionSeason season = window.season();
-            Optional<CompetitionPort.SeasonView> view = views.computeIfAbsent(season,
-                    key -> competitionPort.season(key.leagueApiId(), key.seasonYear()));
             args.addAll(List.of(index, season.leagueApiId(), season.seasonYear(), window.countedFrom(),
-                    String.join(",", marketsOpenAt(window.countedFrom(), view))));
+                    String.join(",", marketsOpenAt(window.countedFrom(), Optional.ofNullable(views.get(season))))));
         }
         args.addAll(userIds);
         String sql = """

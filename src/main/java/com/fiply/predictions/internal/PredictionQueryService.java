@@ -244,7 +244,7 @@ public class PredictionQueryService {
             return List.of();
         }
         Map<Long, Long> counts = fixtures.stream()
-                .filter(matching(filter, predictionsByFixture(userId, apiIdsOf(fixtures))))
+                .filter(matching(filter, predictionsFilterReads(filter, userId, fixtures)))
                 .collect(Collectors.groupingBy(FixturePort.FixtureListItem::leagueApiId, Collectors.counting()));
         return counts.entrySet().stream()
                 .map(entry -> new CompetitionDayCount(entry.getKey(), entry.getValue().intValue()))
@@ -262,7 +262,7 @@ public class PredictionQueryService {
         }
         Set<Long> followed = groupContextPort.leaguesTrackedByAnyGroup(userId);
         Map<LocalDate, List<FixturePort.FixtureListItem>> byDay = fixtures.stream()
-                .filter(matching(filter, predictionsByFixture(userId, apiIdsOf(fixtures))))
+                .filter(matching(filter, predictionsFilterReads(filter, userId, fixtures)))
                 .collect(Collectors.groupingBy(FixturePort.FixtureListItem::matchDay, TreeMap::new, Collectors.toList()));
         List<FixtureDays.DayMarker> markers = byDay.entrySet().stream()
                 .map(day -> new FixtureDays.DayMarker(day.getKey(),
@@ -298,6 +298,14 @@ public class PredictionQueryService {
     private Map<Long, List<UserPrediction>> predictionsByFixture(UUID userId, List<Long> fixtureIds) {
         return repository.findByUserIdAndFixtureApiIdIn(userId, fixtureIds).stream()
                 .collect(Collectors.groupingBy(UserPrediction::getFixtureApiId));
+    }
+
+    private Map<Long, List<UserPrediction>> predictionsFilterReads(FixtureFilter filter, UUID userId,
+                                                                   List<FixturePort.FixtureListItem> fixtures) {
+        if (filter == null || filter == FixtureFilter.ALL || filter == FixtureFilter.LIVE) {
+            return Map.of();
+        }
+        return predictionsByFixture(userId, apiIdsOf(fixtures));
     }
 
     private static List<Long> apiIdsOf(List<FixturePort.FixtureListItem> fixtures) {

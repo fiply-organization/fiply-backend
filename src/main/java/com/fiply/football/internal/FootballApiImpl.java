@@ -56,6 +56,7 @@ import com.fiply.football.internal.domain.Season;
 import com.fiply.football.internal.domain.SeasonRepository;
 import com.fiply.football.internal.domain.SeasonTableShape;
 import com.fiply.football.internal.domain.Standing;
+import com.fiply.shared.game.CompetitionSeason;
 import com.fiply.shared.game.SeasonMarketType;
 import com.fiply.football.internal.domain.StandingRepository;
 import com.fiply.football.internal.domain.Team;
@@ -178,14 +179,18 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
+    @Cacheable(cacheNames = FootballCacheConfig.COMPETITIONS, key = "'all'")
     public List<CompetitionInfo> competitions() {
         Map<Long, Season> currentSeasons = seasonRepository.findCurrentWithLeague().stream()
                 .collect(Collectors.toMap(season -> season.getLeague().getApiId(), Function.identity(), (first, second) -> first));
         Map<Long, SeasonTableShape> shapes = tableShapes(currentSeasons.values());
-        Set<Long> withKnockout = fixtureRepository.findSeasonIdsWithKnockoutRounds(currentSeasons.values());
         Map<Long, List<RoundTally>> rounds = currentSeasons.isEmpty() ? Map.of()
                 : fixtureRepository.findRoundTallies(currentSeasons.values()).stream()
                         .collect(Collectors.groupingBy(RoundTally::seasonId));
+        Set<Long> withKnockout = rounds.entrySet().stream()
+                .filter(entry -> entry.getValue().stream().anyMatch(tally -> isKnockoutRound(tally.round())))
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toSet());
         Map<Long, Season> previousSeasons = previousSeasons(currentSeasons);
         return leagueRepository.findAllByOrderByCountryNameAscNameAsc().stream()
                 .map(league -> toCompetitionInfo(league, currentSeasons.get(league.getApiId()),
@@ -265,9 +270,9 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
-    @Cacheable(cacheNames = FootballCacheConfig.FIXTURE_SQUADS, key = "#a0")
-    public List<PlayerCandidate> fixtureSquads(long fixtureApiId) {
-        return fixtureRepository.findDetailedByApiId(fixtureApiId).map(this::squadOf).orElseGet(List::of);
+    @Cacheable(cacheNames = FootballCacheConfig.FIXTURE_SQUADS, key = "#a0", unless = "#result == null")
+    public Optional<List<PlayerCandidate>> fixtureSquads(long fixtureApiId) {
+        return fixtureRepository.findDetailedByApiId(fixtureApiId).map(this::squadOf);
     }
 
     private List<PlayerCandidate> squadOf(Fixture fixture) {
@@ -326,13 +331,12 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
-    public List<FixtureEventInfo> fixtureEvents(long fixtureApiId) {
+    public Optional<List<FixtureEventInfo>> fixtureEvents(long fixtureApiId) {
         return fixtureRepository.findDetailedByApiId(fixtureApiId)
                 .map(fixture -> fixtureEventRepository.findByFixture(fixture).stream()
                         .sorted(TIMELINE_ORDER)
                         .map(FootballApiImpl::toEventInfo)
-                        .toList())
-                .orElseGet(List::of);
+                        .toList());
     }
 
     @Override
@@ -387,6 +391,27 @@ public class FootballApiImpl implements FootballApi {
         return seasonRepository.findByLeague_ApiIdAndYear(leagueApiId, seasonYear)
                 .map(season -> toSeasonInfo(season, tableShapes(List.of(season)),
                         leaguePhaseSchedules(List.of(season))));
+    }
+
+    @Override
+    public List<SeasonInfo> seasons(Collection<CompetitionSeason> wanted) {
+        if (wanted.isEmpty()) {
+            return List.of();
+        }
+        Set<CompetitionSeason> keys = Set.copyOf(wanted);
+        List<Season> seasons = seasonRepository.findWithLeagueByLeagueApiIdsAndYears(
+                        keys.stream().map(CompetitionSeason::leagueApiId).collect(Collectors.toSet()),
+                        keys.stream().map(CompetitionSeason::seasonYear).collect(Collectors.toSet())).stream()
+                .filter(season -> keys.contains(new CompetitionSeason(season.getLeague().getApiId(), season.getYear())))
+                .toList();
+        if (seasons.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, SeasonTableShape> shapes = tableShapes(seasons);
+        Map<Long, LeaguePhaseSchedule> schedules = leaguePhaseSchedules(seasons);
+        return seasons.stream()
+                .map(season -> toSeasonInfo(season, shapes, schedules))
+                .toList();
     }
 
     @Override
@@ -1050,6 +1075,11 @@ public class FootballApiImpl implements FootballApi {
 
     private static OffsetDateTime dayStart(LocalDate date, ZoneId zone) {
         return date.atStartOfDay(zone).toOffsetDateTime();
+    }
+
+    private static boolean isKnockoutRound(String round) {
+        String name = round.toLowerCase(Locale.ROOT);
+        return name.contains("final") || name.contains("knockout") || name.contains("round of");
     }
 
     private CompetitionInfo toCompetitionInfo(League league, Season currentSeason, Season previousSeason,

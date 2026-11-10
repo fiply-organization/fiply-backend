@@ -82,9 +82,8 @@ class FixtureController {
                                           + "assists, ASSIST ranks by season assists first. EXACT_SCORE and CARDS "
                                           + "rank like SCORER")
                                   @RequestParam(required = false) BetType market) {
-        footballApi.fixture(id).orElseThrow(() -> new FixtureNotFoundException(id));
         String needle = SearchText.fold(search);
-        return footballApi.fixtureSquads(id).stream()
+        return footballApi.fixtureSquads(id).orElseThrow(() -> new FixtureNotFoundException(id)).stream()
                 .filter(candidate -> candidate.name() != null && SearchText.fold(candidate.name()).contains(needle))
                 .sorted(market == BetType.ASSIST ? ASSIST_ORDER : CANDIDATE_ORDER)
                 .toList();
@@ -99,8 +98,8 @@ class FixtureController {
     @EdgeCached
     @GetMapping("/{id}/candidates")
     MatchCandidates candidates(@Parameter(description = "Fixture apiId") @PathVariable long id) {
-        footballApi.fixture(id).orElseThrow(() -> new FixtureNotFoundException(id));
-        List<PlayerCandidate> squads = footballApi.fixtureSquads(id).stream()
+        List<PlayerCandidate> squads = footballApi.fixtureSquads(id)
+                .orElseThrow(() -> new FixtureNotFoundException(id)).stream()
                 .filter(candidate -> candidate.name() != null)
                 .toList();
         List<PlayerCandidate> scorers = squads.stream().sorted(CANDIDATE_ORDER).toList();
@@ -153,7 +152,6 @@ class FixtureController {
     @ApiResponse(responseCode = "404", description = "Fixture not found")
     @GetMapping("/{id}/events")
     List<FixtureEventInfo> events(@Parameter(description = "Fixture apiId") @PathVariable long id) {
-        footballApi.fixture(id).orElseThrow(() -> new FixtureNotFoundException(id));
-        return footballApi.fixtureEvents(id);
+        return footballApi.fixtureEvents(id).orElseThrow(() -> new FixtureNotFoundException(id));
     }
 }

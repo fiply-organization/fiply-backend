@@ -34,7 +34,7 @@ class FootballFixtureAdapter implements FixturePort {
 
     @Override
     public Set<Long> squadPlayerApiIds(long fixtureApiId) {
-        return footballApi.fixtureSquads(fixtureApiId).stream()
+        return footballApi.fixtureSquads(fixtureApiId).orElseGet(List::of).stream()
                 .map(PlayerCandidate::apiId)
                 .collect(Collectors.toUnmodifiableSet());
     }

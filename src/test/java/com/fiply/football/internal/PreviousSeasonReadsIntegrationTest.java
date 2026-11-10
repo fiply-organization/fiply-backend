@@ -1,5 +1,8 @@
 package com.fiply.football.internal;
 
+import java.util.List;
+import com.fiply.football.SeasonInfo;
+import com.fiply.shared.game.CompetitionSeason;
 import com.fiply.IntegrationTest;
 import com.fiply.football.BracketView;
 import com.fiply.football.CompetitionInfo;
@@ -160,5 +163,16 @@ class PreviousSeasonReadsIntegrationTest {
 
         assertThat(bracket.seasonYear()).isEqualTo(2025);
         assertThat(bracket.seasonLabel()).isEqualTo("25/26");
+    }
+
+    @Test
+    void seasonsReadsExactlyTheAskedPairsInOneCall() {
+        assertThat(footballApi.seasons(List.of(
+                        new CompetitionSeason(LEAGUE, 2026),
+                        new CompetitionSeason(LEAGUE, 2024),
+                        new CompetitionSeason(LEAGUE, 2019),
+                        new CompetitionSeason(LEAGUE + 1000, 2025))))
+                .extracting(SeasonInfo::year)
+                .containsExactlyInAnyOrder(2026, 2024);
     }
 }

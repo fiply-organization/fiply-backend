@@ -7,6 +7,7 @@ import com.fiply.predictions.internal.port.CompetitionPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import com.fiply.shared.game.CompetitionSeason;
 import com.fiply.shared.game.SeasonMarketType;
 
 import java.util.Collection;
@@ -31,6 +32,13 @@ class FootballCompetitionAdapter implements CompetitionPort {
     @Override
     public Optional<SeasonView> season(long leagueApiId, int seasonYear) {
         return footballApi.season(leagueApiId, seasonYear).map(FootballCompetitionAdapter::toView);
+    }
+
+    @Override
+    public Map<CompetitionSeason, SeasonView> seasons(Collection<CompetitionSeason> seasons) {
+        return footballApi.seasons(seasons).stream()
+                .collect(Collectors.toMap(season -> new CompetitionSeason(season.leagueApiId(), season.year()),
+                        FootballCompetitionAdapter::toView, (first, second) -> first));
     }
 
     @Override

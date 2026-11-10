@@ -1,6 +1,7 @@
 package com.fiply.predictions.internal.port;
 
 import com.fiply.football.FixtureLineups;
+import com.fiply.shared.game.CompetitionSeason;
 import com.fiply.shared.game.SeasonMarketType;
 
 import java.time.OffsetDateTime;
@@ -17,6 +18,8 @@ public interface CompetitionPort {
     List<CompetitionSeasonView> currentSeasons();
 
     Optional<SeasonView> season(long leagueApiId, int seasonYear);
+
+    Map<CompetitionSeason, SeasonView> seasons(Collection<CompetitionSeason> seasons);
 
     Set<Long> seasonTeamApiIds(long leagueApiId);
 
