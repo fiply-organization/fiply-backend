@@ -24,6 +24,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.time.Instant;
 import java.util.List;
+import java.net.URI;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -172,5 +173,22 @@ class AdminRoleIntegrationTest {
                         .with(jwt().jwt(token -> token.subject(BOSS_B.toString()))
                                 .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void aPercentEncodedAdminPathStillChecksTheRoleInTheDatabase() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .addFilters(adminRoleFilter)
+                .build();
+        jdbcTemplate.update("update users set role = 'USER' where id = ?", BOSS_B);
+        try {
+            mockMvc.perform(get(URI.create("/api/%61dmin/jobs"))
+                            .with(jwt().jwt(token -> token.subject(BOSS_B.toString()))
+                                    .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                    .andExpect(status().isForbidden());
+        } finally {
+            jdbcTemplate.update("update users set role = 'ADMIN' where id = ?", BOSS_B);
+        }
     }
 }

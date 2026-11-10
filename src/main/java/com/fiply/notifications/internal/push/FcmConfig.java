@@ -25,13 +25,20 @@ import java.util.Base64;
 class FcmConfig {
 
     private static final String APP_NAME = "fiply-fcm";
+    private static final int CONNECT_TIMEOUT_MILLIS = 5_000;
+    private static final int READ_TIMEOUT_MILLIS = 10_000;
+    private static final int WRITE_TIMEOUT_MILLIS = 10_000;
 
     @Bean
     FirebaseMessaging firebaseMessaging(@Value("${fcm.credentials-path:}") String credentialsPath,
                                         @Value("${fcm.credentials-base64:}") String credentialsBase64) throws IOException {
         try (InputStream credentials = openCredentials(credentialsPath, credentialsBase64)) {
             GoogleCredentials googleCredentials = GoogleCredentials.fromStream(credentials);
-            FirebaseOptions.Builder builder = FirebaseOptions.builder().setCredentials(googleCredentials);
+            FirebaseOptions.Builder builder = FirebaseOptions.builder()
+                    .setCredentials(googleCredentials)
+                    .setConnectTimeout(CONNECT_TIMEOUT_MILLIS)
+                    .setReadTimeout(READ_TIMEOUT_MILLIS)
+                    .setWriteTimeout(WRITE_TIMEOUT_MILLIS);
             if (googleCredentials instanceof ServiceAccountCredentials serviceAccount) {
                 builder.setProjectId(serviceAccount.getProjectId());
             }

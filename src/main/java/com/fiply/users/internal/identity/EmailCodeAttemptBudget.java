@@ -1,6 +1,7 @@
 package com.fiply.users.internal.identity;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.core.script.RedisScript;
@@ -8,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 class EmailCodeAttemptBudget {
@@ -26,8 +28,14 @@ class EmailCodeAttemptBudget {
     private final AuthProperties properties;
 
     int spendOne(String email, EmailCodePurpose purpose, int allowed) {
-        Long used = redis.execute(COUNT_IN_WINDOW, List.of(key(email, purpose)),
-                String.valueOf(properties.emailCodeTtl().toMillis()));
+        Long used;
+        try {
+            used = redis.execute(COUNT_IN_WINDOW, List.of(key(email, purpose)),
+                    String.valueOf(properties.emailCodeTtl().toMillis()));
+        } catch (RuntimeException e) {
+            log.warn("Email code attempt budget unavailable, reporting the full allowance: {}", e.getMessage());
+            return allowed;
+        }
         if (used == null) {
             return allowed;
         }
@@ -35,7 +43,11 @@ class EmailCodeAttemptBudget {
     }
 
     void refill(String email, EmailCodePurpose purpose) {
-        redis.delete(key(email, purpose));
+        try {
+            redis.delete(key(email, purpose));
+        } catch (RuntimeException e) {
+            log.warn("Email code attempt budget refill failed: {}", e.getMessage());
+        }
     }
 
     private static String key(String email, EmailCodePurpose purpose) {

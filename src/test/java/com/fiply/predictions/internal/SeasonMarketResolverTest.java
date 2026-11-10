@@ -1,5 +1,6 @@
 package com.fiply.predictions.internal;
 
+import com.fiply.predictions.internal.domain.PendingSeason;
 import com.fiply.predictions.internal.domain.PredictionResult;
 import com.fiply.predictions.internal.domain.SeasonMarketResult;
 import com.fiply.predictions.internal.domain.SeasonMarketResultRepository;
@@ -17,6 +18,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -65,7 +67,7 @@ class SeasonMarketResolverTest {
 
     private SeasonMarketResolver resolver() {
         return new SeasonMarketResolver(predictionRepository, resultRepository, competitionPort,
-                groupContextPort, eventPublisher, CLOCK);
+                groupContextPort, eventPublisher, TransactionOperations.withoutTransaction(), CLOCK);
     }
 
     private void seasonEndedWithChampion() {
@@ -89,6 +91,25 @@ class SeasonMarketResolverTest {
 
         verify(resultRepository, never()).save(any());
         verify(predictionRepository, never()).findByLeagueApiIdAndSeasonYear(LEAGUE, YEAR);
+    }
+
+    @Test
+    void aSeasonThatFailsToSettleDoesNotStopTheOthers() {
+        long brokenLeague = 1002L;
+        when(predictionRepository.findSeasonsAwaitingSettlement()).thenReturn(List.of(
+                new PendingSeason(brokenLeague, YEAR), new PendingSeason(LEAGUE, YEAR)));
+        when(competitionPort.finishedSeasonOutcome(brokenLeague, YEAR))
+                .thenThrow(new IllegalStateException("broken season"));
+        seasonEndedWithChampion();
+        aLeagueTitlePaysThirty();
+        UserPrediction hit = pick(WINNER_USER, CHAMPION);
+        when(predictionRepository.findByLeagueApiIdAndSeasonYear(LEAGUE, YEAR)).thenReturn(List.of(hit));
+        when(resultRepository.findByLeagueApiIdAndSeasonYearAndMarketTypeOrderById(
+                LEAGUE, YEAR, SeasonMarketType.COMPETITION_WINNER)).thenReturn(List.of());
+
+        assertThat(resolver().resolveSettledSeasons()).isEqualTo(1);
+
+        assertThat(hit.getResult()).isEqualTo(PredictionResult.WON);
     }
 
     @Test

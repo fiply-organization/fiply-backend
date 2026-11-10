@@ -120,12 +120,10 @@ public class EmailCodeService {
         if (entry == null || !entry.isUsable(now, MAX_ATTEMPTS) || (userId != null && !entry.belongsTo(userId))) {
             throw rejected(email, purpose, entry != null && entry.isExpired(now));
         }
-        if (!entry.matches(Tokens.sha256Hex(code))) {
-            attempts.countFailure(entry.getId());
+        if (!attempts.claim(entry.getId(), MAX_ATTEMPTS, now) || !entry.matches(Tokens.sha256Hex(code))
+                || repository.markConsumed(entry.getId(), now) == 0) {
             throw rejected(email, purpose, false);
         }
-        entry.consume(now);
-        repository.save(entry);
     }
 
     private InvalidCredentialsException rejected(String email, EmailCodePurpose purpose, boolean expired) {

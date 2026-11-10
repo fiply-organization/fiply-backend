@@ -187,7 +187,12 @@ wchodzi** — klucze Redisa (limit wysyłek, licznik prób) i wiersze kodów bio
 `/api/auth/email/start` **zawsze zwraca 200** — no-leak istnienia konta. Weryfikacja kodu
 ma limit prób (5) — licznik zapisuje `EmailCodeAttempts` w **`REQUIRES_NEW`**, bo przy zmianie
 maila woła go metoda `@Transactional`, której rollback po odrzuceniu kodu **kasował licznik razem
-z odmową** i bezpiecznik nigdy nie przepalał (poprawione 2026-08-23 po przeglądzie). Trzymaj tę własność przy każdej zmianie; do domknięcia zostaje
+z odmową** i bezpiecznik nigdy nie przepalał (poprawione 2026-08-23 po przeglądzie). **Próbę zajmuje się przed
+porównaniem kodu, a kod zużywa jedną instrukcją** (audyt 2026-11, A1): `claimAttempt` to
+`UPDATE … SET attempts = attempts + 1 WHERE attempts < 5 AND consumed_at IS NULL AND expires_at > now`, `markConsumed` to
+`UPDATE … SET consumed_at WHERE consumed_at IS NULL`, a 0 wierszy to odmowa. Sprawdzenie w Javie i zapis osobno dawały
+~N prób przy N równoległych żądaniach i dwie sesje z jednego kodu; dwa równoległe „zweryfikuj” z poprawnym kodem to
+teraz jeden sukces i jedno 401 (decyzja usera 2026-11-10, D-24). Trzymaj tę własność przy każdej zmianie; do domknięcia zostaje
 ujednolicenie komunikatu konfliktu (anty-enumeracja, `docs/todo.md` §6 K1).
 
 **Maile wychodzą wyłącznie przez `config.mail.MailOutbox`** (2026-10-11, do `config` przeniesiony 2026-10-29): HTML w barwach aplikacji
@@ -549,7 +554,9 @@ tabeli katalogu nie ma. Progi (20 200 / 100 000 / 550 000) zna wyłącznie front
 
 `DELETE /api/me/account` **anonimizuje** (§8), nie kasuje: `login`/`email` na wartości
 techniczne, awatar (`avatar_*`) na `null`, `status = DELETED`, kasacja `user_identities` (żaden dostawca
-nie wejdzie już na to konto) i rewokacja refresh tokenów. **Punkty i predykcje zostają** — inaczej
+nie wejdzie już na to konto), rewokacja refresh tokenów i kasacja kodów z maila (własnych i `LOGIN` na ten adres —
+inaczej adres zostawał w `email_login_codes`). Wygasłe refresh tokeny i kody (dobę po `expires_at`) kasuje nocny
+`ExpiredCredentialsCleanupJob` (05:20). **Punkty i predykcje zostają** — inaczej
 posypałyby się cudze rankingi.
 
 **Sprzątanie w innych modułach idzie zdarzeniem `UserDeletedEvent`, nie zapytaniem.** `users`

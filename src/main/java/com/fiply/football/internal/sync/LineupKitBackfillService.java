@@ -4,7 +4,6 @@ import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.client.config.ApiFootballQuota;
 import com.fiply.football.internal.client.dto.fixture.FixtureDto;
 import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
-import com.fiply.football.internal.client.exception.ApiFootballException;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.gateway.FixtureApiClient;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +13,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 import java.util.Map;
@@ -71,7 +69,7 @@ public class LineupKitBackfillService {
             } catch (ApiFootballBackoffException e) {
                 log.warn("Kit backfill stopped after {} matches: {}", done, e.getMessage());
                 return;
-            } catch (ApiFootballException | RestClientException e) {
+            } catch (RuntimeException e) {
                 log.warn("Kit backfill failed for {} matches: {}", chunk.size(), e.getMessage());
                 continue;
             }
@@ -82,8 +80,12 @@ public class LineupKitBackfillService {
                             fixtureApiId);
                     continue;
                 }
-                lineupWriter.recordKits(fixtureApiId, fixture == null ? List.of() : fixture.lineups());
-                done++;
+                try {
+                    lineupWriter.recordKits(fixtureApiId, fixture == null ? List.of() : fixture.lineups());
+                    done++;
+                } catch (RuntimeException e) {
+                    log.error("Kit backfill failed for fixture apiId={}", fixtureApiId, e);
+                }
             }
         }
         log.info("Kit backfill looked up {} of {} matches whose line-ups had no kit colours yet", done, pending.size());

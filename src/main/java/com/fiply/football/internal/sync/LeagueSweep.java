@@ -1,10 +1,8 @@
 package com.fiply.football.internal.sync;
 
 import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
-import com.fiply.football.internal.client.exception.ApiFootballException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.OptimisticLockingFailureException;
-import org.springframework.web.client.RestClientException;
 
 import java.util.function.LongConsumer;
 
@@ -26,7 +24,7 @@ final class LeagueSweep {
                 return;
             } catch (OptimisticLockingFailureException e) {
                 log.warn("{} hit a concurrent update for league apiId={}, retrying on the next run", job, leagueApiId);
-            } catch (ApiFootballException | RestClientException e) {
+            } catch (RuntimeException e) {
                 log.error("{} failed for league apiId={}", job, leagueApiId, e);
             }
         }

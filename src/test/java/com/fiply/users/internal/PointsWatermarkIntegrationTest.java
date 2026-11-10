@@ -95,6 +95,31 @@ class PointsWatermarkIntegrationTest {
                 .isEqualTo(42);
     }
 
+    @Test
+    void aProfileChangeDoesNotWriteBackPointsSettledMeanwhile() throws Exception {
+        UUID userId = freshUser();
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        try {
+            transactionTemplate.executeWithoutResult(status -> {
+                User loaded = userRepository.findById(userId).orElseThrow();
+                try {
+                    executor.submit(() -> transactionTemplate.execute(settled ->
+                            userRepository.applyPointsIfNewer(userId, 42, NOON))).get();
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+                loaded.changeLanguage(Language.PL);
+            });
+        } finally {
+            executor.shutdownNow();
+        }
+
+        User stored = transactionTemplate.execute(status -> userRepository.findById(userId).orElseThrow());
+        assertThat(stored.getLanguage()).isEqualTo(Language.PL);
+        assertThat(stored.getPoints()).as("the profile write must not restore the points it read").isEqualTo(42);
+        assertThat(stored.getPointsCalculatedAt()).isEqualTo(NOON);
+    }
+
     private int pointsOf(UUID userId) {
         return transactionTemplate.execute(status -> userRepository.findById(userId).orElseThrow().getPoints());
     }

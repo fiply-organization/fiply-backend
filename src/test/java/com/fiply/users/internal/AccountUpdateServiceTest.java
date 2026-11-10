@@ -2,6 +2,7 @@ package com.fiply.users.internal;
 
 import com.fiply.shared.LedGroups;
 import com.fiply.shared.events.UserDeletedEvent;
+import com.fiply.users.internal.domain.EmailLoginCodeRepository;
 import com.fiply.users.internal.domain.RefreshToken;
 import com.fiply.users.internal.domain.RefreshTokenRepository;
 import com.fiply.users.internal.domain.Language;
@@ -67,6 +68,8 @@ class AccountUpdateServiceTest {
     @Mock
     RefreshTokenRepository refreshTokenRepository;
     @Mock
+    EmailLoginCodeRepository codeRepository;
+    @Mock
     ApplicationEventPublisher eventPublisher;
 
     private static final Instant NOW = Instant.parse("2026-08-22T10:00:00Z");
@@ -81,7 +84,7 @@ class AccountUpdateServiceTest {
         service = new AccountUpdateService(userRepository, identityRepository, refreshTokenRepository,
                 emailCodeService, emailChangeTicket, currentUserPort, clock,
                 new AccountProperties(Duration.ofDays(30), Duration.ofHours(24), Duration.ofDays(30)),
-                new AccountDeletion(identityRepository, refreshTokenRepository, eventPublisher, clock,
+                new AccountDeletion(identityRepository, refreshTokenRepository, codeRepository, eventPublisher, clock,
                         List.<LedGroups>of(userId -> List.copyOf(ledWithOthers))));
         player = User.provision("patryk", CURRENT_EMAIL, Language.EN);
         lenient().when(currentUserPort.currentUserId()).thenReturn(PLAYER);
@@ -454,6 +457,7 @@ class AccountUpdateServiceTest {
         assertThat(player.isDeleted()).isTrue();
         assertThat(token.isRevoked()).as("a live session must not survive the deletion").isTrue();
         verify(identityRepository).deleteAll(List.of(identity));
+        verify(codeRepository).deleteAllOfUser(player.getId(), CURRENT_EMAIL);
         verify(eventPublisher).publishEvent(new UserDeletedEvent(player.getId(), NOW));
     }
 

@@ -105,6 +105,20 @@ class AuthRateLimitFilterTest {
     }
 
     @Test
+    void aPercentEncodedAuthPathIsLimitedLikeThePlainOne() throws Exception {
+        countReturns(3L);
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/%61uth/email/start");
+        request.setRemoteAddr("1.2.3.4");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = mock(FilterChain.class);
+
+        filter().doFilter(request, response, chain);
+
+        verify(chain, never()).doFilter(any(), any());
+        assertThat(response.getStatus()).isEqualTo(429);
+    }
+
+    @Test
     void aGetOnAnAuthPathIsLimitedToo() throws Exception {
         countReturns(3L);
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/auth/social");
