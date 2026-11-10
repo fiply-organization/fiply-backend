@@ -181,7 +181,7 @@ class TeamKitsIntegrationTest {
     void theMatchSquadCarriesEachTeamsKitOfThisMatchAndATeamWithOneKitWearsItOnBothSides() {
         fixture(990504L, RIVAL, CLUB);
 
-        assertThat(footballApi.fixtureSquads(990504L))
+        assertThat(footballApi.fixtureSquads(990504L).orElseThrow())
                 .extracting(PlayerCandidate::apiId, PlayerCandidate::shirtNumber, candidate -> candidate.kit().outfield().shirt())
                 .containsExactlyInAnyOrder(
                         tuple(STRIKER, 9, "#0D1B5C"),
@@ -214,7 +214,7 @@ class TeamKitsIntegrationTest {
         assertThat(lineups.home().kit().outfield().shirt())
                 .as("and the home team wears its other kit instead")
                 .isEqualTo("#FFFFFF");
-        assertThat(footballApi.fixtureSquads(990506L))
+        assertThat(footballApi.fixtureSquads(990506L).orElseThrow())
                 .as("the squad wears the same kits as the line-ups")
                 .extracting(PlayerCandidate::apiId, candidate -> candidate.kit().outfield().shirt())
                 .containsExactly(tuple(STRIKER, "#FFFFFF"));

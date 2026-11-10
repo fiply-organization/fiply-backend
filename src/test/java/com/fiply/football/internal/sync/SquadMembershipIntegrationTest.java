@@ -95,8 +95,8 @@ class SquadMembershipIntegrationTest {
         writer.upsertSquad(squad(CLUB, player(WONDERKID, 19), player(CLUB_ONLY, 8)));
         writer.upsertSquad(squad(NATION, player(WONDERKID, 10)));
 
-        List<PlayerCandidate> clubMatch = footballApi.fixtureSquads(990201L);
-        List<PlayerCandidate> nationMatch = footballApi.fixtureSquads(990202L);
+        List<PlayerCandidate> clubMatch = footballApi.fixtureSquads(990201L).orElseThrow();
+        List<PlayerCandidate> nationMatch = footballApi.fixtureSquads(990202L).orElseThrow();
 
         assertThat(squadOf(clubMatch, CLUB))
                 .as("syncing the national squad after the club's used to move him out of the club")

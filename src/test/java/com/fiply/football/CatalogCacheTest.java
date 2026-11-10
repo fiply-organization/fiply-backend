@@ -36,7 +36,8 @@ class CatalogCacheTest {
                         + "serializer, which cannot write our records")
                 .contains("catalog-fixture-squads", "catalog-fixture-lineups", "catalog-fixture-statistics",
                         "catalog-fixture-form", "catalog-competition-leaders", "catalog-competition-standings",
-                        "catalog-competition-bracket", "catalog-fixture-day", "catalog-fixture-month");
+                        "catalog-competition-bracket", "catalog-fixture-day", "catalog-fixture-month",
+                        "catalog-competitions");
     }
 
     @Test
@@ -57,6 +58,18 @@ class CatalogCacheTest {
         assertThat(roundTrip("catalog-competition-bracket", bracket))
                 .as("nested lists of records are exactly what a generic serializer mangles")
                 .isEqualTo(bracket);
+    }
+
+    @Test
+    void competitionsSurviveTheRoundTrip() {
+        List<CompetitionInfo> competitions = List.of(
+                new CompetitionInfo(106L, "Ekstraklasa", "League", "logo", "Poland", "flag", 2026, "26/27", true,
+                        false, false, new SeasonProgress(0.4, 14, 34, null, null, LocalDate.parse("2026-07-18"),
+                        LocalDate.parse("2027-05-23")), 2025, "25/26", false),
+                new CompetitionInfo(1L, "World Cup", "Cup", null, "World", null, null, null, false, false, true,
+                        null, null, null, true));
+
+        assertThat(roundTrip("catalog-competitions", competitions)).isEqualTo(competitions);
     }
 
     @Test

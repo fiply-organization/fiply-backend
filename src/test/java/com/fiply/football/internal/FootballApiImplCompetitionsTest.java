@@ -102,7 +102,7 @@ class FootballApiImplCompetitionsTest {
                 FixtureEvent.fromApi(fixture, 120, null, 2L, 22L, "Second kick", null, null, "Goal", "Missed Penalty", "Penalty Shootout"),
                 FixtureEvent.fromApi(fixture, 10, null, 1L, 12L, "Opener", null, null, "Goal", "Normal Goal", null)));
 
-        List<FixtureEventInfo> timeline = api().fixtureEvents(1062L);
+        List<FixtureEventInfo> timeline = api().fixtureEvents(1062L).orElseThrow();
 
         assertThat(timeline).extracting(FixtureEventInfo::playerName)
                 .containsExactly("Opener", "Extra time", "First kick", "Second kick");

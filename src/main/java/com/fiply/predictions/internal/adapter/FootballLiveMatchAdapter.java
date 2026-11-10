@@ -24,7 +24,7 @@ class FootballLiveMatchAdapter implements LiveMatchPort {
 
     @Override
     public List<FixtureEventInfo> events(long fixtureApiId) {
-        return footballApi.fixtureEvents(fixtureApiId);
+        return footballApi.fixtureEvents(fixtureApiId).orElseGet(List::of);
     }
 
     @Override

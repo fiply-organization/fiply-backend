@@ -275,6 +275,10 @@ Cztery rzeczy trzymają to przy zdrowiu:
   C4). Lista niesie wynik na żywo, więc TTL jest krótszy niż odświeżanie aplikacji; wynik i tak
   przychodzi z API-Football co minutę. To, co zależy od gracza (moje grupy, moje typy), dokłada
   `predictions` już po odczycie z cache. Krawędź tych list nie cache'uje, bo endpointy wymagają tokenu.
+- **Lista rozgrywek (`competitions()`) ma cache `catalog-competitions`** (audyt 2026-11, C2) z domyślnym TTL
+  katalogu, jeden klucz dla wszystkich. Bez niego każde wejście na ekran rozgrywek i profil liczyły sześć
+  zapytań, dwa po wszystkich meczach bieżących sezonów. Flaga `hasKnockout` wychodzi z nazw rund,
+  które i tak czyta `findRoundTallies`.
 - **W testach cache jest wyłączony** (`spring.cache.type=none` w `@IntegrationTest`). Włączony
   sprawia, że testy zaczynają widzieć nawzajem swoje wyniki i psują się zależnie od kolejności.
 

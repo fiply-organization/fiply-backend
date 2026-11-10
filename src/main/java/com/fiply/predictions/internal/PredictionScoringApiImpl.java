@@ -5,8 +5,8 @@ import com.fiply.predictions.OpenMatchBets;
 import com.fiply.predictions.PredictionScoringApi;
 import com.fiply.predictions.PredictionToScore;
 import com.fiply.predictions.internal.domain.PredictionResult;
+import com.fiply.predictions.internal.domain.ScoredPrediction;
 import com.fiply.predictions.internal.domain.UserPointsTotal;
-import com.fiply.predictions.internal.domain.UserPrediction;
 import com.fiply.predictions.internal.domain.UserPredictionRepository;
 import com.fiply.shared.events.UserPointsRecalculatedEvent;
 import com.fiply.shared.game.PredictionOutcome;
@@ -20,6 +20,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -32,6 +33,8 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 class PredictionScoringApiImpl implements PredictionScoringApi {
+
+    private static final int UPDATE_CHUNK = 1000;
 
     private final UserPredictionRepository repository;
     private final ApplicationEventPublisher eventPublisher;
@@ -67,25 +70,24 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
         Set<UUID> changedUsers = new LinkedHashSet<>();
         Map<UUID, Integer> pointsPerUser = new LinkedHashMap<>();
         Map<UUID, Boolean> allVoided = new LinkedHashMap<>();
-        OffsetDateTime settledAt = OffsetDateTime.now(clock);
+        Map<Score, List<UUID>> toWrite = new LinkedHashMap<>();
 
-        for (UserPrediction prediction : repository.findByFixtureApiId(fixtureApiId)) {
-            BetOutcome outcome = byPredictionId.get(prediction.getId());
+        for (ScoredPrediction prediction : repository.findScoresByFixtureApiId(fixtureApiId)) {
+            BetOutcome outcome = byPredictionId.get(prediction.id());
             if (outcome == null) {
                 continue;
             }
+            accumulate(pointsPerUser, allVoided, prediction.userId(), outcome);
             if (alreadyScored(prediction, outcome)) {
-                accumulate(pointsPerUser, allVoided, prediction.getUserId(), outcome);
                 continue;
             }
-            prediction.applyScoring(outcome.outcome(), toResult(outcome.outcome()), outcome.globalPoints(),
-                    outcome.maxPoints(), settledAt);
-            changedUsers.add(prediction.getUserId());
-            accumulate(pointsPerUser, allVoided, prediction.getUserId(), outcome);
+            toWrite.computeIfAbsent(Score.of(outcome), score -> new ArrayList<>()).add(prediction.id());
+            changedUsers.add(prediction.userId());
         }
         if (changedUsers.isEmpty()) {
             return;
         }
+        write(toWrite, OffsetDateTime.now(clock));
         Instant calculatedAt = Instant.now(clock);
         Map<UUID, Long> totals = repository.sumGlobalPointsByUserIds(changedUsers).stream()
                 .collect(Collectors.toMap(UserPointsTotal::userId, UserPointsTotal::totalPoints));
@@ -99,10 +101,27 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
         eventPublisher.publishEvent(new FixtureSettled(fixtureApiId, settlements));
     }
 
-    private static boolean alreadyScored(UserPrediction prediction, BetOutcome outcome) {
-        return prediction.getOutcome() == outcome.outcome()
-                && prediction.getGlobalPoints() == outcome.globalPoints()
-                && prediction.getMaxPoints() == outcome.maxPoints();
+    private void write(Map<Score, List<UUID>> toWrite, OffsetDateTime settledAt) {
+        toWrite.forEach((score, ids) -> {
+            for (int from = 0; from < ids.size(); from += UPDATE_CHUNK) {
+                repository.applyScoring(ids.subList(from, Math.min(ids.size(), from + UPDATE_CHUNK)),
+                        score.outcome(), toResult(score.outcome()), score.globalPoints(), score.maxPoints(),
+                        settledAt);
+            }
+        });
+    }
+
+    private static boolean alreadyScored(ScoredPrediction prediction, BetOutcome outcome) {
+        return prediction.outcome() == outcome.outcome()
+                && prediction.globalPoints() == outcome.globalPoints()
+                && prediction.maxPoints() == outcome.maxPoints();
+    }
+
+    private record Score(PredictionOutcome outcome, int globalPoints, int maxPoints) {
+
+        static Score of(BetOutcome outcome) {
+            return new Score(outcome.outcome(), outcome.globalPoints(), outcome.maxPoints());
+        }
     }
 
     private static void accumulate(Map<UUID, Integer> pointsPerUser, Map<UUID, Boolean> allVoided,

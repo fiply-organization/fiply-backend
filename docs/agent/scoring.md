@@ -168,6 +168,12 @@ inaczej dwa pierwsze przeliczenia kolidowały na unikacie `player_rank_seasons`,
 się nieaktualnym stanem. **Każdy nowy kod, który publikuje `UserPointsRecalculatedEvent`, liczy sumę pod
 tą samą blokadą**; pilnuje tego `ConcurrentSettlementIntegrationTest`.
 
+**Pod blokadą zapis jest zbiorczy** (audyt 2026-11, C1): `applyOutcomes` czyta projekcję
+`ScoredPrediction` (bez encji), pomija typy o tym samym wyniku i punktach, a resztę zapisuje jednym
+`UPDATE … WHERE id IN` na każdą kombinację (wynik, punkty, maksimum), po 1000 id. `settled_at` bierze
+`coalesce` (korekta nie przesuwa pierwszego znacznika), `updated_at` ustawiamy jawnie, bo bulk update omija
+`@UpdateTimestamp`. Wcześniej był to jeden `UPDATE` na typ, czyli tysiące instrukcji pod globalną blokadą.
+
 **Co noc wszystkie sumy są publikowane od nowa** (decyzja usera 2026-09-24, `PointsReconciliation`,
 `predictions.points-reconciliation.cron`, domyślnie 04:45). Blokada zamyka przyczynę rozjazdu, ale
 nie naprawia rozjazdu już powstałego, a ranking w Redisie nie miał żadnej ścieżki odbudowy: pusty

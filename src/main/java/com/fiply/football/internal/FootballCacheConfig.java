@@ -1,6 +1,7 @@
 package com.fiply.football.internal;
 
 import com.fiply.football.BracketView;
+import com.fiply.football.CompetitionInfo;
 import com.fiply.football.CompetitionLeaders;
 import com.fiply.football.FixtureForm;
 import com.fiply.football.FixtureInfo;
@@ -34,6 +35,7 @@ class FootballCacheConfig {
     static final String COMPETITION_BRACKET = "catalog-competition-bracket";
     static final String FIXTURE_DAY = "catalog-fixture-day";
     static final String FIXTURE_MONTH = "catalog-fixture-month";
+    static final String COMPETITIONS = "catalog-competitions";
 
     @Bean
     RedisCacheManagerBuilderCustomizer catalogCaches(RedisCacheConfiguration defaults, ObjectMapper objectMapper,
@@ -56,6 +58,8 @@ class FootballCacheConfig {
                         typed(defaults, objectMapper, types.constructCollectionType(List.class, StandingRow.class)))
                 .withCacheConfiguration(COMPETITION_BRACKET,
                         typed(defaults, objectMapper, types.constructType(BracketView.class)))
+                .withCacheConfiguration(COMPETITIONS,
+                        typed(defaults, objectMapper, types.constructCollectionType(List.class, CompetitionInfo.class)))
                 .withCacheConfiguration(FIXTURE_DAY, fixtureList)
                 .withCacheConfiguration(FIXTURE_MONTH, fixtureList);
     }
