@@ -130,6 +130,7 @@ public class FootballApiImpl implements FootballApi {
     private final Clock clock;
     private final ZoneId displayZone;
     private final Set<Long> knockoutLeagueApiIds;
+    private final Set<Long> nationalTeamTournamentApiIds;
     private final boolean personPhotos;
 
     public FootballApiImpl(LeagueRepository leagueRepository,
@@ -151,8 +152,10 @@ public class FootballApiImpl implements FootballApi {
                            Clock clock,
                            @Value("${app.display-zone:Europe/Warsaw}") String displayZone,
                            @Value("${app.football.knockout-league-ids:}") Set<Long> knockoutLeagueApiIds,
+                           @Value("${app.football.national-team-tournament-ids:}") Set<Long> nationalTeamTournamentApiIds,
                            @Value("${app.football.person-photos:false}") boolean personPhotos) {
         this.knockoutLeagueApiIds = Set.copyOf(knockoutLeagueApiIds);
+        this.nationalTeamTournamentApiIds = Set.copyOf(nationalTeamTournamentApiIds);
         this.personPhotos = personPhotos;
         this.leagueRepository = leagueRepository;
         this.seasonRepository = seasonRepository;
@@ -1070,7 +1073,8 @@ public class FootballApiImpl implements FootballApi {
                         currentSeason.getStartDate(),
                         currentSeason.getEndDate()),
                 previousSeason == null ? null : previousSeason.getYear(),
-                previousSeason == null ? null : SeasonLabels.of(previousSeason)
+                previousSeason == null ? null : SeasonLabels.of(previousSeason),
+                nationalTeamTournamentApiIds.contains(league.getApiId())
         );
     }
 

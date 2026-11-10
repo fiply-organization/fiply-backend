@@ -79,7 +79,7 @@ class FootballApiImplBracketTest {
                 teamRepository, lineupRepository, fixtureStatisticRepository,
                 mock(BracketPathRepository.class), formAssembler, MediaUrlsTest.passThrough(), null,
                 new TeamKits(mock(TeamSeasonKitRepository.class)), CLOCK,
-                "Europe/Warsaw", knockoutLeagues, true);
+                "Europe/Warsaw", knockoutLeagues, Set.of(), true);
     }
 
     private static Team team(long apiId, String name, String code) {
