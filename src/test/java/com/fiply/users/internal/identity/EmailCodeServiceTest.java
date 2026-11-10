@@ -32,8 +32,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -80,6 +82,8 @@ class EmailCodeServiceTest {
     }
 
     private EmailCodeService service(TransactionOperations transactions) {
+        lenient().when(attempts.claim(any(), anyInt(), any())).thenReturn(true);
+        lenient().when(repository.markConsumed(any(), any())).thenReturn(1);
         return new EmailCodeService(repository, attempts, budget, sendBudget, properties, reviewAccount, mailQueue,
                 userRepository, messages(), clock, transactions);
     }
@@ -220,7 +224,8 @@ class EmailCodeServiceTest {
         assertThat(identity.provider()).isEqualTo(Provider.EMAIL);
         assertThat(identity.subject()).isEqualTo(EMAIL);
         assertThat(identity.emailVerified()).isTrue();
-        assertThat(code.getConsumedAt()).isNotNull();
+        verify(attempts).claim(code.getId(), 5, now());
+        verify(repository).markConsumed(code.getId(), now());
     }
 
     @Test
@@ -303,8 +308,8 @@ class EmailCodeServiceTest {
         assertThatThrownBy(() -> service().verify(EMAIL, "000000"))
                 .isInstanceOf(InvalidCredentialsException.class);
 
-        verify(attempts).countFailure(code.getId());
-        verify(repository, never()).save(code);
+        verify(attempts).claim(code.getId(), 5, now());
+        verify(repository, never()).markConsumed(any(), any());
     }
 
     @Test
@@ -317,7 +322,35 @@ class EmailCodeServiceTest {
         assertThatThrownBy(() -> service().confirmEmailChange(EMAIL, "000000", PLAYER))
                 .isInstanceOf(InvalidCredentialsException.class);
 
-        verify(attempts).countFailure(code.getId());
+        verify(attempts).claim(code.getId(), 5, now());
+        verify(repository, never()).markConsumed(any(), any());
+    }
+
+    @Test
+    void anAttemptThatLosesTheRaceForTheLastTryIsRejectedWithoutComparingTheCode() {
+        EmailLoginCode code = loginCode("123456");
+        when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(EMAIL, EmailCodePurpose.LOGIN))
+                .thenReturn(Optional.of(code));
+        EmailCodeService service = service();
+        when(attempts.claim(code.getId(), 5, now())).thenReturn(false);
+
+        assertThatThrownBy(() -> service.verify(EMAIL, "123456"))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        verify(repository, never()).markConsumed(any(), any());
+    }
+
+    @Test
+    void aCodeAnotherRequestConsumedFirstIsRejected() {
+        EmailLoginCode code = loginCode("123456");
+        when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(EMAIL, EmailCodePurpose.LOGIN))
+                .thenReturn(Optional.of(code));
+        EmailCodeService service = service();
+        when(repository.markConsumed(code.getId(), now())).thenReturn(0);
+
+        assertThatThrownBy(() -> service.verify(EMAIL, "123456"))
+                .as("one code signs in once, even when two taps race")
+                .isInstanceOf(InvalidCredentialsException.class);
     }
 
     @Test
@@ -413,7 +446,8 @@ class EmailCodeServiceTest {
                 UUID.fromString("22222222-2222-2222-2222-222222222222")))
                 .isInstanceOf(InvalidCredentialsException.class);
 
-        assertThat(code.getConsumedAt()).as("somebody else's code stays untouched").isNull();
+        verify(attempts, never()).claim(any(), anyInt(), any());
+        verify(repository, never()).markConsumed(any(), any());
         verifyNoInteractions(mailQueue);
     }
 
@@ -426,6 +460,6 @@ class EmailCodeServiceTest {
 
         service().confirmEmailChange(EMAIL, "123456", PLAYER);
 
-        assertThat(code.getConsumedAt()).isNotNull();
+        verify(repository).markConsumed(code.getId(), now());
     }
 }

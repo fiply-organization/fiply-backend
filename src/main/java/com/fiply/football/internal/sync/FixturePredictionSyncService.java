@@ -1,7 +1,6 @@
 package com.fiply.football.internal.sync;
 
 import com.fiply.football.FixtureStatus;
-import com.fiply.football.internal.client.exception.ApiFootballException;
 import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
 import com.fiply.football.internal.domain.FixturePredictionRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
@@ -12,7 +11,6 @@ import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -61,7 +59,7 @@ public class FixturePredictionSyncService {
                 return;
             } catch (OptimisticLockingFailureException e) {
                 log.warn("Prediction sync hit a concurrent update for fixture apiId={}, retrying on the next run", fixtureApiId);
-            } catch (ApiFootballException | RestClientException e) {
+            } catch (RuntimeException e) {
                 log.error("Prediction sync failed for fixture apiId={}", fixtureApiId, e);
             }
         }

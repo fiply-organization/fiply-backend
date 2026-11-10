@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Limit;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
@@ -100,6 +101,22 @@ class LiveFixtureSyncServiceTest {
         service().syncLiveFixtures();
 
         verify(writer).upsertFixture(liveDto(9001L));
+        verify(writer).upsertFixture(liveDto(9002L));
+    }
+
+    @Test
+    void syncLiveFixtures_unexpectedFailure_skipsThatFixtureAndKeepsGoing() {
+        when(properties.isEnabled()).thenReturn(true);
+        when(properties.livePollWindow()).thenReturn(Duration.ofHours(6));
+        when(fixtureRepository.findLivePollCandidates(any(FixtureStatus.class), any(FixtureStatus.class), any(), any()))
+                .thenReturn(List.of(fixture(9001L), fixture(9002L)));
+        when(fixtureApiClient.fixturesByIds(anyCollection()))
+                .thenReturn(List.of(liveDto(9001L), liveDto(9002L)));
+        doThrow(new DataIntegrityViolationException("value too long for type character varying(200)"))
+                .when(writer).upsertFixture(liveDto(9001L));
+
+        service().syncLiveFixtures();
+
         verify(writer).upsertFixture(liveDto(9002L));
     }
 

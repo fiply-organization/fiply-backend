@@ -4,7 +4,6 @@ import com.fiply.football.internal.client.config.ApiFootballQuota;
 import com.fiply.football.internal.client.dto.fixture.FixtureDto;
 import com.fiply.football.internal.client.dto.fixture.LineupDto;
 import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
-import com.fiply.football.internal.client.exception.ApiFootballException;
 import com.fiply.football.internal.domain.CleanSheetBacklogEntry;
 import com.fiply.football.internal.domain.CleanSheetBacklogRepository;
 import com.fiply.football.internal.gateway.FixtureApiClient;
@@ -15,7 +14,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 import java.util.Map;
@@ -71,7 +69,7 @@ public class CleanSheetBackfillService {
             } catch (ApiFootballBackoffException e) {
                 log.warn("Clean sheet backfill stopped after {} matches: {}", counted, e.getMessage());
                 break;
-            } catch (ApiFootballException | RestClientException e) {
+            } catch (RuntimeException e) {
                 log.warn("Clean sheet backfill failed for {} matches: {}", chunk.size(), e.getMessage());
                 chunk.forEach(entry -> writer.failed(entry.getId(), e.getMessage()));
                 continue;
@@ -83,8 +81,13 @@ public class CleanSheetBackfillService {
                             entry.getFixtureApiId());
                     continue;
                 }
-                writer.count(entry.getId(), lineupsOf(fixture));
-                counted++;
+                try {
+                    writer.count(entry.getId(), lineupsOf(fixture));
+                    counted++;
+                } catch (RuntimeException e) {
+                    log.error("Clean sheet backfill failed for fixture apiId={}", entry.getFixtureApiId(), e);
+                    writer.failed(entry.getId(), e.getClass().getSimpleName());
+                }
             }
         }
         if (!pending.isEmpty()) {

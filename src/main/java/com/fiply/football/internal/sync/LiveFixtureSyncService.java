@@ -2,7 +2,6 @@ package com.fiply.football.internal.sync;
 
 import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.client.dto.fixture.FixtureDto;
-import com.fiply.football.internal.client.exception.ApiFootballException;
 import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
 import com.fiply.football.internal.domain.Fixture;
 import com.fiply.football.internal.domain.FixtureRepository;
@@ -14,7 +13,6 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -73,6 +71,8 @@ public class LiveFixtureSyncService {
             } catch (OptimisticLockingFailureException e) {
                 log.warn("Abandoned fixture apiId={} changed while being voided, retrying on the next run",
                         abandoned.getApiId());
+            } catch (RuntimeException e) {
+                log.error("Voiding abandoned fixture apiId={} failed", abandoned.getApiId(), e);
             }
         }
     }
@@ -90,7 +90,7 @@ public class LiveFixtureSyncService {
             } catch (ApiFootballBackoffException e) {
                 log.warn("Live fixture sync aborted: {}", e.getMessage());
                 return;
-            } catch (ApiFootballException | RestClientException e) {
+            } catch (RuntimeException e) {
                 log.error("Live fixture sync failed for fixtures {}", batch, e);
             }
         }
@@ -117,7 +117,7 @@ public class LiveFixtureSyncService {
                 log.warn("Live fixture apply hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
             } catch (ApiFootballBackoffException e) {
                 throw e;
-            } catch (ApiFootballException | RestClientException e) {
+            } catch (RuntimeException e) {
                 log.error("Live fixture apply failed for fixture apiId={}", apiId, e);
             }
         }

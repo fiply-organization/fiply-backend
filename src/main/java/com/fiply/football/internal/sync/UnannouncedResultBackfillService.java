@@ -4,7 +4,6 @@ import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.client.config.ApiFootballQuota;
 import com.fiply.football.internal.client.dto.fixture.FixtureDto;
 import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
-import com.fiply.football.internal.client.exception.ApiFootballException;
 import com.fiply.football.internal.domain.Fixture;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.gateway.FixtureApiClient;
@@ -16,7 +15,6 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -100,7 +98,7 @@ public class UnannouncedResultBackfillService {
                     .collect(Collectors.toMap(dto -> dto.fixture().id(), Function.identity(), (first, second) -> first));
         } catch (ApiFootballBackoffException e) {
             throw e;
-        } catch (ApiFootballException | RestClientException e) {
+        } catch (RuntimeException e) {
             log.warn("Result backfill could not fetch {} fixtures: {}", chunk.size(), e.getMessage());
             return Map.of();
         }
@@ -122,8 +120,8 @@ public class UnannouncedResultBackfillService {
             log.warn("Result backfill hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
         } catch (ApiFootballBackoffException e) {
             throw e;
-        } catch (ApiFootballException | RestClientException e) {
-            log.warn("Result backfill failed for fixture apiId={}: {}", apiId, e.getMessage());
+        } catch (RuntimeException e) {
+            log.error("Result backfill failed for fixture apiId={}", apiId, e);
         }
         return false;
     }

@@ -3,7 +3,6 @@ package com.fiply.football.internal.sync;
 import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.client.dto.fixture.FixtureDto;
 import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
-import com.fiply.football.internal.client.exception.ApiFootballException;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.gateway.FixtureApiClient;
 import lombok.RequiredArgsConstructor;
@@ -13,7 +12,6 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -76,7 +74,7 @@ public class LineupSyncService {
             } catch (ApiFootballBackoffException e) {
                 log.warn("Lineup sync aborted at fixtures {}: {}", batch, e.getMessage());
                 return;
-            } catch (ApiFootballException | RestClientException e) {
+            } catch (RuntimeException e) {
                 log.error("Lineup sync failed for fixtures {}", batch, e);
                 continue;
             }
@@ -94,6 +92,8 @@ public class LineupSyncService {
             log.info("Lineup sync completed for fixture apiId={} teams={}", fixtureApiId, dto.lineups().size());
         } catch (OptimisticLockingFailureException e) {
             log.warn("Lineup sync hit a concurrent update for fixture apiId={}, retrying on the next run", fixtureApiId);
+        } catch (RuntimeException e) {
+            log.error("Lineup sync failed for fixture apiId={}", fixtureApiId, e);
         }
     }
 }

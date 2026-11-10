@@ -17,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -39,13 +40,20 @@ public class SeasonMarketResolver {
     private final CompetitionPort competitionPort;
     private final GroupContextPort groupContextPort;
     private final ApplicationEventPublisher eventPublisher;
+    private final TransactionOperations transactions;
     private final Clock clock;
 
-    @Transactional
     public int resolveSettledSeasons() {
         int resolved = 0;
         for (PendingSeason pending : predictionRepository.findSeasonsAwaitingSettlement()) {
-            resolved += resolveSeason(pending.leagueApiId(), pending.seasonYear());
+            try {
+                Integer settled = transactions.execute(
+                        status -> resolveSeason(pending.leagueApiId(), pending.seasonYear()));
+                resolved += settled == null ? 0 : settled;
+            } catch (RuntimeException e) {
+                log.error("Settling season markets of {}/{} failed, the other seasons go on",
+                        pending.leagueApiId(), pending.seasonYear(), e);
+            }
         }
         return resolved;
     }

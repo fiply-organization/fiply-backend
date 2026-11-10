@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Component
@@ -15,7 +16,7 @@ class EmailCodeAttempts {
     private final EmailLoginCodeRepository repository;
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    void countFailure(UUID codeId) {
-        repository.countFailedAttempt(codeId);
+    boolean claim(UUID codeId, int maxAttempts, OffsetDateTime now) {
+        return repository.claimAttempt(codeId, maxAttempts, now) == 1;
     }
 }

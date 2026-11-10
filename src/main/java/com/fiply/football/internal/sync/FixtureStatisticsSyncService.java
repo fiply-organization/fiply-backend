@@ -2,7 +2,6 @@ package com.fiply.football.internal.sync;
 
 import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.client.dto.fixture.FixtureDto;
-import com.fiply.football.internal.client.exception.ApiFootballException;
 import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.gateway.FixtureApiClient;
@@ -12,7 +11,6 @@ import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -50,7 +48,7 @@ public class FixtureStatisticsSyncService {
             } catch (ApiFootballBackoffException e) {
                 log.warn("Statistics sync aborted at fixtures {}: {}", batch, e.getMessage());
                 return;
-            } catch (ApiFootballException | RestClientException e) {
+            } catch (RuntimeException e) {
                 log.error("Statistics sync failed for fixtures {}", batch, e);
                 continue;
             }
@@ -68,6 +66,8 @@ public class FixtureStatisticsSyncService {
             writer.upsertStatistics(fixtureApiId, dto.statistics());
         } catch (OptimisticLockingFailureException e) {
             log.warn("Statistics sync hit a concurrent update for fixture apiId={}, retrying on the next run", fixtureApiId);
+        } catch (RuntimeException e) {
+            log.error("Statistics sync failed for fixture apiId={}", fixtureApiId, e);
         }
     }
 }

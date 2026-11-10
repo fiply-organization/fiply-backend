@@ -2,6 +2,7 @@ package com.fiply.users.internal;
 
 import com.fiply.shared.LedGroups;
 import com.fiply.shared.events.UserDeletedEvent;
+import com.fiply.users.internal.domain.EmailLoginCodeRepository;
 import com.fiply.users.internal.domain.RefreshTokenRepository;
 import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserIdentityRepository;
@@ -20,6 +21,7 @@ class AccountDeletion {
 
     private final UserIdentityRepository identityRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final EmailLoginCodeRepository codeRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private final List<LedGroups> ledGroups;
@@ -47,6 +49,7 @@ class AccountDeletion {
         OffsetDateTime now = OffsetDateTime.now(clock);
         identityRepository.deleteAll(identityRepository.findByUserId(userId));
         refreshTokenRepository.findByUserIdAndRevokedAtIsNull(userId).forEach(token -> token.revoke(now));
+        codeRepository.deleteAllOfUser(userId, user.getEmail());
         user.anonymize();
         eventPublisher.publishEvent(new UserDeletedEvent(userId, now.toInstant()));
     }

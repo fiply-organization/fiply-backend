@@ -15,6 +15,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Component;
 import org.springframework.web.cors.CorsUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
@@ -51,7 +52,7 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return CorsUtils.isPreFlightRequest(request) || !RateLimitedPaths.covers(request.getRequestURI());
+        return CorsUtils.isPreFlightRequest(request) || !RateLimitedPaths.covers(UrlPathHelper.defaultInstance.getPathWithinApplication(request));
     }
 
     @Override

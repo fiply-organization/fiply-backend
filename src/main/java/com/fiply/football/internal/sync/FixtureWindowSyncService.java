@@ -3,7 +3,6 @@ package com.fiply.football.internal.sync;
 import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.client.dto.common.GoalsDto;
 import com.fiply.football.internal.client.dto.fixture.FixtureDto;
-import com.fiply.football.internal.client.exception.ApiFootballException;
 import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
 import com.fiply.football.internal.domain.Fixture;
 import com.fiply.football.internal.domain.FixtureRepository;
@@ -16,7 +15,6 @@ import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -72,7 +70,7 @@ public class FixtureWindowSyncService {
             } catch (ApiFootballBackoffException e) {
                 log.warn("Fixture window sync aborted at league apiId={}: {}", leagueApiId, e.getMessage());
                 return;
-            } catch (ApiFootballException | RestClientException e) {
+            } catch (RuntimeException e) {
                 log.error("Fixture window sync failed for league apiId={}", leagueApiId, e);
             }
         }
@@ -136,7 +134,7 @@ public class FixtureWindowSyncService {
                 log.warn("Fixture window apply hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
             } catch (ApiFootballBackoffException e) {
                 throw e;
-            } catch (ApiFootballException | RestClientException e) {
+            } catch (RuntimeException e) {
                 log.error("Fixture window apply failed for fixture apiId={}", apiId, e);
             }
         }
@@ -161,7 +159,7 @@ public class FixtureWindowSyncService {
                 log.warn("Correction sweep hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
             } catch (ApiFootballBackoffException e) {
                 throw e;
-            } catch (ApiFootballException | RestClientException e) {
+            } catch (RuntimeException e) {
                 log.error("Correction sweep failed for fixture apiId={}", apiId, e);
             }
         }

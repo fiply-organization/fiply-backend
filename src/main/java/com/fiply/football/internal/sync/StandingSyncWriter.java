@@ -27,6 +27,10 @@ class StandingSyncWriter {
     @Transactional
     public void upsertStandings(Season season, List<StandingsResponseDto.Standing> rows) {
         for (StandingsResponseDto.Standing row : rows) {
+            if (row.team() == null || row.team().id() == null) {
+                log.warn("Standings row skipped, the provider sent it without a team");
+                continue;
+            }
             Optional<Team> team = teamRepository.findByApiId(row.team().id());
             if (team.isEmpty()) {
                 log.warn("Standings row skipped, team apiId={} is not synced yet", row.team().id());
