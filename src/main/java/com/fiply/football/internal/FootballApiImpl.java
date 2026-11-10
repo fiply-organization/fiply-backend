@@ -61,6 +61,7 @@ import com.fiply.shared.game.SeasonMarketType;
 import com.fiply.football.internal.domain.StandingRepository;
 import com.fiply.football.internal.domain.Team;
 import com.fiply.football.internal.domain.TeamRepository;
+import com.fiply.football.internal.sync.SeasonProgress;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.Cacheable;
@@ -588,7 +589,8 @@ public class FootballApiImpl implements FootballApi {
 
     private boolean hasEnded(Season season) {
         return season.getEndDate() != null && season.getEndDate().isBefore(LocalDate.now(clock))
-                && (!isDecidedByFinal(season.getLeague()) || finalOf(season) != null);
+                && (!isDecidedByFinal(season.getLeague()) || finalOf(season) != null)
+                && !fixtureRepository.existsBySeasonAndStatusIn(season, SeasonProgress.STILL_TO_PLAY);
     }
 
     @Override

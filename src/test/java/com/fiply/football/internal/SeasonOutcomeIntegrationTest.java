@@ -5,6 +5,7 @@ import com.fiply.football.FootballApi;
 import com.fiply.football.SeasonOutcome;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,6 +26,28 @@ class SeasonOutcomeIntegrationTest {
 
     @Autowired
     FootballApi footballApi;
+
+    @Autowired
+    JdbcTemplate jdbcTemplate;
+
+    @Test
+    void aSeasonPastItsEndDateWithAPostponedMatchStillToPlayIsNotOverYet() {
+        jdbcTemplate.update("""
+                insert into fixtures (id, api_id, season_id, home_team_id, away_team_id, kickoff_at, round, api_status,
+                                      status, created_at, updated_at)
+                overriding system value values (910091, 900091, 910011, 910013, 910012,
+                                                timestamptz '2025-05-20 18:00:00+00', 'Regular Season - 30', 'PST',
+                                                'POSTPONED', now(), now())
+                on conflict (id) do nothing
+                """);
+        try {
+            assertThat(footballApi.finishedSeasonOutcome(LEAGUE, 2025))
+                    .as("the provider's end date has passed, but a match is still to be played")
+                    .isEmpty();
+        } finally {
+            jdbcTemplate.update("delete from fixtures where id = 910091");
+        }
+    }
 
     @Test
     void aLeagueIsWonAtTheTopOfItsTableAndLostAtTheBottom() {

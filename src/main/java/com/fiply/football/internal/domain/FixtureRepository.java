@@ -152,6 +152,18 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
                                          @Param("notBefore") OffsetDateTime notBefore);
 
     @Query("""
+            select f.apiId from Fixture f
+            where f.apiId in :apiIds
+              and f.kickoffAt >= :notBefore
+              and (f.status = :live or (f.status = :upcoming and f.kickoffAt <= :now))
+            """)
+    Set<Long> findLivePolledAmong(@Param("apiIds") Collection<Long> apiIds,
+                                  @Param("live") FixtureStatus live,
+                                  @Param("upcoming") FixtureStatus upcoming,
+                                  @Param("now") OffsetDateTime now,
+                                  @Param("notBefore") OffsetDateTime notBefore);
+
+    @Query("""
             select f from Fixture f
             where f.kickoffAt < :notBefore
               and (f.status = :live or f.status = :upcoming)

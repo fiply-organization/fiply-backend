@@ -20,6 +20,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -110,8 +111,9 @@ public class FixtureWindowSyncService {
         return byApiId;
     }
 
-    private Set<Long> applyWindow(Iterable<FixtureDto> dtos, OffsetDateTime now) {
+    private Set<Long> applyWindow(Collection<FixtureDto> dtos, OffsetDateTime now) {
         Set<Long> finishedProcessed = new HashSet<>();
+        Set<Long> livePolled = livePolledAmong(dtos, now);
         for (FixtureDto dto : dtos) {
             if (unusable(dto)) {
                 continue;
@@ -127,7 +129,7 @@ public class FixtureWindowSyncService {
                     finishedProcessed.add(apiId);
                 } else if (status == FixtureStatus.CANCELLED) {
                     writer.applyCancelled(dto);
-                } else {
+                } else if (!livePolled.contains(apiId)) {
                     writer.upsertFixture(dto);
                 }
             } catch (OptimisticLockingFailureException e) {
@@ -188,6 +190,18 @@ public class FixtureWindowSyncService {
     private static boolean unusable(FixtureDto dto) {
         return dto.fixture() == null || dto.fixture().id() == null
                 || dto.fixture().status() == null || dto.fixture().status().shortStatus() == null;
+    }
+
+    private Set<Long> livePolledAmong(Collection<FixtureDto> dtos, OffsetDateTime now) {
+        List<Long> apiIds = dtos.stream()
+                .filter(dto -> !unusable(dto))
+                .map(dto -> dto.fixture().id())
+                .toList();
+        if (apiIds.isEmpty()) {
+            return Set.of();
+        }
+        return fixtureRepository.findLivePolledAmong(apiIds, FixtureStatus.LIVE, FixtureStatus.UPCOMING, now,
+                now.minus(properties.livePollWindow()));
     }
 
     private boolean alreadyAnnounced(long fixtureApiId) {

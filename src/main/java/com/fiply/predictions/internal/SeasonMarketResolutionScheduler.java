@@ -15,7 +15,7 @@ class SeasonMarketResolutionScheduler {
 
     private final SeasonMarketResolver resolver;
 
-    @Scheduled(cron = "${predictions.season-markets.resolution.cron:0 30 4 * * *}")
+    @Scheduled(cron = "${predictions.season-markets.resolution.cron:0 30 5 * * *}")
     @SchedulerLock(name = "predictions.season-market-resolution")
     void resolveSettledSeasons() {
         int settled = resolver.resolveSettledSeasons();

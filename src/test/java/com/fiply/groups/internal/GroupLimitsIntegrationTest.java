@@ -10,6 +10,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -22,6 +23,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -48,6 +50,9 @@ class GroupLimitsIntegrationTest {
 
     @Autowired
     StringRedisTemplate redis;
+
+    @Autowired
+    TransactionTemplate transactionTemplate;
 
     @AfterEach
     void cleanUp() {
@@ -93,6 +98,48 @@ class GroupLimitsIntegrationTest {
             assertThat(e.reason()).isEqualTo(reason);
             assertThat(e.limit()).isEqualTo(limit);
         });
+    }
+
+    @Test
+    void aMemberLeavingWhileTheyAreMadeOwnerCannotLeaveTheGroupWithoutOne() throws Exception {
+        UUID groupId = groupOf(3, List.of());
+        CountDownLatch handedOver = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> handOver = executor.submit(() -> {
+                signedInAs(player(1));
+                transactionTemplate.executeWithoutResult(status -> {
+                    commandService.handOver(groupId, player(2));
+                    handedOver.countDown();
+                    try {
+                        release.await(10, TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                });
+                return null;
+            });
+            assertThat(handedOver.await(10, TimeUnit.SECONDS)).isTrue();
+            Future<?> leave = executor.submit(() -> {
+                signedInAs(player(2));
+                commandService.leave(groupId);
+                return null;
+            });
+            Thread.sleep(300);
+            assertThat(leave.isDone()).as("leaving waits for the hand-over holding the group").isFalse();
+            release.countDown();
+            handOver.get(10, TimeUnit.SECONDS);
+
+            assertThatThrownBy(() -> leave.get(10, TimeUnit.SECONDS))
+                    .hasCauseInstanceOf(OwnerCannotLeaveException.class);
+        } finally {
+            release.countDown();
+            executor.shutdownNow();
+        }
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from group_members where group_id = ? and role = 'OWNER'", Long.class, groupId))
+                .isEqualTo(1);
     }
 
     @Test
