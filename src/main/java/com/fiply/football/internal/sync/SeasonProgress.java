@@ -15,7 +15,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class SeasonProgress {
 
-    static final Set<FixtureStatus> STILL_TO_PLAY =
+    public static final Set<FixtureStatus> STILL_TO_PLAY =
             Set.of(FixtureStatus.UPCOMING, FixtureStatus.LIVE, FixtureStatus.POSTPONED);
     static final Period SETTLING_AFTER_END = Period.ofDays(7);
 

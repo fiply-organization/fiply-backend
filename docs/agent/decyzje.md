@@ -13,6 +13,20 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
 **zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
 
+### Rozstrzygnięte 2026-11-10 (decyzje usera po audycie 2026-11) — nie podważaj
+
+- **D-24: kod z maila działa raz.** Dwa równoległe „zweryfikuj” z poprawnym kodem to jeden sukces i jedno 401
+  (`docs/agent/bezpieczenstwo.md`, limit prób).
+- **D-6: sezon jest zakończony dla rynków sezonowych dopiero bez otwartych meczów.** `end_date` od dostawcy
+  nie wystarcza: mecz `UPCOMING`, `LIVE` albo `PST` (te same statusy co `SeasonProgress.STILL_TO_PLAY`)
+  trzyma rozliczenie. Rozliczenie rynków rusza o 05:30, po nocnych syncach statystyk (04:30–04:50).
+- **D-17: grupa nie może zostać bez właściciela.** Każda zmiana członkostwa bierze `PESSIMISTIC_WRITE` na
+  wierszu grupy (`GroupRepository.lockById`, przy usunięciu konta `lockGroupsOfMember` w kolejności id).
+- **D-12: podwójnego pusha o golu/starcie nie akceptujemy.** Okno meczów nie nadpisuje meczu, który obsługuje
+  polling na żywo (`LIVE` albo `UPCOMING` po godzinie startu, w oknie `live-poll-window`).
+- **D-7: gdy Redis nie odpowiada, katalog czyta z Postgresa.** `CacheConfig` ma `LoggingCacheErrorHandler`:
+  błąd cache'a to WARN i chybienie, nie 500.
+
 ### Rozstrzygnięte 2026-11-09 (decyzja usera: punkty grupy od dodania sezonu) — nie podważaj
 
 - **Ranking grupy liczy sezon od chwili, w której grupa zaczęła go śledzić** (`group_leagues.counted_from`, V42),

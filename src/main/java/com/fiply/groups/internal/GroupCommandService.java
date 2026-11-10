@@ -168,7 +168,7 @@ public class GroupCommandService {
 
     @Transactional
     public void leave(UUID groupId) {
-        Group group = groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+        Group group = anyGroup(groupId);
         UUID userId = currentUserPort.currentUserId();
         GroupMember member = memberRepository.findByGroupAndUserId(group, userId)
                 .orElseThrow(() -> new GroupNotFoundException(groupId));
@@ -217,6 +217,7 @@ public class GroupCommandService {
 
     @Transactional
     public void forgetMember(UUID userId) {
+        groupRepository.lockGroupsOfMember(userId);
         seasonMemberRepository.deleteByUserId(userId);
         memberRepository.findByUserId(userId).forEach(member -> {
             if (member.isOwner()) {
@@ -252,11 +253,11 @@ public class GroupCommandService {
     }
 
     private Group anyGroup(UUID groupId) {
-        return groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+        return groupRepository.lockById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
     }
 
     private Group ownedGroup(UUID groupId) {
-        Group group = groupRepository.findById(groupId).orElseThrow(() -> new GroupNotFoundException(groupId));
+        Group group = anyGroup(groupId);
         GroupMember member = memberRepository.findByGroupAndUserId(group, currentUserPort.currentUserId())
                 .orElseThrow(() -> new GroupNotFoundException(groupId));
         if (!member.isOwner()) {

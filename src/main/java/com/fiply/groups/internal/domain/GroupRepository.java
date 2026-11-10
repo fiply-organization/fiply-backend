@@ -21,6 +21,18 @@ public interface GroupRepository extends JpaRepository<Group, UUID> {
     @Query("select g from Group g where g.inviteCode = :inviteCode")
     Optional<Group> lockByInviteCode(@Param("inviteCode") String inviteCode);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select g from Group g where g.id = :id")
+    Optional<Group> lockById(@Param("id") UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select g from Group g
+            where g.id in (select m.group.id from GroupMember m where m.userId = :userId)
+            order by g.id
+            """)
+    List<Group> lockGroupsOfMember(@Param("userId") UUID userId);
+
     @Query(value = "select 1 from pg_advisory_xact_lock(hashtext('group-create'), hashtext(cast(:userId as text)))",
             nativeQuery = true)
     int lockCreator(@Param("userId") UUID userId);

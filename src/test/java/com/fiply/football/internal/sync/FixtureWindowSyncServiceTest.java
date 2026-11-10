@@ -29,6 +29,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -156,6 +157,20 @@ class FixtureWindowSyncServiceTest {
 
         verify(seasonRepository, never()).findByLeague_ApiIdAndCurrentTrue(OTHER_LEAGUE);
         verify(fixtureRepository, never()).findByStatusAndFinishedAnnouncedAtAfter(any(), any());
+    }
+
+    @Test
+    void aMatchTheLivePollOwnsIsLeftToTheLivePoll() {
+        enabledFor(LEAGUE);
+        windowReturns(LEAGUE, List.of(dto(9001L, "1H"), dto(9002L, "NS")));
+        when(fixtureRepository.findLivePolledAmong(anyCollection(), eq(FixtureStatus.LIVE), eq(FixtureStatus.UPCOMING),
+                any(), any())).thenReturn(Set.of(9001L));
+        noCorrectionCandidates();
+
+        service().syncWindow();
+
+        verify(writer, never()).upsertFixture(dto(9001L, "1H"));
+        verify(writer).upsertFixture(dto(9002L, "NS"));
     }
 
     @Test
