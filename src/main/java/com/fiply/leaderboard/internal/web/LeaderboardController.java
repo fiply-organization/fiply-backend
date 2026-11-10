@@ -32,8 +32,9 @@ class LeaderboardController {
     @Operation(summary = "A group's standing by points",
             description = "Every member of the group appears, players yet to score included, sitting on zero, "
                     + "and the points are only those from the group's active seasons "
-                    + "(\"Wszystkie aktywne rozgrywki\"), counted from each season's start, bets placed before "
-                    + "the group tracked it included. Add \"leagueApiId\" and \"season\" to narrow a group "
+                    + "(\"Wszystkie aktywne rozgrywki\"), counted from the moment the group started tracking each "
+                    + "season (countedFrom): a match counts when it kicked off then or later, a season pick when its "
+                    + "market was still open then. Add \"leagueApiId\" and \"season\" to narrow a group "
                     + "standing to one of its seasons; a finished season answers with its frozen final standing. "
                     + "Level players share a place and are listed by accuracy, then by the player's id. "
                     + "\"around=ME\" opens on the page with your own row in the middle; from any page, "

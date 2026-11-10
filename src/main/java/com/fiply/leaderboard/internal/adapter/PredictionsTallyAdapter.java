@@ -18,11 +18,6 @@ class PredictionsTallyAdapter implements PlayerTallyPort {
     private final PlayerTallyApi playerTallyApi;
 
     @Override
-    public Map<UUID, Tally> lifetime(Collection<UUID> userIds) {
-        return convert(playerTallyApi.lifetime(userIds));
-    }
-
-    @Override
     public Map<UUID, Tally> inSeasons(Collection<UUID> userIds, Collection<CountedSeason> seasons) {
         return convert(playerTallyApi.inSeasons(userIds, seasons));
     }

@@ -71,7 +71,7 @@ public class LeaderboardQueryService {
         int offset = slice.offset();
         int from = Math.min(offset, ordered.size());
         int to = (int) Math.min((long) offset + slice.size(), ordered.size());
-        Map<UUID, Integer> places = sharedPlaces(ordered, 0, 1);
+        Map<UUID, Integer> places = sharedPlaces(ordered);
         List<Standing> page = ordered.subList(from, Math.max(from, to));
         Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(
                 page.stream().map(Standing::userId).toList());
@@ -92,13 +92,13 @@ public class LeaderboardQueryService {
         return null;
     }
 
-    static Map<UUID, Integer> sharedPlaces(List<Standing> orderedFromTheTop, int offset, int firstPlace) {
+    static Map<UUID, Integer> sharedPlaces(List<Standing> orderedFromTheTop) {
         Map<UUID, Integer> places = new HashMap<>();
-        int place = firstPlace;
+        int place = 1;
         for (int index = 0; index < orderedFromTheTop.size(); index++) {
             Standing standing = orderedFromTheTop.get(index);
             if (index > 0 && standing.points() < orderedFromTheTop.get(index - 1).points()) {
-                place = offset + index + 1;
+                place = index + 1;
             }
             places.put(standing.userId(), place);
         }

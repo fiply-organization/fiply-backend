@@ -42,7 +42,9 @@ Reguły DTO (pod pułapki API i scoring §5/§6):
   dobę przed meczem, i już bez odświeżania). `FixturePredictionSyncService` co 30 min bierze mecze `UPCOMING`
   w ciągu 7 dni i woła `/predictions` dla tych bez zapisu albo z `fetched_at` starszym niż 12 h. Licz na to
   `fetched_at`, nie `updated_at`: `@UpdateTimestamp` nie ruszy się, gdy dostawca odda te same liczby, a wtedy
-  mecz wracałby co 30 min. Koszt: ok. 14 zapytań na mecz w tygodniu przed nim, przy 11 ligach ok. 200–300 na dobę.
+  mecz wracałby co 30 min. **Pusta odpowiedź też zostawia wiersz** (same `null`-e, tylko `fetched_at`; audyt 2026-11,
+  C10), bo bez niego mecz bez potencjału był pytany co 30 min przez cały tydzień. Odczyt (`FixtureFormAssembler`)
+  traktuje taki wiersz jak brak potencjału (`hasForecast()`). Koszt: ok. 14 zapytań na mecz w tygodniu przed nim, przy 11 ligach ok. 200–300 na dobę.
   **Wyjątek: mecze bezpośrednie sięgają poza naszą bazę** (decyzja usera 2026-10-14). Z samych `fixtures`
   para miała w październiku 0–1 mecz, bo trzymamy tylko bieżący sezon. `HeadToHeadSyncService` co 30 min
   bierze mecze `UPCOMING` w ciągu 7 dni (od 2026-10-14; było 48 h, ale mecz da się typować wcześniej, a H2H

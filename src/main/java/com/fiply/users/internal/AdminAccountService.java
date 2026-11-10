@@ -6,6 +6,7 @@ import com.fiply.users.internal.domain.UserGlobalRole;
 import com.fiply.users.internal.domain.UserRepository;
 import com.fiply.users.internal.identity.SuspendedAccounts;
 import com.fiply.users.internal.port.CurrentUserPort;
+import com.fiply.shared.LogMasking;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -76,7 +77,12 @@ public class AdminAccountService {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                action.run();
+                try {
+                    action.run();
+                } catch (RuntimeException e) {
+                    log.error("Committed account change but could not update the suspension marker: {}",
+                            LogMasking.describe(e));
+                }
             }
         });
     }

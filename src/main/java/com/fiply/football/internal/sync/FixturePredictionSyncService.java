@@ -52,8 +52,9 @@ public class FixturePredictionSyncService {
                 continue;
             }
             try {
-                predictionApiClient.predictionByFixture(fixtureApiId)
-                        .ifPresent(dto -> writer.upsertPrediction(fixtureApiId, dto, now));
+                predictionApiClient.predictionByFixture(fixtureApiId).ifPresentOrElse(
+                        dto -> writer.upsertPrediction(fixtureApiId, dto, now),
+                        () -> writer.markUnavailable(fixtureApiId, now));
             } catch (ApiFootballBackoffException e) {
                 log.warn("Prediction sync aborted at fixture apiId={}: {}", fixtureApiId, e.getMessage());
                 return;

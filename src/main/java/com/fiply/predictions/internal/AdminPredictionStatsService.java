@@ -50,9 +50,9 @@ public class AdminPredictionStatsService {
         return jdbcTemplate.queryForObject("""
                         select count(*) filter (where scope = 'MATCH') as match_bets,
                                count(*) filter (where scope = 'SEASON') as season_picks,
-                               count(distinct user_id) filter (where updated_at >= now() - interval '7 days')
+                               count(distinct user_id) filter (where created_at >= now() - interval '7 days' or (result = 'PENDING' and updated_at >= now() - interval '7 days'))
                                    as active_7,
-                               count(distinct user_id) filter (where updated_at >= now() - interval '30 days')
+                               count(distinct user_id) filter (where created_at >= now() - interval '30 days' or (result = 'PENDING' and updated_at >= now() - interval '30 days'))
                                    as active_30,
                                count(distinct fixture_api_id) filter (where scope = 'MATCH' and result = 'PENDING'
                                    and held_at is null and kickoff_at < now() - interval '3 hours') as stuck_matches,

@@ -15,6 +15,8 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.OffsetDateTime;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 @Entity
 @Table(name = "fixture_predictions")
@@ -100,6 +102,13 @@ public class FixturePrediction {
 
     public static FixturePrediction fromApi(Fixture fixture, OffsetDateTime fetchedAt) {
         return new FixturePrediction(fixture, fetchedAt);
+    }
+
+    public boolean hasForecast() {
+        return Stream.of(winnerTeamApiId, advice, percentHome, percentDraw, percentAway, formHome, formAway,
+                        attackHome, attackAway, defenceHome, defenceAway, poissonHome, poissonAway, h2hHome, h2hAway,
+                        goalsHome, goalsAway, totalHome, totalAway)
+                .anyMatch(Objects::nonNull);
     }
 
     public void markFetched(OffsetDateTime fetchedAt) {
