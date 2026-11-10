@@ -48,8 +48,8 @@ class RankLadderService implements RankLadderApi {
         }
         int ranked = tierSizes.values().stream().mapToInt(Integer::intValue).sum();
         int unranked = tierSizes.getOrDefault(UNRANKED_INDEX, 0);
-        Optional<Long> viewerPosition = playerSeasons.positionOf(stored, seasonKey, players, unlisted,
-                bounds.min(), bounds.max(), viewer);
+        Optional<Long> viewerPosition = start != null ? Optional.empty()
+                : playerSeasons.positionOf(stored, seasonKey, players, unlisted, bounds.min(), bounds.max(), viewer);
         boolean viewerMissing = viewerPosition.isEmpty() && (family == null || family == RankFamily.UNRANKED)
                 && playerSeasons.findByUserIdAndSportAndSeasonKey(viewer, stored, seasonKey).isEmpty();
         int total = ranked + (viewerMissing ? 1 : 0);

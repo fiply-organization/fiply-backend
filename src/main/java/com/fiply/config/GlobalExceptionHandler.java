@@ -4,6 +4,7 @@ import com.fiply.shared.LogMasking;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -84,6 +85,14 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             }
         }
         return false;
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ProblemDetail handleStaleWrite(OptimisticLockingFailureException e, HttpServletRequest request) {
+        log.warn("Stale write refused on {} {}: {}", request.getMethod(), request.getRequestURI(),
+                LogMasking.describe(e));
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                "Someone else changed this at the same moment; reload and retry");
     }
 
     @ExceptionHandler(MultipartException.class)

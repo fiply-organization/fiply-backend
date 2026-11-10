@@ -23,15 +23,17 @@ class FixturePredictionSyncWriter {
     private final FixtureRepository fixtureRepository;
 
     @Transactional
+    public void markUnavailable(long fixtureApiId, OffsetDateTime fetchedAt) {
+        fetched(fixtureApiId, fetchedAt);
+    }
+
+    @Transactional
     public void upsertPrediction(long fixtureApiId, PredictionDto dto, OffsetDateTime fetchedAt) {
-        Optional<Fixture> fixture = fixtureRepository.findDetailedByApiId(fixtureApiId);
-        if (fixture.isEmpty()) {
-            log.warn("Prediction skipped, fixture apiId={} is not synced yet", fixtureApiId);
+        Optional<FixturePrediction> fetched = fetched(fixtureApiId, fetchedAt);
+        if (fetched.isEmpty()) {
             return;
         }
-        FixturePrediction prediction = predictionRepository.findByFixture(fixture.get())
-                .orElseGet(() -> predictionRepository.save(FixturePrediction.fromApi(fixture.get(), fetchedAt)));
-        prediction.markFetched(fetchedAt);
+        FixturePrediction prediction = fetched.get();
 
         PredictionDto.Predictions predictions = dto.predictions();
         prediction.updateOutcome(
@@ -57,6 +59,18 @@ class FixturePredictionSyncWriter {
                 pair(comparison, PredictionDto.Comparison::goals, false),
                 pair(comparison, PredictionDto.Comparison::total, true),
                 pair(comparison, PredictionDto.Comparison::total, false));
+    }
+
+    private Optional<FixturePrediction> fetched(long fixtureApiId, OffsetDateTime fetchedAt) {
+        Optional<Fixture> fixture = fixtureRepository.findDetailedByApiId(fixtureApiId);
+        if (fixture.isEmpty()) {
+            log.warn("Prediction skipped, fixture apiId={} is not synced yet", fixtureApiId);
+            return Optional.empty();
+        }
+        FixturePrediction prediction = predictionRepository.findByFixture(fixture.get())
+                .orElseGet(() -> predictionRepository.save(FixturePrediction.fromApi(fixture.get(), fetchedAt)));
+        prediction.markFetched(fetchedAt);
+        return Optional.of(prediction);
     }
 
     private static Integer percent(PredictionDto.Predictions predictions,

@@ -79,19 +79,20 @@ class OpenApiConfig {
     }
 
     @Bean
-    OpenApiCustomizer rateLimitedOperationsSayTheyCanRefuse() {
+    OpenApiCustomizer rateLimitedOperationsSayTheyCanRefuse(AuthRateLimitProperties limit) {
         return openApi -> openApi.getPaths().forEach((path, item) -> {
             if (RateLimitedPaths.covers(path)) {
                 item.readOperations().forEach(operation -> operation.getResponses()
                         .addApiResponse(String.valueOf(HttpStatus.TOO_MANY_REQUESTS.value()), new ApiResponse()
-                                .description(tooManyRequests(path))
+                                .description(tooManyRequests(path, limit))
                                 .content(problemContent())));
             }
         });
     }
 
-    private static String tooManyRequests(String path) {
-        String perAddress = "Too many requests: 20 a minute from one address across every rate-limited path";
+    private static String tooManyRequests(String path, AuthRateLimitProperties limit) {
+        String perAddress = "Too many requests: " + limit.requests() + " every " + limit.window().toSeconds()
+                + " seconds from one address across every rate-limited path";
         if (path.startsWith("/api/petition-signatures")) {
             return perAddress + ". Retry-After carries the seconds to wait";
         }

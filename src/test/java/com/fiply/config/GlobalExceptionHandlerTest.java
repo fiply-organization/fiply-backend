@@ -4,6 +4,7 @@ import org.apache.tomcat.util.http.InvalidParameterException;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.http.ProblemDetail;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.multipart.MultipartException;
@@ -54,6 +55,14 @@ class GlobalExceptionHandlerTest {
 
         assertThat(problem.getStatus()).isEqualTo(400);
         assertThat(problem.getDetail()).doesNotContain("UTF8");
+    }
+
+    @Test
+    void aWriteOverARowSomeoneElseJustChangedIsAConflictToRetry() {
+        ProblemDetail problem = handler.handleStaleWrite(
+                new ObjectOptimisticLockingFailureException("GroupInvitation", "7"), request);
+
+        assertThat(problem.getStatus()).isEqualTo(409);
     }
 
     @Test

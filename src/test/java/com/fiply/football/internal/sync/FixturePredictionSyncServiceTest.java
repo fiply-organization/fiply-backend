@@ -73,4 +73,15 @@ class FixturePredictionSyncServiceTest {
         verify(writer).upsertPrediction(1L, dto, NOW);
         verify(predictionApiClient, never()).predictionByFixture(2L);
     }
+
+    @Test
+    void aMatchTheProviderHasNoForecastForYetWaitsTheFullRefreshBeforeBeingAskedAgain() {
+        when(fixtureRepository.findPredictionCandidates(eq(NOW), eq(NOW.plusDays(7)), any())).thenReturn(List.of(3L));
+        when(predictionRepository.findFreshFixtureApiIds(List.of(3L), NOW.minusHours(12))).thenReturn(List.of());
+        when(predictionApiClient.predictionByFixture(3L)).thenReturn(Optional.empty());
+
+        service.syncPredictions();
+
+        verify(writer).markUnavailable(3L, NOW);
+    }
 }

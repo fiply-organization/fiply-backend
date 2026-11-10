@@ -1,8 +1,6 @@
 package com.fiply.predictions.internal;
 
 import com.fiply.predictions.PlayerTallyApi;
-import com.fiply.predictions.internal.domain.UserPredictionRepository;
-import com.fiply.predictions.internal.domain.UserTally;
 import com.fiply.predictions.internal.port.CompetitionPort;
 import com.fiply.shared.game.CompetitionSeason;
 import com.fiply.shared.game.CountedSeason;
@@ -29,17 +27,8 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 class PlayerTallyApiImpl implements PlayerTallyApi {
 
-    private final UserPredictionRepository repository;
     private final CompetitionPort competitionPort;
     private final JdbcTemplate jdbcTemplate;
-
-    @Override
-    public Map<UUID, Tally> lifetime(Collection<UUID> userIds) {
-        if (userIds.isEmpty()) {
-            return Map.of();
-        }
-        return toMap(repository.tallyLifetime(userIds));
-    }
 
     @Override
     public Map<UUID, Tally> inSeasons(Collection<UUID> userIds, Collection<CountedSeason> seasons) {
@@ -108,11 +97,5 @@ class PlayerTallyApiImpl implements PlayerTallyApi {
                         .orElse(true))
                 .map(Enum::name)
                 .toList();
-    }
-
-    private static Map<UUID, Tally> toMap(List<UserTally> tallies) {
-        return tallies.stream()
-                .collect(Collectors.toUnmodifiableMap(UserTally::userId,
-                        tally -> new Tally(tally.points(), tally.possible())));
     }
 }

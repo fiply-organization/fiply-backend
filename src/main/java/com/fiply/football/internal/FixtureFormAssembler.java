@@ -151,6 +151,7 @@ class FixtureFormAssembler {
 
     private FixtureForm.MatchPotential potential(long fixtureApiId) {
         return predictionRepository.findByFixtureApiId(fixtureApiId)
+                .filter(FixturePrediction::hasForecast)
                 .map(FixtureFormAssembler::toPotential)
                 .orElse(null);
     }

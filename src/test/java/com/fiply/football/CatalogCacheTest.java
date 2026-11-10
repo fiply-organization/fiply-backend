@@ -2,19 +2,23 @@ package com.fiply.football;
 
 import com.fiply.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
+import org.springframework.aop.framework.Advised;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cache.Cache;
+import org.springframework.cache.interceptor.BeanFactoryCacheOperationSourceAdvisor;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.cache.RedisCache;
 import org.springframework.data.redis.serializer.RedisSerializationContext.SerializationPair;
+import org.springframework.transaction.interceptor.BeanFactoryTransactionAttributeSourceAdvisor;
 
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,6 +42,19 @@ class CatalogCacheTest {
                         "catalog-fixture-form", "catalog-competition-leaders", "catalog-competition-standings",
                         "catalog-competition-bracket", "catalog-fixture-day", "catalog-fixture-month",
                         "catalog-competitions");
+    }
+
+    @Test
+    void aCacheHitIsAnsweredBeforeATransactionTakesAConnection() {
+        List<Class<?>> advice = Arrays.stream(((Advised) footballApi).getAdvisors())
+                .<Class<?>>map(Object::getClass)
+                .filter(type -> type == BeanFactoryCacheOperationSourceAdvisor.class
+                        || type == BeanFactoryTransactionAttributeSourceAdvisor.class)
+                .toList();
+
+        assertThat(advice).as("the cache wraps the transaction, so a hit never borrows from the pool")
+                .containsExactly(BeanFactoryCacheOperationSourceAdvisor.class,
+                        BeanFactoryTransactionAttributeSourceAdvisor.class);
     }
 
     @Test
