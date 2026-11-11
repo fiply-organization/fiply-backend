@@ -41,7 +41,9 @@ class FootballFixtureAdapter implements FixturePort {
 
     @Override
     public List<FixtureListItem> listFixtures(long leagueApiId, LocalDate date, ZoneId zone) {
-        return toListItems(footballApi.fixtures(leagueApiId, date, zone));
+        return toListItems(footballApi.fixtures(date, zone).stream()
+                .filter(fixture -> fixture.leagueApiId() == leagueApiId)
+                .toList());
     }
 
     @Override

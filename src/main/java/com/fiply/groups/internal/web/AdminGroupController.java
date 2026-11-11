@@ -69,6 +69,8 @@ class AdminGroupController {
             @ApiResponse(responseCode = "400", description = "Missing name"),
             @ApiResponse(responseCode = "403", description = "The caller is not an admin"),
             @ApiResponse(responseCode = "404", description = "No such group"),
+            @ApiResponse(responseCode = "409", description = "A competition whose season the group already played to "
+                    + "the end, while its next season is not out yet, \"reason\" is SEASON_FINISHED"),
             @ApiResponse(responseCode = "422", description = "A competition added has no current season to track")
     })
     @PutMapping("/groups/{groupId}")

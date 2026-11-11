@@ -30,6 +30,7 @@ class AdminRoleFilter extends OncePerRequestFilter {
 
     private final UserRepository userRepository;
     private final ObjectMapper objectMapper;
+    private final ReviewAccountProperties reviewAccount;
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -55,6 +56,7 @@ class AdminRoleFilter extends OncePerRequestFilter {
         try {
             return userRepository.findById(UUID.fromString(subject))
                     .filter(user -> !user.isDeleted() && !user.isSuspended())
+                    .filter(user -> !reviewAccount.isReviewAccount(user.getEmail()))
                     .map(User::isAdmin)
                     .orElse(false);
         } catch (IllegalArgumentException e) {

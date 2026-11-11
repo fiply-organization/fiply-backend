@@ -18,6 +18,7 @@ public class AdminActionRefusedException extends RuntimeException {
         ADMIN_ACCOUNT,
         ACCOUNT_DELETED,
         ACCOUNT_SUSPENDED,
+        REVIEW_ACCOUNT,
         INVALID_CODE
     }
 }

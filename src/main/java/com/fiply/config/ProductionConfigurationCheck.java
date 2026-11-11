@@ -50,6 +50,9 @@ class ProductionConfigurationCheck implements InitializingBean {
         if (blank("apifootball.key")) {
             problems.add("API_FOOTBALL_KEY is empty");
         }
+        if (blank("fcm.credentials-path") && blank("fcm.credentials-base64")) {
+            problems.add("FCM_CREDENTIALS_PATH and FCM_CREDENTIALS_B64 are both empty, so no push would ever leave");
+        }
         if (!mockFootballAllowed()) {
             footballSourceProblems(problems);
         }

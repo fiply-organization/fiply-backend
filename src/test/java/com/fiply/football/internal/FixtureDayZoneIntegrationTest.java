@@ -26,11 +26,13 @@ class FixtureDayZoneIntegrationTest {
 
     @Test
     void aLateKickoffBelongsToTheDayOnThePlayersOwnClock() {
-        assertThat(footballApi.fixtures(LEAGUE, LocalDate.parse("2026-07-06"), NEW_YORK))
+        assertThat(footballApi.fixtures(LocalDate.parse("2026-07-06"), NEW_YORK))
+                .filteredOn(fixture -> fixture.leagueApiId() == LEAGUE)
                 .as("23:30 UTC is 19:30 in New York, still the sixth there")
                 .extracting(FixtureInfo::apiId)
                 .containsExactly(LATE_KICKOFF);
-        assertThat(footballApi.fixtures(LEAGUE, LocalDate.parse("2026-07-07"), null))
+        assertThat(footballApi.fixtures(LocalDate.parse("2026-07-07"), null))
+                .filteredOn(fixture -> fixture.leagueApiId() == LEAGUE)
                 .as("without a zone the day is Warsaw's, where the same kickoff is 01:30 on the seventh")
                 .extracting(FixtureInfo::apiId)
                 .containsExactly(LATE_KICKOFF);

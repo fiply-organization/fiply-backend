@@ -34,19 +34,6 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
             join fetch f.awayTeam
             join fetch f.season s
             join fetch s.league l
-            where l.apiId = :leagueApiId and f.kickoffAt >= :from and f.kickoffAt < :to
-            order by f.kickoffAt, f.apiId
-            """)
-    List<Fixture> findByLeagueAndKickoffRange(@Param("leagueApiId") Long leagueApiId,
-                                              @Param("from") OffsetDateTime from,
-                                              @Param("to") OffsetDateTime to);
-
-    @Query("""
-            select f from Fixture f
-            join fetch f.homeTeam
-            join fetch f.awayTeam
-            join fetch f.season s
-            join fetch s.league l
             where f.kickoffAt >= :from and f.kickoffAt < :to
             order by l.apiId, f.kickoffAt, f.apiId
             """)

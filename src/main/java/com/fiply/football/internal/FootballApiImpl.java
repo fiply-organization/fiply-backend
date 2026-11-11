@@ -213,12 +213,6 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
-    public List<FixtureInfo> fixtures(long leagueApiId, LocalDate date, ZoneId zone) {
-        return fixturesBetween(date, date.plusDays(1), zone,
-                (from, to) -> fixtureRepository.findByLeagueAndKickoffRange(leagueApiId, from, to));
-    }
-
-    @Override
     @Cacheable(cacheNames = FootballCacheConfig.FIXTURE_DAY, key = "#a0 + ':' + (#a1 == null ? '' : #a1.id)")
     public List<FixtureInfo> fixtures(LocalDate date, ZoneId zone) {
         return fixturesBetween(date, date.plusDays(1), zone, fixtureRepository::findByKickoffRange);

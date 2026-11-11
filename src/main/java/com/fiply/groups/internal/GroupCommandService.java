@@ -320,7 +320,9 @@ public class GroupCommandService {
                 .orElseThrow(() -> new InvalidGroupException("Competition " + leagueApiId + " has no current season"));
         if (leagueRepository.findByGroupAndLeagueApiIdAndSeasonYear(group, leagueApiId, season.seasonYear())
                 .isPresent()) {
-            return;
+            throw new GroupLockedException(GroupLockedException.Reason.SEASON_FINISHED,
+                    "The group already played the " + season.seasonYear() + " season of competition " + leagueApiId
+                            + " to the end; its next season is not out yet");
         }
         leagueRepository.save(GroupLeague.track(group, season, OffsetDateTime.now(clock)));
     }

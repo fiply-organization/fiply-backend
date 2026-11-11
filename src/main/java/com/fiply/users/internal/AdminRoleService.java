@@ -6,6 +6,7 @@ import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserGlobalRole;
 import com.fiply.users.internal.domain.UserRepository;
 import com.fiply.users.internal.identity.EmailCodeService;
+import com.fiply.users.internal.identity.ReviewAccountProperties;
 import com.fiply.users.internal.identity.exception.InvalidCredentialsException;
 import com.fiply.users.internal.port.CurrentUserPort;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,7 @@ public class AdminRoleService {
     private final CurrentUserPort currentUserPort;
     private final MailQueue mailQueue;
     private final MessageSource messages;
+    private final ReviewAccountProperties reviewAccount;
 
     public void sendCode() {
         User admin = currentAdmin();
@@ -51,6 +53,10 @@ public class AdminRoleService {
         if (role == UserGlobalRole.ADMIN && user.isSuspended()) {
             throw new AdminActionRefusedException(AdminActionRefusedException.Reason.ACCOUNT_SUSPENDED,
                     "A suspended account cannot become an admin");
+        }
+        if (role == UserGlobalRole.ADMIN && reviewAccount.isReviewAccount(user.getEmail())) {
+            throw new AdminActionRefusedException(AdminActionRefusedException.Reason.REVIEW_ACCOUNT,
+                    "The store review account signs in with a shared code and cannot become an admin");
         }
         try {
             emailCodeService.confirmAdminRole(admin.getEmail(), code, admin.getId());

@@ -10,6 +10,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -68,6 +69,31 @@ class ReportIntegrationTest {
         assertThat(ours(reportService.recent(ReportStatus.ALL, 100)))
                 .extracting(ReportView::reportsAgainstPlayer)
                 .containsExactly(2L, 2L);
+    }
+
+    @Test
+    void aPlayerReportsAtMostTenOthersADay() {
+        for (int hoursAgo = 1; hoursAgo <= ReportService.DAILY_REPORTS; hoursAgo++) {
+            UUID someone = UUID.randomUUID();
+            for (String reason : List.of("SPAM", "OTHER")) {
+                jdbcTemplate.update("insert into player_reports (id, reporter_id, reported_id, reason, reported_at) "
+                        + "values (?, ?, ?, ?, now() - make_interval(hours => ?))",
+                        UUID.randomUUID(), ALA, someone, reason, hoursAgo);
+            }
+        }
+        signedInAs(ALA);
+
+        assertThatThrownBy(() -> reportService.report(BARTEK, ReportReason.SPAM))
+                .isInstanceOfSatisfying(ReportLimitException.class, e ->
+                        assertThat(e.retryAfter()).as("the oldest of the ten leaves the day in about 14 hours")
+                                .isBetween(Duration.ofHours(13), Duration.ofHours(14)));
+
+        jdbcTemplate.update("update player_reports set reported_at = now() - interval '25 hours' "
+                + "where reporter_id = ? and reported_at < now() - interval '9 hours 30 minutes'", ALA);
+        reportService.report(BARTEK, ReportReason.SPAM);
+        reportService.report(BARTEK, ReportReason.HARASSMENT);
+        assertThat(ours(reportService.recent(ReportStatus.ALL, 100)))
+                .filteredOn(report -> report.reportedId().equals(BARTEK)).hasSize(2);
     }
 
     @Test

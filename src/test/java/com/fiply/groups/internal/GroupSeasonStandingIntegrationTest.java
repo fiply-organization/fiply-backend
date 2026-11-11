@@ -181,6 +181,17 @@ class GroupSeasonStandingIntegrationTest {
     }
 
     @Test
+    void addingBackACompetitionWhoseSeasonTheGroupFinishedSaysSoInsteadOfDoingNothing() {
+        signedInAs(OWNER);
+        UUID groupId = commandService.createGroup("SEASON Powrot", List.of(FINISHED));
+        groupSeasons.freezeEveryFinishedSeason();
+
+        assertThatThrownBy(() -> commandService.update(groupId, "SEASON Powrot", List.of(FINISHED)))
+                .isInstanceOfSatisfying(GroupLockedException.class, e ->
+                        assertThat(e.reason()).isEqualTo(GroupLockedException.Reason.SEASON_FINISHED));
+    }
+
+    @Test
     void anUpcomingSeasonCanBeDroppedAndTakenBack() {
         signedInAs(OWNER);
         UUID groupId = commandService.createGroup("SEASON Ekipa", List.of(UPCOMING, OTHER_UPCOMING));

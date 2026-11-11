@@ -374,6 +374,8 @@ ustawiono `FCM_CREDENTIALS_PATH` albo `FCM_CREDENTIALS_B64`; bez nich wstaje `Lo
 który tylko loguje, co poszłoby na telefon. Oba mają `@ConditionalOnExpression` na tej samej
 właściwości — **nie `@ConditionalOnMissingBean`**, bo ten na skanowanym komponencie zależy od
 kolejności rejestracji i bywa niedeterministyczny.
+**Na profilu `prod` brak obu zmiennych blokuje start** (`ProductionConfigurationCheck`, decyzja usera
+2026-11-11, D-21): `LoggingPushSender` na produkcji to po cichu martwe pushe.
 
 **Klucz service-account NIGDY nie wchodzi do repo** (§8). `secrets/` i `*firebase-adminsdk*.json`
 są w `.gitignore`; na produkcji montuj plik read-only (`FCM_CREDENTIALS_FILE` → `FCM_CREDENTIALS_PATH`)

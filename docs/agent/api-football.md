@@ -210,8 +210,11 @@ a wtedy **wszystkie** joby przenoszą się na wątek pollingu. Dlatego `config/S
 `/fixtures?ids=` (i `?id=`) zwraca przy każdym meczu blok `events`; listy po lidze i dacie go nie mają.
 `FixtureDto.events` jest więc `null` dla list i wtedy `upsertFixture` nie rusza `fixture_events`, a pusta
 lista z `ids` znaczy „jeszcze nic się nie wydarzyło”. Zapis podmienia zdarzenia meczu tylko wtedy, gdy różnią
-się od zapisanych, i tylko do ogłoszenia wyniku. Przy `FINISHED` `applyFinished` dalej pobiera
-`/fixtures/events` i nadpisuje całość: to ta lista liczy się do rozliczenia. Zero dodatkowych zapytań
+się od zapisanych, i tylko do ogłoszenia wyniku. Przy `FINISHED` `applyFinished` nadpisuje całość: to ta lista
+liczy się do rozliczenia. **Od 2026-11-11 (decyzja usera, D-11) bierze ją z odpowiedzi `ids=`**
+(`FixtureApiClient.eventsOfFetchedById`: polling na żywo, backfill wyników). Osobne `/fixtures/events` idzie tylko,
+gdy bloku brak albo lista jest pusta przy wyniku innym niż 0:0. Okno synchronizacji pobiera listy po lidze i dacie,
+bez `events`, więc ono dalej woła `/fixtures/events` przy każdym `FINISHED`. Zero dodatkowych zapytań
 w trakcie meczu. Wcześniej zdarzenia pojawiały się dopiero po gwizdku i karta „Przebieg meczu” była
 w trakcie gry pusta (Lens – Sporting, 2026-10-13). Mock oddaje `events` przy `id`/`ids` tak samo.
 
