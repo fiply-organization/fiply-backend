@@ -71,8 +71,8 @@ class FootballCompetitionAdapter implements CompetitionPort {
     }
 
     @Override
-    public Map<Long, CandidateRef> playerRefs(Collection<Long> playerApiIds) {
-        return toRefs(footballApi.playerRefs(playerApiIds));
+    public Map<Long, CandidateRef> playerRefs(long leagueApiId, Collection<Long> playerApiIds) {
+        return toRefs(footballApi.playerRefs(leagueApiId, playerApiIds));
     }
 
     @Override
@@ -118,7 +118,7 @@ class FootballCompetitionAdapter implements CompetitionPort {
         putIfPresent(winners, SeasonMarketType.TOP_ASSISTS, outcome.topAssistsApiIds());
         putIfPresent(winners, SeasonMarketType.MOST_CLEAN_SHEETS_GK, outcome.mostCleanSheetsGoalkeeperApiIds());
         putIfPresent(winners, SeasonMarketType.MOST_CLEAN_SHEETS_DEF, outcome.mostCleanSheetsDefenderApiIds());
-        return new SeasonOutcomeView(winners, outcome.decidedByFinal());
+        return new SeasonOutcomeView(winners, outcome.decidedByFinal(), outcome.lastMatchDay());
     }
 
     private static void putIfPresent(Map<SeasonMarketType, Set<Long>> winners, SeasonMarketType type,

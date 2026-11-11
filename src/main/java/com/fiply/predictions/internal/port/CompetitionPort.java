@@ -4,6 +4,7 @@ import com.fiply.football.FixtureLineups;
 import com.fiply.shared.game.CompetitionSeason;
 import com.fiply.shared.game.SeasonMarketType;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -27,7 +28,7 @@ public interface CompetitionPort {
 
     Map<Long, CandidateRef> teamRefs(Collection<Long> teamApiIds);
 
-    Map<Long, CandidateRef> playerRefs(Collection<Long> playerApiIds);
+    Map<Long, CandidateRef> playerRefs(long leagueApiId, Collection<Long> playerApiIds);
 
     PlayerPastSeason playerPastSeason(long leagueApiId, Collection<Long> playerApiIds);
 
@@ -47,7 +48,7 @@ public interface CompetitionPort {
     record PastFigures(Integer goals, Integer assists, Integer cleanSheets) {
     }
 
-    record SeasonOutcomeView(Map<SeasonMarketType, Set<Long>> winners, boolean decidedByFinal) {
+    record SeasonOutcomeView(Map<SeasonMarketType, Set<Long>> winners, boolean decidedByFinal, LocalDate lastMatchDay) {
     }
 
     record CompetitionSeasonView(long leagueApiId, SeasonView season) {

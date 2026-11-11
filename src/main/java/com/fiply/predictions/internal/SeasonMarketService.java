@@ -309,7 +309,7 @@ public class SeasonMarketService {
                 .map(type -> pickedId(picks.get(type)))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        return new Refs(competitionPort.teamRefs(teamIds), competitionPort.playerRefs(playerIds),
+        return new Refs(competitionPort.teamRefs(teamIds), competitionPort.playerRefs(leagueApiId, playerIds),
                 competitionPort.playerPastSeason(leagueApiId, myPlayers));
     }
 

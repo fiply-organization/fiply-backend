@@ -21,7 +21,9 @@ import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.Period;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +36,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Slf4j
 public class SeasonMarketResolver {
+
+    static final Period NO_WINNER_GRACE = Period.ofDays(30);
 
     private final UserPredictionRepository predictionRepository;
     private final SeasonMarketResultRepository resultRepository;
@@ -66,7 +70,8 @@ public class SeasonMarketResolver {
             return 0;
         }
         Map<SeasonMarketType, Set<Long>> winners = outcome.get().winners();
-        if (winners.isEmpty()) {
+        boolean voidUnresolved = LocalDate.now(clock).isAfter(outcome.get().lastMatchDay().plus(NO_WINNER_GRACE));
+        if (winners.isEmpty() && !voidUnresolved) {
             log.warn("Season {}/{} has ended but carries no data to settle its markets", leagueApiId, seasonYear);
             return 0;
         }
@@ -84,6 +89,11 @@ public class SeasonMarketResolver {
         for (UserPrediction prediction : predictionRepository.findByLeagueApiIdAndSeasonYear(leagueApiId, seasonYear)) {
             Set<Long> winnerApiIds = winners.get(prediction.getMarketType());
             if (winnerApiIds == null) {
+                if (voidUnresolved && prediction.getResult() == PredictionResult.PENDING) {
+                    prediction.applyScoring(PredictionOutcome.VOID, PredictionResult.VOID, 0, 0, resolvedAt);
+                    affectedUsers.add(prediction.getUserId());
+                    settled++;
+                }
                 continue;
             }
             if (prediction.getResult() != PredictionResult.PENDING

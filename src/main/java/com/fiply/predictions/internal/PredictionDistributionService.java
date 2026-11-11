@@ -32,7 +32,7 @@ public class PredictionDistributionService {
     private final FixturePort fixturePort;
     private final PredictionLock predictionLock;
     private final CurrentUserPort currentUserPort;
-    private final DemoPlayers demoPlayers;
+    private final FixturePickTallies pickTallies;
 
     @Transactional(readOnly = true)
     public PredictionDistribution distribution(long fixtureApiId, UUID groupId) {
@@ -43,12 +43,15 @@ public class PredictionDistributionService {
         }
         FixturePort.MatchTruth truth = fixturePort.matchTruth(fixtureApiId).orElse(null);
         Map<BetType, UserPrediction> mine = myBets(fixtureApiId);
+        FixturePickTally tally = pickTallies.of(fixtureApiId);
 
         List<PredictionDistribution.MarketDistribution> markets = new ArrayList<>();
-        addMarket(markets, exactScoreMarket(fixtureApiId, truth, mine.get(BetType.EXACT_SCORE)));
-        addMarket(markets, playerMarket(fixtureApiId, BetType.SCORER, scorers(truth), mine.get(BetType.SCORER)));
-        addMarket(markets, playerMarket(fixtureApiId, BetType.ASSIST, assists(truth), mine.get(BetType.ASSIST)));
-        addMarket(markets, cardsMarket(fixtureApiId, truth, mine.get(BetType.CARDS)));
+        addMarket(markets, exactScoreMarket(tally.scores(), truth, mine.get(BetType.EXACT_SCORE)));
+        addMarket(markets, playerMarket(fixtureApiId, BetType.SCORER, tally.scorers(), scorers(truth),
+                mine.get(BetType.SCORER)));
+        addMarket(markets, playerMarket(fixtureApiId, BetType.ASSIST, tally.assists(), assists(truth),
+                mine.get(BetType.ASSIST)));
+        addMarket(markets, cardsMarket(tally.cards(), truth, mine.get(BetType.CARDS)));
         return new PredictionDistribution(fixtureApiId, true, List.copyOf(markets));
     }
 
@@ -64,10 +67,9 @@ public class PredictionDistributionService {
         market.ifPresent(markets::add);
     }
 
-    private Optional<PredictionDistribution.MarketDistribution> exactScoreMarket(long fixtureApiId,
+    private Optional<PredictionDistribution.MarketDistribution> exactScoreMarket(List<PickCounts.ExactScore> counts,
                                                                                 FixturePort.MatchTruth truth,
                                                                                 UserPrediction mine) {
-        List<PickCounts.ExactScore> counts = repository.countExactScorePicks(fixtureApiId, demoPlayers.leftOutOfCounts());
         long total = counts.stream().mapToLong(PickCounts.ExactScore::total).sum();
         if (total == 0) {
             return Optional.empty();
@@ -94,9 +96,9 @@ public class PredictionDistributionService {
     }
 
     private Optional<PredictionDistribution.MarketDistribution> playerMarket(long fixtureApiId, BetType type,
+                                                                            List<PickCounts.Player> counts,
                                                                             Set<Long> livePlayerApiIds,
                                                                             UserPrediction mine) {
-        List<PickCounts.Player> counts = repository.countPlayerPicks(fixtureApiId, type, demoPlayers.leftOutOfCounts());
         long total = counts.stream().mapToLong(PickCounts.Player::total).sum();
         if (total == 0) {
             return Optional.empty();
@@ -124,10 +126,9 @@ public class PredictionDistributionService {
         return Optional.of(new PredictionDistribution.MarketDistribution(type, total, options));
     }
 
-    private Optional<PredictionDistribution.MarketDistribution> cardsMarket(long fixtureApiId,
+    private Optional<PredictionDistribution.MarketDistribution> cardsMarket(List<PickCounts.Cards> counts,
                                                                            FixturePort.MatchTruth truth,
                                                                            UserPrediction mine) {
-        List<PickCounts.Cards> counts = repository.countCardsPicks(fixtureApiId, demoPlayers.leftOutOfCounts());
         long total = counts.stream().mapToLong(PickCounts.Cards::total).sum();
         if (total == 0) {
             return Optional.empty();

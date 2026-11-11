@@ -31,16 +31,25 @@ Wdrożone w paczce 5:
 - **D-8: lista meczów jednej ligi na dzień może się spóźniać o TTL listy dnia** (`app.cache.fixture-list-ttl`,
   15 s). Jest wycinana z listy całego dnia, która ma cache.
 
-Na następną paczkę:
-- **D-4: rozkład typów zostaje globalny.** `groupId` na `/distribution` i `/live` zostaje jako przestarzały;
-  rozkład dostaje krótki cache.
-- **D-9: `players.team_id` przestajemy czytać.** Klub (strój, numer) bierzemy z kontekstu rozgrywek: skład
-  w tym sezonie z `squads` i składów meczów. Kolumna zostaje, usunięcie później osobno.
-- **D-1: korekta wyniku dalej wysyła push, ale z osobną treścią** („wynik poprawiony, masz teraz N pkt”).
-- **D-2: typ sezonowy bez zwycięzcy idzie na VOID**, gdy sezon jest zakończony (jak w D-6), a zwycięzcy nie ma
-  od 30 dni.
-- **D-13: najpierw sprawdzenie na produkcji**, czy są mecze `UPCOMING`/`LIVE` dawno po starcie. Przy zerze
-  temat odkładamy.
+Wdrożone w paczce 6:
+- **D-4: rozkład typów zostaje globalny.** `groupId` na `/distribution` jest oznaczony jako przestarzały
+  i ignorowany. Zliczenia typów meczu (`FixturePickTallies`) mają cache `predictions-pick-tallies`
+  (`app.cache.pick-tally-ttl`, 60 s). Po starcie meczu typów zmienić się nie da, więc zliczenia się nie starzeją.
+- **D-9: `players.team_id` nie jest czytany.** `playerRefs(leagueApiId, …)` bierze klub (strój, numer) z wierszy
+  `player_statistics` bieżącego sezonu tych rozgrywek, jak picker. Kolumna zostaje, usunięcie później osobno.
+- **D-2: typ sezonowy bez zwycięzcy idzie na VOID** 30 dni po dniu ostatniego meczu zakończonego sezonu
+  (`docs/agent/scoring.md`).
+
+Sprawdzone, bez zmian w kodzie:
+- **D-13: odłożone.** 2026-11-11 na produkcji było 0 meczów `UPCOMING`/`LIVE` ponad dobę po starcie.
+  Wracamy, gdy to zapytanie coś pokaże.
+- **D-27: SES jest poza sandboksem** (50 000 maili na dobę, 14 na sekundę). Kolejka maili (4 wątki, połączenie SMTP
+  na mail) tego limitu nie dotyka, więc osobna kolejka na kody logowania (B5) nie jest pilna.
+
+Czeka na aplikację:
+- **D-1: korekta wyniku dalej wysyła push, ale z osobną treścią.** Teksty pushy są w natywnych zasobach aplikacji
+  (`lib/pushStrings.js`, decyzja 381 w `fiply-app`), więc nowy klucz wymaga najpierw builda aplikacji od Patryka.
+  Do tego czasu korekta wysyła ten sam push co pierwsze rozliczenie.
 
 ### Rozstrzygnięte 2026-11-10 (decyzje usera po audycie 2026-11) — nie podważaj
 

@@ -459,7 +459,8 @@ public class FootballApiImpl implements FootballApi {
                             leaders(playerStatisticRepository.findSeasonAssistTotals(season)),
                             leaders(playerStatisticRepository.findSeasonCleanSheetTotals(season, GOALKEEPER_POSITION)),
                             leaders(playerStatisticRepository.findSeasonCleanSheetTotals(season, DEFENDER_POSITION)),
-                            decidedByFinal);
+                            decidedByFinal,
+                            lastMatchDay(season));
                 });
     }
 
@@ -579,6 +580,15 @@ public class FootballApiImpl implements FootballApi {
         return earliestKickoff
                 .filter(kickoff -> kickoff.atZoneSameInstant(displayZone).toLocalDate().equals(season.getStartDate()))
                 .orElseGet(() -> dayStart(season.getStartDate(), displayZone));
+    }
+
+    private LocalDate lastMatchDay(Season season) {
+        LocalDate endDate = season.getEndDate();
+        return fixtureRepository.findKickoffSpans(List.of(season)).stream()
+                .map(span -> span.lastKickoff().atZoneSameInstant(displayZone).toLocalDate())
+                .filter(lastKickoff -> lastKickoff.isAfter(endDate))
+                .findFirst()
+                .orElse(endDate);
     }
 
     private boolean hasEnded(Season season) {
@@ -1011,24 +1021,25 @@ public class FootballApiImpl implements FootballApi {
     }
 
     @Override
-    public Map<Long, CandidateRef> playerRefs(Collection<Long> playerApiIds) {
+    public Map<Long, CandidateRef> playerRefs(long leagueApiId, Collection<Long> playerApiIds) {
         if (playerApiIds.isEmpty()) {
             return Map.of();
         }
-        List<Player> players = playerRepository.findWithTeamByApiIdIn(playerApiIds);
-        ShirtNumbers numbers = shirtNumbers(playerApiIds);
-        TeamKits.Defaults kits = teamKits.defaultsOf(players.stream()
-                .map(Player::getTeam)
-                .filter(Objects::nonNull)
-                .map(Team::getApiId)
-                .collect(Collectors.toSet()), null);
-        return players.stream()
+        Set<Long> ids = Set.copyOf(playerApiIds);
+        Map<Long, List<PlayerStatistic>> rows = seasonRowsByPlayer(leagueApiId, ids);
+        ShirtNumbers numbers = shirtNumbers(ids);
+        TeamKits.Defaults kits = defaultKitsOf(rows);
+        return playerRepository.findByApiIdIn(ids).stream()
                 .collect(Collectors.toMap(
                         Player::getApiId,
-                        player -> new CandidateRef(player.getApiId(), player.getName(), personPhoto(player.getPhoto()),
-                                numbers.of(player, player.getTeam() == null ? null : player.getTeam().getApiId()),
-                                player.getTeam() == null ? null
-                                        : kits.of(player.getTeam().getApiId(), FixtureSide.HOME)),
+                        player -> {
+                            PlayerStatistic primary = displayRow(rows.get(player.getApiId()),
+                                    row -> known(row.getGoals()) + known(row.getAssists()), numbers, true);
+                            Long teamApiId = primary == null ? null : primary.getTeam().getApiId();
+                            return new CandidateRef(player.getApiId(), player.getName(),
+                                    personPhoto(player.getPhoto()), numbers.of(player, teamApiId),
+                                    teamApiId == null ? null : kits.of(teamApiId, FixtureSide.HOME));
+                        },
                         (first, second) -> first));
     }
 

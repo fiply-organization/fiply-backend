@@ -51,7 +51,7 @@ class PredictionDistributionServiceTest {
 
     private PredictionDistributionService service() {
         return new PredictionDistributionService(repository, fixturePort, new PredictionLock(CLOCK),
-                currentUserPort, demoPlayers);
+                currentUserPort, new FixturePickTallies(repository, demoPlayers));
     }
 
     private void kickedOff() {
