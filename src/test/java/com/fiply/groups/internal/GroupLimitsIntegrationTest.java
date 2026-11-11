@@ -200,6 +200,23 @@ class GroupLimitsIntegrationTest {
     }
 
     @Test
+    void aPlayerAlreadyInTwentyGroupsCannotJoinAnother() {
+        for (int number = 1; number <= 20; number++) {
+            UUID groupId = UUID.randomUUID();
+            jdbcTemplate.update("insert into groups (id, name, invite_code, created_at) values (?, ?, ?, now())",
+                    groupId, "LIMIT Pelna " + number, "LIMQ%04d".formatted(number));
+            jdbcTemplate.update("insert into group_members (group_id, user_id, role, joined_at) "
+                    + "values (?, ?, 'MEMBER', now())", groupId, player(11));
+        }
+        String code = inviteCode(groupOf(1, List.of()));
+
+        signedInAs(player(11));
+        assertThatThrownBy(() -> commandService.joinByCode(code))
+                .satisfies(e -> refusedFor(e, GroupLimitException.Reason.GROUP_LIMIT_REACHED, 20));
+        assertThat(queryService.limits().joinedGroupLimit()).isEqualTo(20);
+    }
+
+    @Test
     void theEleventhPlayerIsTurnedAway() {
         UUID groupId = groupOf(10, List.of());
         String code = inviteCode(groupId);

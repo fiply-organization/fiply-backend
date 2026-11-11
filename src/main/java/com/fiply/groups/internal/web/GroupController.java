@@ -51,7 +51,8 @@ class GroupController {
                     + "\"reason\" is NICKNAME_REQUIRED; or the list has more competitions than a group may "
                     + "play, \"reason\" is COMPETITION_LIMIT_REACHED and \"limit\" the most allowed; or the "
                     + "caller has already created as many groups as they may, \"reason\" is "
-                    + "GROUP_CREATION_LIMIT_REACHED and \"limit\" that number (GET /api/me/groups/limits)"),
+                    + "GROUP_CREATION_LIMIT_REACHED and \"limit\" that number (GET /api/me/groups/limits); or the "
+                    + "caller is already in as many groups as a player may be, \"reason\" is GROUP_LIMIT_REACHED"),
             @ApiResponse(responseCode = "422", description = "A competition has no current season to track")
     })
     @PostMapping
@@ -123,7 +124,9 @@ class GroupController {
             @ApiResponse(responseCode = "429", description = WRONG_CODES),
             @ApiResponse(responseCode = "409", description = "The caller has not chosen a nickname yet, "
                     + "\"reason\" is NICKNAME_REQUIRED; or the group is full, \"reason\" is GROUP_FULL and "
-                    + "\"limit\" its member limit. A member joining again gets alreadyMember instead")
+                    + "\"limit\" its member limit; or the caller is already in as many groups as a player may be, "
+                    + "\"reason\" is GROUP_LIMIT_REACHED and \"limit\" that number. A member joining again gets "
+                    + "alreadyMember instead")
     })
     @PostMapping("/join")
     GroupJoinView join(@Valid @RequestBody JoinGroupRequest request) {

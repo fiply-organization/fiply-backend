@@ -19,9 +19,11 @@ import org.springframework.web.util.UrlPathHelper;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HexFormat;
 import java.util.List;
 
 @Slf4j
@@ -29,6 +31,8 @@ import java.util.List;
 class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private static final String KEY_PREFIX = "rl:auth:";
+    private static final int IPV6_BYTES = 16;
+    private static final int IPV6_NETWORK_BYTES = 8;
 
     private static final RedisScript<Long> COUNT_IN_WINDOW = new DefaultRedisScript<>("""
             local count = redis.call('INCR', KEYS[1])
@@ -58,7 +62,7 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (isOverLimit(request.getRemoteAddr())) {
+        if (isOverLimit(clientKey(request.getRemoteAddr()))) {
             long retryAfter = secondsUntilWindowResets();
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfter));
@@ -74,6 +78,21 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
     private long secondsUntilWindowResets() {
         long windowSeconds = window.toSeconds();
         return windowSeconds - Math.floorMod(Instant.now().getEpochSecond(), windowSeconds);
+    }
+
+    static String clientKey(String remoteAddress) {
+        if (remoteAddress == null || remoteAddress.indexOf(':') < 0) {
+            return remoteAddress;
+        }
+        try {
+            byte[] address = InetAddress.ofLiteral(remoteAddress).getAddress();
+            if (address.length != IPV6_BYTES) {
+                return remoteAddress;
+            }
+            return HexFormat.of().formatHex(address, 0, IPV6_NETWORK_BYTES) + "::/64";
+        } catch (IllegalArgumentException e) {
+            return remoteAddress;
+        }
     }
 
     private boolean isOverLimit(String clientIp) {

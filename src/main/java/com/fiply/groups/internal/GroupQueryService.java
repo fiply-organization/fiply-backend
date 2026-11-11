@@ -65,7 +65,7 @@ public class GroupQueryService {
         long created = groupRepository.countByCreatedBy(currentUserPort.currentUserId());
         return new GroupLimitsView(GroupLimits.MEMBERS, GroupLimits.COMPETITIONS, GroupLimits.CREATED_GROUPS,
                 created, created < GroupLimits.CREATED_GROUPS, GroupLimits.WRONG_CODES_IN_A_ROW,
-                GroupLimits.WRONG_CODE_LOCK.toSeconds());
+                GroupLimits.WRONG_CODE_LOCK.toSeconds(), GroupLimits.JOINED_GROUPS);
     }
 
     @Transactional(readOnly = true)

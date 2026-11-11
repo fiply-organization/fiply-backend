@@ -135,7 +135,10 @@ class FriendController {
             @ApiResponse(responseCode = "404", description = "No such player"),
             @ApiResponse(responseCode = "409", description = "The caller has not chosen a nickname yet; "
                     + "\"reason\" is NICKNAME_REQUIRED"),
-            @ApiResponse(responseCode = "422", description = "The player invited is the caller")
+            @ApiResponse(responseCode = "422", description = "The player invited is the caller"),
+            @ApiResponse(responseCode = "429", description = "The caller already sent 20 invitations today (UTC), "
+                    + "\"reason\" is FRIEND_INVITE_LIMIT_REACHED; Retry-After carries the seconds until midnight UTC. "
+                    + "Accepting an invitation is never limited, and POST /by-login counts against the same 20")
     })
     @PutMapping("/{userId}")
     FriendshipView befriend(@Parameter(description = "The other player") @PathVariable UUID userId) {

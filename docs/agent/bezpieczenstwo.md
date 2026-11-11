@@ -71,6 +71,10 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
   Zgadywanie niczego tu nie daje: refresh wymaga ważnego tokenu, a rotacja z wykrywaniem powtórzeń
   (§7a) unieważnia całą rodzinę przy pierwszym użyciu zużytego. Ta sama lista zasila deklarację 429
   w OpenAPI, więc dokument nie obiecuje odmowy, której serwer nie wyśle.
+- ⚠️ **Klient IPv6 liczy się po sieci /64, nie po pełnym adresie** (decyzja usera 2026-11-11, D-22;
+  `AuthRateLimitFilter.clientKey`). `api.fiply.app` ma rekord AAAA, a operator daje klientowi całą pulę /64.
+  Przy liczeniu po pełnym adresie wystarczyło zmieniać końcówkę, żeby każde żądanie trafiało do nowego kubełka.
+  IPv4 liczy się jak dotąd po pełnym adresie.
 - ⚠️ **`forward-headers-strategy: native`, nie `framework`** (2026-08-23). Przy `framework`
   `ForwardedHeaderFilter` bierze **pierwszy** wpis `X-Forwarded-For`, a Caddy do tego nagłówka
   **dopisuje**, więc wartość podana przez klienta zostaje pierwsza — `getRemoteAddr()` stawał się

@@ -26,8 +26,11 @@ LM 1789), 834/7 500 zapytań do 08:19 UTC. Kopie bazy do S3 z próbą odtworzeni
 i alert nieudanej kopii na healthchecks.io (#36). Klucze aplikacji wpisane na dev i prod (#38).
 
 **Kod, który na nikogo nie czeka:**
-- [#42](https://github.com/fiply-organization/fiply-backend/issues/42) **Wydajność drabinki** — dwa pozostałe zapytania (strona i pozycja oglądającego, ~74 s ze 175 s)
-      i C5–C7 z `docs/raporty/obciazenie-2026-10.md`. Po C2 (2026-10-14) nic tu nie weszło.
+- [#42](https://github.com/fiply-organization/fiply-backend/issues/42) **Węższe transakcje odczytu (C6 z `docs/raporty/obciazenie-2026-10.md`)** — mapowanie
+      na DTO i wywołania innych modułów poza `@Transactional(readOnly = true)` (`PredictionQueryService.fixtureDays`,
+      `competitionCounts`, `PredictionDistributionService.distribution`). Reszta wpisu zrobiona (D-20, 2026-11-11):
+      strona i pozycja drabinki (aa5c766, V22; pozycja tylko dla `around=ME` od audytu 2026-11), C5 zbiorczym
+      `UPDATE` rozliczenia (audyt 2026-11, paczka 2), C7 kolejką maili (2026-10-19).
 - [#48](https://github.com/fiply-organization/fiply-backend/issues/48) **Push o kartce (K74)** — blokada zdjęta: czekał na P2-1 na prod, a ten przeszedł 2026-10-19.
 - [#50](https://github.com/fiply-organization/fiply-backend/issues/50) **Strzelec, asysta i kartki w `livePoints`** — `/fixtures?ids=` w pollingu na żywo i tak niesie
       `events`, więc nie kosztuje to dodatkowych zapytań. Dziś `LiveFixtureSyncService` zapisuje zdarzenia dopiero

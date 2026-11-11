@@ -54,6 +54,7 @@ public class GroupCommandService {
         UUID userId = currentUserPort.currentUserId();
         requireNickname(userId);
         requireCreationRoom(userId);
+        requireMembershipRoom(userId);
         OffsetDateTime now = OffsetDateTime.now(clock);
 
         Group group = groupRepository.save(Group.create(trimmed, userId, now));
@@ -133,6 +134,7 @@ public class GroupCommandService {
                     "The group already has " + GroupLimits.MEMBERS + " players");
         }
         requireNickname(userId);
+        requireMembershipRoom(userId);
         groupSeasons.activeSeasonsAfterFreezing(group);
         memberRepository.save(GroupMember.join(group, userId, MemberRole.MEMBER, OffsetDateTime.now(clock)));
         announceJoin(group, userId);
@@ -152,6 +154,13 @@ public class GroupCommandService {
         if (groupRepository.countByCreatedBy(userId) >= GroupLimits.CREATED_GROUPS) {
             throw new GroupLimitException(GroupLimitException.Reason.GROUP_CREATION_LIMIT_REACHED,
                     GroupLimits.CREATED_GROUPS, "A player may create at most " + GroupLimits.CREATED_GROUPS + " group");
+        }
+    }
+
+    private void requireMembershipRoom(UUID userId) {
+        if (memberRepository.countByUserId(userId) >= GroupLimits.JOINED_GROUPS) {
+            throw new GroupLimitException(GroupLimitException.Reason.GROUP_LIMIT_REACHED, GroupLimits.JOINED_GROUPS,
+                    "A player may be in at most " + GroupLimits.JOINED_GROUPS + " groups");
         }
     }
 
