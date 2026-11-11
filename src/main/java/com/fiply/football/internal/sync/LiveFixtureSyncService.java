@@ -2,14 +2,12 @@ package com.fiply.football.internal.sync;
 
 import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.client.dto.fixture.FixtureDto;
-import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
 import com.fiply.football.internal.domain.Fixture;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.gateway.FixtureApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -66,14 +64,8 @@ public class LiveFixtureSyncService {
     private void voidLongAbandoned(OffsetDateTime now) {
         for (Fixture abandoned : fixtureRepository.findByStatusAndKickoffAtBefore(
                 FixtureStatus.ABANDONED, now.minus(ABANDONED_GRACE))) {
-            try {
-                writer.voidAbandoned(abandoned.getApiId());
-            } catch (OptimisticLockingFailureException e) {
-                log.warn("Abandoned fixture apiId={} changed while being voided, retrying on the next run",
-                        abandoned.getApiId());
-            } catch (RuntimeException e) {
-                log.error("Voiding abandoned fixture apiId={} failed", abandoned.getApiId(), e);
-            }
+            SyncSteps.apply("Voiding an abandoned fixture", "fixture apiId=" + abandoned.getApiId(),
+                    () -> writer.voidAbandoned(abandoned.getApiId()));
         }
     }
 
@@ -85,26 +77,22 @@ public class LiveFixtureSyncService {
             return;
         }
         for (List<Long> batch : FixtureApiClient.inBatches(candidateApiIds)) {
-            try {
-                applyBatch(fixtureApiClient.fixturesByIds(batch), now);
-            } catch (ApiFootballBackoffException e) {
-                log.warn("Live fixture sync aborted: {}", e.getMessage());
+            boolean goOn = SyncSteps.attempt("Live fixture sync", "fixtures " + batch,
+                    () -> applyBatch(fixtureApiClient.fixturesByIds(batch), now));
+            if (!goOn) {
                 return;
-            } catch (RuntimeException e) {
-                log.error("Live fixture sync failed for fixtures {}", batch, e);
             }
         }
     }
 
     private void applyBatch(List<FixtureDto> dtos, OffsetDateTime now) {
         for (FixtureDto dto : dtos) {
-            if (dto.fixture() == null || dto.fixture().id() == null
-                    || dto.fixture().status() == null || dto.fixture().status().shortStatus() == null) {
+            if (SyncSteps.unusable(dto)) {
                 continue;
             }
             long apiId = dto.fixture().id();
             FixtureStatus status = FixtureStatus.fromShort(dto.fixture().status().shortStatus());
-            try {
+            SyncSteps.apply("Live fixture apply", "fixture apiId=" + apiId, () -> {
                 switch (status) {
                     case FINISHED -> writer.applyFinished(dto, fixtureApiClient.eventsOfFetchedById(dto), now);
                     case CANCELLED -> writer.applyCancelled(dto);
@@ -113,13 +101,7 @@ public class LiveFixtureSyncService {
                 if (status != FixtureStatus.CANCELLED) {
                     applyDetails(apiId, dto);
                 }
-            } catch (OptimisticLockingFailureException e) {
-                log.warn("Live fixture apply hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
-            } catch (ApiFootballBackoffException e) {
-                throw e;
-            } catch (RuntimeException e) {
-                log.error("Live fixture apply failed for fixture apiId={}", apiId, e);
-            }
+            });
         }
     }
 

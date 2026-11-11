@@ -147,6 +147,12 @@ czyli robi dokładnie to, przed czym broni ten akapit. Każda pętla po meczach 
 `ApiFootballBackoffException` **osobno i wcześniej** (albo przepuścić go do zewnętrznego handlera,
 który kończy przebieg). **Łap nadtyp, nie `ApiFootballRateLimitException`** — inaczej martwy klucz
 znów przeleci przez cały przebieg.
+**Nowa pętla syncu bierze `SyncSteps`** (audyt 2026-11, E2), a nie własną drabinkę `catch`. `attempt` jest dla
+pętli zewnętrznej: „zwolnij” loguje i zwraca `false`, czyli koniec przebiegu. `apply` jest dla kroku w środku paczki:
+„zwolnij” przepuszcza wyżej, konflikt optymistyczny to WARN, inny wyjątek to ERROR, a pętla leci dalej. Obie metody
+pominięty krok tylko logują. Wcześniej ta drabinka była skopiowana w 10 miejscach, więc poprawka A4 trafiła do jednej kopii.
+Własną obsługę mają pętle z innym kontraktem: backfille z `writer.failed`, head-to-head i forma drużyn (unikalne
+wiersze), terminarz sezonu (tylko konflikt).
 
 ⚠️ **Nie każdy błąd przychodzi błędnym kodem HTTP — i to jest sedno tego akapitu** (poprawione
 2026-09-13). Przy nieważnym lub brakującym kluczu API-Football odpowiada **HTTP 200** z wypełnionym

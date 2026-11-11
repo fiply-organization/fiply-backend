@@ -1,14 +1,11 @@
 package com.fiply.football.internal.sync;
 
 import com.fiply.football.FixtureStatus;
-import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
 import com.fiply.football.internal.domain.FixturePredictionRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.gateway.PredictionApiClient;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -21,7 +18,6 @@ import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
-@Slf4j
 public class FixturePredictionSyncService {
 
     static final Duration LOOKAHEAD = Duration.ofDays(7);
@@ -51,17 +47,12 @@ public class FixturePredictionSyncService {
             if (fresh.contains(fixtureApiId)) {
                 continue;
             }
-            try {
-                predictionApiClient.predictionByFixture(fixtureApiId).ifPresentOrElse(
-                        dto -> writer.upsertPrediction(fixtureApiId, dto, now),
-                        () -> writer.markUnavailable(fixtureApiId, now));
-            } catch (ApiFootballBackoffException e) {
-                log.warn("Prediction sync aborted at fixture apiId={}: {}", fixtureApiId, e.getMessage());
+            boolean goOn = SyncSteps.attempt("Prediction sync", "fixture apiId=" + fixtureApiId, () ->
+                    predictionApiClient.predictionByFixture(fixtureApiId).ifPresentOrElse(
+                            dto -> writer.upsertPrediction(fixtureApiId, dto, now),
+                            () -> writer.markUnavailable(fixtureApiId, now)));
+            if (!goOn) {
                 return;
-            } catch (OptimisticLockingFailureException e) {
-                log.warn("Prediction sync hit a concurrent update for fixture apiId={}, retrying on the next run", fixtureApiId);
-            } catch (RuntimeException e) {
-                log.error("Prediction sync failed for fixture apiId={}", fixtureApiId, e);
             }
         }
     }

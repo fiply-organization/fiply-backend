@@ -2,13 +2,11 @@ package com.fiply.football.internal.sync;
 
 import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.client.dto.fixture.FixtureDto;
-import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.gateway.FixtureApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -68,17 +66,11 @@ public class LineupSyncService {
 
     private void sync(List<Long> fixtureApiIds) {
         for (List<Long> batch : FixtureApiClient.inBatches(fixtureApiIds)) {
-            List<FixtureDto> fixtures;
-            try {
-                fixtures = fixtureApiClient.fixturesByIds(batch);
-            } catch (ApiFootballBackoffException e) {
-                log.warn("Lineup sync aborted at fixtures {}: {}", batch, e.getMessage());
+            boolean goOn = SyncSteps.attempt("Lineup sync", "fixtures " + batch,
+                    () -> fixtureApiClient.fixturesByIds(batch).forEach(this::syncFixture));
+            if (!goOn) {
                 return;
-            } catch (RuntimeException e) {
-                log.error("Lineup sync failed for fixtures {}", batch, e);
-                continue;
             }
-            fixtures.forEach(this::syncFixture);
         }
     }
 
@@ -87,13 +79,9 @@ public class LineupSyncService {
             return;
         }
         long fixtureApiId = dto.fixture().id();
-        try {
+        SyncSteps.apply("Lineup sync", "fixture apiId=" + fixtureApiId, () -> {
             writer.upsertLineups(fixtureApiId, dto.lineups());
             log.info("Lineup sync completed for fixture apiId={} teams={}", fixtureApiId, dto.lineups().size());
-        } catch (OptimisticLockingFailureException e) {
-            log.warn("Lineup sync hit a concurrent update for fixture apiId={}, retrying on the next run", fixtureApiId);
-        } catch (RuntimeException e) {
-            log.error("Lineup sync failed for fixture apiId={}", fixtureApiId, e);
-        }
+        });
     }
 }

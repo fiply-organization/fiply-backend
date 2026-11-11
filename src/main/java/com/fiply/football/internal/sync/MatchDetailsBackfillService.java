@@ -60,7 +60,7 @@ public class MatchDetailsBackfillService {
         if (!properties.isEnabled() || limits.batch() < 1) {
             return;
         }
-        int budget = Math.min(limits.batch(), spareRequests(limits) * FixtureApiClient.MAX_IDS_PER_REQUEST);
+        int budget = Math.min(limits.batch(), limits.spareRequests(quota) * FixtureApiClient.MAX_IDS_PER_REQUEST);
         if (budget < 1) {
             log.info("Match details backfill skipped: the day's quota is down to the {} requests kept for live play",
                     limits.reserve());
@@ -74,7 +74,7 @@ public class MatchDetailsBackfillService {
         }
         int done = 0;
         for (List<MissingFixtureDetails> chunk : FixtureApiClient.inBatches(pending)) {
-            if (spareRequests(limits) < 1) {
+            if (limits.spareRequests(quota) < 1) {
                 log.info("Match details backfill stopped at the quota reserve after {} matches", done);
                 return;
             }
@@ -134,12 +134,5 @@ public class MatchDetailsBackfillService {
 
     private static boolean hasAny(List<?> items) {
         return items != null && !items.isEmpty();
-    }
-
-    private int spareRequests(BackfillLimits limits) {
-        return quota.latest()
-                .map(ApiFootballQuota.Snapshot::dayRemaining)
-                .map(remaining -> remaining - limits.reserve())
-                .orElse(limits.batch());
     }
 }

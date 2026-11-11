@@ -12,7 +12,6 @@ import com.fiply.football.internal.gateway.FixtureApiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -65,14 +64,12 @@ public class FixtureWindowSyncService {
             if (!inPlay.contains(leagueApiId) && fetchedWithin(leagueApiId, now)) {
                 continue;
             }
-            try {
+            boolean goOn = SyncSteps.attempt("Fixture window sync", "league apiId=" + leagueApiId, () -> {
                 fetched.putAll(fetchLeagueWindow(leagueApiId, now));
                 lastFetched.put(leagueApiId, now);
-            } catch (ApiFootballBackoffException e) {
-                log.warn("Fixture window sync aborted at league apiId={}: {}", leagueApiId, e.getMessage());
+            });
+            if (!goOn) {
                 return;
-            } catch (RuntimeException e) {
-                log.error("Fixture window sync failed for league apiId={}", leagueApiId, e);
             }
         }
         try {
@@ -115,30 +112,23 @@ public class FixtureWindowSyncService {
         Set<Long> finishedProcessed = new HashSet<>();
         Set<Long> livePolled = livePolledAmong(dtos, now);
         for (FixtureDto dto : dtos) {
-            if (unusable(dto)) {
+            if (SyncSteps.unusable(dto)) {
                 continue;
             }
             long apiId = dto.fixture().id();
             FixtureStatus status = FixtureStatus.fromShort(dto.fixture().status().shortStatus());
-            try {
+            SyncSteps.apply("Fixture window apply", "fixture apiId=" + apiId, () -> {
                 if (status == FixtureStatus.FINISHED) {
-                    if (alreadyAnnounced(apiId)) {
-                        continue;
+                    if (!alreadyAnnounced(apiId)) {
+                        writer.applyFinished(dto, fixtureApiClient.eventsByFixture(apiId), now);
+                        finishedProcessed.add(apiId);
                     }
-                    writer.applyFinished(dto, fixtureApiClient.eventsByFixture(apiId), now);
-                    finishedProcessed.add(apiId);
                 } else if (status == FixtureStatus.CANCELLED) {
                     writer.applyCancelled(dto);
                 } else if (!livePolled.contains(apiId)) {
                     writer.upsertFixture(dto);
                 }
-            } catch (OptimisticLockingFailureException e) {
-                log.warn("Fixture window apply hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
-            } catch (ApiFootballBackoffException e) {
-                throw e;
-            } catch (RuntimeException e) {
-                log.error("Fixture window apply failed for fixture apiId={}", apiId, e);
-            }
+            });
         }
         return finishedProcessed;
     }
@@ -155,15 +145,8 @@ public class FixtureWindowSyncService {
             if (dto == null || finishedProcessed.contains(apiId) || !worthLookingAgain(candidate, dto, since, now)) {
                 continue;
             }
-            try {
-                writer.applyFinished(dto, fixtureApiClient.eventsByFixture(apiId), now);
-            } catch (OptimisticLockingFailureException e) {
-                log.warn("Correction sweep hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
-            } catch (ApiFootballBackoffException e) {
-                throw e;
-            } catch (RuntimeException e) {
-                log.error("Correction sweep failed for fixture apiId={}", apiId, e);
-            }
+            SyncSteps.apply("Correction sweep", "fixture apiId=" + apiId,
+                    () -> writer.applyFinished(dto, fixtureApiClient.eventsByFixture(apiId), now));
         }
     }
 
@@ -187,14 +170,10 @@ public class FixtureWindowSyncService {
                 || !Objects.equals(away, reported != null ? reported.away() : null);
     }
 
-    private static boolean unusable(FixtureDto dto) {
-        return dto.fixture() == null || dto.fixture().id() == null
-                || dto.fixture().status() == null || dto.fixture().status().shortStatus() == null;
-    }
 
     private Set<Long> livePolledAmong(Collection<FixtureDto> dtos, OffsetDateTime now) {
         List<Long> apiIds = dtos.stream()
-                .filter(dto -> !unusable(dto))
+                .filter(dto -> !SyncSteps.unusable(dto))
                 .map(dto -> dto.fixture().id())
                 .toList();
         if (apiIds.isEmpty()) {
