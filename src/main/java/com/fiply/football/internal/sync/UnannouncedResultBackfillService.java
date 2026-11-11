@@ -11,7 +11,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -59,7 +58,7 @@ public class UnannouncedResultBackfillService {
         if (!properties.isEnabled() || limits.batch() < 1) {
             return;
         }
-        int budget = Math.min(limits.batch(), spareRequests(limits));
+        int budget = Math.min(limits.batch(), limits.spareRequests(quota));
         if (budget < 1) {
             log.info("Result backfill skipped: the day's quota is down to the {} requests kept for live play", limits.reserve());
             return;
@@ -75,7 +74,7 @@ public class UnannouncedResultBackfillService {
                 List<Fixture> chunk = pending.subList(from, Math.min(from + IDS_PER_REQUEST, pending.size()));
                 Map<Long, FixtureDto> fetched = fetch(chunk);
                 for (Fixture fixture : chunk) {
-                    if (spareRequests(limits) < 1) {
+                    if (limits.spareRequests(quota) < 1) {
                         log.info("Result backfill stopped at the quota reserve after {} matches", done);
                         return;
                     }
@@ -94,7 +93,7 @@ public class UnannouncedResultBackfillService {
     private Map<Long, FixtureDto> fetch(List<Fixture> chunk) {
         try {
             return fixtureApiClient.fixturesByIds(chunk.stream().map(Fixture::getApiId).toList()).stream()
-                    .filter(dto -> !unusable(dto))
+                    .filter(dto -> !SyncSteps.unusable(dto))
                     .collect(Collectors.toMap(dto -> dto.fixture().id(), Function.identity(), (first, second) -> first));
         } catch (ApiFootballBackoffException e) {
             throw e;
@@ -109,32 +108,12 @@ public class UnannouncedResultBackfillService {
         if (dto == null) {
             return false;
         }
-        try {
+        return SyncSteps.apply("Result backfill", "fixture apiId=" + apiId, () -> {
             switch (FixtureStatus.fromShort(dto.fixture().status().shortStatus())) {
                 case FINISHED -> writer.applyFinished(dto, fixtureApiClient.eventsOfFetchedById(dto), fixture.getKickoffAt());
                 case CANCELLED -> writer.applyCancelled(dto);
                 default -> writer.upsertSchedule(dto);
             }
-            return true;
-        } catch (OptimisticLockingFailureException e) {
-            log.warn("Result backfill hit a concurrent update for fixture apiId={}, retrying on the next run", apiId);
-        } catch (ApiFootballBackoffException e) {
-            throw e;
-        } catch (RuntimeException e) {
-            log.error("Result backfill failed for fixture apiId={}", apiId, e);
-        }
-        return false;
-    }
-
-    private static boolean unusable(FixtureDto dto) {
-        return dto.fixture() == null || dto.fixture().id() == null
-                || dto.fixture().status() == null || dto.fixture().status().shortStatus() == null;
-    }
-
-    private int spareRequests(BackfillLimits limits) {
-        return quota.latest()
-                .map(ApiFootballQuota.Snapshot::dayRemaining)
-                .map(remaining -> remaining - limits.reserve())
-                .orElse(limits.batch());
+        });
     }
 }

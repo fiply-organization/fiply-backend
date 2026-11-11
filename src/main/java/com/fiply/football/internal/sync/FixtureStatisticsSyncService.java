@@ -2,13 +2,10 @@ package com.fiply.football.internal.sync;
 
 import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.client.dto.fixture.FixtureDto;
-import com.fiply.football.internal.client.exception.ApiFootballBackoffException;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.gateway.FixtureApiClient;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -19,7 +16,6 @@ import java.util.List;
 
 @Component
 @RequiredArgsConstructor
-@Slf4j
 public class FixtureStatisticsSyncService {
 
     static final Duration JUST_FINISHED = Duration.ofMinutes(10);
@@ -42,17 +38,11 @@ public class FixtureStatisticsSyncService {
         List<Long> candidates = fixtureRepository.findStatisticsCandidates(
                 FixtureStatus.FINISHED, now.minus(JUST_FINISHED), revisit.minus(JUST_FINISHED), revisit);
         for (List<Long> batch : FixtureApiClient.inBatches(candidates)) {
-            List<FixtureDto> fixtures;
-            try {
-                fixtures = fixtureApiClient.fixturesByIds(batch);
-            } catch (ApiFootballBackoffException e) {
-                log.warn("Statistics sync aborted at fixtures {}: {}", batch, e.getMessage());
+            boolean goOn = SyncSteps.attempt("Statistics sync", "fixtures " + batch,
+                    () -> fixtureApiClient.fixturesByIds(batch).forEach(this::syncFixture));
+            if (!goOn) {
                 return;
-            } catch (RuntimeException e) {
-                log.error("Statistics sync failed for fixtures {}", batch, e);
-                continue;
             }
-            fixtures.forEach(this::syncFixture);
         }
     }
 
@@ -62,12 +52,7 @@ public class FixtureStatisticsSyncService {
             return;
         }
         long fixtureApiId = dto.fixture().id();
-        try {
-            writer.upsertStatistics(fixtureApiId, dto.statistics());
-        } catch (OptimisticLockingFailureException e) {
-            log.warn("Statistics sync hit a concurrent update for fixture apiId={}, retrying on the next run", fixtureApiId);
-        } catch (RuntimeException e) {
-            log.error("Statistics sync failed for fixture apiId={}", fixtureApiId, e);
-        }
+        SyncSteps.apply("Statistics sync", "fixture apiId=" + fixtureApiId,
+                () -> writer.upsertStatistics(fixtureApiId, dto.statistics()));
     }
 }
