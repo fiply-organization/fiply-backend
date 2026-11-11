@@ -65,7 +65,7 @@ class MeGroupsControllerTest {
 
     @Test
     void limits_tellTheAppWhatItMayDo() throws Exception {
-        when(queryService.limits()).thenReturn(new GroupLimitsView(10, 3, 1, 1, false, 10, 900));
+        when(queryService.limits()).thenReturn(new GroupLimitsView(10, 3, 1, 1, false, 10, 900, 20));
 
         mockMvc.perform(get("/api/me/groups/limits"))
                 .andExpect(status().isOk())

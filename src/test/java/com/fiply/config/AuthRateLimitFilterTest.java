@@ -187,4 +187,15 @@ class AuthRateLimitFilterTest {
         verify(chain).doFilter(any(), any());
         assertThat(response.getStatus()).isEqualTo(200);
     }
+
+    @Test
+    void anIpv6ClientIsCountedByItsWholeSlash64SoRotatingAddressesDoesNotHelp() {
+        assertThat(AuthRateLimitFilter.clientKey("2a02:a311:4000:1:aaaa:bbbb:cccc:1"))
+                .isEqualTo(AuthRateLimitFilter.clientKey("2a02:a311:4000:1:ffff:0:0:2"))
+                .isEqualTo("2a02a31140000001::/64");
+        assertThat(AuthRateLimitFilter.clientKey("2a02:a311:4000:2::1"))
+                .as("the next network is somebody else")
+                .isNotEqualTo(AuthRateLimitFilter.clientKey("2a02:a311:4000:1::1"));
+        assertThat(AuthRateLimitFilter.clientKey("203.0.113.7")).isEqualTo("203.0.113.7");
+    }
 }

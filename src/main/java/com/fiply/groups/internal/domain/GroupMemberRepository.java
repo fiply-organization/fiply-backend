@@ -15,6 +15,8 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
 
     long countByGroup(Group group);
 
+    long countByUserId(UUID userId);
+
     @Query("""
             select g from GroupMember m join m.group g
             where m.userId = :userId

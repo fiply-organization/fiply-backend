@@ -5,6 +5,7 @@ import com.fiply.friends.FriendsApi;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -35,12 +36,43 @@ class FriendIntegrationTest {
     @Autowired
     JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    StringRedisTemplate redis;
+
     @AfterEach
     void cleanUp() {
         SecurityContextHolder.clearContext();
         jdbcTemplate.update("delete from friendships where inviter_id::text like 'f1e%' or invitee_id::text like 'f1e%'");
         jdbcTemplate.update("delete from friend_links where user_id::text like 'f1e%'");
         jdbcTemplate.update("update users set login_generated = false, demo = false where id::text like 'f1e%'");
+        jdbcTemplate.update("delete from users where id::text like 'f1e00000-0000-0000-0000-0000000009%'");
+        redis.delete(redis.keys("friends:invites:*"));
+    }
+
+    @Test
+    void aPlayerSendsAtMostTwentyInvitationsADayButMayStillAcceptOne() {
+        for (int number = 1; number <= FriendInviteBudget.DAILY_INVITES + 1; number++) {
+            jdbcTemplate.update("insert into users (id, login, email, role, status, points, created_at, updated_at) "
+                            + "values (?, ?, ?, 'USER', 'ACTIVE', 0, now(), now())",
+                    invitee(number), "fanout" + number, "fanout" + number + "@example.com");
+        }
+        signedInAs(BARTEK);
+        friendService.befriend(ALA);
+        signedInAs(ALA);
+        for (int number = 1; number <= FriendInviteBudget.DAILY_INVITES; number++) {
+            friendService.befriend(invitee(number));
+        }
+
+        assertThatThrownBy(() -> friendService.befriend(invitee(FriendInviteBudget.DAILY_INVITES + 1)))
+                .isInstanceOfSatisfying(FriendInviteLimitException.class, e ->
+                        assertThat(e.retryAfter()).isPositive());
+        assertThat(friendService.befriend(BARTEK).state())
+                .as("accepting an invitation sends none, so the limit does not stand in its way")
+                .isEqualTo(FriendshipState.FRIENDS);
+    }
+
+    private static UUID invitee(int number) {
+        return UUID.fromString("f1e00000-0000-0000-0000-0000000009%02d".formatted(number));
     }
 
     @Test

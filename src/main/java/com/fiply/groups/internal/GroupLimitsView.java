@@ -24,6 +24,9 @@ public record GroupLimitsView(
         Integer wrongCodeLimit,
         @Schema(description = "How long the code entry stays locked after the last wrong code; while locked "
                 + "both answer 429 TOO_MANY_WRONG_CODES with Retry-After", example = "900")
-        long wrongCodeLockSeconds
+        long wrongCodeLockSeconds,
+        @Schema(description = "How many groups the caller may be in at once, the created one included; joining or "
+                + "creating one more is refused with 409 GROUP_LIMIT_REACHED", example = "20")
+        Integer joinedGroupLimit
 ) {
 }

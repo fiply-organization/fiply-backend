@@ -13,6 +13,19 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
 **zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
 
+### Rozstrzygnięte 2026-11-11 (decyzje usera po audycie 2026-11, trzecia tura) — nie podważaj
+
+- **D-3: mecz przełożony już po starcie zostaje, jak jest.** Wstrzymane typy są kasowane, a typowanie otwiera
+  się od nowa (decyzja 9 aplikacji), choć rozkład typów był już widoczny. Przypadek rzadki, mecz zaczyna się od 0:0.
+- **D-18: gracz jest członkiem najwyżej 20 grup** (`GroupLimits.JOINED_GROUPS`; dołączenie kodem albo założenie
+  21. grupy to 409 `GROUP_LIMIT_REACHED`, `GroupLimitsView.joinedGroupLimit`). Admin dodaje z pominięciem limitu,
+  tak jak przy `GROUP_FULL`. **Gracz wysyła najwyżej 20 zaproszeń do znajomych na dobę UTC**
+  (`FriendInviteBudget`, licznik w Redisie, bo wycofane zaproszenie znika z bazy i licznik z bazy dałoby się
+  obejść; 429 `FRIEND_INVITE_LIMIT_REACHED` z `Retry-After` do północy UTC; przy awarii Redisa przepuszcza).
+  Przyjęcie zaproszenia się nie liczy.
+- **D-22: limit zapytań liczy klienta IPv6 po sieci /64** (`docs/agent/bezpieczenstwo.md`).
+- **D-20: #42 zawężony do C6** (węższe transakcje odczytu). Reszta wpisu zrobiona, opis w issue i `docs/todo.md`.
+
 ### Rozstrzygnięte 2026-11-11 (decyzje usera po audycie 2026-11, druga tura) — nie podważaj
 
 Wdrożone w paczce 5:

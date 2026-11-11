@@ -2034,7 +2034,7 @@
                 "groups"
               ]
             },
-            "description": "The caller becomes its owner. Competitions are optional and can be changed later; the group tracks the current season of each. Answers with the whole group, invite code included, so the app can show the code straight away without asking again.\n\nResponses:\n- **201** Created\n- **400** Missing name\n- **409** The caller has not chosen a nickname yet, \"reason\" is NICKNAME_REQUIRED; or the list has more competitions than a group may play, \"reason\" is COMPETITION_LIMIT_REACHED and \"limit\" the most allowed; or the caller has already created as many groups as they may, \"reason\" is GROUP_CREATION_LIMIT_REACHED and \"limit\" that number (GET /api/me/groups/limits)\n- **422** A competition has no current season to track",
+            "description": "The caller becomes its owner. Competitions are optional and can be changed later; the group tracks the current season of each. Answers with the whole group, invite code included, so the app can show the code straight away without asking again.\n\nResponses:\n- **201** Created\n- **400** Missing name\n- **409** The caller has not chosen a nickname yet, \"reason\" is NICKNAME_REQUIRED; or the list has more competitions than a group may play, \"reason\" is COMPETITION_LIMIT_REACHED and \"limit\" the most allowed; or the caller has already created as many groups as they may, \"reason\" is GROUP_CREATION_LIMIT_REACHED and \"limit\" that number (GET /api/me/groups/limits); or the caller is already in as many groups as a player may be, \"reason\" is GROUP_LIMIT_REACHED\n- **422** A competition has no current season to track",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"string\",\n  \"leagueApiIds\": [\n    1\n  ]\n}",
@@ -2305,7 +2305,7 @@
                 "join"
               ]
             },
-            "description": "The code is the invitation, not the group id: a code can be rotated and a group id cannot, which is what makes removing somebody stick. Joining twice is harmless: the answer says so in alreadyMember and changes nothing.\n\nResponses:\n- **200** OK\n- **404** No group answers to that code. It counts as a wrong code\n- **409** The caller has not chosen a nickname yet, \"reason\" is NICKNAME_REQUIRED; or the group is full, \"reason\" is GROUP_FULL and \"limit\" its member limit. A member joining again gets alreadyMember instead\n- **429** Too many wrong codes in a row, here and in the other code endpoint together: \"reason\" is TOO_MANY_WRONG_CODES, \"limit\" how many lock the entry and \"retryAfterSeconds\" (also the Retry-After header) when it opens again. Even a right code is refused until then; a code that finds a group starts the count again",
+            "description": "The code is the invitation, not the group id: a code can be rotated and a group id cannot, which is what makes removing somebody stick. Joining twice is harmless: the answer says so in alreadyMember and changes nothing.\n\nResponses:\n- **200** OK\n- **404** No group answers to that code. It counts as a wrong code\n- **409** The caller has not chosen a nickname yet, \"reason\" is NICKNAME_REQUIRED; or the group is full, \"reason\" is GROUP_FULL and \"limit\" its member limit; or the caller is already in as many groups as a player may be, \"reason\" is GROUP_LIMIT_REACHED and \"limit\" that number. A member joining again gets alreadyMember instead\n- **429** Too many wrong codes in a row, here and in the other code endpoint together: \"reason\" is TOO_MANY_WRONG_CODES, \"limit\" how many lock the entry and \"retryAfterSeconds\" (also the Retry-After header) when it opens again. Even a right code is refused until then; a code that finds a group starts the count again",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"code\": \"7X3K9QMF\"\n}",
@@ -3028,7 +3028,7 @@
                 }
               ]
             },
-            "description": "Any player can be invited, from a group, from the ranking or anywhere else. With no relation yet this sends an invitation and a push; when the other player has already invited the caller, it accepts and they become friends. Calling it again changes nothing.\n\nResponses:\n- **200** OK\n- **404** No such player\n- **409** The caller has not chosen a nickname yet; \"reason\" is NICKNAME_REQUIRED\n- **422** The player invited is the caller"
+            "description": "Any player can be invited, from a group, from the ranking or anywhere else. With no relation yet this sends an invitation and a push; when the other player has already invited the caller, it accepts and they become friends. Calling it again changes nothing.\n\nResponses:\n- **200** OK\n- **404** No such player\n- **409** The caller has not chosen a nickname yet; \"reason\" is NICKNAME_REQUIRED\n- **422** The player invited is the caller\n- **429** The caller already sent 20 invitations today (UTC), \"reason\" is FRIEND_INVITE_LIMIT_REACHED; Retry-After carries the seconds until midnight UTC. Accepting an invitation is never limited, and POST /by-login counts against the same 20"
           },
           "response": []
         },

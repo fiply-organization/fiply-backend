@@ -28,6 +28,7 @@ public class FriendService {
     private final CurrentUserPort currentUserPort;
     private final UserDirectoryPort userDirectory;
     private final ApplicationEventPublisher eventPublisher;
+    private final FriendInviteBudget inviteBudget;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -61,6 +62,7 @@ public class FriendService {
         OffsetDateTime now = OffsetDateTime.now(clock);
         Optional<Friendship> existing = friendshipRepository.findBetween(me, otherId);
         if (existing.isEmpty()) {
+            inviteBudget.spendOne(me);
             Friendship invitation = friendshipRepository.save(Friendship.invitation(me, otherId, now));
             eventPublisher.publishEvent(new FriendshipNotice(otherId, me, FriendshipNotice.Kind.INVITED));
             return view(me, otherId, Optional.of(invitation));
