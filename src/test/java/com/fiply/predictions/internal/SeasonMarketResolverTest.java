@@ -4,6 +4,8 @@ import com.fiply.predictions.internal.domain.PendingSeason;
 import com.fiply.predictions.internal.domain.PredictionResult;
 import com.fiply.predictions.internal.domain.SeasonMarketResult;
 import com.fiply.predictions.internal.domain.SeasonMarketResultRepository;
+import com.fiply.predictions.internal.domain.SeasonMarketVoid;
+import com.fiply.predictions.internal.domain.SeasonMarketVoidRepository;
 import com.fiply.predictions.internal.domain.UserPrediction;
 import com.fiply.predictions.internal.domain.UserPredictionRepository;
 import com.fiply.predictions.internal.domain.UserPointsTotal;
@@ -60,6 +62,9 @@ class SeasonMarketResolverTest {
     SeasonMarketResultRepository resultRepository;
 
     @Mock
+    SeasonMarketVoidRepository voidRepository;
+
+    @Mock
     CompetitionPort competitionPort;
 
     @Mock
@@ -69,7 +74,7 @@ class SeasonMarketResolverTest {
     ApplicationEventPublisher eventPublisher;
 
     private SeasonMarketResolver resolver() {
-        return new SeasonMarketResolver(predictionRepository, resultRepository, competitionPort,
+        return new SeasonMarketResolver(predictionRepository, resultRepository, voidRepository, competitionPort,
                 groupContextPort, eventPublisher, TransactionOperations.withoutTransaction(), CLOCK);
     }
 
@@ -339,6 +344,35 @@ class SeasonMarketResolverTest {
         assertThat(scorerPick.getOutcome()).isEqualTo(PredictionOutcome.VOID);
         assertThat(scorerPick.getGlobalPoints()).isZero();
         verify(resultRepository, never()).save(any());
+        ArgumentCaptor<SeasonMarketVoid> markers = ArgumentCaptor.forClass(SeasonMarketVoid.class);
+        verify(voidRepository, times(SeasonMarketType.values().length)).save(markers.capture());
+        assertThat(markers.getAllValues()).extracting(SeasonMarketVoid::getMarketType)
+                .as("every market left without a winner reads as settled, so the season row stops waiting")
+                .containsExactlyInAnyOrder(SeasonMarketType.values());
+    }
+
+    @Test
+    void aMarketAlreadyMarkedVoidIsNotMarkedAgain() {
+        when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
+                new CompetitionPort.SeasonOutcomeView(Map.of(), false, LONG_AGO)));
+        when(voidRepository.findByLeagueApiIdAndSeasonYear(LEAGUE, YEAR)).thenReturn(
+                java.util.Arrays.stream(SeasonMarketType.values())
+                        .map(type -> SeasonMarketVoid.of(LEAGUE, YEAR, type, FIRST_RESOLVED_AT))
+                        .toList());
+
+        resolver().resolveSeason(LEAGUE, YEAR);
+
+        verify(voidRepository, never()).save(any());
+    }
+
+    @Test
+    void aWinnerThatArrivesAfterTheVoidReplacesTheMarker() {
+        seasonEndedWithChampion();
+
+        resolver().resolveSeason(LEAGUE, YEAR);
+
+        verify(voidRepository).deleteSettled(LEAGUE, YEAR, Set.of(SeasonMarketType.COMPETITION_WINNER));
+        verify(voidRepository, never()).save(any());
     }
 
     @Test

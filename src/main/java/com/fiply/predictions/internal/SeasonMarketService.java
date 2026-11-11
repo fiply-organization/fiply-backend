@@ -4,6 +4,7 @@ import com.fiply.predictions.internal.domain.PickCounts;
 import com.fiply.predictions.internal.domain.PredictionResult;
 import com.fiply.predictions.internal.domain.SeasonMarketResult;
 import com.fiply.predictions.internal.domain.SeasonMarketResultRepository;
+import com.fiply.predictions.internal.domain.SeasonMarketVoidRepository;
 import com.fiply.predictions.internal.domain.UserPrediction;
 import com.fiply.predictions.internal.domain.UserPredictionRepository;
 import com.fiply.predictions.internal.port.CompetitionPort;
@@ -38,6 +39,7 @@ public class SeasonMarketService {
 
     private final UserPredictionRepository predictionRepository;
     private final SeasonMarketResultRepository resultRepository;
+    private final SeasonMarketVoidRepository voidRepository;
     private final CompetitionPort competitionPort;
     private final CurrentUserPort currentUserPort;
     private final GroupContextPort groupContextPort;
@@ -79,7 +81,10 @@ public class SeasonMarketService {
         List<SeasonMarketType> offered = SeasonMarketAvailability.offeredFor(season);
         Map<SeasonMarketType, UserPrediction> picks = picksOf(userId, leagueApiId, season.year());
         Map<SeasonMarketType, List<Long>> results = resultsOf(leagueApiId, season.year());
-        Set<SeasonMarketType> resolved = results.keySet();
+        Set<SeasonMarketType> resolved = EnumSet.noneOf(SeasonMarketType.class);
+        resolved.addAll(results.keySet());
+        voidRepository.findByLeagueApiIdAndSeasonYear(leagueApiId, season.year())
+                .forEach(marker -> resolved.add(marker.getMarketType()));
         boolean anyClosed = offered.stream()
                 .anyMatch(type -> picksAreOver(statusOf(type, season, resolved)));
         Map<SeasonMarketType, MarketPicks> tallies = own && anyClosed
@@ -201,6 +206,10 @@ public class SeasonMarketService {
                 .computeIfAbsent(key(result.getLeagueApiId(), result.getSeasonYear()),
                         competition -> EnumSet.noneOf(SeasonMarketType.class))
                 .add(result.getMarketType()));
+        voidRepository.findByLeagueApiIdIn(leagueApiIds).forEach(marker -> resolved
+                .computeIfAbsent(key(marker.getLeagueApiId(), marker.getSeasonYear()),
+                        competition -> EnumSet.noneOf(SeasonMarketType.class))
+                .add(marker.getMarketType()));
         return resolved;
     }
 

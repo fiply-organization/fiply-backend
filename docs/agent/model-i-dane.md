@@ -23,7 +23,8 @@ migracje `V1`–`V23`, 38 tabel (36 aplikacyjnych + `event_publication` Modulith
   `group_leagues` (wiersz na **sezon**, `counted_from` od kiedy liczy się w rankingu grupy, `finished_at` po jego końcu; najwyżej jeden aktywny na rozgrywki),
   `group_season_members` (skład grupy zamrożony w chwili końca sezonu).
 - **`V5` (predictions)** — `user_predictions` (+ `max_points` do skuteczności, `fixture_season_year`,
-  snapshot sezonu meczu, i `held_at`, typ wstrzymany przez przełożenie, §5), `season_market_results`.
+  snapshot sezonu meczu, i `held_at`, typ wstrzymany przez przełożenie, §5), `season_market_results`,
+  od `V47` także `season_market_voids` (rynek unieważniony bez zwycięzcy, `docs/agent/scoring.md`).
 - **`V6` (notifications)** — `device_tokens`, `notification_settings` (przełącznik per rodzaj pusha:
   `match_start`, `match_goals`, `match_results`, `friends`, `groups` — wszystkie `DEFAULT TRUE`).
 - **`V7` (ranks)** — `rank_seasons` (sezon rang: daty i `frozen_at`), `player_rank_seasons` (stan gracza

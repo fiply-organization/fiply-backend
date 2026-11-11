@@ -47,6 +47,7 @@ class CompetitionPlayers {
     private final PickerHistory pickerHistory;
     private final TeamKits teamKits;
     private final MediaUrls mediaUrls;
+    private final SeasonLabels seasonLabels;
     private final boolean personPhotos;
 
     CompetitionPlayers(PlayerStatisticRepository playerStatisticRepository,
@@ -56,6 +57,7 @@ class CompetitionPlayers {
                        PickerHistory pickerHistory,
                        TeamKits teamKits,
                        MediaUrls mediaUrls,
+                       SeasonLabels seasonLabels,
                        @Value("${app.football.person-photos:false}") boolean personPhotos) {
         this.playerStatisticRepository = playerStatisticRepository;
         this.squadMemberRepository = squadMemberRepository;
@@ -64,6 +66,7 @@ class CompetitionPlayers {
         this.pickerHistory = pickerHistory;
         this.teamKits = teamKits;
         this.mediaUrls = mediaUrls;
+        this.seasonLabels = seasonLabels;
         this.personPhotos = personPhotos;
     }
 
@@ -106,7 +109,7 @@ class CompetitionPlayers {
                         .toList());
         Set<Long> playerApiIds = Set.copyOf(ranked);
         Map<Long, List<PlayerStatistic>> rows = seasonRowsByPlayer(leagueApiId, playerApiIds);
-        String previousLabel = previous.map(SeasonLabels::of).orElse(null);
+        String previousLabel = previous.map(seasonLabels::of).orElse(null);
         Map<Long, PlayerCandidate.PastFigures> past = previous
                 .map(season -> pickerHistory.playerFigures(season, playerApiIds))
                 .orElse(Map.of());
@@ -246,7 +249,7 @@ class CompetitionPlayers {
                 totalOrNull(rows, PlayerStatistic::getGoals),
                 totalOrNull(rows, PlayerStatistic::getAssists),
                 rows.stream().mapToInt(PlayerStatistic::getCleanSheets).sum(),
-                SeasonLabels.of(primary.getSeason()),
+                seasonLabels.of(primary.getSeason()),
                 previousLabel,
                 previous,
                 kits.of(teamApiId, FixtureSide.HOME));

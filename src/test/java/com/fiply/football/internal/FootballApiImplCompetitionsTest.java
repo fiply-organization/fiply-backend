@@ -70,8 +70,8 @@ class FootballApiImplCompetitionsTest {
                 teamRepository,
                 mock(CompetitionBracket.class), mock(SeasonOutcomes.class), mock(CompetitionPlayers.class),
                 mock(MatchDetails.class),
-                formAssembler, MediaUrlsTest.passThrough(), null,
-                "Europe/Warsaw", Set.of(), Set.of());
+                formAssembler, MediaUrlsTest.passThrough(), null, new SeasonLabels(Set.of(1L, 4L, 9L)),
+                "Europe/Warsaw", Set.of());
     }
 
     private static League league(long apiId, String name) {
@@ -185,6 +185,18 @@ class FootballApiImplCompetitionsTest {
     }
 
     @Test
+    void competitions_aWinterTournamentKeepsItsOwnYear() {
+        League league = league(1L, "World Cup");
+        when(leagueRepository.findAllByOrderByCountryNameAscNameAsc()).thenReturn(List.of(league));
+        when(seasonRepository.findCurrentWithLeague()).thenReturn(List.of(
+                Season.fromApi(league, 2022, LocalDate.parse("2022-11-20"), LocalDate.parse("2022-12-18"), true)));
+
+        assertThat(api().competitions().getFirst().seasonLabel())
+                .as("the World Cup in Qatar started in November, which made an autumn club season of it")
+                .isEqualTo("2022");
+    }
+
+    @Test
     void competitions_aSpringToAutumnLeagueKeepsItsPlainYear() {
         League league = league(253L, "Major League Soccer");
         when(leagueRepository.findAllByOrderByCountryNameAscNameAsc()).thenReturn(List.of(league));
@@ -223,8 +235,8 @@ class FootballApiImplCompetitionsTest {
                 teamRepository,
                 mock(CompetitionBracket.class), mock(SeasonOutcomes.class), mock(CompetitionPlayers.class),
                 mock(MatchDetails.class),
-                formAssembler, MediaUrlsTest.passThrough(), null,
-                "Europe/Warsaw", Set.of(), Set.of(1L, 4L));
+                formAssembler, MediaUrlsTest.passThrough(), null, new SeasonLabels(Set.of(1L, 4L)),
+                "Europe/Warsaw", Set.of());
 
         assertThat(api.competitions()).extracting(CompetitionInfo::nationalTeamTournament)
                 .containsExactly(true, false);

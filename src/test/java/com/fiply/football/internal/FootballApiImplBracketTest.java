@@ -70,18 +70,21 @@ class FootballApiImplBracketTest {
     @Mock
     FixtureFormAssembler formAssembler;
 
+    private static final SeasonLabels LABELS = new SeasonLabels(Set.of());
+
     private FootballApiImpl api(Set<Long> knockoutLeagues) {
         return new FootballApiImpl(leagueRepository, seasonRepository, fixtureRepository,
                 fixtureEventRepository, playerRepository, standingRepository, playerStatisticRepository,
                 teamRepository,
                 new CompetitionBracket(fixtureRepository, mock(BracketPathRepository.class),
-                        MediaUrlsTest.passThrough(), knockoutLeagues),
+                        MediaUrlsTest.passThrough(), LABELS, knockoutLeagues),
                 new SeasonOutcomes(seasonRepository, standingRepository, fixtureRepository, playerStatisticRepository,
                         CLOCK, "Europe/Warsaw", knockoutLeagues),
                 new CompetitionPlayers(playerStatisticRepository, null, lineupRepository, playerRepository, null,
-                        new TeamKits(mock(TeamSeasonKitRepository.class)), MediaUrlsTest.passThrough(), true),
+                        new TeamKits(mock(TeamSeasonKitRepository.class)), MediaUrlsTest.passThrough(), LABELS,
+                        true),
                 mock(MatchDetails.class), formAssembler, MediaUrlsTest.passThrough(), null,
-                "Europe/Warsaw", knockoutLeagues, Set.of());
+                LABELS, "Europe/Warsaw", knockoutLeagues);
     }
 
     private static Team team(long apiId, String name, String code) {

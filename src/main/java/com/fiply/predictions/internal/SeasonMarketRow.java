@@ -25,7 +25,7 @@ public record SeasonMarketRow(
                 + "is open with nothing to count down to. False when nothing is open or every open market has "
                 + "a deadline")
         boolean deadlineUnknown,
-        @Schema(description = "Every market offered here has been settled")
+        @Schema(description = "Every market offered here has been settled, a voided market included")
         boolean resolved,
         @Schema(description = "How many of the caller's picks here hit, counted over the settled ones; null "
                 + "until at least one of them is settled")

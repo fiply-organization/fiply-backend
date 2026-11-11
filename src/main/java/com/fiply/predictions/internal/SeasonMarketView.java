@@ -34,10 +34,12 @@ public record SeasonMarketView(
         OffsetDateTime deadline,
         @Schema(description = "UPCOMING before the market opens (only the two final markets of a competition "
                 + "with a league phase), OPEN while picks are accepted, CLOSED after the deadline, RESOLVED "
-                + "once settled")
+                + "once settled. A market the data never decided is voided a month after the last match and "
+                + "is RESOLVED too, with results empty and a pick's outcome VOID")
         Status status,
         @Schema(description = "What the caller picked, null when nothing is picked") Pick myPick,
-        @Schema(description = "Every candidate a pick hits with, empty until the market is resolved. Usually "
+        @Schema(description = "Every candidate a pick hits with, empty until the market is resolved and "
+                + "empty for good when it was voided. Usually "
                 + "one, but WORST_RELEGATED lists every side relegated directly (a relegation play-off spot "
                 + "is not one of them), and a player board lists everyone level at the top rather than "
                 + "picking one by a tie-break")

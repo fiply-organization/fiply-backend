@@ -31,14 +31,16 @@ class CompetitionBracket {
     private final FixtureRepository fixtureRepository;
     private final BracketPathRepository bracketPathRepository;
     private final MediaUrls mediaUrls;
+    private final SeasonLabels seasonLabels;
     private final Set<Long> knockoutLeagueApiIds;
 
     CompetitionBracket(FixtureRepository fixtureRepository, BracketPathRepository bracketPathRepository,
-                       MediaUrls mediaUrls,
+                       MediaUrls mediaUrls, SeasonLabels seasonLabels,
                        @Value("${app.football.knockout-league-ids:}") Set<Long> knockoutLeagueApiIds) {
         this.fixtureRepository = fixtureRepository;
         this.bracketPathRepository = bracketPathRepository;
         this.mediaUrls = mediaUrls;
+        this.seasonLabels = seasonLabels;
         this.knockoutLeagueApiIds = Set.copyOf(knockoutLeagueApiIds);
     }
 
@@ -71,7 +73,7 @@ class CompetitionBracket {
                 previous = ties;
             }
         }
-        return new BracketView(leagueApiId, season.getYear(), SeasonLabels.of(season), alongPath(season, rounds));
+        return new BracketView(leagueApiId, season.getYear(), seasonLabels.of(season), alongPath(season, rounds));
     }
 
     private List<BracketRound> alongPath(Season season, List<BracketRound> rounds) {
