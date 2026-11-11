@@ -46,6 +46,13 @@ Sprawdzone, bez zmian w kodzie:
 - **D-27: SES jest poza sandboksem** (50 000 maili na dobę, 14 na sekundę). Kolejka maili (4 wątki, połączenie SMTP
   na mail) tego limitu nie dotyka, więc osobna kolejka na kody logowania (B5) nie jest pilna.
 
+- **D-28: przegląd `pg_stat_user_indexes` na produkcji (2026-11-11).** 25 indeksów z `idx_scan = 0`. Usunięte tylko
+  `idx_player_statistics_season_goals` (V44, dubluje prefiks `season_id` indeksów asystentów i czystych kont)
+  i `idx_user_identities_email` (V45, żadne zapytanie nie filtruje po `email`). Klucze główne i unikalne zostają,
+  bo pilnują danych. Indeksy na małych tabelach (`idx_users_demo`, `idx_groups_created_by`, `ix_player_reports_open`,
+  `idx_player_rank_seasons_standing`) też zostają: zero użyć wynika z tego, że Postgres czyta małą tabelę w całości.
+  Pod każdym z nich jest zapytanie w kodzie.
+
 Czeka na aplikację:
 - **D-1: korekta wyniku dalej wysyła push, ale z osobną treścią.** Teksty pushy są w natywnych zasobach aplikacji
   (`lib/pushStrings.js`, decyzja 381 w `fiply-app`), więc nowy klucz wymaga najpierw builda aplikacji od Patryka.
