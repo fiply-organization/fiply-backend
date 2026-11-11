@@ -86,7 +86,7 @@ class ReportIntegrationTest {
         assertThatThrownBy(() -> reportService.report(BARTEK, ReportReason.SPAM))
                 .isInstanceOfSatisfying(ReportLimitException.class, e ->
                         assertThat(e.retryAfter()).as("the oldest of the ten leaves the day in about 14 hours")
-                                .isBetween(Duration.ofHours(13), Duration.ofHours(14)));
+                                .isBetween(Duration.ofHours(14).minusMinutes(1), Duration.ofHours(14).plusMinutes(1)));
 
         jdbcTemplate.update("update player_reports set reported_at = now() - interval '25 hours' "
                 + "where reporter_id = ? and reported_at < now() - interval '9 hours 30 minutes'", ALA);
