@@ -1,12 +1,16 @@
 package com.fiply.football.internal;
 
+import com.fiply.football.KnockoutRound;
 import com.fiply.football.internal.domain.Fixture;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.domain.League;
 import com.fiply.football.internal.domain.Season;
 
+import java.time.OffsetDateTime;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -33,6 +37,23 @@ final class CompetitionFormat {
         return fixtureRepository.findFinishedFinalCandidates(season).stream()
                 .filter(CompetitionFormat::isFinal)
                 .findFirst();
+    }
+
+    static OffsetDateTime tableStageStart(List<Fixture> fixtures) {
+        return fixtures.stream()
+                .filter(fixture -> KnockoutRound.of(fixture.getRound()).isEmpty())
+                .map(Fixture::getKickoffAt)
+                .filter(Objects::nonNull)
+                .min(OffsetDateTime::compareTo)
+                .orElse(null);
+    }
+
+    static boolean isQualifying(Fixture fixture, OffsetDateTime tableStageStarts) {
+        if (fixture.getRound().toLowerCase(Locale.ROOT).contains("qualif")) {
+            return true;
+        }
+        return tableStageStarts != null && fixture.getKickoffAt() != null
+                && fixture.getKickoffAt().isBefore(tableStageStarts);
     }
 
     private static boolean isFinal(Fixture fixture) {

@@ -8,7 +8,6 @@ import com.fiply.football.internal.domain.FixtureEvent;
 import com.fiply.football.internal.domain.FixtureEventRepository;
 import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
-import com.fiply.football.internal.domain.BracketPathRepository;
 import com.fiply.football.internal.domain.FixtureStatisticRepository;
 import com.fiply.football.internal.domain.League;
 import com.fiply.football.internal.domain.LeagueRepository;
@@ -27,9 +26,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -75,14 +71,13 @@ class FootballApiImplCompetitionsTest {
     @Mock
     FixtureFormAssembler formAssembler;
 
-    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-08-01T12:00:00Z"), ZoneOffset.UTC);
-
     private FootballApiImpl api() {
         return new FootballApiImpl(leagueRepository, seasonRepository, fixtureRepository,
                 fixtureEventRepository, playerRepository, null, standingRepository, playerStatisticRepository,
                 teamRepository, lineupRepository, fixtureStatisticRepository,
-                mock(BracketPathRepository.class), formAssembler, MediaUrlsTest.passThrough(), null,
-                new TeamKits(mock(TeamSeasonKitRepository.class)), CLOCK, "Europe/Warsaw", Set.of(), Set.of(), true);
+                mock(CompetitionBracket.class), mock(SeasonOutcomes.class), mock(CompetitionPlayers.class),
+                formAssembler, MediaUrlsTest.passThrough(), null,
+                new TeamKits(mock(TeamSeasonKitRepository.class)), "Europe/Warsaw", Set.of(), Set.of(), true);
     }
 
     private static League league(long apiId, String name) {
@@ -232,8 +227,9 @@ class FootballApiImplCompetitionsTest {
         FootballApiImpl api = new FootballApiImpl(leagueRepository, seasonRepository, fixtureRepository,
                 fixtureEventRepository, playerRepository, null, standingRepository, playerStatisticRepository,
                 teamRepository, lineupRepository, fixtureStatisticRepository,
-                mock(BracketPathRepository.class), formAssembler, MediaUrlsTest.passThrough(), null,
-                new TeamKits(mock(TeamSeasonKitRepository.class)), CLOCK, "Europe/Warsaw", Set.of(), Set.of(1L, 4L),
+                mock(CompetitionBracket.class), mock(SeasonOutcomes.class), mock(CompetitionPlayers.class),
+                formAssembler, MediaUrlsTest.passThrough(), null,
+                new TeamKits(mock(TeamSeasonKitRepository.class)), "Europe/Warsaw", Set.of(), Set.of(1L, 4L),
                 true);
 
         assertThat(api.competitions()).extracting(CompetitionInfo::nationalTeamTournament)
