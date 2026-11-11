@@ -111,7 +111,7 @@ public class UnannouncedResultBackfillService {
         }
         try {
             switch (FixtureStatus.fromShort(dto.fixture().status().shortStatus())) {
-                case FINISHED -> writer.applyFinished(dto, fixtureApiClient.eventsByFixture(apiId), fixture.getKickoffAt());
+                case FINISHED -> writer.applyFinished(dto, fixtureApiClient.eventsOfFetchedById(dto), fixture.getKickoffAt());
                 case CANCELLED -> writer.applyCancelled(dto);
                 default -> writer.upsertSchedule(dto);
             }

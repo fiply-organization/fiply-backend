@@ -34,7 +34,10 @@ class ReportController {
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Report received"),
             @ApiResponse(responseCode = "404", description = "No active player with that id"),
-            @ApiResponse(responseCode = "422", description = "The player is the caller")
+            @ApiResponse(responseCode = "422", description = "The player is the caller"),
+            @ApiResponse(responseCode = "429", description = "The caller already reported 10 other players in the "
+                    + "last 24 hours, \"reason\" is REPORT_LIMIT_REACHED; Retry-After carries the seconds until one "
+                    + "more is allowed. Reporting a player again with another reason does not count against it")
     })
     @PostMapping("/{userId}/report")
     @ResponseStatus(HttpStatus.NO_CONTENT)

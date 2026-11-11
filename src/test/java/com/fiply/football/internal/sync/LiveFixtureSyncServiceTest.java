@@ -156,7 +156,7 @@ class LiveFixtureSyncServiceTest {
                 any(), any(Limit.class)))
                 .thenReturn(List.of(fixture(9001L)));
         when(fixtureApiClient.fixturesByIds(anyCollection())).thenReturn(List.of(finishedDto(9001L)));
-        when(fixtureApiClient.eventsByFixture(9001L)).thenReturn(List.of());
+        when(fixtureApiClient.eventsOfFetchedById(any())).thenReturn(List.of());
 
         service().sweepStaleFixtures();
 
@@ -238,7 +238,7 @@ class LiveFixtureSyncServiceTest {
         List<FixtureStatisticsDto> statistics = List.of(mock(FixtureStatisticsDto.class));
         FixtureDto finished = withDetails(finishedDto(9001L), List.of(), statistics);
         polling(finished);
-        when(fixtureApiClient.eventsByFixture(9001L)).thenReturn(List.of());
+        when(fixtureApiClient.eventsOfFetchedById(any())).thenReturn(List.of());
 
         service().syncLiveFixtures();
 

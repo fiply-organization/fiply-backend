@@ -82,7 +82,9 @@ class GroupController {
             @ApiResponse(responseCode = "409", description = "The list drops a competition being played, "
                     + "\"reason\" is COMPETITION_IN_PLAY; or it is longer than the limit and than the active "
                     + "list, \"reason\" is COMPETITION_LIMIT_REACHED and \"limit\" the most allowed. A group "
-                    + "already over the limit may keep or shorten its list"),
+                    + "already over the limit may keep or shorten its list. A competition whose season the group "
+                    + "already played to the end, while its next season is not out yet, \"reason\" is "
+                    + "SEASON_FINISHED"),
             @ApiResponse(responseCode = "422", description = "A competition added has no current season to track"),
             @ApiResponse(responseCode = "404", description = "No such group you belong to")
     })

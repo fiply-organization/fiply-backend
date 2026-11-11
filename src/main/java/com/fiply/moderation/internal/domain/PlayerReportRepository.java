@@ -31,6 +31,16 @@ public interface PlayerReportRepository extends JpaRepository<PlayerReport, UUID
 
     List<PlayerReport> findByReporterIdOrderByReportedAtDesc(UUID reporterId);
 
+    @Query("""
+            select max(r.reportedAt) from PlayerReport r
+            where r.reporterId = :reporterId and r.reportedAt >= :since and r.reportedId <> :reportedId
+            group by r.reportedId
+            order by max(r.reportedAt)
+            """)
+    List<OffsetDateTime> findOtherReportTimesSince(@Param("reporterId") UUID reporterId,
+                                                   @Param("reportedId") UUID reportedId,
+                                                   @Param("since") OffsetDateTime since);
+
     List<PlayerReport> findAllByOrderByReportedAtDescIdDesc(Limit limit);
 
     List<PlayerReport> findByResolvedAtIsNullOrderByReportedAtDescIdDesc(Limit limit);

@@ -2102,7 +2102,7 @@
                 }
               ]
             },
-            "description": "Owner only. A competition list that is present replaces the active competitions wholesale, so send the full set; omitting the field leaves them untouched. A competition added joins with its current season, a season being played cannot be dropped until it ends, and a finished season stays with the group for good. The next season of a competition is never added by itself: once a season has ended, send the competition again to play its next one.\n\nResponses:\n- **204** No Content\n- **400** Missing name\n- **403** Only the owner may change a group\n- **404** No such group you belong to\n- **409** The list drops a competition being played, \"reason\" is COMPETITION_IN_PLAY; or it is longer than the limit and than the active list, \"reason\" is COMPETITION_LIMIT_REACHED and \"limit\" the most allowed. A group already over the limit may keep or shorten its list\n- **422** A competition added has no current season to track",
+            "description": "Owner only. A competition list that is present replaces the active competitions wholesale, so send the full set; omitting the field leaves them untouched. A competition added joins with its current season, a season being played cannot be dropped until it ends, and a finished season stays with the group for good. The next season of a competition is never added by itself: once a season has ended, send the competition again to play its next one.\n\nResponses:\n- **204** No Content\n- **400** Missing name\n- **403** Only the owner may change a group\n- **404** No such group you belong to\n- **409** The list drops a competition being played, \"reason\" is COMPETITION_IN_PLAY; or it is longer than the limit and than the active list, \"reason\" is COMPETITION_LIMIT_REACHED and \"limit\" the most allowed. A group already over the limit may keep or shorten its list. A competition whose season the group already played to the end, while its next season is not out yet, \"reason\" is SEASON_FINISHED\n- **422** A competition added has no current season to track",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"string\",\n  \"leagueApiIds\": [\n    1\n  ]\n}",
@@ -3400,7 +3400,7 @@
                 }
               ]
             },
-            "description": "Sends the player to moderation with one reason from the closed list. Any active player can be reported, a group in common is not needed. Each reason is kept on its own; reporting the same player again for the same reason only refreshes the time. The count of reports against a player counts distinct reporters, so it never grows from one person. The answer is the same either way.\n\nResponses:\n- **204** Report received\n- **404** No active player with that id\n- **422** The player is the caller",
+            "description": "Sends the player to moderation with one reason from the closed list. Any active player can be reported, a group in common is not needed. Each reason is kept on its own; reporting the same player again for the same reason only refreshes the time. The count of reports against a player counts distinct reporters, so it never grows from one person. The answer is the same either way.\n\nResponses:\n- **204** Report received\n- **404** No active player with that id\n- **422** The player is the caller\n- **429** The caller already reported 10 other players in the last 24 hours, \"reason\" is REPORT_LIMIT_REACHED; Retry-After carries the seconds until one more is allowed. Reporting a player again with another reason does not count against it",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"reason\": \"SPAM\"\n}",
@@ -3722,7 +3722,7 @@
                 }
               ]
             },
-            "description": "The owner's PUT /api/groups/{groupId} without its guards: the member and competition limits do not apply, and a competition being played can be dropped, its standing in the group going with it. Finished seasons always stay. Omitting the list leaves it untouched.\n\nResponses:\n- **204** No Content\n- **400** Missing name\n- **403** The caller is not an admin\n- **404** No such group\n- **422** A competition added has no current season to track",
+            "description": "The owner's PUT /api/groups/{groupId} without its guards: the member and competition limits do not apply, and a competition being played can be dropped, its standing in the group going with it. Finished seasons always stay. Omitting the list leaves it untouched.\n\nResponses:\n- **204** No Content\n- **400** Missing name\n- **403** The caller is not an admin\n- **404** No such group\n- **409** A competition whose season the group already played to the end, while its next season is not out yet, \"reason\" is SEASON_FINISHED\n- **422** A competition added has no current season to track",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"string\",\n  \"leagueApiIds\": [\n    1\n  ]\n}",
@@ -4289,7 +4289,7 @@
                 }
               ]
             },
-            "description": "Confirmed with the code from POST /api/admin/role-changes/code. The account gets an e-mail about the change. A new admin gets the role in their token at the next sign-in or refresh; a removed one loses the admin endpoints at once. Setting the role the account already has only uses up the code.\n\nResponses:\n- **204** No Content\n- **400** Missing role or code\n- **403** The caller is not an admin\n- **404** No such account\n- **409** \"reason\" INVALID_CODE (wrong or expired code), OWN_ACCOUNT, ACCOUNT_DELETED or ACCOUNT_SUSPENDED (a suspended account cannot become an admin)",
+            "description": "Confirmed with the code from POST /api/admin/role-changes/code. The account gets an e-mail about the change. A new admin gets the role in their token at the next sign-in or refresh; a removed one loses the admin endpoints at once. Setting the role the account already has only uses up the code.\n\nResponses:\n- **204** No Content\n- **400** Missing role or code\n- **403** The caller is not an admin\n- **404** No such account\n- **409** \"reason\" INVALID_CODE (wrong or expired code), OWN_ACCOUNT, ACCOUNT_DELETED, ACCOUNT_SUSPENDED (a suspended account cannot become an admin) or REVIEW_ACCOUNT (the store review account cannot become an admin)",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"role\": \"USER\",\n  \"code\": 123456\n}",

@@ -141,7 +141,8 @@ class AdminUserController {
             @ApiResponse(responseCode = "403", description = "The caller is not an admin"),
             @ApiResponse(responseCode = "404", description = "No such account"),
             @ApiResponse(responseCode = "409", description = "\"reason\" INVALID_CODE (wrong or expired code), "
-                    + "OWN_ACCOUNT, ACCOUNT_DELETED or ACCOUNT_SUSPENDED (a suspended account cannot become an admin)")
+                    + "OWN_ACCOUNT, ACCOUNT_DELETED, ACCOUNT_SUSPENDED (a suspended account cannot become an admin) "
+                    + "or REVIEW_ACCOUNT (the store review account cannot become an admin)")
     })
     @PutMapping("/users/{userId}/role")
     @ResponseStatus(HttpStatus.NO_CONTENT)

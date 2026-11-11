@@ -106,7 +106,7 @@ public class LiveFixtureSyncService {
             FixtureStatus status = FixtureStatus.fromShort(dto.fixture().status().shortStatus());
             try {
                 switch (status) {
-                    case FINISHED -> writer.applyFinished(dto, fixtureApiClient.eventsByFixture(apiId), now);
+                    case FINISHED -> writer.applyFinished(dto, fixtureApiClient.eventsOfFetchedById(dto), now);
                     case CANCELLED -> writer.applyCancelled(dto);
                     default -> writer.upsertFixture(dto);
                 }

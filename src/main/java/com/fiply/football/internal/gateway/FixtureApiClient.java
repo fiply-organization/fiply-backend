@@ -72,6 +72,19 @@ public class FixtureApiClient {
         return batches;
     }
 
+    public List<FixtureEventDto> eventsOfFetchedById(FixtureDto dto) {
+        List<FixtureEventDto> carried = dto.events();
+        if (carried != null && (!carried.isEmpty() || scoreless(dto))) {
+            return carried;
+        }
+        return eventsByFixture(dto.fixture().id());
+    }
+
+    private static boolean scoreless(FixtureDto dto) {
+        return dto.goals() != null && Integer.valueOf(0).equals(dto.goals().home())
+                && Integer.valueOf(0).equals(dto.goals().away());
+    }
+
     public List<FixtureEventDto> eventsByFixture(long fixtureApiId) {
         MultiValueMap<String, String> query = new LinkedMultiValueMap<>();
         query.add("fixture", String.valueOf(fixtureApiId));

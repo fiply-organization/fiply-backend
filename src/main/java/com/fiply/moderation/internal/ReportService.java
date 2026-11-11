@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.List;
@@ -24,6 +25,8 @@ import java.util.stream.Collectors;
 public class ReportService {
 
     static final int MAX_LIMIT = 500;
+    static final int DAILY_REPORTS = 10;
+    static final Duration REPORT_WINDOW = Duration.ofDays(1);
 
     private final PlayerReportRepository reportRepository;
     private final CurrentUserPort currentUserPort;
@@ -39,7 +42,18 @@ public class ReportService {
         if (!userDirectoryPort.isActive(reportedId)) {
             throw new UnknownPlayerException(reportedId);
         }
-        reportRepository.upsert(UUID.randomUUID(), reporterId, reportedId, reason.name(), OffsetDateTime.now(clock));
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        requireReportRoom(reporterId, reportedId, now);
+        reportRepository.upsert(UUID.randomUUID(), reporterId, reportedId, reason.name(), now);
+    }
+
+    private void requireReportRoom(UUID reporterId, UUID reportedId, OffsetDateTime now) {
+        List<OffsetDateTime> recent = reportRepository.findOtherReportTimesSince(reporterId, reportedId,
+                now.minus(REPORT_WINDOW));
+        if (recent.size() >= DAILY_REPORTS) {
+            OffsetDateTime freesUp = recent.get(recent.size() - DAILY_REPORTS).plus(REPORT_WINDOW);
+            throw new ReportLimitException(DAILY_REPORTS, Duration.between(now, freesUp));
+        }
     }
 
     @Transactional(readOnly = true)

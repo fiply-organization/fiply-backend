@@ -16,6 +16,10 @@ public record ReviewAccountProperties(String email, String code) {
         }
     }
 
+    public boolean isReviewAccount(String address) {
+        return email != null && address != null && email.equals(address.strip().toLowerCase(Locale.ROOT));
+    }
+
     Optional<String> codeFor(String address) {
         return email != null && email.equals(address) ? Optional.of(code) : Optional.empty();
     }

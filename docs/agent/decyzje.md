@@ -13,6 +13,35 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
 **zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
 
+### Rozstrzygnięte 2026-11-11 (decyzje usera po audycie 2026-11, druga tura) — nie podważaj
+
+Wdrożone w paczce 5:
+- **D-19: `idx_rank_days_latest` usunięty** (V43). Żadne zapytanie z niego nie korzystało.
+- **D-21: na profilu `prod` FCM jest wymagany.** `ProductionConfigurationCheck` nie wpuści startu bez
+  `FCM_CREDENTIALS_PATH` ani `FCM_CREDENTIALS_B64`.
+- **D-16: ponowne dodanie rozgrywek, których sezon grupa już skończyła, to 409 `SEASON_FINISHED`**, a nie ciche 204.
+  Dotyczy też `PUT /api/admin/groups/{id}`.
+- **D-25: konto recenzenckie (`AUTH_REVIEW_EMAIL`) nigdy nie jest adminem.** Nadanie roli daje 409
+  `REVIEW_ACCOUNT`, a `AdminRoleFilter` nie wpuszcza go do `/api/admin/**`, nawet z rolą wpisaną w bazie.
+- **D-26: gracz zgłasza najwyżej 10 innych graczy na dobę.** Ponad limit jest 429 `REPORT_LIMIT_REACHED`
+  z `Retry-After`. Kolejny powód zgłoszenia tego samego gracza do limitu się nie liczy.
+- **D-11: zdarzenia zakończonego meczu bierzemy z odpowiedzi `ids=`** (polling, backfill wyników). Osobne
+  `/fixtures/events` idzie tylko przy braku bloku albo pustej liście przy wyniku innym niż 0:0. Okno synchronizacji
+  (listy po lidze i dacie, bez `events`) dalej woła `/fixtures/events`.
+- **D-8: lista meczów jednej ligi na dzień może się spóźniać o TTL listy dnia** (`app.cache.fixture-list-ttl`,
+  15 s). Jest wycinana z listy całego dnia, która ma cache.
+
+Na następną paczkę:
+- **D-4: rozkład typów zostaje globalny.** `groupId` na `/distribution` i `/live` zostaje jako przestarzały;
+  rozkład dostaje krótki cache.
+- **D-9: `players.team_id` przestajemy czytać.** Klub (strój, numer) bierzemy z kontekstu rozgrywek: skład
+  w tym sezonie z `squads` i składów meczów. Kolumna zostaje, usunięcie później osobno.
+- **D-1: korekta wyniku dalej wysyła push, ale z osobną treścią** („wynik poprawiony, masz teraz N pkt”).
+- **D-2: typ sezonowy bez zwycięzcy idzie na VOID**, gdy sezon jest zakończony (jak w D-6), a zwycięzcy nie ma
+  od 30 dni.
+- **D-13: najpierw sprawdzenie na produkcji**, czy są mecze `UPCOMING`/`LIVE` dawno po starcie. Przy zerze
+  temat odkładamy.
+
 ### Rozstrzygnięte 2026-11-10 (decyzje usera po audycie 2026-11) — nie podważaj
 
 - **D-24: kod z maila działa raz.** Dwa równoległe „zweryfikuj” z poprawnym kodem to jeden sukces i jedno 401

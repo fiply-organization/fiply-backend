@@ -31,7 +31,6 @@ import java.util.Optional;
 import java.util.stream.LongStream;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -97,7 +96,7 @@ class UnannouncedResultBackfillServiceTest {
                 .thenReturn(List.of(fixture(1570411L)));
         FixtureDto finished = dto(1570411L, "FT");
         when(fixtureApiClient.fixturesByIds(List.of(1570411L))).thenReturn(List.of(finished));
-        when(fixtureApiClient.eventsByFixture(1570411L)).thenReturn(List.of());
+        when(fixtureApiClient.eventsOfFetchedById(any())).thenReturn(List.of());
 
         service().backfillUnannouncedResults();
 
@@ -137,7 +136,7 @@ class UnannouncedResultBackfillServiceTest {
 
         verify(fixtureApiClient).fixturesByIds(LongStream.rangeClosed(1, 20).boxed().toList());
         verify(fixtureApiClient).fixturesByIds(LongStream.rangeClosed(21, 25).boxed().toList());
-        verify(fixtureApiClient, never()).eventsByFixture(anyLong());
+        verify(fixtureApiClient, never()).eventsOfFetchedById(any());
     }
 
     @Test
@@ -154,7 +153,7 @@ class UnannouncedResultBackfillServiceTest {
         verify(writer).applyCancelled(cancelled);
         verify(writer).upsertSchedule(postponed);
         verify(writer, never()).applyFinished(any(), any(), any());
-        verify(fixtureApiClient, never()).eventsByFixture(anyLong());
+        verify(fixtureApiClient, never()).eventsOfFetchedById(any());
     }
 
     @Test
@@ -164,12 +163,12 @@ class UnannouncedResultBackfillServiceTest {
                 .thenReturn(List.of(fixture(1L), fixture(2L), fixture(3L)));
         when(fixtureApiClient.fixturesByIds(List.of(1L, 2L, 3L)))
                 .thenReturn(List.of(dto(1L, "FT"), dto(2L, "FT"), dto(3L, "FT")));
-        when(fixtureApiClient.eventsByFixture(1L)).thenThrow(new ApiFootballException("boom"));
-        when(fixtureApiClient.eventsByFixture(2L)).thenThrow(new ApiFootballRateLimitException("daily limit"));
+        when(fixtureApiClient.eventsOfFetchedById(any()))
+                .thenThrow(new ApiFootballException("boom"), new ApiFootballRateLimitException("daily limit"));
 
         service().backfillUnannouncedResults();
 
-        verify(fixtureApiClient, times(2)).eventsByFixture(anyLong());
+        verify(fixtureApiClient, times(2)).eventsOfFetchedById(any());
         verify(writer, never()).applyFinished(any(), any(), any());
     }
 }

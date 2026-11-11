@@ -25,7 +25,8 @@ class ProductionConfigurationCheckTest {
                 .withProperty("springdoc.api-docs.enabled", "false")
                 .withProperty("springdoc.swagger-ui.enabled", "false")
                 .withProperty("app.auth.cookie.secure", "true")
-                .withProperty("app.account.export.link-base", "https://fiply.app");
+                .withProperty("app.account.export.link-base", "https://fiply.app")
+                .withProperty("fcm.credentials-base64", "e30=");
     }
 
     @Test
@@ -44,6 +45,7 @@ class ProductionConfigurationCheckTest {
             "apifootball.base-url|http://football-mock:8080|API_FOOTBALL_BASE_URL",
             "football.sync.league-api-ids|39,1001|FOOTBALL_SYNC_LEAGUES",
             "app.oauth.google.client-ids|''|GOOGLE_CLIENT_IDS",
+            "fcm.credentials-base64|''|FCM_CREDENTIALS_B64",
             "springdoc.api-docs.enabled|true|SPRINGDOC_API_DOCS_ENABLED",
             "springdoc.swagger-ui.enabled|true|SPRINGDOC_SWAGGER_UI_ENABLED",
             "app.auth.cookie.secure|false|AUTH_COOKIE_SECURE",

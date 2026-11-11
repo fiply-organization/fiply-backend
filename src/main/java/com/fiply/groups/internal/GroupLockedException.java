@@ -15,6 +15,7 @@ public class GroupLockedException extends RuntimeException {
 
     public enum Reason {
         MEMBER_REMOVAL_LOCKED,
-        COMPETITION_IN_PLAY
+        COMPETITION_IN_PLAY,
+        SEASON_FINISHED
     }
 }

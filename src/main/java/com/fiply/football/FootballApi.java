@@ -17,8 +17,6 @@ public interface FootballApi {
 
     List<CompetitionInfo> competitions();
 
-    List<FixtureInfo> fixtures(long leagueApiId, LocalDate date, ZoneId zone);
-
     List<FixtureInfo> fixtures(LocalDate date, ZoneId zone);
 
     List<FixtureInfo> fixtures(YearMonth month, ZoneId zone);
