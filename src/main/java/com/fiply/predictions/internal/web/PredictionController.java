@@ -46,9 +46,8 @@ class PredictionController {
     @GetMapping("/predictions/distribution")
     PredictionDistribution distribution(
             @Parameter(description = "Fixture apiId") @PathVariable long fixtureId,
-            @Parameter(description = "Reserved for group-scoped popularity. Accepted and currently ignored: "
-                    + "the figures are global, and the parameter is here so narrowing the scope later does not "
-                    + "break clients")
+            @Parameter(description = "Ignored: the figures are always those of every player. Kept only so "
+                    + "clients that still send it are not refused", deprecated = true)
             @RequestParam(required = false) UUID groupId) {
         return distributionService.distribution(fixtureId, groupId);
     }

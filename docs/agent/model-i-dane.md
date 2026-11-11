@@ -49,7 +49,8 @@ migracje `V1`–`V23`, 38 tabel (36 aplikacyjnych + `event_publication` Modulith
   reprezentacja; 2026-10-17). Gdy kadra tej drużyny go nie ma (wypadł z ostatniego powołania, odszedł w trakcie
   sezonu), numer to ten z **jego ostatniego składu meczowego w tej drużynie** (`fixture_lineup_players`,
   2026-10-21 — Porro na mundialu grał z 12, a kadra Hiszpanii z października go nie ma); `players.team_id` zostaje tylko
-  dla zgodności wstecz przy wdrożeniu. Sync kadry usuwa z niej graczy, których dostawca już nie podaje, ale pusta
+  dla zgodności wstecz przy wdrożeniu. **Od 2026-11-11 (D-9) nikt go nie czyta:** typy gracza (`playerRefs`) biorą
+  klub z wierszy `player_statistics` bieżącego sezonu tych rozgrywek, jak picker; bez nich strój jest `null`. Sync kadry usuwa z niej graczy, których dostawca już nie podaje, ale pusta
   odpowiedź niczego nie kasuje (brak danych ≠ drużyna bez piłkarzy).
 - **`V13` (football)** — wyrównanie starych wierszy `fixture_statistics` do `countOf`: `null` w licznikach
   staje się `0`, ale tylko w wierszach, w których dostawca podał cokolwiek (wiersz z samymi `null` to brak

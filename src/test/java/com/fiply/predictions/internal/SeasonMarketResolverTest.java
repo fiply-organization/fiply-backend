@@ -21,6 +21,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -49,6 +50,8 @@ class SeasonMarketResolverTest {
     private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-08-01T12:00:00Z");
     private static final Clock CLOCK = Clock.fixed(NOW.toInstant(), ZoneOffset.UTC);
     private static final OffsetDateTime FIRST_RESOLVED_AT = NOW.minusDays(3);
+    private static final LocalDate RECENTLY = NOW.toLocalDate().minusDays(2);
+    private static final LocalDate LONG_AGO = NOW.toLocalDate().minusDays(31);
 
     @Mock
     UserPredictionRepository predictionRepository;
@@ -72,7 +75,7 @@ class SeasonMarketResolverTest {
 
     private void seasonEndedWithChampion() {
         when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
-                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, Set.of(CHAMPION)), false)));
+                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, Set.of(CHAMPION)), false, RECENTLY)));
     }
 
     private void aLeagueTitlePaysThirty() {
@@ -135,7 +138,7 @@ class SeasonMarketResolverTest {
     @Test
     void aCompetitionAFinalDecidesPaysTheFinalsPrice() {
         when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
-                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, Set.of(CHAMPION)), true)));
+                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, Set.of(CHAMPION)), true, RECENTLY)));
         when(groupContextPort.seasonMarketPoints(SeasonMarketType.COMPETITION_WINNER, true)).thenReturn(20);
         UserPrediction hit = pick(WINNER_USER, CHAMPION);
         when(predictionRepository.findByLeagueApiIdAndSeasonYear(LEAGUE, YEAR)).thenReturn(List.of(hit));
@@ -194,7 +197,7 @@ class SeasonMarketResolverTest {
     @Test
     void aMarketWithoutDataIsSkippedWhileTheRestSettle() {
         when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
-                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, Set.of(CHAMPION)), false)));
+                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, Set.of(CHAMPION)), false, RECENTLY)));
         aLeagueTitlePaysThirty();
         UserPrediction settled = pick(WINNER_USER, CHAMPION);
         UserPrediction noData = UserPrediction.seasonPlayerPick(
@@ -214,7 +217,7 @@ class SeasonMarketResolverTest {
     @Test
     void aSeasonThatStaysPartlySettledIsNotScoredAgainOnTheNextTick() {
         when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
-                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, Set.of(CHAMPION)), false)));
+                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, Set.of(CHAMPION)), false, RECENTLY)));
         UserPrediction alreadySettled = pick(WINNER_USER, CHAMPION);
         alreadySettled.applyScoring(PredictionOutcome.HIT, PredictionResult.WON, 5, 5, SETTLED_AT);
         UserPrediction stillWaiting = UserPrediction.seasonPlayerPick(
@@ -239,7 +242,7 @@ class SeasonMarketResolverTest {
     @Test
     void aCorrectedWinnerStillRescoresTheAlreadySettledPicks() {
         when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
-                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, Set.of(CHAMPION)), false)));
+                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, Set.of(CHAMPION)), false, RECENTLY)));
         aLeagueTitlePaysThirty();
         UserPrediction settledAgainstTheOldWinner = pick(WINNER_USER, CHAMPION);
         settledAgainstTheOldWinner.applyScoring(PredictionOutcome.MISS, PredictionResult.LOST, 0, 10, SETTLED_AT);
@@ -266,7 +269,7 @@ class SeasonMarketResolverTest {
         long downTwo = 2012L;
         when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
                 new CompetitionPort.SeasonOutcomeView(
-                        Map.of(SeasonMarketType.WORST_RELEGATED, Set.of(downOne, downTwo)), false)));
+                        Map.of(SeasonMarketType.WORST_RELEGATED, Set.of(downOne, downTwo)), false, RECENTLY)));
         when(groupContextPort.seasonMarketPoints(SeasonMarketType.WORST_RELEGATED, false)).thenReturn(15);
         UserPrediction first = relegationPick(WINNER_USER, downOne);
         UserPrediction second = relegationPick(LOSER_USER, downTwo);
@@ -290,7 +293,7 @@ class SeasonMarketResolverTest {
     void theSameLeadersAgainChangeNothing() {
         when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
                 new CompetitionPort.SeasonOutcomeView(
-                        Map.of(SeasonMarketType.TOP_SCORER, Set.of(7001L, 7002L)), false)));
+                        Map.of(SeasonMarketType.TOP_SCORER, Set.of(7001L, 7002L)), false, RECENTLY)));
         UserPrediction settled = UserPrediction.seasonPlayerPick(
                 WINNER_USER, LEAGUE, YEAR, SeasonMarketType.TOP_SCORER, 7002L);
         settled.applyScoring(PredictionOutcome.HIT, PredictionResult.WON, 20, 20, SETTLED_AT);
@@ -315,10 +318,48 @@ class SeasonMarketResolverTest {
     @Test
     void aFinishedSeasonWithNoDataAtAllSettlesNothing() {
         when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR))
-                .thenReturn(Optional.of(new CompetitionPort.SeasonOutcomeView(Map.of(), false)));
+                .thenReturn(Optional.of(new CompetitionPort.SeasonOutcomeView(Map.of(), false, RECENTLY)));
 
         assertThat(resolver().resolveSeason(LEAGUE, YEAR)).isZero();
 
         verify(resultRepository, never()).save(any());
+    }
+
+    @Test
+    void aMarketTheDataNeverDecidedIsVoidedAMonthAfterTheLastMatch() {
+        when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
+                new CompetitionPort.SeasonOutcomeView(Map.of(), false, LONG_AGO)));
+        UserPrediction scorerPick = UserPrediction.seasonPlayerPick(
+                WINNER_USER, LEAGUE, YEAR, SeasonMarketType.TOP_SCORER, 7001L);
+        when(predictionRepository.findByLeagueApiIdAndSeasonYear(LEAGUE, YEAR)).thenReturn(List.of(scorerPick));
+
+        assertThat(resolver().resolveSeason(LEAGUE, YEAR)).isEqualTo(1);
+
+        assertThat(scorerPick.getResult()).isEqualTo(PredictionResult.VOID);
+        assertThat(scorerPick.getOutcome()).isEqualTo(PredictionOutcome.VOID);
+        assertThat(scorerPick.getGlobalPoints()).isZero();
+        verify(resultRepository, never()).save(any());
+    }
+
+    @Test
+    void aMarketWithoutDataWaitsWhileTheMonthIsNotOver() {
+        when(competitionPort.finishedSeasonOutcome(LEAGUE, YEAR)).thenReturn(Optional.of(
+                new CompetitionPort.SeasonOutcomeView(Map.of(SeasonMarketType.COMPETITION_WINNER, Set.of(CHAMPION)),
+                        false, RECENTLY)));
+        when(groupContextPort.seasonMarketPoints(SeasonMarketType.COMPETITION_WINNER, false)).thenReturn(25);
+        UserPrediction scorerPick = UserPrediction.seasonPlayerPick(
+                WINNER_USER, LEAGUE, YEAR, SeasonMarketType.TOP_SCORER, 7001L);
+        UserPrediction winnerPick = UserPrediction.seasonTeamPick(
+                LOSER_USER, LEAGUE, YEAR, SeasonMarketType.COMPETITION_WINNER, CHAMPION);
+        when(predictionRepository.findByLeagueApiIdAndSeasonYear(LEAGUE, YEAR))
+                .thenReturn(List.of(scorerPick, winnerPick));
+        when(resultRepository.findByLeagueApiIdAndSeasonYearAndMarketTypeOrderById(
+                LEAGUE, YEAR, SeasonMarketType.COMPETITION_WINNER)).thenReturn(List.of());
+
+        resolver().resolveSeason(LEAGUE, YEAR);
+
+        assertThat(winnerPick.getResult()).isEqualTo(PredictionResult.WON);
+        assertThat(scorerPick.getResult()).as("the top scorers may still arrive with the nightly sync")
+                .isEqualTo(PredictionResult.PENDING);
     }
 }

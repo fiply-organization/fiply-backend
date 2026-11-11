@@ -2,6 +2,7 @@ package com.fiply.football;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import java.time.LocalDate;
 import java.util.Set;
 
 @Schema(description = "How a finished season ended: who won it, who came second, who went down, who topped "
@@ -23,6 +24,8 @@ public record SeasonOutcome(
         Set<Long> topAssistsApiIds,
         Set<Long> mostCleanSheetsGoalkeeperApiIds,
         Set<Long> mostCleanSheetsDefenderApiIds,
-        boolean decidedByFinal
+        boolean decidedByFinal,
+        @Schema(description = "Day of the season's last match, or its end date when that is later")
+        LocalDate lastMatchDay
 ) {
 }

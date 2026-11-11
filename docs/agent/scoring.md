@@ -28,6 +28,11 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
   | `TOP_SCORER` | 20 | 20 |
   | `TOP_ASSISTS`, `MOST_CLEAN_SHEETS_GK`, `MOST_CLEAN_SHEETS_DEF` | 10 | 10 |
 
+- **Rynek, którego dane nigdy nie rozstrzygnęły, idzie na `VOID`** (decyzja usera 2026-11-11, D-2). Sezon jest
+  zakończony (jak w D-6), a dla danego rynku nie ma zwycięzcy przez 30 dni od dnia ostatniego meczu
+  (`SeasonOutcome.lastMatchDay`, nie `end_date`, który bywa za wczesny). Wtedy `SeasonMarketResolver` stawia typom
+  `PENDING` tego rynku `VOID` z zerem punktów, więc nie psują skuteczności. Wcześniej wisiały jako oczekujące na zawsze.
+
   Tabeli **nie ma w `point_rulesets`** (kolumna `season_market_points` wypadła): rynek płaci wszędzie
   tyle samo. `/api/scoring-rules` pokazuje tabelę
   (`seasonMarkets`), a karta rynku niesie `pointsForHit` policzone dla swoich rozgrywek — aplikacja nie

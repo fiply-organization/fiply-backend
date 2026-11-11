@@ -58,7 +58,7 @@ public class PredictionQueryService {
                 .forEach(prediction -> byType.put(prediction.getBetType(), prediction));
 
         List<GroupContextPort.GroupRef> groups = groupContextPort.groupsForFixture(userId, fixture.leagueApiId());
-        Map<Long, CompetitionPort.CandidateRef> players = competitionPort.playerRefs(byType.values().stream()
+        Map<Long, CompetitionPort.CandidateRef> players = competitionPort.playerRefs(fixture.leagueApiId(), byType.values().stream()
                 .map(UserPrediction::getPredictedPlayerApiId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet()));

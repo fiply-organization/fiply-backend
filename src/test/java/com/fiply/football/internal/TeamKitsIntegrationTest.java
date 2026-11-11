@@ -330,10 +330,10 @@ class TeamKitsIntegrationTest {
     }
 
     @Test
-    void aPlayerNamedAnywhereCarriesHisClubNumberAndKitWhileATeamCarriesNeither() {
-        jdbcTemplate.update("update players set team_id = 990501 where id = 990511");
+    void aPlayerNamedInACompetitionWearsTheKitOfHisTeamThereWhateverTheNightlySyncLeftInPlayers() {
+        jdbcTemplate.update("update players set team_id = ? where id = 990511", NATION);
 
-        Map<Long, CandidateRef> players = footballApi.playerRefs(List.of(STRIKER, KEEPER));
+        Map<Long, CandidateRef> players = footballApi.playerRefs(LEAGUE, List.of(STRIKER, KEEPER));
 
         assertThat(players.get(STRIKER).shirtNumber()).as("his club's 9, not his country's 10").isEqualTo(9);
         assertThat(players.get(STRIKER).kit().outfield().shirt()).isEqualTo("#E10000");

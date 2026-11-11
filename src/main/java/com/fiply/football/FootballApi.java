@@ -63,7 +63,7 @@ public interface FootballApi {
 
     Map<Long, CandidateRef> teamRefs(Collection<Long> teamApiIds);
 
-    Map<Long, CandidateRef> playerRefs(Collection<Long> playerApiIds);
+    Map<Long, CandidateRef> playerRefs(long leagueApiId, Collection<Long> playerApiIds);
 
     PlayerPastSeason playerPastSeason(long leagueApiId, Collection<Long> playerApiIds);
 
