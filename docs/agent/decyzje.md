@@ -24,7 +24,9 @@ Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycię
   obejść; 429 `FRIEND_INVITE_LIMIT_REACHED` z `Retry-After` do północy UTC; przy awarii Redisa przepuszcza).
   Przyjęcie zaproszenia się nie liczy.
 - **D-22: limit zapytań liczy klienta IPv6 po sieci /64** (`docs/agent/bezpieczenstwo.md`).
-- **D-20: #42 zawężony do C6** (węższe transakcje odczytu). Reszta wpisu zrobiona, opis w issue i `docs/todo.md`.
+- **D-20: #42 zawężony do C6, a C6 zrobione tego samego dnia** (odczyty bez zewnętrznej transakcji, raport
+  obciążeniowy). Reszta wpisu była już zrobiona.
+- **D-14: nieaktualne.** 2026-11-11 na produkcji było 0 zakończonych meczów z golami i bez zdarzeń.
 
 ### Rozstrzygnięte 2026-11-11 (decyzje usera po audycie 2026-11, druga tura) — nie podważaj
 

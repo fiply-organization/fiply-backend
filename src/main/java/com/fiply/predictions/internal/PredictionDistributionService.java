@@ -9,7 +9,6 @@ import com.fiply.shared.game.BetType;
 import com.fiply.shared.game.CardsBucket;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -34,7 +33,6 @@ public class PredictionDistributionService {
     private final CurrentUserPort currentUserPort;
     private final FixturePickTallies pickTallies;
 
-    @Transactional(readOnly = true)
     public PredictionDistribution distribution(long fixtureApiId, UUID groupId) {
         FixturePort.FixtureView fixture = fixturePort.find(fixtureApiId)
                 .orElseThrow(() -> new FixtureNotFoundException(fixtureApiId));

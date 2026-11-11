@@ -66,7 +66,6 @@ public class PredictionQueryService {
                 summarize(List.copyOf(byType.values())), groups);
     }
 
-    @Transactional(readOnly = true)
     public List<CompetitionFixture> competitionFixtures(long competitionApiId, LocalDate date, FixtureFilter filter,
                                                         UUID groupId, ZoneId zone) {
         UUID userId = currentUserPort.currentUserId();
@@ -234,7 +233,6 @@ public class PredictionQueryService {
         return new PredictionHistory(cards, total, more ? HistoryCursor.of(rows.getLast()) : null);
     }
 
-    @Transactional(readOnly = true)
     public List<CompetitionDayCount> competitionCounts(LocalDate date, FixtureFilter filter, UUID groupId,
                                                        ZoneId zone) {
         UUID userId = currentUserPort.currentUserId();
@@ -252,7 +250,6 @@ public class PredictionQueryService {
                 .toList();
     }
 
-    @Transactional(readOnly = true)
     public FixtureDays fixtureDays(YearMonth month, FixtureFilter filter, UUID groupId, ZoneId zone) {
         UUID userId = currentUserPort.currentUserId();
         List<FixturePort.FixtureListItem> fixtures =
