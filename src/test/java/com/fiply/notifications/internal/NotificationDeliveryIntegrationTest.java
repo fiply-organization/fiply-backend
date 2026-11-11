@@ -5,6 +5,8 @@ import com.fiply.notifications.DevicePlatform;
 import com.fiply.notifications.NotificationsApi;
 import com.fiply.notifications.PushCategory;
 import com.fiply.notifications.PushMessage;
+import com.fiply.notifications.PushText;
+import com.fiply.notifications.PushTexts;
 import com.fiply.notifications.internal.push.PushSender;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +41,7 @@ class NotificationDeliveryIntegrationTest {
 
     private static final UUID PLAYER = UUID.fromString("94e00000-0000-0000-0000-000000000001");
     private static final String TOKEN = "device-token-1";
+    private static final String OLD_BUILD_TOKEN = "device-token-old-build";
 
     @TestConfiguration
     static class RecordingSenderConfig {
@@ -108,7 +111,7 @@ class NotificationDeliveryIntegrationTest {
     @Test
     void aRegisteredDeviceReceivesBothKindsByDefault() {
         signedIn();
-        registrationService.register(TOKEN, DevicePlatform.ANDROID);
+        registrationService.register(TOKEN, DevicePlatform.ANDROID, null);
 
         notifications.send(List.of(message(PushCategory.MATCH_GOAL), message(PushCategory.MATCH_RESULT)));
 
@@ -120,7 +123,7 @@ class NotificationDeliveryIntegrationTest {
     @Test
     void turningGoalsOffLeavesTheResultNotificationAlone() {
         signedIn();
-        registrationService.register(TOKEN, DevicePlatform.ANDROID);
+        registrationService.register(TOKEN, DevicePlatform.ANDROID, null);
         registrationService.changeSettings(new PushSwitches(true, false, true, true, true));
 
         notifications.send(List.of(message(PushCategory.MATCH_GOAL), message(PushCategory.MATCH_RESULT)));
@@ -134,7 +137,7 @@ class NotificationDeliveryIntegrationTest {
     @Test
     void turningEverythingOffSilencesTheDeviceWithoutUnregisteringIt() {
         signedIn();
-        registrationService.register(TOKEN, DevicePlatform.ANDROID);
+        registrationService.register(TOKEN, DevicePlatform.ANDROID, null);
         registrationService.changeSettings(new PushSwitches(false, false, false, false, false));
 
         notifications.send(List.of(message(PushCategory.MATCH_GOAL), message(PushCategory.MATCH_RESULT)));
@@ -158,8 +161,8 @@ class NotificationDeliveryIntegrationTest {
     @Test
     void registeringTheSameTokenTwiceKeepsOneRow() {
         signedIn();
-        registrationService.register(TOKEN, DevicePlatform.ANDROID);
-        registrationService.register(TOKEN, DevicePlatform.ANDROID);
+        registrationService.register(TOKEN, DevicePlatform.ANDROID, null);
+        registrationService.register(TOKEN, DevicePlatform.ANDROID, null);
 
         assertThat(jdbcTemplate.queryForObject(
                 "select count(*) from device_tokens where token = ?", Integer.class, TOKEN)).isEqualTo(1);
@@ -168,7 +171,7 @@ class NotificationDeliveryIntegrationTest {
     @Test
     void twoSendsRetiringTheSameDeadTokenAtOnceBothGoThrough() throws Exception {
         signedIn();
-        registrationService.register(TOKEN, DevicePlatform.ANDROID);
+        registrationService.register(TOKEN, DevicePlatform.ANDROID, null);
         AtomicReference<CompletableFuture<Integer>> second = new AtomicReference<>();
 
         new TransactionTemplate(transactionManager).executeWithoutResult(first -> {
@@ -183,6 +186,46 @@ class NotificationDeliveryIntegrationTest {
                 .as("two kickoffs at the same minute both get the same dead token back from Firebase; "
                         + "the one that comes second must not fail on a row that is already gone")
                 .isZero();
+    }
+
+    @Test
+    void onlyADeviceWhoseBuildKnowsTheRichTextsGetsThem() {
+        signedIn();
+        registrationService.register(TOKEN, DevicePlatform.ANDROID, PushTexts.RICH);
+        registrationService.register(OLD_BUILD_TOKEN, DevicePlatform.IOS, null);
+
+        notifications.send(List.of(message(PushCategory.MATCH_GOAL).withRichText(PushText.of(
+                "push_v2_goal_title", List.of("Legia", "1", "0", "Lech"), "push_v2_goal_body",
+                List.of("45", "Kowalski")))));
+
+        assertThat(pushSender.sent).hasSize(2);
+        PushSender.Delivery rich = deliveryTo(TOKEN);
+        assertThat(rich.titleKey()).isEqualTo("push_v2_goal_title");
+        assertThat(rich.titleArgs()).containsExactly("Legia", "1", "0", "Lech");
+        assertThat(rich.bodyArgs()).containsExactly("45", "Kowalski");
+        PushSender.Delivery legacy = deliveryTo(OLD_BUILD_TOKEN);
+        assertThat(legacy.titleKey())
+                .as("a build without the new keys would show a raw key instead of a text")
+                .isEqualTo(titleKeyOf(PushCategory.MATCH_GOAL));
+        assertThat(legacy.titleArgs()).isEmpty();
+    }
+
+    @Test
+    void reRegisteringWithoutTheFieldFallsBackToTheOriginalTexts() {
+        signedIn();
+        registrationService.register(TOKEN, DevicePlatform.ANDROID, PushTexts.RICH);
+        registrationService.register(TOKEN, DevicePlatform.ANDROID, null);
+
+        notifications.send(List.of(message(PushCategory.MATCH_GOAL).withRichText(PushText.of(
+                "push_v2_goal_title", List.of(), "push_v2_goal_minute_body", List.of("12")))));
+
+        assertThat(deliveryTo(TOKEN).titleKey())
+                .as("the value is overwritten on every registration, so a reinstalled older build gets its keys")
+                .isEqualTo(titleKeyOf(PushCategory.MATCH_GOAL));
+    }
+
+    private PushSender.Delivery deliveryTo(String token) {
+        return pushSender.sent.stream().filter(delivery -> delivery.token().equals(token)).findFirst().orElseThrow();
     }
 
     @Test

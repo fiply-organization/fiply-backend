@@ -68,8 +68,8 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
         Map<UUID, BetOutcome> byPredictionId = outcomes.stream()
                 .collect(Collectors.toMap(BetOutcome::predictionId, Function.identity()));
         Set<UUID> changedUsers = new LinkedHashSet<>();
-        Map<UUID, Integer> pointsPerUser = new LinkedHashMap<>();
-        Map<UUID, Boolean> allVoided = new LinkedHashMap<>();
+        Map<UUID, UserTally> tallies = new LinkedHashMap<>();
+        Set<UUID> correctedUsers = new LinkedHashSet<>();
         Map<Score, List<UUID>> toWrite = new LinkedHashMap<>();
 
         for (ScoredPrediction prediction : repository.findScoresByFixtureApiId(fixtureApiId)) {
@@ -77,9 +77,12 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
             if (outcome == null) {
                 continue;
             }
-            accumulate(pointsPerUser, allVoided, prediction.userId(), outcome);
+            tallies.computeIfAbsent(prediction.userId(), user -> new UserTally()).add(outcome);
             if (alreadyScored(prediction, outcome)) {
                 continue;
+            }
+            if (prediction.outcome() != null) {
+                correctedUsers.add(prediction.userId());
             }
             toWrite.computeIfAbsent(Score.of(outcome), score -> new ArrayList<>()).add(prediction.id());
             changedUsers.add(prediction.userId());
@@ -96,8 +99,8 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
                     userId, totals.getOrDefault(userId, 0L).intValue(), calculatedAt));
         }
         Map<UUID, FixtureSettled.Settlement> settlements = new LinkedHashMap<>();
-        changedUsers.forEach(userId -> settlements.put(userId, new FixtureSettled.Settlement(
-                pointsPerUser.getOrDefault(userId, 0), allVoided.getOrDefault(userId, false))));
+        changedUsers.forEach(userId -> settlements.put(userId,
+                tallies.get(userId).settlement(correctedUsers.contains(userId))));
         eventPublisher.publishEvent(new FixtureSettled(fixtureApiId, settlements));
     }
 
@@ -124,11 +127,31 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
         }
     }
 
-    private static void accumulate(Map<UUID, Integer> pointsPerUser, Map<UUID, Boolean> allVoided,
-                                   UUID userId, BetOutcome outcome) {
-        pointsPerUser.merge(userId, outcome.globalPoints(), Integer::sum);
-        boolean voided = outcome.outcome() == PredictionOutcome.VOID;
-        allVoided.merge(userId, voided, Boolean::logicalAnd);
+    private static final class UserTally {
+
+        private int points;
+        private int scoredBets;
+        private int hits;
+        private int fullHits;
+
+        void add(BetOutcome outcome) {
+            points += outcome.globalPoints();
+            if (outcome.outcome() == PredictionOutcome.VOID) {
+                return;
+            }
+            scoredBets++;
+            if (outcome.globalPoints() > 0) {
+                hits++;
+            }
+            if (outcome.globalPoints() > 0 && outcome.globalPoints() == outcome.maxPoints()) {
+                fullHits++;
+            }
+        }
+
+        FixtureSettled.Settlement settlement(boolean corrected) {
+            return new FixtureSettled.Settlement(points, scoredBets == 0, hits, scoredBets,
+                    scoredBets > 0 && fullHits == scoredBets, corrected);
+        }
     }
 
     private static PredictionResult toResult(PredictionOutcome outcome) {

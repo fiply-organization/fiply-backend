@@ -5,11 +5,14 @@ import com.google.firebase.ErrorCode;
 import com.google.firebase.FirebaseException;
 import com.google.firebase.messaging.BatchResponse;
 import com.google.firebase.messaging.FirebaseMessaging;
+import com.google.api.client.json.gson.GsonFactory;
 import com.google.firebase.messaging.FirebaseMessagingException;
+import com.google.firebase.messaging.Message;
 import com.google.firebase.messaging.MessagingErrorCode;
 import com.google.firebase.messaging.SendResponse;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.util.List;
 import java.util.Map;
@@ -17,6 +20,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class FcmPushSenderTest {
@@ -100,8 +104,31 @@ class FcmPushSenderTest {
                 .isEqualTo(1);
     }
 
+    @Test
+    void titleArgumentsReachBothMobilePlatforms() throws Exception {
+        FirebaseMessaging messaging = mock(FirebaseMessaging.class);
+        BatchResponse response = mock(BatchResponse.class);
+        when(response.getResponses()).thenReturn(List.of());
+        when(messaging.sendEach(anyList())).thenReturn(response);
+        List<PushSender.Delivery> deliveries = List.of(DevicePlatform.ANDROID, DevicePlatform.IOS).stream()
+                .map(platform -> new PushSender.Delivery("token", platform, "push_v2_goal_title",
+                        List.of("Legia", "1", "0", "Lech"), "push_v2_goal_body", List.of("45", "Kowalski"), Map.of()))
+                .toList();
+
+        new FcmPushSender(messaging, new SimpleMeterRegistry()).send(deliveries);
+
+        ArgumentCaptor<List<Message>> captor = ArgumentCaptor.captor();
+        verify(messaging).sendEach(captor.capture());
+        String android = GsonFactory.getDefaultInstance().toString(captor.getValue().get(0));
+        String ios = GsonFactory.getDefaultInstance().toString(captor.getValue().get(1));
+        assertThat(android).contains("\"title_loc_args\":[\"Legia\",\"1\",\"0\",\"Lech\"]")
+                .contains("\"body_loc_args\":[\"45\",\"Kowalski\"]");
+        assertThat(ios).contains("\"title-loc-args\":[\"Legia\",\"1\",\"0\",\"Lech\"]")
+                .contains("\"loc-args\":[\"45\",\"Kowalski\"]");
+    }
+
     private static PushSender.Delivery delivery(String token, DevicePlatform platform) {
-        return new PushSender.Delivery(token, platform, "push_title", "push_body", List.of(), Map.of());
+        return new PushSender.Delivery(token, platform, "push_title", List.of(), "push_body", List.of(), Map.of());
     }
 
     private static FirebaseMessagingException failure(ErrorCode code, MessagingErrorCode messagingCode) {

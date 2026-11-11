@@ -65,6 +65,17 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
     @Query("select distinct p.userId from UserPrediction p where p.fixtureApiId = :fixtureApiId")
     Set<UUID> findBettorsOfFixture(@Param("fixtureApiId") long fixtureApiId);
 
+    @Query("""
+            select new com.fiply.predictions.internal.domain.ScorePickRow(
+                p.userId, p.predictedHomeGoals, p.predictedAwayGoals)
+            from UserPrediction p
+            where p.fixtureApiId = :fixtureApiId
+              and p.betType = com.fiply.shared.game.BetType.EXACT_SCORE
+              and p.predictedHomeGoals is not null
+              and p.predictedAwayGoals is not null
+            """)
+    List<ScorePickRow> findScorePicks(@Param("fixtureApiId") long fixtureApiId);
+
     @Query(value = "select 1 from pg_advisory_xact_lock(hashtext('points-settlement'))", nativeQuery = true)
     int lockPointsSettlement();
 

@@ -340,9 +340,46 @@ wychodzi wyłącznie po udanym commicie.
 zdarzenia (at-least-once) wysyłały duplikaty wszystkim obstawiającym.
 **Mecz odwołany to nie przegrana** — `push.settled.void.*`, nie `push.settled.lost.*`.
 
-**Gol wykrywamy jako zmianę wyniku, ale tylko gdy suma goli WZROSŁA** (poprawione 2026-08-23): w trakcie meczu sync pobiera sam
-wynik, a `fixture_events` (z nazwiskami) dociągamy dopiero przy `FINISHED`. Dociąganie zdarzeń
-na żywo kosztowałoby zapytania z limitu 100/dzień. Stąd `FixtureScoreChangedEvent` publikowany
+**Dwa zestawy tekstów, wybór per urządzenie** (2026-11-11, kontrakt z Patrykiem). `PushMessage` niesie stary
+tekst (`titleKey`, `bodyKey`, `bodyArgs`) i opcjonalnie `richText` (`PushText`: klucze plus argumenty tytułu
+i treści). `NotificationsApiImpl` daje `richText` tylko urządzeniu z `device_tokens.push_texts >= 2`, a to
+pole ustawia `PUT /api/me/devices` (`pushTexts`, przy każdej rejestracji). Gdy brakuje danych do bogatszego
+tekstu (np. nie znamy drużyn), `richText` jest `null` i wszyscy dostają stary push. FCM dostaje argumenty
+tytułu jako `title_loc_args` (Android) i `title-loc-args` (iOS). Klucze `push_v2_*` i ich argumenty:
+
+| klucz | argumenty |
+|---|---|
+| `push_v2_kickoff_title` | gospodarze, goście |
+| `push_v2_kickoff_pick_body` / `push_v2_kickoff_body` | gole gospodarzy i gości z typu na wynik / brak (gracz nie typował wyniku) |
+| `push_v2_goal_title` | gospodarze, gole gospodarzy, gole gości, goście |
+| `push_v2_goal_body`, `_penalty_body`, `_own_body` | minuta, strzelec |
+| `push_v2_goal_minute_body` | minuta (strzelca nie znamy) |
+| `push_v2_settled_title` | gospodarze, gole gospodarzy, gole gości, goście |
+| `push_v2_settled_won_body` | punkty, trafione, wszystkie |
+| `push_v2_settled_perfect_body` | punkty |
+| `push_v2_settled_lost_body` | — |
+| `push_v2_cancelled_title` / `_body` | gospodarze, goście |
+| `push_v2_postponed_title` / `_body` | gospodarze, goście |
+| `push_v2_corrected_title` | — |
+| `push_v2_corrected_body` | gospodarze, gole gospodarzy, gole gości, goście, punkty |
+
+Ustalenia, które teksty aplikacji zakładają:
+- **Minuta** to tekst bez apostrofu: `45` albo `90+3`.
+- **Strzelec gola** pochodzi z ostatniego gola na osi zdarzeń, które polling na żywo zapisuje razem z wynikiem.
+  Gole liczymy bez niestrzelonych karnych i bez serii rzutów karnych. Gdy liczba goli na osi nie zgadza się
+  z wynikiem (oś nie nadąża albo VAR cofnął gola), nie zgadujemy strzelca. Wysyłamy wtedy
+  `push_v2_goal_minute_body` z minutą meczu.
+- **„Trafione z wszystkich”** liczy zakłady meczowe gracza z rozliczeniem innym niż VOID, a trafiony to taki
+  z punktami.
+- **Komplet** (`perfect`) oznacza, że każdy taki zakład ma maksimum punktów. Sam zwycięzca przy typie
+  na wynik to trafienie, ale nie komplet.
+- **Korekta** zachodzi, gdy zmienia się rozliczenie zakładu, który miał już wynik. Wszystko na VOID daje
+  `push_v2_cancelled_*` także przy korekcie.
+- **Wynik w tytule rozliczenia** to wynik meczu z listy meczów, ten sam, który gracz widzi w aplikacji.
+
+**Gol wykrywamy jako zmianę wyniku, ale tylko gdy suma goli WZROSŁA** (poprawione 2026-08-23). Polling na
+żywo zapisuje wynik i zdarzenia meczu w jednej transakcji, więc push gola czyta już aktualną oś zdarzeń.
+Stąd `FixtureScoreChangedEvent` publikowany
 przez `FixtureSyncWriter.upsertFixture` po porównaniu goli sprzed i po aktualizacji.
 Samo „coś się zmieniło" nie wystarczyło: mecz przed gwizdkiem ma gole `null`, więc pierwszy odczyt
 `0:0` wyglądał jak gol i wysyłał „GOL!" na stanie bezbramkowym, a korekta VAR w dół (2:1 → 1:1)

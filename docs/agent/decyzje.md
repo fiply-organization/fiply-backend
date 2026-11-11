@@ -13,6 +13,14 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
 **zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
 
+### Rozstrzygnięte 2026-11-11 (bogatsze pushe, kontrakt uzgodniony z Patrykiem) — nie podważaj
+
+- **Klucz pushy wybieramy per urządzenie, nie per gracz ani po wersji aplikacji.** `PUT /api/me/devices`
+  przyjmuje opcjonalne `pushTexts` (liczba). Build z nowymi tekstami wysyła `2` i dostaje klucze `push_v2_*`
+  z argumentami tytułu. Brak pola albo `1` oznacza stare klucze. Wartość nadpisuje się przy każdej
+  rejestracji. Liczba zamiast numeru wersji, bo nie trzeba jej parsować i nie wiąże się z numeracją wydań.
+  Stare klucze zostają, nie podmieniamy ich treści. Szczegóły i lista kluczy: `docs/agent/bezpieczenstwo.md` §7c.
+
 ### Rozstrzygnięte 2026-11-11 (decyzje usera po audycie 2026-11, trzecia tura) — nie podważaj
 
 - **D-3: mecz przełożony już po starcie zostaje, jak jest.** Wstrzymane typy są kasowane, a typowanie otwiera
@@ -68,10 +76,9 @@ Sprawdzone, bez zmian w kodzie:
   `idx_player_rank_seasons_standing`) też zostają: zero użyć wynika z tego, że Postgres czyta małą tabelę w całości.
   Pod każdym z nich jest zapytanie w kodzie.
 
-Czeka na aplikację:
-- **D-1: korekta wyniku dalej wysyła push, ale z osobną treścią.** Teksty pushy są w natywnych zasobach aplikacji
-  (`lib/pushStrings.js`, decyzja 381 w `fiply-app`), więc nowy klucz wymaga najpierw builda aplikacji od Patryka.
-  Do tego czasu korekta wysyła ten sam push co pierwsze rozliczenie.
+- **D-1: korekta wyniku dalej wysyła push, ale z osobną treścią.** Zrobione razem z bogatszymi pushami
+  (niżej): urządzenie z `pushTexts: 2` dostaje `push_v2_corrected_*`, starsze buildy dostają ten sam push co
+  przy pierwszym rozliczeniu.
 
 ### Rozstrzygnięte 2026-11-10 (decyzje usera po audycie 2026-11) — nie podważaj
 

@@ -108,6 +108,69 @@ class PredictionScoringApiImplTest {
     }
 
     @Test
+    void applyOutcomes_countsTheHitsAmongTheBetsThatWereScored() {
+        ScoredPrediction exact = pending(USER_A);
+        ScoredPrediction scorer = pending(USER_A);
+        ScoredPrediction assist = pending(USER_A);
+        ScoredPrediction cards = pending(USER_A);
+        when(repository.findScoresByFixtureApiId(FIXTURE)).thenReturn(List.of(exact, scorer, assist, cards));
+        when(repository.sumGlobalPointsByUserIds(any())).thenReturn(List.of());
+
+        service().applyOutcomes(FIXTURE, List.of(
+                new BetOutcome(exact.id(), PredictionOutcome.WINNER_HIT, 2, 4),
+                new BetOutcome(scorer.id(), PredictionOutcome.HIT, 2, 2),
+                new BetOutcome(assist.id(), PredictionOutcome.MISS, 0, 2),
+                new BetOutcome(cards.id(), PredictionOutcome.VOID, 0, 0)));
+
+        assertThat(settled().byUser().get(USER_A))
+                .as("a voided bet is neither a hit nor a miss, so it leaves the count")
+                .isEqualTo(new FixtureSettled.Settlement(4, false, 2, 3, false, false));
+    }
+
+    @Test
+    void applyOutcomes_everyBetAtFullPointsIsAPerfectMatch() {
+        ScoredPrediction exact = pending(USER_A);
+        ScoredPrediction winnerOnly = pending(USER_B);
+        when(repository.findScoresByFixtureApiId(FIXTURE)).thenReturn(List.of(exact, winnerOnly));
+        when(repository.sumGlobalPointsByUserIds(any())).thenReturn(List.of());
+
+        service().applyOutcomes(FIXTURE, List.of(
+                new BetOutcome(exact.id(), PredictionOutcome.EXACT_HIT, 4, 4),
+                new BetOutcome(winnerOnly.id(), PredictionOutcome.WINNER_HIT, 2, 4)));
+
+        FixtureSettled settled = settled();
+        assertThat(settled.byUser().get(USER_A).perfect()).isTrue();
+        assertThat(settled.byUser().get(USER_B).perfect())
+                .as("only the winner of an exact-score bet is a hit, but not the full set")
+                .isFalse();
+        assertThat(settled.byUser().get(USER_B).hits()).isEqualTo(1);
+    }
+
+    @Test
+    void applyOutcomes_changingAnAlreadyScoredBetIsACorrection() {
+        ScoredPrediction scored = new ScoredPrediction(UUID.randomUUID(), USER_A, PredictionOutcome.EXACT_HIT, 4, 4);
+        ScoredPrediction fresh = pending(USER_B);
+        when(repository.findScoresByFixtureApiId(FIXTURE)).thenReturn(List.of(scored, fresh));
+        when(repository.sumGlobalPointsByUserIds(any())).thenReturn(List.of());
+
+        service().applyOutcomes(FIXTURE, List.of(
+                new BetOutcome(scored.id(), PredictionOutcome.MISS, 0, 4),
+                new BetOutcome(fresh.id(), PredictionOutcome.MISS, 0, 4)));
+
+        FixtureSettled settled = settled();
+        assertThat(settled.byUser().get(USER_A).corrected()).isTrue();
+        assertThat(settled.byUser().get(USER_B).corrected())
+                .as("the first settlement of a bet is not a correction")
+                .isFalse();
+    }
+
+    private FixtureSettled settled() {
+        ArgumentCaptor<FixtureSettled> captor = ArgumentCaptor.forClass(FixtureSettled.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        return captor.getValue();
+    }
+
+    @Test
     void findMatchPredictions_mapsToScoringView() {
         UserPrediction exact = UserPrediction.exactScore(USER_A, FIXTURE, 2, 1);
         when(repository.findByFixtureApiId(FIXTURE)).thenReturn(List.of(exact));

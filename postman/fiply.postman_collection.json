@@ -3355,7 +3355,7 @@
             "description": "Idempotent: sending the same token again only refreshes when it was last seen, and moves it to the caller if somebody else was signed in on that device before.\n\nResponses:\n- **204** No Content",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"token\": \"string\",\n  \"platform\": \"IOS\"\n}",
+              "raw": "{\n  \"token\": \"string\",\n  \"platform\": \"IOS\",\n  \"pushTexts\": 2\n}",
               "options": {
                 "raw": {
                   "language": "json"
