@@ -608,6 +608,9 @@ rundy N+1 zna swoje dwie drużyny, a każda z nich grała dokładnie jedną par�
 - **Etykieta dwuletnia tylko wtedy, gdy sezon zaczyna się w swoim roku i kończy w następnym** (K136).
   Euro 2020 ma u dostawcy daty 2019-03-21…2021-07-11, więc stara reguła („początek i koniec w różnych
   latach”) dawała „20/21”. Turniej ma etykietę „2020”, jak każdy inny.
+  Reguła „start od lipca = dwie liczby” (niżej) **nie dotyczy turniejów reprezentacji** z
+  `app.football.national-team-tournament-ids` (2026-11-11, zgłoszenie Patryka). Mundial w Katarze (20.11–18.12.2022)
+  dostawał przez nią „22/23” zamiast „2022”. Listę zna `SeasonLabels`, który wylicza każdą etykietę sezonu.
 
 **Bez dziennego syncu całego sezonu drabinka byłaby pusta i to jest właściwa część tej zmiany.**
 Okno syncu to **−1/+7 dni**, więc w styczniu nie mielibyśmy majowego finału, a marcowej rundy nie

@@ -1,15 +1,26 @@
 package com.fiply.football.internal;
 
 import com.fiply.football.internal.domain.Season;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 import java.time.Month;
+import java.util.Set;
 
-final class SeasonLabels {
+@Component
+class SeasonLabels {
 
-    private SeasonLabels() {
+    private final Set<Long> nationalTeamTournamentApiIds;
+
+    SeasonLabels(@Value("${app.football.national-team-tournament-ids:}") Set<Long> nationalTeamTournamentApiIds) {
+        this.nationalTeamTournamentApiIds = Set.copyOf(nationalTeamTournamentApiIds);
     }
 
-    static String of(Season season) {
+    boolean isNationalTeamTournament(long leagueApiId) {
+        return nationalTeamTournamentApiIds.contains(leagueApiId);
+    }
+
+    String of(Season season) {
         if (season == null || season.getYear() == null) {
             return null;
         }
@@ -24,11 +35,15 @@ final class SeasonLabels {
         return "%02d/%02d".formatted(firstYear % 100, (firstYear + 1) % 100);
     }
 
-    private static boolean spansTwoYears(Season season) {
-        return season.getStartDate() != null
-                && season.getEndDate() != null
-                && season.getStartDate().getYear() == season.getYear()
-                && (season.getEndDate().getYear() > season.getYear() || startsInSecondHalfOfYear(season));
+    private boolean spansTwoYears(Season season) {
+        if (season.getStartDate() == null || season.getEndDate() == null
+                || season.getStartDate().getYear() != season.getYear()) {
+            return false;
+        }
+        if (season.getEndDate().getYear() > season.getYear()) {
+            return true;
+        }
+        return startsInSecondHalfOfYear(season) && !isNationalTeamTournament(season.getLeague().getApiId());
     }
 
     private static boolean startsInSecondHalfOfYear(Season season) {

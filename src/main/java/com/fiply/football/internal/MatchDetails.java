@@ -43,6 +43,7 @@ class MatchDetails {
     private final PlayerStatisticRepository playerStatisticRepository;
     private final TeamKits teamKits;
     private final MediaUrls mediaUrls;
+    private final SeasonLabels seasonLabels;
     private final boolean personPhotos;
 
     MatchDetails(SquadMemberRepository squadMemberRepository,
@@ -52,6 +53,7 @@ class MatchDetails {
                  PlayerStatisticRepository playerStatisticRepository,
                  TeamKits teamKits,
                  MediaUrls mediaUrls,
+                 SeasonLabels seasonLabels,
                  @Value("${app.football.person-photos:false}") boolean personPhotos) {
         this.squadMemberRepository = squadMemberRepository;
         this.lineupRepository = lineupRepository;
@@ -60,6 +62,7 @@ class MatchDetails {
         this.playerStatisticRepository = playerStatisticRepository;
         this.teamKits = teamKits;
         this.mediaUrls = mediaUrls;
+        this.seasonLabels = seasonLabels;
         this.personPhotos = personPhotos;
     }
 
@@ -99,7 +102,7 @@ class MatchDetails {
         Map<Long, Long> assists = toCountMap(fixtureEventRepository.countSeasonAssistsByPlayer(fixture.getSeason(), squad));
         Map<Long, Integer> cleanSheets = toCleanSheetMap(
                 playerStatisticRepository.countSeasonCleanSheetsByPlayer(fixture.getSeason(), squad));
-        String seasonLabel = SeasonLabels.of(fixture.getSeason());
+        String seasonLabel = seasonLabels.of(fixture.getSeason());
         return members.stream()
                 .map(member -> toSquadCandidate(member, goals, assists, cleanSheets, seasonLabel,
                         kits.get(member.getTeam().getApiId())))

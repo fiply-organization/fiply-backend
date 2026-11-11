@@ -4,6 +4,8 @@ import com.fiply.predictions.internal.domain.PendingSeason;
 import com.fiply.predictions.internal.domain.PredictionResult;
 import com.fiply.predictions.internal.domain.SeasonMarketResult;
 import com.fiply.predictions.internal.domain.SeasonMarketResultRepository;
+import com.fiply.predictions.internal.domain.SeasonMarketVoid;
+import com.fiply.predictions.internal.domain.SeasonMarketVoidRepository;
 import com.fiply.predictions.internal.domain.UserPrediction;
 import com.fiply.predictions.internal.domain.UserPredictionRepository;
 import com.fiply.predictions.internal.domain.UserPointsTotal;
@@ -41,6 +43,7 @@ public class SeasonMarketResolver {
 
     private final UserPredictionRepository predictionRepository;
     private final SeasonMarketResultRepository resultRepository;
+    private final SeasonMarketVoidRepository voidRepository;
     private final CompetitionPort competitionPort;
     private final GroupContextPort groupContextPort;
     private final ApplicationEventPublisher eventPublisher;
@@ -82,6 +85,12 @@ public class SeasonMarketResolver {
                 corrected.add(type);
             }
         });
+        if (!winners.isEmpty()) {
+            voidRepository.deleteSettled(leagueApiId, seasonYear, winners.keySet());
+        }
+        if (voidUnresolved) {
+            markVoided(leagueApiId, seasonYear, winners.keySet(), resolvedAt);
+        }
 
         boolean decidedByFinal = outcome.get().decidedByFinal();
         Set<UUID> affectedUsers = new LinkedHashSet<>();
@@ -113,6 +122,18 @@ public class SeasonMarketResolver {
         }
         publishPoints(affectedUsers);
         return settled;
+    }
+
+    private void markVoided(long leagueApiId, int seasonYear, Set<SeasonMarketType> settled,
+                            OffsetDateTime voidedAt) {
+        Set<SeasonMarketType> voided = voidRepository.findByLeagueApiIdAndSeasonYear(leagueApiId, seasonYear).stream()
+                .map(SeasonMarketVoid::getMarketType)
+                .collect(Collectors.toSet());
+        for (SeasonMarketType type : SeasonMarketType.values()) {
+            if (!settled.contains(type) && !voided.contains(type)) {
+                voidRepository.save(SeasonMarketVoid.of(leagueApiId, seasonYear, type, voidedAt));
+            }
+        }
     }
 
     private boolean storeResult(long leagueApiId, int seasonYear, SeasonMarketType type, Set<Long> winnerApiIds,

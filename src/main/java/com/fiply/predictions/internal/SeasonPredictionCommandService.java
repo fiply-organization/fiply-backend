@@ -1,6 +1,7 @@
 package com.fiply.predictions.internal;
 
 import com.fiply.predictions.internal.domain.SeasonMarketResultRepository;
+import com.fiply.predictions.internal.domain.SeasonMarketVoidRepository;
 import com.fiply.predictions.internal.domain.UserPrediction;
 import com.fiply.predictions.internal.domain.UserPredictionRepository;
 import com.fiply.predictions.internal.port.CompetitionPort;
@@ -33,6 +34,7 @@ public class SeasonPredictionCommandService {
 
     private final UserPredictionRepository repository;
     private final SeasonMarketResultRepository resultRepository;
+    private final SeasonMarketVoidRepository voidRepository;
     private final CompetitionPort competitionPort;
     private final CurrentUserPort currentUserPort;
     private final UserDirectoryPort userDirectoryPort;
@@ -85,6 +87,8 @@ public class SeasonPredictionCommandService {
         Set<SeasonMarketType> resolved = EnumSet.noneOf(SeasonMarketType.class);
         resultRepository.findByLeagueApiIdAndSeasonYear(leagueApiId, season.year())
                 .forEach(result -> resolved.add(result.getMarketType()));
+        voidRepository.findByLeagueApiIdAndSeasonYear(leagueApiId, season.year())
+                .forEach(marker -> resolved.add(marker.getMarketType()));
         return (int) offered.stream()
                 .filter(type -> SeasonMarketAvailability.countsTowardsTotal(type, season, resolved))
                 .count();

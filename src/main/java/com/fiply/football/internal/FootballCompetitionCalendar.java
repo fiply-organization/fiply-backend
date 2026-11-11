@@ -30,15 +30,18 @@ class FootballCompetitionCalendar implements CompetitionCalendar {
     private final SeasonRepository seasonRepository;
     private final FixtureRepository fixtureRepository;
     private final Clock clock;
+    private final SeasonLabels seasonLabels;
     private final ZoneId displayZone;
     private final Set<Long> leaguePhaseApiIds;
 
     FootballCompetitionCalendar(SeasonRepository seasonRepository, FixtureRepository fixtureRepository, Clock clock,
+                                SeasonLabels seasonLabels,
                                 @Value("${app.display-zone:Europe/Warsaw}") String displayZone,
                                 @Value("${app.football.knockout-league-ids:}") Set<Long> leaguePhaseApiIds) {
         this.seasonRepository = seasonRepository;
         this.fixtureRepository = fixtureRepository;
         this.clock = clock;
+        this.seasonLabels = seasonLabels;
         this.displayZone = ZoneId.of(displayZone);
         this.leaguePhaseApiIds = Set.copyOf(leaguePhaseApiIds);
     }
@@ -69,7 +72,7 @@ class FootballCompetitionCalendar implements CompetitionCalendar {
         Map<CompetitionSeason, SeasonFacts> facts = new LinkedHashMap<>();
         for (Season season : found) {
             facts.put(new CompetitionSeason(season.getLeague().getApiId(), season.getYear()),
-                    new SeasonFacts(phase(season, spans.get(season.getId()), now, today), SeasonLabels.of(season)));
+                    new SeasonFacts(phase(season, spans.get(season.getId()), now, today), seasonLabels.of(season)));
         }
         return Map.copyOf(facts);
     }

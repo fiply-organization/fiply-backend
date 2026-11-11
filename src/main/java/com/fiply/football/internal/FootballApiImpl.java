@@ -98,7 +98,7 @@ public class FootballApiImpl implements FootballApi {
     private final PickerHistory pickerHistory;
     private final ZoneId displayZone;
     private final Set<Long> knockoutLeagueApiIds;
-    private final Set<Long> nationalTeamTournamentApiIds;
+    private final SeasonLabels seasonLabels;
 
     public FootballApiImpl(LeagueRepository leagueRepository,
                            SeasonRepository seasonRepository,
@@ -115,11 +115,11 @@ public class FootballApiImpl implements FootballApi {
                            FixtureFormAssembler formAssembler,
                            MediaUrls mediaUrls,
                            PickerHistory pickerHistory,
+                           SeasonLabels seasonLabels,
                            @Value("${app.display-zone:Europe/Warsaw}") String displayZone,
-                           @Value("${app.football.knockout-league-ids:}") Set<Long> knockoutLeagueApiIds,
-                           @Value("${app.football.national-team-tournament-ids:}") Set<Long> nationalTeamTournamentApiIds) {
+                           @Value("${app.football.knockout-league-ids:}") Set<Long> knockoutLeagueApiIds) {
         this.knockoutLeagueApiIds = Set.copyOf(knockoutLeagueApiIds);
-        this.nationalTeamTournamentApiIds = Set.copyOf(nationalTeamTournamentApiIds);
+        this.seasonLabels = seasonLabels;
         this.leagueRepository = leagueRepository;
         this.seasonRepository = seasonRepository;
         this.fixtureRepository = fixtureRepository;
@@ -339,7 +339,7 @@ public class FootballApiImpl implements FootballApi {
         return new SeasonInfo(
                 season.getLeague().getApiId(),
                 season.getYear(),
-                SeasonLabels.of(season),
+                seasonLabels.of(season),
                 seasonStart(season),
                 shape == null ? !knockout : shape.singleTable(),
                 shape == null ? !knockout : shape.relegationZone(),
@@ -453,10 +453,10 @@ public class FootballApiImpl implements FootballApi {
                 .collect(Collectors.toMap(standing -> standing.getTeam().getApiId(), Standing::getRank,
                         (first, second) -> first));
         Optional<Season> current = seasonRepository.findByLeague_ApiIdAndCurrentTrue(leagueApiId);
-        String seasonLabel = current.map(SeasonLabels::of).orElse(null);
+        String seasonLabel = current.map(seasonLabels::of).orElse(null);
         boolean decidedByFinal = current.map(season -> isDecidedByFinal(season.getLeague())).orElse(false);
         Optional<Season> previous = pickerHistory.previousOf(leagueApiId);
-        String previousLabel = previous.map(SeasonLabels::of).orElse(null);
+        String previousLabel = previous.map(seasonLabels::of).orElse(null);
         Map<Long, TeamCandidate.PastResult> past = previous.map(pickerHistory::teamResults).orElse(Map.of());
         List<TeamCandidate> teams = teamRepository.searchByCompetition(leagueApiId, SearchText.fold(search)).stream()
                 .map(team -> new TeamCandidate(
@@ -523,7 +523,7 @@ public class FootballApiImpl implements FootballApi {
     @Override
     public PlayerPastSeason playerPastSeason(long leagueApiId, Collection<Long> playerApiIds) {
         return pickerHistory.previousOf(leagueApiId)
-                .map(previous -> new PlayerPastSeason(SeasonLabels.of(previous),
+                .map(previous -> new PlayerPastSeason(seasonLabels.of(previous),
                         pickerHistory.playerFigures(previous, playerApiIds)))
                 .orElseGet(PlayerPastSeason::none);
     }
@@ -578,7 +578,7 @@ public class FootballApiImpl implements FootballApi {
                 league.getCountryName(),
                 mediaUrls.resolve(league.getCountryFlag()),
                 currentSeason == null ? null : currentSeason.getYear(),
-                SeasonLabels.of(currentSeason),
+                seasonLabels.of(currentSeason),
                 seasonId != null && shapes.containsKey(seasonId),
                 seasonId != null && withKnockout.contains(seasonId),
                 isDecidedByFinal(league),
@@ -587,8 +587,8 @@ public class FootballApiImpl implements FootballApi {
                         currentSeason.getStartDate(),
                         currentSeason.getEndDate()),
                 previousSeason == null ? null : previousSeason.getYear(),
-                previousSeason == null ? null : SeasonLabels.of(previousSeason),
-                nationalTeamTournamentApiIds.contains(league.getApiId())
+                previousSeason == null ? null : seasonLabels.of(previousSeason),
+                seasonLabels.isNationalTeamTournament(league.getApiId())
         );
     }
 

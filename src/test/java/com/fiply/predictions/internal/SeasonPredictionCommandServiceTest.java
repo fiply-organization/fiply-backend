@@ -2,6 +2,7 @@ package com.fiply.predictions.internal;
 
 import com.fiply.predictions.internal.domain.UserPrediction;
 import com.fiply.predictions.internal.domain.SeasonMarketResultRepository;
+import com.fiply.predictions.internal.domain.SeasonMarketVoidRepository;
 import com.fiply.predictions.internal.domain.UserPredictionRepository;
 import com.fiply.predictions.internal.port.CompetitionPort;
 import com.fiply.predictions.internal.port.CurrentUserPort;
@@ -45,6 +46,9 @@ class SeasonPredictionCommandServiceTest {
     SeasonMarketResultRepository resultRepository;
 
     @Mock
+    SeasonMarketVoidRepository voidRepository;
+
+    @Mock
     CompetitionPort competitionPort;
 
     @Mock
@@ -59,7 +63,8 @@ class SeasonPredictionCommandServiceTest {
     }
 
     private SeasonPredictionCommandService service() {
-        return new SeasonPredictionCommandService(repository, resultRepository, competitionPort, currentUserPort,
+        return new SeasonPredictionCommandService(repository, resultRepository, voidRepository, competitionPort,
+                currentUserPort,
                 userDirectoryPort, CLOCK);
     }
 

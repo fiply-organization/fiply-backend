@@ -43,6 +43,7 @@ class SeasonMarketIntegrationTest {
         SecurityContextHolder.clearContext();
         jdbcTemplate.update("delete from user_predictions where league_api_id = ?", LEAGUE);
         jdbcTemplate.update("delete from season_market_results where league_api_id = ?", LEAGUE);
+        jdbcTemplate.update("delete from season_market_voids where league_api_id = ?", LEAGUE);
         jdbcTemplate.update("update standings set group_label = 'Season League' where season_id = 910001");
         jdbcTemplate.update("update seasons set start_date = (now() + interval '10 days')::date where id = 910001");
         jdbcTemplate.update("delete from player_statistics where season_id = 910091");
@@ -224,6 +225,30 @@ class SeasonMarketIntegrationTest {
 
     private void closePicks() {
         jdbcTemplate.update("update seasons set start_date = (now() - interval '1 day')::date where id = 910001");
+    }
+
+    @Test
+    void aVoidedMarketReadsAsResolvedWithNoResults() {
+        signedIn();
+        commandService.savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, CHAMPION))));
+        closePicks();
+        for (SeasonMarketType type : SeasonMarketType.values()) {
+            jdbcTemplate.update("insert into season_market_voids (league_api_id, season_year, market_type, "
+                    + "voided_at) values (?, 2026, ?, now())", LEAGUE, type.name());
+        }
+
+        SeasonMarketView market = marketOf(marketService.markets(LEAGUE), SeasonMarketType.COMPETITION_WINNER);
+
+        assertThat(market.status())
+                .as("a market the data never decided is over, not waiting for a result that will not come")
+                .isEqualTo(SeasonMarketView.Status.RESOLVED);
+        assertThat(market.results()).isEmpty();
+        assertThat(marketService.myCompetitions())
+                .filteredOn(row -> row.leagueApiId() == LEAGUE)
+                .singleElement()
+                .extracting(SeasonMarketRow::resolved)
+                .isEqualTo(true);
     }
 
     @Test
