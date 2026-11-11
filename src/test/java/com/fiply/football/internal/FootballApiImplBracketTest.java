@@ -13,7 +13,6 @@ import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.domain.FixtureSide;
 import com.fiply.football.internal.domain.BracketPathRepository;
-import com.fiply.football.internal.domain.FixtureStatisticRepository;
 import com.fiply.football.internal.domain.League;
 import com.fiply.football.internal.domain.LeagueRepository;
 import com.fiply.football.internal.domain.PlayerRepository;
@@ -69,23 +68,20 @@ class FootballApiImplBracketTest {
     @Mock
     FixtureLineupRepository lineupRepository;
     @Mock
-    FixtureStatisticRepository fixtureStatisticRepository;
-    @Mock
     FixtureFormAssembler formAssembler;
 
     private FootballApiImpl api(Set<Long> knockoutLeagues) {
         return new FootballApiImpl(leagueRepository, seasonRepository, fixtureRepository,
-                fixtureEventRepository, playerRepository, null, standingRepository, playerStatisticRepository,
-                teamRepository, lineupRepository, fixtureStatisticRepository,
+                fixtureEventRepository, playerRepository, standingRepository, playerStatisticRepository,
+                teamRepository,
                 new CompetitionBracket(fixtureRepository, mock(BracketPathRepository.class),
                         MediaUrlsTest.passThrough(), knockoutLeagues),
                 new SeasonOutcomes(seasonRepository, standingRepository, fixtureRepository, playerStatisticRepository,
                         CLOCK, "Europe/Warsaw", knockoutLeagues),
                 new CompetitionPlayers(playerStatisticRepository, null, lineupRepository, playerRepository, null,
                         new TeamKits(mock(TeamSeasonKitRepository.class)), MediaUrlsTest.passThrough(), true),
-                formAssembler, MediaUrlsTest.passThrough(), null,
-                new TeamKits(mock(TeamSeasonKitRepository.class)),
-                "Europe/Warsaw", knockoutLeagues, Set.of(), true);
+                mock(MatchDetails.class), formAssembler, MediaUrlsTest.passThrough(), null,
+                "Europe/Warsaw", knockoutLeagues, Set.of());
     }
 
     private static Team team(long apiId, String name, String code) {

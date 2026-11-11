@@ -6,9 +6,7 @@ import com.fiply.football.MatchPeriod;
 import com.fiply.football.internal.domain.Fixture;
 import com.fiply.football.internal.domain.FixtureEvent;
 import com.fiply.football.internal.domain.FixtureEventRepository;
-import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
-import com.fiply.football.internal.domain.FixtureStatisticRepository;
 import com.fiply.football.internal.domain.League;
 import com.fiply.football.internal.domain.LeagueRepository;
 import com.fiply.football.internal.domain.PlayerRepository;
@@ -18,7 +16,6 @@ import com.fiply.football.internal.domain.SeasonRepository;
 import com.fiply.football.internal.domain.StandingRepository;
 import com.fiply.football.internal.domain.Team;
 import com.fiply.football.internal.domain.TeamRepository;
-import com.fiply.football.internal.domain.TeamSeasonKitRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -62,22 +59,19 @@ class FootballApiImplCompetitionsTest {
     @Mock
     TeamRepository teamRepository;
 
-    @Mock
-    FixtureLineupRepository lineupRepository;
 
-    @Mock
-    FixtureStatisticRepository fixtureStatisticRepository;
 
     @Mock
     FixtureFormAssembler formAssembler;
 
     private FootballApiImpl api() {
         return new FootballApiImpl(leagueRepository, seasonRepository, fixtureRepository,
-                fixtureEventRepository, playerRepository, null, standingRepository, playerStatisticRepository,
-                teamRepository, lineupRepository, fixtureStatisticRepository,
+                fixtureEventRepository, playerRepository, standingRepository, playerStatisticRepository,
+                teamRepository,
                 mock(CompetitionBracket.class), mock(SeasonOutcomes.class), mock(CompetitionPlayers.class),
+                mock(MatchDetails.class),
                 formAssembler, MediaUrlsTest.passThrough(), null,
-                new TeamKits(mock(TeamSeasonKitRepository.class)), "Europe/Warsaw", Set.of(), Set.of(), true);
+                "Europe/Warsaw", Set.of(), Set.of());
     }
 
     private static League league(long apiId, String name) {
@@ -225,12 +219,12 @@ class FootballApiImplCompetitionsTest {
         when(seasonRepository.findCurrentWithLeague()).thenReturn(List.of());
 
         FootballApiImpl api = new FootballApiImpl(leagueRepository, seasonRepository, fixtureRepository,
-                fixtureEventRepository, playerRepository, null, standingRepository, playerStatisticRepository,
-                teamRepository, lineupRepository, fixtureStatisticRepository,
+                fixtureEventRepository, playerRepository, standingRepository, playerStatisticRepository,
+                teamRepository,
                 mock(CompetitionBracket.class), mock(SeasonOutcomes.class), mock(CompetitionPlayers.class),
+                mock(MatchDetails.class),
                 formAssembler, MediaUrlsTest.passThrough(), null,
-                new TeamKits(mock(TeamSeasonKitRepository.class)), "Europe/Warsaw", Set.of(), Set.of(1L, 4L),
-                true);
+                "Europe/Warsaw", Set.of(), Set.of(1L, 4L));
 
         assertThat(api.competitions()).extracting(CompetitionInfo::nationalTeamTournament)
                 .containsExactly(true, false);
