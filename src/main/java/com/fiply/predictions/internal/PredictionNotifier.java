@@ -3,8 +3,11 @@ package com.fiply.predictions.internal;
 import com.fiply.notifications.NotificationsApi;
 import com.fiply.notifications.PushCategory;
 import com.fiply.notifications.PushMessage;
+import com.fiply.notifications.PushText;
+import com.fiply.predictions.internal.domain.ScorePickRow;
 import com.fiply.predictions.internal.domain.UserPredictionRepository;
 import com.fiply.predictions.internal.port.FixturePort;
+import com.fiply.predictions.internal.port.LiveMatchPort;
 import com.fiply.shared.events.FixtureKickedOffEvent;
 import com.fiply.shared.events.FixtureScoreChangedEvent;
 import lombok.RequiredArgsConstructor;
@@ -19,11 +22,13 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 
 @Component
 @RequiredArgsConstructor
@@ -42,6 +47,7 @@ class PredictionNotifier {
 
     private final UserPredictionRepository repository;
     private final FixturePort fixturePort;
+    private final LiveMatchPort liveMatchPort;
     private final NotificationsApi notifications;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
@@ -59,11 +65,15 @@ class PredictionNotifier {
         }
         Optional<FixturePort.FixtureListItem> fixture = fixturePort.listFixtures(List.of(fixtureApiId)).stream()
                 .findFirst();
+        int goalsOnTheBoard = truth.goalsHome() + truth.goalsAway();
+        GoalMoment goal = GoalMoment.latest(liveMatchPort.events(fixtureApiId), goalsOnTheBoard)
+                .or(() -> fixture.flatMap(item -> GoalMoment.minuteOnly(item.liveMinute(), item.liveExtraMinute())))
+                .orElse(null);
         eventPublisher.publishEvent(new FixtureGoalDetected(fixtureApiId,
                 String.valueOf(truth.goalsHome()), String.valueOf(truth.goalsAway()),
                 fixture.map(item -> teamName(item.home())).orElse(""),
                 fixture.map(item -> teamName(item.away())).orElse(""),
-                bettors));
+                bettors, goal));
     }
 
     @ApplicationModuleListener
@@ -75,15 +85,28 @@ class PredictionNotifier {
         }
         fixturePort.listFixtures(List.of(fixtureApiId)).stream().findFirst().ifPresent(fixture ->
                 eventPublisher.publishEvent(new FixtureKickoffDetected(fixtureApiId,
-                        teamName(fixture.home()), teamName(fixture.away()), bettors)));
+                        teamName(fixture.home()), teamName(fixture.away()), bettors,
+                        scorePicksOf(fixtureApiId))));
+    }
+
+    private Map<UUID, FixtureKickoffDetected.ScorePick> scorePicksOf(long fixtureApiId) {
+        Map<UUID, FixtureKickoffDetected.ScorePick> picks = new HashMap<>();
+        for (ScorePickRow row : repository.findScorePicks(fixtureApiId)) {
+            picks.put(row.userId(), new FixtureKickoffDetected.ScorePick(row.home(), row.away()));
+        }
+        return picks;
     }
 
     @Async("pushExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     void onKickoffDetected(FixtureKickoffDetected event) {
-        sendToEach(event.bettors(), PushCategory.MATCH_START, KICKOFF_TITLE_KEY, KICKOFF_BODY_KEY,
-                List.of(event.homeTeam(), event.awayTeam()),
-                Map.of("type", "KICKED_OFF", "fixtureId", String.valueOf(event.fixtureApiId())));
+        Map<String, String> data = Map.of("type", "KICKED_OFF", "fixtureId", String.valueOf(event.fixtureApiId()));
+        notifications.send(event.bettors().stream()
+                .map(userId -> PushMessage.to(userId, PushCategory.MATCH_START, KICKOFF_TITLE_KEY, KICKOFF_BODY_KEY,
+                                List.of(event.homeTeam(), event.awayTeam()), data)
+                        .withRichText(RichPushTexts.kickoff(event.homeTeam(), event.awayTeam(),
+                                event.scorePicks().get(userId))))
+                .toList());
     }
 
     private static String teamName(FixturePort.TeamRef team) {
@@ -98,7 +121,9 @@ class PredictionNotifier {
                 Map.of("type", "SCORE_CHANGED",
                         "fixtureId", String.valueOf(event.fixtureApiId()),
                         "goalsHome", event.goalsHome(),
-                        "goalsAway", event.goalsAway()));
+                        "goalsAway", event.goalsAway()),
+                RichPushTexts.goal(event.homeTeam(), event.goalsHome(), event.goalsAway(), event.awayTeam(),
+                        event.goal()));
     }
 
     @Async("pushExecutor")
@@ -106,13 +131,15 @@ class PredictionNotifier {
     void onPostponementDetected(FixturePostponementDetected event) {
         sendToEach(event.bettors(), PushCategory.MATCH_RESULT, POSTPONED_TITLE_KEY, POSTPONED_BODY_KEY,
                 List.of(event.homeTeam(), event.awayTeam()),
-                Map.of("type", "FIXTURE_POSTPONED", "fixtureId", String.valueOf(event.fixtureApiId())));
+                Map.of("type", "FIXTURE_POSTPONED", "fixtureId", String.valueOf(event.fixtureApiId())),
+                RichPushTexts.postponed(event.homeTeam(), event.awayTeam()));
     }
 
     private void sendToEach(Collection<UUID> recipients, PushCategory category, String titleKey, String bodyKey,
-                            List<String> bodyArgs, Map<String, String> data) {
+                            List<String> bodyArgs, Map<String, String> data, PushText richText) {
         notifications.send(recipients.stream()
-                .map(userId -> PushMessage.to(userId, category, titleKey, bodyKey, bodyArgs, data))
+                .map(userId -> PushMessage.to(userId, category, titleKey, bodyKey, bodyArgs, data)
+                        .withRichText(richText))
                 .toList());
     }
 
@@ -122,8 +149,15 @@ class PredictionNotifier {
         if (event.byUser().isEmpty()) {
             return;
         }
+        Optional<FixturePort.FixtureListItem> fixture = fixturePort.listFixtures(List.of(event.fixtureApiId()))
+                .stream().findFirst();
+        Function<FixtureSettled.Settlement, PushText> richText = settlement -> fixture
+                .map(item -> RichPushTexts.settled(teamName(item.home()), item.goalsHome(), item.goalsAway(),
+                        teamName(item.away()), settlement))
+                .orElse(null);
         List<PushMessage> messages = event.byUser().entrySet().stream()
-                .map(entry -> toSettledMessage(event.fixtureApiId(), entry.getKey(), entry.getValue()))
+                .map(entry -> toSettledMessage(event.fixtureApiId(), entry.getKey(), entry.getValue())
+                        .withRichText(richText.apply(entry.getValue())))
                 .toList();
         notifications.send(messages);
     }

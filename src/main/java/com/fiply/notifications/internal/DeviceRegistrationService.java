@@ -1,6 +1,7 @@
 package com.fiply.notifications.internal;
 
 import com.fiply.notifications.DevicePlatform;
+import com.fiply.notifications.PushTexts;
 import com.fiply.notifications.internal.domain.DeviceToken;
 import com.fiply.notifications.internal.domain.DeviceTokenRepository;
 import com.fiply.notifications.internal.domain.NotificationSettings;
@@ -26,7 +27,8 @@ public class DeviceRegistrationService {
     private final Clock clock;
 
     @Transactional
-    public void register(String token, DevicePlatform platform) {
+    public void register(String token, DevicePlatform platform, Integer pushTexts) {
+        int texts = pushTexts == null ? PushTexts.LEGACY : pushTexts;
         UUID userId = currentUserPort.currentUserId();
         OffsetDateTime now = OffsetDateTime.now(clock);
         repository.findByToken(token).ifPresentOrElse(
@@ -35,9 +37,9 @@ public class DeviceRegistrationService {
                         log.info("Device moved from player {} to player {} on {}",
                                 device.getUserId(), userId, platform);
                     }
-                    device.seenBy(userId, platform, now);
+                    device.seenBy(userId, platform, texts, now);
                 },
-                () -> repository.save(DeviceToken.register(userId, token, platform, now)));
+                () -> repository.save(DeviceToken.register(userId, token, platform, texts, now)));
     }
 
     @Transactional

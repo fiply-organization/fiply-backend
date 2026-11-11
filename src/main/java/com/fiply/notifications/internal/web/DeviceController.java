@@ -32,7 +32,8 @@ class DeviceController {
     @PutMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void register(@Valid @RequestBody RegisterDeviceRequest request) {
-        ConflictRetry.run(() -> registrationService.register(request.token(), request.platform()));
+        ConflictRetry.run(() -> registrationService.register(request.token(), request.platform(),
+                request.pushTexts()));
     }
 
     @Operation(summary = "Stop sending push to this device",

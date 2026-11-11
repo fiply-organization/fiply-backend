@@ -1,0 +1,1 @@
+ALTER TABLE device_tokens ADD COLUMN push_texts INTEGER NOT NULL DEFAULT 1;

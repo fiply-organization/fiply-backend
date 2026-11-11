@@ -34,6 +34,7 @@ class FcmPushSender implements PushSender {
 
     private static final int BATCH_LIMIT = 500;
     private static final String TITLE_KEY_DATA = "titleKey";
+    private static final String TITLE_ARGS_DATA = "titleArgs";
     private static final String BODY_KEY_DATA = "bodyKey";
     private static final String BODY_ARGS_DATA = "bodyArgs";
     private static final String ARG_SEPARATOR = String.valueOf((char) 0x1F);
@@ -135,6 +136,7 @@ class FcmPushSender implements PushSender {
         return AndroidConfig.builder()
                 .setNotification(AndroidNotification.builder()
                         .setTitleLocalizationKey(delivery.titleKey())
+                        .addAllTitleLocalizationArgs(delivery.titleArgs())
                         .setBodyLocalizationKey(delivery.bodyKey())
                         .addAllBodyLocalizationArgs(delivery.bodyArgs())
                         .build())
@@ -146,6 +148,7 @@ class FcmPushSender implements PushSender {
                 .setAps(Aps.builder()
                         .setAlert(ApsAlert.builder()
                                 .setTitleLocalizationKey(delivery.titleKey())
+                                .addAllTitleLocArgs(delivery.titleArgs())
                                 .setLocalizationKey(delivery.bodyKey())
                                 .addAllLocalizationArgs(delivery.bodyArgs())
                                 .build())
@@ -156,6 +159,7 @@ class FcmPushSender implements PushSender {
     private static WebpushConfig webpushConfig(Delivery delivery) {
         return WebpushConfig.builder()
                 .putData(TITLE_KEY_DATA, delivery.titleKey())
+                .putData(TITLE_ARGS_DATA, String.join(ARG_SEPARATOR, delivery.titleArgs()))
                 .putData(BODY_KEY_DATA, delivery.bodyKey())
                 .putData(BODY_ARGS_DATA, String.join(ARG_SEPARATOR, delivery.bodyArgs()))
                 .build();

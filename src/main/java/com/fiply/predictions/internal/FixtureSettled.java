@@ -5,6 +5,7 @@ import java.util.UUID;
 
 record FixtureSettled(long fixtureApiId, Map<UUID, Settlement> byUser) {
 
-    record Settlement(int points, boolean everythingVoided) {
+    record Settlement(int points, boolean everythingVoided, int hits, int scoredBets, boolean perfect,
+                      boolean corrected) {
     }
 }

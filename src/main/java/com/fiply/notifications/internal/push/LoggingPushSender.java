@@ -14,8 +14,9 @@ class LoggingPushSender implements PushSender {
     @Override
     public List<String> send(List<Delivery> deliveries) {
         for (Delivery delivery : deliveries) {
-            log.info("Push not sent, no provider configured: {}/{} {} to a {} device",
-                    delivery.titleKey(), delivery.bodyKey(), delivery.bodyArgs(), delivery.platform());
+            log.info("Push not sent, no provider configured: {} {}/{} {} to a {} device",
+                    delivery.titleKey(), delivery.titleArgs(), delivery.bodyKey(), delivery.bodyArgs(),
+                    delivery.platform());
         }
         return List.of();
     }
