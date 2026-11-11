@@ -26,23 +26,12 @@ import com.fiply.football.internal.domain.Fixture;
 import com.fiply.football.internal.domain.SearchText;
 import com.fiply.football.internal.domain.FixtureEvent;
 import com.fiply.football.internal.domain.FixtureEventRepository;
-import com.fiply.football.internal.domain.FixtureLineup;
-import com.fiply.football.internal.domain.FixtureSide;
-import com.fiply.football.internal.domain.FixtureLineupPlayer;
-import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
-import com.fiply.football.internal.domain.FixtureStatistic;
-import com.fiply.football.internal.domain.FixtureStatisticRepository;
 import com.fiply.football.internal.domain.League;
 import com.fiply.football.internal.domain.LeagueRepository;
-import com.fiply.football.internal.domain.Player;
-import com.fiply.football.internal.domain.PlayerCleanSheetCount;
-import com.fiply.football.internal.domain.PlayerEventCount;
 import com.fiply.football.internal.domain.RoundTally;
 import com.fiply.football.internal.domain.SeasonRoundKickoff;
 import com.fiply.football.internal.domain.PlayerRepository;
-import com.fiply.football.internal.domain.SquadMember;
-import com.fiply.football.internal.domain.SquadMemberRepository;
 import com.fiply.football.internal.domain.PlayerStatisticRepository;
 import com.fiply.football.internal.domain.Season;
 import com.fiply.football.internal.domain.SeasonRepository;
@@ -59,7 +48,6 @@ import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
@@ -85,7 +73,6 @@ public class FootballApiImpl implements FootballApi {
 
     private static final String SEASON_KEY = "#a1 == null ? #a0 : #a0 + ':' + #a1";
     private static final OffsetDateTime NO_CURSOR_KICKOFF = OffsetDateTime.parse("1970-01-01T00:00:00Z");
-    private static final Duration LINEUPS_AVAILABLE_BEFORE_KICKOFF = Duration.ofHours(1);
 
     private static final Set<String> EXTRA_TIME_STATUSES = Set.of("ET", "BT", "P", "AET", "PEN");
     private static final Comparator<FixtureEvent> TIMELINE_ORDER =
@@ -99,67 +86,55 @@ public class FootballApiImpl implements FootballApi {
     private final FixtureRepository fixtureRepository;
     private final FixtureEventRepository fixtureEventRepository;
     private final PlayerRepository playerRepository;
-    private final SquadMemberRepository squadMemberRepository;
     private final StandingRepository standingRepository;
     private final PlayerStatisticRepository playerStatisticRepository;
     private final TeamRepository teamRepository;
-    private final FixtureLineupRepository lineupRepository;
-    private final FixtureStatisticRepository fixtureStatisticRepository;
     private final CompetitionBracket competitionBracket;
     private final SeasonOutcomes seasonOutcomes;
     private final CompetitionPlayers competitionPlayers;
+    private final MatchDetails matchDetails;
     private final FixtureFormAssembler formAssembler;
     private final MediaUrls mediaUrls;
     private final PickerHistory pickerHistory;
-    private final TeamKits teamKits;
     private final ZoneId displayZone;
     private final Set<Long> knockoutLeagueApiIds;
     private final Set<Long> nationalTeamTournamentApiIds;
-    private final boolean personPhotos;
 
     public FootballApiImpl(LeagueRepository leagueRepository,
                            SeasonRepository seasonRepository,
                            FixtureRepository fixtureRepository,
                            FixtureEventRepository fixtureEventRepository,
                            PlayerRepository playerRepository,
-                           SquadMemberRepository squadMemberRepository,
                            StandingRepository standingRepository,
                            PlayerStatisticRepository playerStatisticRepository,
                            TeamRepository teamRepository,
-                           FixtureLineupRepository lineupRepository,
-                           FixtureStatisticRepository fixtureStatisticRepository,
                            CompetitionBracket competitionBracket,
                            SeasonOutcomes seasonOutcomes,
                            CompetitionPlayers competitionPlayers,
+                           MatchDetails matchDetails,
                            FixtureFormAssembler formAssembler,
                            MediaUrls mediaUrls,
                            PickerHistory pickerHistory,
-                           TeamKits teamKits,
                            @Value("${app.display-zone:Europe/Warsaw}") String displayZone,
                            @Value("${app.football.knockout-league-ids:}") Set<Long> knockoutLeagueApiIds,
-                           @Value("${app.football.national-team-tournament-ids:}") Set<Long> nationalTeamTournamentApiIds,
-                           @Value("${app.football.person-photos:false}") boolean personPhotos) {
+                           @Value("${app.football.national-team-tournament-ids:}") Set<Long> nationalTeamTournamentApiIds) {
         this.knockoutLeagueApiIds = Set.copyOf(knockoutLeagueApiIds);
         this.nationalTeamTournamentApiIds = Set.copyOf(nationalTeamTournamentApiIds);
-        this.personPhotos = personPhotos;
         this.leagueRepository = leagueRepository;
         this.seasonRepository = seasonRepository;
         this.fixtureRepository = fixtureRepository;
         this.fixtureEventRepository = fixtureEventRepository;
         this.playerRepository = playerRepository;
-        this.squadMemberRepository = squadMemberRepository;
         this.standingRepository = standingRepository;
         this.playerStatisticRepository = playerStatisticRepository;
         this.teamRepository = teamRepository;
-        this.lineupRepository = lineupRepository;
-        this.fixtureStatisticRepository = fixtureStatisticRepository;
         this.competitionBracket = competitionBracket;
         this.seasonOutcomes = seasonOutcomes;
         this.competitionPlayers = competitionPlayers;
+        this.matchDetails = matchDetails;
         this.formAssembler = formAssembler;
         this.mediaUrls = mediaUrls;
         this.pickerHistory = pickerHistory;
-        this.teamKits = teamKits;
         this.displayZone = ZoneId.of(displayZone);
     }
 
@@ -251,62 +226,7 @@ public class FootballApiImpl implements FootballApi {
     @Override
     @Cacheable(cacheNames = FootballCacheConfig.FIXTURE_SQUADS, key = "#a0", unless = "#result == null")
     public Optional<List<PlayerCandidate>> fixtureSquads(long fixtureApiId) {
-        return fixtureRepository.findDetailedByApiId(fixtureApiId).map(this::squadOf);
-    }
-
-    private List<PlayerCandidate> squadOf(Fixture fixture) {
-        List<SquadMember> members = squadMemberRepository.findWithPlayersByTeamIn(
-                List.of(fixture.getHomeTeam(), fixture.getAwayTeam()));
-        Map<Long, FixtureLineups.Kit> kits = matchKits(fixture, lineupsByTeam(fixture.getApiId()));
-        Set<Long> squad = members.stream().map(member -> member.getPlayer().getApiId()).collect(Collectors.toSet());
-        Map<Long, Long> goals = toCountMap(fixtureEventRepository.countSeasonGoalsByPlayer(fixture.getSeason(), squad));
-        Map<Long, Long> assists = toCountMap(fixtureEventRepository.countSeasonAssistsByPlayer(fixture.getSeason(), squad));
-        Map<Long, Integer> cleanSheets = toCleanSheetMap(
-                playerStatisticRepository.countSeasonCleanSheetsByPlayer(fixture.getSeason(), squad));
-        String seasonLabel = SeasonLabels.of(fixture.getSeason());
-        return members.stream()
-                .map(member -> toSquadCandidate(member, goals, assists, cleanSheets, seasonLabel,
-                        kits.get(member.getTeam().getApiId())))
-                .sorted(Comparator.comparing(PlayerCandidate::teamApiId)
-                        .thenComparing(PlayerCandidate::shirtNumber, Comparator.nullsLast(Comparator.naturalOrder())))
-                .toList();
-    }
-
-    private PlayerCandidate toSquadCandidate(SquadMember member, Map<Long, Long> goals,
-                                                    Map<Long, Long> assists, Map<Long, Integer> cleanSheets,
-                                                    String seasonLabel, FixtureLineups.Kit kit) {
-        Player player = member.getPlayer();
-        return new PlayerCandidate(
-                player.getApiId(),
-                player.getName(),
-                player.getPosition(),
-                member.getShirtNumber(),
-                personPhoto(player.getPhoto()),
-                member.getTeam().getApiId(),
-                goals.getOrDefault(player.getApiId(), 0L).intValue(),
-                assists.getOrDefault(player.getApiId(), 0L).intValue(),
-                cleanSheets.getOrDefault(player.getApiId(), 0),
-                seasonLabel,
-                null,
-                null,
-                kit);
-    }
-
-    private Map<Long, FixtureLineup> lineupsByTeam(long fixtureApiId) {
-        return lineupRepository.findByFixtureApiId(fixtureApiId).stream()
-                .collect(Collectors.toMap(lineup -> lineup.getTeam().getApiId(), Function.identity(), (first, second) -> first));
-    }
-
-    private Map<Long, FixtureLineups.Kit> matchKits(Fixture fixture, Map<Long, FixtureLineup> lineups) {
-        long home = fixture.getHomeTeam().getApiId();
-        long away = fixture.getAwayTeam().getApiId();
-        TeamKits.Defaults defaults = teamKits.defaultsOf(List.of(home, away), fixture.getSeason().getYear());
-        TeamKits.MatchKits worn = TeamKits.matchKits(lineups.get(home), defaults.options(home, FixtureSide.HOME),
-                lineups.get(away), defaults.options(away, FixtureSide.AWAY));
-        Map<Long, FixtureLineups.Kit> kits = new HashMap<>();
-        kits.put(home, worn.home());
-        kits.put(away, worn.away());
-        return kits;
+        return fixtureRepository.findDetailedByApiId(fixtureApiId).map(matchDetails::squad);
     }
 
     @Override
@@ -321,34 +241,13 @@ public class FootballApiImpl implements FootballApi {
     @Override
     @Cacheable(cacheNames = FootballCacheConfig.FIXTURE_LINEUPS, key = "#a0", unless = "#result == null")
     public Optional<FixtureLineups> fixtureLineups(long fixtureApiId) {
-        return fixtureRepository.findDetailedByApiId(fixtureApiId).map(fixture -> {
-            Map<Long, FixtureLineup> byTeam = lineupsByTeam(fixtureApiId);
-            Map<Long, FixtureLineups.Kit> kits = matchKits(fixture, byTeam);
-            Map<Long, PlayerCandidate> seasonNumbers = squadOf(fixture).stream()
-                    .collect(Collectors.toMap(PlayerCandidate::apiId, Function.identity(), (first, second) -> first));
-            return new FixtureLineups(
-                    fixtureApiId,
-                    fixture.getKickoffAt().minus(LINEUPS_AVAILABLE_BEFORE_KICKOFF),
-                    !byTeam.isEmpty(),
-                    toTeamLineup(fixture.getHomeTeam(), byTeam.get(fixture.getHomeTeam().getApiId()), seasonNumbers,
-                            kits.get(fixture.getHomeTeam().getApiId())),
-                    toTeamLineup(fixture.getAwayTeam(), byTeam.get(fixture.getAwayTeam().getApiId()), seasonNumbers,
-                            kits.get(fixture.getAwayTeam().getApiId())));
-        });
+        return fixtureRepository.findDetailedByApiId(fixtureApiId).map(matchDetails::lineups);
     }
 
     @Override
     @Cacheable(cacheNames = FootballCacheConfig.FIXTURE_STATISTICS, key = "#a0", unless = "#result == null")
     public Optional<FixtureStatistics> fixtureStatistics(long fixtureApiId) {
-        return fixtureRepository.findDetailedByApiId(fixtureApiId).map(fixture -> {
-            Map<Long, FixtureStatistic> byTeam = fixtureStatisticRepository.findByFixtureApiId(fixtureApiId).stream()
-                    .collect(Collectors.toMap(row -> row.getTeam().getApiId(), Function.identity(), (first, second) -> first));
-            return new FixtureStatistics(
-                    fixtureApiId,
-                    !byTeam.isEmpty(),
-                    toTeamStatistics(fixture.getHomeTeam(), byTeam.get(fixture.getHomeTeam().getApiId())),
-                    toTeamStatistics(fixture.getAwayTeam(), byTeam.get(fixture.getAwayTeam().getApiId())));
-        });
+        return fixtureRepository.findDetailedByApiId(fixtureApiId).map(matchDetails::statistics);
     }
 
     @Override
@@ -548,7 +447,6 @@ public class FootballApiImpl implements FootballApi {
         return competitionPlayers.candidates(leagueApiId, search, market);
     }
 
-
     @Override
     public List<TeamCandidate> competitionTeams(long leagueApiId, String search, SeasonMarketType market) {
         Map<Long, Integer> ranks = standingRepository.findCurrentByLeagueApiId(leagueApiId).stream()
@@ -747,71 +645,6 @@ public class FootballApiImpl implements FootballApi {
                 team.getNational());
     }
 
-    private FixtureStatistics.TeamStatistics toTeamStatistics(Team team, FixtureStatistic row) {
-        if (row == null) {
-            return new FixtureStatistics.TeamStatistics(toTeamInfo(team), null, null, null, null, null, null,
-                    null, null, null, null, null, null, null, null);
-        }
-        return new FixtureStatistics.TeamStatistics(
-                toTeamInfo(team),
-                row.getPossession(),
-                row.getExpectedGoals(),
-                row.getShotsTotal(),
-                row.getShotsOnGoal(),
-                row.getShotsOffGoal(),
-                row.getShotsBlocked(),
-                row.getGoalkeeperSaves(),
-                row.getCornerKicks(),
-                row.getFouls(),
-                row.getOffsides(),
-                row.getYellowCards(),
-                row.getRedCards(),
-                row.getPassesTotal(),
-                row.getPassesAccurate());
-    }
-
-    private FixtureLineups.TeamLineup toTeamLineup(Team team, FixtureLineup lineup,
-                                                         Map<Long, PlayerCandidate> seasonNumbers,
-                                                         FixtureLineups.Kit kit) {
-        if (lineup == null) {
-            return new FixtureLineups.TeamLineup(toTeamInfo(team), null, kit, null, List.of(), List.of());
-        }
-        return new FixtureLineups.TeamLineup(
-                toTeamInfo(team),
-                lineup.getFormation(),
-                kit,
-                new FixtureLineups.Coach(lineup.getCoachApiId(), lineup.getCoachName(),
-                        personPhoto(lineup.getCoachPhoto())),
-                toLineupPlayers(lineup, true, seasonNumbers),
-                toLineupPlayers(lineup, false, seasonNumbers));
-    }
-
-    private String personPhoto(String url) {
-        return personPhotos ? url : null;
-    }
-
-    private static List<FixtureLineups.LineupPlayer> toLineupPlayers(FixtureLineup lineup, boolean starter,
-                                                                    Map<Long, PlayerCandidate> seasonNumbers) {
-        return lineup.getPlayers().stream()
-                .filter(player -> player.isStarter() == starter)
-                .sorted(Comparator.comparing(FixtureLineupPlayer::getShirtNumber, Comparator.nullsLast(Comparator.naturalOrder())))
-                .map(player -> toLineupPlayer(player, seasonNumbers.get(player.getPlayerApiId())))
-                .toList();
-    }
-
-    private static FixtureLineups.LineupPlayer toLineupPlayer(FixtureLineupPlayer player, PlayerCandidate season) {
-        return new FixtureLineups.LineupPlayer(
-                player.getPlayerApiId(),
-                player.getPlayerName(),
-                season == null ? null : season.photo(),
-                player.getShirtNumber(),
-                player.getPosition(),
-                player.getGrid(),
-                season == null ? null : season.seasonGoals(),
-                season == null ? null : season.seasonAssists(),
-                season == null ? null : season.seasonCleanSheets());
-    }
-
     private static QualificationZone zoneOf(Standing standing, boolean leaguePhase, boolean groupStage) {
         if (leaguePhase) {
             return QualificationZone.fromLeaguePhaseDescription(standing.getDescription());
@@ -836,15 +669,5 @@ public class FootballApiImpl implements FootballApi {
                 zone,
                 standing.getDescription()
         );
-    }
-
-    private Map<Long, Long> toCountMap(List<PlayerEventCount> counts) {
-        return counts.stream()
-                .collect(Collectors.toMap(PlayerEventCount::playerApiId, PlayerEventCount::total, Long::sum));
-    }
-
-    private Map<Long, Integer> toCleanSheetMap(List<PlayerCleanSheetCount> counts) {
-        return counts.stream()
-                .collect(Collectors.toMap(PlayerCleanSheetCount::playerApiId, PlayerCleanSheetCount::cleanSheets, Integer::sum));
     }
 }
