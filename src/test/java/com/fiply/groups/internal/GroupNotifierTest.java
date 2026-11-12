@@ -63,6 +63,27 @@ class GroupNotifierTest {
         assertThat(message.data()).containsEntry("groupId", GROUP.toString());
     }
 
+    @Test
+    void theInvitedPlayerHearsWhoInvitedThemToWhichGroupUnderTheGroupInvitesSwitch() {
+        when(userDirectory.profiles(List.of(OWNER)))
+                .thenReturn(Map.of(OWNER, new UserDirectoryPort.PlayerProfile(OWNER, "Karol", null)));
+
+        notifier.onMemberInvited(new MemberInvited(GROUP, "Ekipa", NEWCOMER, OWNER));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<PushMessage>> sent = ArgumentCaptor.forClass(List.class);
+        verify(notifications).send(sent.capture());
+        PushMessage message = sent.getValue().getFirst();
+        assertThat(message.userId()).isEqualTo(NEWCOMER);
+        assertThat(message.category()).isEqualTo(PushCategory.GROUP_INVITED);
+        assertThat(message.titleKey()).isEqualTo("push_group_invited_title");
+        assertThat(message.bodyKey()).isEqualTo("push_group_invited_body");
+        assertThat(message.bodyArgs()).containsExactly("Karol", "Ekipa");
+        assertThat(message.data()).containsEntry("type", "GROUP_INVITED")
+                .containsEntry("groupId", GROUP.toString())
+                .containsEntry("userId", OWNER.toString());
+    }
+
     @Configuration(proxyBeanMethods = false)
     @EnableAsync
     @EnableTransactionManagement

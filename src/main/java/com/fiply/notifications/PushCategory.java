@@ -5,5 +5,6 @@ public enum PushCategory {
     MATCH_GOAL,
     MATCH_RESULT,
     FRIENDS,
-    GROUP_JOINED
+    GROUP_JOINED,
+    GROUP_INVITED
 }

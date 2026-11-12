@@ -38,6 +38,9 @@ public class NotificationSettings {
     @Column(nullable = false)
     private boolean groups;
 
+    @Column(name = "group_invites", nullable = false)
+    private boolean groupInvites;
+
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
@@ -54,6 +57,9 @@ public class NotificationSettings {
         this.matchResults = switches.matchResults();
         this.friends = switches.friends();
         this.groups = switches.groups();
+        if (switches.groupInvites() != null) {
+            this.groupInvites = switches.groupInvites();
+        }
         this.updatedAt = now;
     }
 
@@ -64,6 +70,7 @@ public class NotificationSettings {
             case MATCH_RESULT -> matchResults;
             case FRIENDS -> friends;
             case GROUP_JOINED -> groups;
+            case GROUP_INVITED -> groupInvites;
         };
     }
 }

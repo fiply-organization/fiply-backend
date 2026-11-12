@@ -23,6 +23,7 @@ public class GroupLimitException extends RuntimeException {
         GROUP_FULL,
         COMPETITION_LIMIT_REACHED,
         GROUP_CREATION_LIMIT_REACHED,
-        GROUP_LIMIT_REACHED
+        GROUP_LIMIT_REACHED,
+        INVITEE_GROUP_LIMIT_REACHED
     }
 }

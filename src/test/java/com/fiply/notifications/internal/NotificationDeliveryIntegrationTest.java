@@ -124,7 +124,7 @@ class NotificationDeliveryIntegrationTest {
     void turningGoalsOffLeavesTheResultNotificationAlone() {
         signedIn();
         registrationService.register(TOKEN, DevicePlatform.ANDROID, null);
-        registrationService.changeSettings(new PushSwitches(true, false, true, true, true));
+        registrationService.changeSettings(new PushSwitches(true, false, true, true, true, true));
 
         notifications.send(List.of(message(PushCategory.MATCH_GOAL), message(PushCategory.MATCH_RESULT)));
 
@@ -138,7 +138,7 @@ class NotificationDeliveryIntegrationTest {
     void turningEverythingOffSilencesTheDeviceWithoutUnregisteringIt() {
         signedIn();
         registrationService.register(TOKEN, DevicePlatform.ANDROID, null);
-        registrationService.changeSettings(new PushSwitches(false, false, false, false, false));
+        registrationService.changeSettings(new PushSwitches(false, false, false, false, false, false));
 
         notifications.send(List.of(message(PushCategory.MATCH_GOAL), message(PushCategory.MATCH_RESULT)));
 

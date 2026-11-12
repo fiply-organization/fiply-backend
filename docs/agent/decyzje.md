@@ -13,6 +13,37 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
 **zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
 
+### Rozstrzygnięte 2026-11-12 (zaproszenie konkretnego gracza do grupy, K162, potrzeba 192) — nie podważaj
+
+- **Zaprasza każdy członek grupy, nie tylko właściciel** (decyzja Patryka). `POST /api/groups/{groupId}/invitations`
+  z `{ userId }`, odpowiedź 204. Zaproszony dostaje push B i przyjmuje albo odrzuca je sam
+  (`GET /api/me/groups/invitations`, `POST` / `DELETE /api/me/groups/invitations/{groupId}`). Kod grupy dalej
+  działa obok, bez zmian.
+- **Jedno zaproszenie na parę (grupa, gracz), bez względu na to, kto je wysłał** (`group_invitations`, V48,
+  unikalne `(group_id, invitee_id)`). Drugi członek dostaje 409 `ALREADY_INVITED`. Wejście do grupy inną drogą
+  (kod, admin) kasuje zaproszenie, zniknięcie grupy też (`ON DELETE CASCADE`).
+- **Czekające zaproszenie nie trzyma miejsca.** Limit 10 graczy sprawdzamy przy zaproszeniu i jeszcze raz przy
+  przyjęciu. Pełna grupa przy przyjęciu daje 409 `GROUP_FULL`, a zaproszenie zostaje, więc da się je przyjąć,
+  gdy ktoś wyjdzie. Limit 20 grup zaproszonego: przy zaproszeniu `INVITEE_GROUP_LIMIT_REACHED` (inny powód niż
+  `GROUP_LIMIT_REACHED` pytającego, bo aplikacja pokazuje inny tekst), przy przyjęciu zwykłe `GROUP_LIMIT_REACHED`.
+- **Odmowy:** 404 brak grupy pytającego albo gracza (konto usunięte i nazwa niewybrana też, jak u znajomych);
+  409 `NICKNAME_REQUIRED`, `ALREADY_MEMBER`, `ALREADY_INVITED`, `GROUP_FULL`, `INVITEE_GROUP_LIMIT_REACHED`.
+- **Limit dzienny: 20 zaproszeń do grup na dobę UTC na gracza** (`GroupInviteBudget`, Redis
+  `groups:invites:{id}:{data}`, fail-open), tak samo jak u znajomych (D-18). 429 `GROUP_INVITE_LIMIT_REACHED`
+  z `limit`, `retryAfterSeconds` i `Retry-After`. Odmowa z innego powodu limitu nie zużywa.
+- **„Cofnij” usuwa wyłącznie zaproszenie wysłane przez pytającego** (`DELETE /api/groups/{groupId}/invitations/{userId}`),
+  jednym warunkowym `DELETE`. Gdy nie ma czego cofnąć, odpowiada 204. Gdy gracz zdążył przyjąć, odpowiada
+  409 `ALREADY_MEMBER` (jak `ALREADY_FRIENDS` w K130).
+- **Odczyt dla arkusza profilu:** `GET /api/users/{userId}/group-invite-options` zwraca wszystkie grupy pytającego
+  (po nazwie) z `memberCount`, `memberLimit`, `full` i `state` (`MEMBER` / `INVITED` / `INVITABLE`). Filtrowanie
+  zostaje po stronie aplikacji.
+- **Przyjęcie zaproszenia ogłasza się właścicielowi jak dołączenie kodem** (push A, przełącznik `groups`).
+  Odrzucenie jest ciche.
+- **Push B ma własny przełącznik `groupInvites`** (decyzja aplikacji 131, kolumna `group_invites`, V49). W `PUT
+  /api/me/notification-settings` jest **opcjonalny**: brak pola zostawia obecną wartość. To wyjątek od zasady
+  „wszystkie pola wymagane”, bo wymagane pole wywróciłoby zapis ustawień w wydanej aplikacji, która go jeszcze
+  nie zna.
+
 ### Rozstrzygnięte 2026-11-11 (bogatsze pushe, kontrakt uzgodniony z Patrykiem) — nie podważaj
 
 - **Klucz pushy wybieramy per urządzenie, nie per gracz ani po wersji aplikacji.** `PUT /api/me/devices`
