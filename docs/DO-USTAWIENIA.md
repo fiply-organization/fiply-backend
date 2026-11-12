@@ -311,4 +311,4 @@ Rozstrzygnięte 2026-09-29: model rangi (K43, K44, K45, K46, K23, K77) zaprojekt
 - [x] ~~Czyste konta z poprzedniego sezonu~~, ~~K79~~, ~~K82~~ — rozstrzygnięte i zrobione 2026-10-05.
       Dociąganie składów kosztuje jednorazowo ~380 zapytań na ligę, po 300 dziennie (`FOOTBALL_SYNC_CLEAN_SHEET_BACKFILL_BATCH`);
       na planie darmowym (100/dobę) ustaw mniej albo `0`, żeby wyłączyć.
-- [#48](https://github.com/fiply-organization/fiply-backend/issues/48), [#49](https://github.com/fiply-organization/fiply-backend/issues/49) **Push o kartce** (K74) czeka na P2-1 z `docs/prod-readiness.md`; **push B** (zaproszenie do grupy) na potrzebę 192.
+- [#48](https://github.com/fiply-organization/fiply-backend/issues/48) **Push o kartce** (K74) czeka na P2-1 z `docs/prod-readiness.md`. Push B (zaproszenie do grupy, #49) zrobiony 2026-11-12 (K162); aplikacja musi dodać teksty `push_group_invited_title` / `_body`.

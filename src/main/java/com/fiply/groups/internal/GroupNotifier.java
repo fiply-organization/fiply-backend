@@ -19,6 +19,8 @@ class GroupNotifier {
 
     private static final String JOINED_TITLE_KEY = "push_group_joined_title";
     private static final String JOINED_BODY_KEY = "push_group_joined_body";
+    private static final String INVITED_TITLE_KEY = "push_group_invited_title";
+    private static final String INVITED_BODY_KEY = "push_group_invited_body";
 
     private final UserDirectoryPort userDirectory;
     private final NotificationsApi notifications;
@@ -38,5 +40,22 @@ class GroupNotifier {
                 Map.of("type", "GROUP_JOINED",
                         "groupId", event.groupId().toString(),
                         "userId", event.memberId().toString()))));
+    }
+
+    @Async("pushExecutor")
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    void onMemberInvited(MemberInvited event) {
+        UserDirectoryPort.PlayerProfile inviter = userDirectory.profiles(List.of(event.inviterId()))
+                .get(event.inviterId());
+        String login = inviter == null || inviter.login() == null ? "" : inviter.login();
+        notifications.send(List.of(PushMessage.to(
+                event.inviteeId(),
+                PushCategory.GROUP_INVITED,
+                INVITED_TITLE_KEY,
+                INVITED_BODY_KEY,
+                List.of(login, event.groupName()),
+                Map.of("type", "GROUP_INVITED",
+                        "groupId", event.groupId().toString(),
+                        "userId", event.inviterId().toString()))));
     }
 }

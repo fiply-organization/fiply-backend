@@ -134,6 +134,44 @@ class GroupController {
         return new GroupJoinView(outcome.alreadyMember(), queryService.detail(outcome.groupId()));
     }
 
+    @Operation(summary = "Invite a particular player to the group",
+            description = "Any member may invite, not only the owner. The player gets a push (switch groupInvites) "
+                    + "and finds the invitation in GET /api/me/groups/invitations, where they accept or decline it. "
+                    + "A group has one invitation per player, whoever sent it. A waiting invitation does not hold a "
+                    + "place: the member limit is checked again on accepting. GET "
+                    + "/api/users/{userId}/group-invite-options tells in advance which groups would refuse.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "404", description = "No such group you belong to; or no such player, "
+                    + "which includes a deleted account and one that has not chosen a nickname yet"),
+            @ApiResponse(responseCode = "409", description = "\"reason\" says why: NICKNAME_REQUIRED, the caller "
+                    + "has not chosen a nickname yet; ALREADY_MEMBER, the player is in the group; ALREADY_INVITED, "
+                    + "the player already has an invitation to it; GROUP_FULL, the group has no room, \"limit\" "
+                    + "its member limit; INVITEE_GROUP_LIMIT_REACHED, the player is in as many groups as a player "
+                    + "may be, \"limit\" that number"),
+            @ApiResponse(responseCode = "429", description = "The caller sent as many group invitations today (UTC) "
+                    + "as a player may: \"reason\" is GROUP_INVITE_LIMIT_REACHED, \"limit\" that number and "
+                    + "\"retryAfterSeconds\" (also the Retry-After header) the time to midnight UTC. Refused "
+                    + "invitations do not count")
+    })
+    @PostMapping("/{groupId}/invitations")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void invite(@Parameter(description = "Group id") @PathVariable UUID groupId,
+                @Valid @RequestBody InviteMemberRequest request) {
+        commandService.invite(groupId, request.userId());
+    }
+
+    @Operation(summary = "Take back an invitation I sent",
+            description = "For \"Cofnij\" right after inviting. Removes only an invitation the caller sent; "
+                    + "with nothing to take back it still answers 204.")
+    @ApiResponse(responseCode = "409", description = "The player has already accepted, \"reason\" is "
+            + "ALREADY_MEMBER")
+    @DeleteMapping("/{groupId}/invitations/{userId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void cancelInvitation(@Parameter(description = "Group id") @PathVariable UUID groupId,
+                          @Parameter(description = "The invited player") @PathVariable UUID userId) {
+        commandService.cancelInvitation(groupId, userId);
+    }
+
     @Operation(summary = "Issue a new invite code",
             description = "Owner only. The previous code stops working immediately, which is how an "
                     + "invitation is taken back. Removing a member rotates it too.")

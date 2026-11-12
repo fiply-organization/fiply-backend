@@ -2116,6 +2116,82 @@
           "response": []
         },
         {
+          "name": "Invite a particular player to the group",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/groups/:groupId/invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groups",
+                ":groupId",
+                "invitations"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                }
+              ]
+            },
+            "description": "Any member may invite, not only the owner. The player gets a push (switch groupInvites) and finds the invitation in GET /api/me/groups/invitations, where they accept or decline it. A group has one invitation per player, whoever sent it. A waiting invitation does not hold a place: the member limit is checked again on accepting. GET /api/users/{userId}/group-invite-options tells in advance which groups would refuse.\n\nResponses:\n- **204** No Content\n- **404** No such group you belong to; or no such player, which includes a deleted account and one that has not chosen a nickname yet\n- **409** \"reason\" says why: NICKNAME_REQUIRED, the caller has not chosen a nickname yet; ALREADY_MEMBER, the player is in the group; ALREADY_INVITED, the player already has an invitation to it; GROUP_FULL, the group has no room, \"limit\" its member limit; INVITEE_GROUP_LIMIT_REACHED, the player is in as many groups as a player may be, \"limit\" that number\n- **429** The caller sent as many group invitations today (UTC) as a player may: \"reason\" is GROUP_INVITE_LIMIT_REACHED, \"limit\" that number and \"retryAfterSeconds\" (also the Retry-After header) the time to midnight UTC. Refused invitations do not count",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"00000000-0000-0000-0000-000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Take back an invitation I sent",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/groups/:groupId/invitations/:userId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "groups",
+                ":groupId",
+                "invitations",
+                ":userId"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                },
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The invited player"
+                }
+              ]
+            },
+            "description": "For \"Cofnij\" right after inviting. Removes only an invitation the caller sent; with nothing to take back it still answers 204.\n\nResponses:\n- **204** No Content\n- **409** The player has already accepted, \"reason\" is ALREADY_MEMBER"
+          },
+          "response": []
+        },
+        {
           "name": "Issue a new invite code",
           "request": {
             "method": "POST",
@@ -2339,6 +2415,85 @@
           "response": []
         },
         {
+          "name": "Group invitations waiting for me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/groups/invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "groups",
+                "invitations"
+              ]
+            },
+            "description": "Newest first, at most one per group. An invitation goes away when it is accepted or declined, taken back by its sender, when the caller joins the group another way, or when the group disappears.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        },
+        {
+          "name": "Decline a group invitation",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/groups/invitations/:groupId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "groups",
+                "invitations",
+                ":groupId"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                }
+              ]
+            },
+            "description": "The sender is not told. With nothing to decline it still answers 204.\n\nResponses:\n- **204** No Content"
+          },
+          "response": []
+        },
+        {
+          "name": "Accept a group invitation",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/groups/invitations/:groupId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "groups",
+                "invitations",
+                ":groupId"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                }
+              ]
+            },
+            "description": "The caller joins the group and its owner hears about it under the groups switch, as when somebody joins with the code. A full group keeps the invitation, so it can be accepted once somebody leaves.\n\nResponses:\n- **200** OK\n- **404** No invitation to that group is waiting for the caller\n- **409** The caller has not chosen a nickname yet, \"reason\" is NICKNAME_REQUIRED; or the group is full, \"reason\" is GROUP_FULL and \"limit\" its member limit; or the caller is already in as many groups as a player may be, \"reason\" is GROUP_LIMIT_REACHED and \"limit\" that number"
+          },
+          "response": []
+        },
+        {
           "name": "My group limits",
           "request": {
             "method": "GET",
@@ -2356,6 +2511,34 @@
               ]
             },
             "description": "How many players and competitions a group may have, how many groups the caller may create and how many they already did, and the wrong invite code lock. The app reads the values from here instead of hard-coding them; they may differ per player later.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        },
+        {
+          "name": "My groups as seen from another player's profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/:userId/group-invite-options",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":userId",
+                "group-invite-options"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The player to invite"
+                }
+              ]
+            },
+            "description": "Every group of the caller, ordered by name, with where that player stands towards it (MEMBER, INVITED or INVITABLE) and whether the group is full. One read for the \"Zaproś do grupy\" list instead of reading each group.\n\nResponses:\n- **200** OK\n- **404** No such player, which includes a deleted account and one that has not chosen a nickname yet"
           },
           "response": []
         }
@@ -3270,10 +3453,10 @@
                 "notification-settings"
               ]
             },
-            "description": "Kick-off fires once when a match the player bet on starts; goals fire on every goal of a match the player bet on, which is the chatty one; results fire once per match, when it is settled; friends fire when somebody invites the player or accepts their invitation; groups fire when somebody joins a group the player runs with its code. Turning them all off silences push without unregistering the device.\n\nResponses:\n- **200** OK\n- **400** A flag is missing",
+            "description": "Kick-off fires once when a match the player bet on starts; goals fire on every goal of a match the player bet on, which is the chatty one; results fire once per match, when it is settled; friends fire when somebody invites the player or accepts their invitation; groups fire when somebody joins a group the player runs with its code or by accepting an invitation; groupInvites fire when a group member invites the player to their group. Turning them all off silences push without unregistering the device.\n\nResponses:\n- **200** OK\n- **400** A flag is missing",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"matchStart\": false,\n  \"matchGoals\": false,\n  \"matchResults\": false,\n  \"friends\": false,\n  \"groups\": false\n}",
+              "raw": "{\n  \"matchStart\": false,\n  \"matchGoals\": false,\n  \"matchResults\": false,\n  \"friends\": false,\n  \"groups\": false,\n  \"groupInvites\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"

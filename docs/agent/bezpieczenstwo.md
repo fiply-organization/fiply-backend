@@ -397,11 +397,14 @@ więc świeże konto nie musi nic wołać. **Przełącznik wchodzi razem ze swoi
 (decyzja usera 2026-09-28, K74): z sześciu rodzajów z decyzji aplikacji są gol, start meczu, wynik
 i znajomi, a od 2026-10-05 także **grupa: push A do właściciela, gdy ktoś sam dołączy kodem**
 (`push.group.joined.*`, argumenty: nick i nazwa grupy; `GroupNotifier` w `groups`, po commicie). Kartka
-czeka na zdarzenia na żywo (P2-1), a push B (zaproszenie konkretnego gracza do grupy) na zaproszenia do
-grupy, których nie ma. **Pusha o odznace nie ma** (decyzja aplikacji 71, przyjęta 2026-10-05 — jego
+czeka na zdarzenia na żywo (P2-1). Od 2026-11-12 jest **push B: zaproszenie konkretnego gracza do grupy**
+(`push_group_invited_title` / `_body`, argumenty: nick zapraszającego i nazwa grupy, `data.type = GROUP_INVITED`
+z `groupId` i `userId` zapraszającego; kategoria `GROUP_INVITED`, przełącznik `groupInvites`, w `PUT` opcjonalny,
+K162 w `decyzje.md`). **Pusha o odznace nie ma** (decyzja aplikacji 71, przyjęta 2026-10-05 — jego
 przełącznik `achievements` zastąpił `groups`), a pusha o otwarciu rynku **nie będzie**. Dokładając kategorię, dokładasz **wartość enuma, kolumnę, pole w `PushSwitches`
 i w kontrakcie ustawień naraz** — `allows(...)` jest `switch`em bez `default`, więc kompilator przypomni
-o reszcie. Pola w `PUT` są wymagane wszystkie, więc nowy przełącznik zmienia kontrakt.
+o reszcie. Pola w `PUT` są wymagane wszystkie poza `groupInvites`: nowy przełącznik dokładaj jako
+opcjonalny (brak pola = bez zmian), inaczej wydana aplikacja dostanie 400 przy zapisie ustawień.
 Wyłączenie obu wycisza push **bez wyrejestrowywania urządzenia** — po ponownym włączeniu
 po prostu działa.
 

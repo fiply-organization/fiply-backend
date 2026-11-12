@@ -8,6 +8,8 @@ import com.fiply.groups.internal.domain.GroupMemberRepository;
 import com.fiply.groups.internal.domain.GroupRepository;
 import com.fiply.groups.internal.domain.GroupSeasonMemberRepository;
 import com.fiply.groups.internal.domain.InviteCode;
+import com.fiply.groups.internal.domain.MemberInvitation;
+import com.fiply.groups.internal.domain.MemberInvitationRepository;
 import com.fiply.groups.internal.domain.MemberRole;
 import com.fiply.groups.internal.port.CurrentUserPort;
 import com.fiply.groups.internal.port.UserDirectoryPort;
@@ -45,6 +47,8 @@ public class GroupCommandService {
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
     private final WrongInviteCodes wrongInviteCodes;
+    private final MemberInvitationRepository invitationRepository;
+    private final GroupInviteBudget inviteBudget;
 
     @Transactional
     public UUID createGroup(String name, List<Long> leagueApiIds) {
@@ -94,6 +98,7 @@ public class GroupCommandService {
         requireNickname(userId);
         groupSeasons.activeSeasonsAfterFreezing(group);
         memberRepository.save(GroupMember.join(group, userId, MemberRole.MEMBER, OffsetDateTime.now(clock)));
+        invitationRepository.deleteReceived(group.getId(), userId);
         announceJoin(group, userId);
     }
 
@@ -129,16 +134,82 @@ public class GroupCommandService {
         if (memberRepository.findByGroupAndUserId(group, userId).isPresent()) {
             return new JoinOutcome(group.getId(), true);
         }
-        if (memberRepository.countByGroup(group) >= GroupLimits.MEMBERS) {
-            throw new GroupLimitException(GroupLimitException.Reason.GROUP_FULL, GroupLimits.MEMBERS,
-                    "The group already has " + GroupLimits.MEMBERS + " players");
-        }
+        requireRoomFor(group);
         requireNickname(userId);
         requireMembershipRoom(userId);
         groupSeasons.activeSeasonsAfterFreezing(group);
         memberRepository.save(GroupMember.join(group, userId, MemberRole.MEMBER, OffsetDateTime.now(clock)));
+        invitationRepository.deleteReceived(group.getId(), userId);
         announceJoin(group, userId);
         return new JoinOutcome(group.getId(), false);
+    }
+
+    @Transactional
+    public void invite(UUID groupId, UUID inviteeId) {
+        UUID me = currentUserPort.currentUserId();
+        Group group = anyGroup(groupId);
+        if (memberRepository.findByGroupAndUserId(group, me).isEmpty()) {
+            throw new GroupNotFoundException(groupId);
+        }
+        requireNickname(me);
+        if (memberRepository.findByGroupAndUserId(group, inviteeId).isPresent()) {
+            throw new InvitationConflictException(InvitationConflictException.Reason.ALREADY_MEMBER,
+                    "Player " + inviteeId + " is already in this group");
+        }
+        if (!userDirectoryPort.hasChosenNickname(inviteeId)) {
+            throw new UnknownPlayerException(inviteeId);
+        }
+        if (invitationRepository.findByGroupAndInviteeId(group, inviteeId).isPresent()) {
+            throw new InvitationConflictException(InvitationConflictException.Reason.ALREADY_INVITED,
+                    "Player " + inviteeId + " already has an invitation to this group");
+        }
+        requireRoomFor(group);
+        if (memberRepository.countByUserId(inviteeId) >= GroupLimits.JOINED_GROUPS) {
+            throw new GroupLimitException(GroupLimitException.Reason.INVITEE_GROUP_LIMIT_REACHED,
+                    GroupLimits.JOINED_GROUPS, "Player " + inviteeId + " is already in as many groups as a player "
+                    + "may be");
+        }
+        inviteBudget.spendOne(me);
+        invitationRepository.save(MemberInvitation.of(group, inviteeId, me, OffsetDateTime.now(clock)));
+        eventPublisher.publishEvent(new MemberInvited(group.getId(), group.getName(), inviteeId, me));
+    }
+
+    @Transactional
+    public void cancelInvitation(UUID groupId, UUID inviteeId) {
+        UUID me = currentUserPort.currentUserId();
+        if (invitationRepository.deleteSent(groupId, inviteeId, me) == 0
+                && groupRepository.isMember(groupId, inviteeId)) {
+            throw new InvitationConflictException(InvitationConflictException.Reason.ALREADY_MEMBER,
+                    "Player " + inviteeId + " has already accepted the invitation");
+        }
+    }
+
+    @Transactional
+    public JoinOutcome acceptInvitation(UUID groupId) {
+        UUID me = currentUserPort.currentUserId();
+        Group group = groupRepository.lockById(groupId).orElseThrow(() -> new InvitationNotFoundException(groupId));
+        MemberInvitation invitation = invitationRepository.findByGroupAndInviteeId(group, me)
+                .orElseThrow(() -> new InvitationNotFoundException(groupId));
+        requireRoomFor(group);
+        requireNickname(me);
+        requireMembershipRoom(me);
+        groupSeasons.activeSeasonsAfterFreezing(group);
+        invitationRepository.delete(invitation);
+        memberRepository.save(GroupMember.join(group, me, MemberRole.MEMBER, OffsetDateTime.now(clock)));
+        announceJoin(group, me);
+        return new JoinOutcome(group.getId(), false);
+    }
+
+    @Transactional
+    public void declineInvitation(UUID groupId) {
+        invitationRepository.deleteReceived(groupId, currentUserPort.currentUserId());
+    }
+
+    private void requireRoomFor(Group group) {
+        if (memberRepository.countByGroup(group) >= GroupLimits.MEMBERS) {
+            throw new GroupLimitException(GroupLimitException.Reason.GROUP_FULL, GroupLimits.MEMBERS,
+                    "The group already has " + GroupLimits.MEMBERS + " players");
+        }
     }
 
     private void announceJoin(Group group, UUID userId) {
@@ -228,6 +299,7 @@ public class GroupCommandService {
     public void forgetMember(UUID userId) {
         groupRepository.lockGroupsOfMember(userId);
         seasonMemberRepository.deleteByUserId(userId);
+        invitationRepository.deleteAllOf(userId);
         memberRepository.findByUserId(userId).forEach(member -> {
             if (member.isOwner()) {
                 passOnOrDiscard(member);

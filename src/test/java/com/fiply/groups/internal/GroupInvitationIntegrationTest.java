@@ -1,0 +1,286 @@
+package com.fiply.groups.internal;
+
+import com.fiply.IntegrationTest;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.test.context.jdbc.Sql;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
+
+@IntegrationTest
+@Sql("/db/group-invitations-seed.sql")
+class GroupInvitationIntegrationTest {
+
+    private static final UUID OWNER = player(1);
+    private static final UUID MEMBER = player(2);
+    private static final UUID INVITEE = player(3);
+    private static final UUID OUTSIDER = player(4);
+    private static final UUID NAMELESS = player(99);
+
+    @Autowired
+    GroupCommandService commandService;
+
+    @Autowired
+    GroupQueryService queryService;
+
+    @Autowired
+    JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    StringRedisTemplate redis;
+
+    @Autowired
+    Clock clock;
+
+    @AfterEach
+    void cleanUp() {
+        SecurityContextHolder.clearContext();
+        redis.delete(redis.keys("groups:invites:*"));
+        jdbcTemplate.update("delete from group_invitations where group_id in (select id from groups where name like 'INVITE %')");
+        jdbcTemplate.update("delete from group_members where group_id in (select id from groups where name like 'INVITE %')");
+        jdbcTemplate.update("delete from groups where name like 'INVITE %'");
+    }
+
+    private static UUID player(int number) {
+        return UUID.fromString("b1e00000-0000-0000-0000-%012d".formatted(number));
+    }
+
+    private void signedInAs(UUID userId) {
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(Jwt.withTokenValue("test-token")
+                .header("alg", "none")
+                .subject(userId.toString())
+                .issuedAt(Instant.now())
+                .expiresAt(Instant.now().plusSeconds(300))
+                .build()));
+    }
+
+    private UUID groupWithOwnerAndMember() {
+        signedInAs(OWNER);
+        UUID groupId = commandService.createGroup("INVITE Ekipa", List.of());
+        signedInAs(MEMBER);
+        commandService.joinByCode(jdbcTemplate.queryForObject(
+                "select invite_code from groups where id = ?", String.class, groupId));
+        return groupId;
+    }
+
+    private void addStrangers(UUID groupId, int count) {
+        for (int i = 0; i < count; i++) {
+            jdbcTemplate.update("insert into group_members (group_id, user_id, role, joined_at) values (?, ?, 'MEMBER', now())",
+                    groupId, UUID.randomUUID());
+        }
+    }
+
+    private void putInOtherGroups(UUID userId, int count) {
+        for (int i = 0; i < count; i++) {
+            UUID groupId = UUID.randomUUID();
+            jdbcTemplate.update("insert into groups (id, name, invite_code, created_at) values (?, ?, ?, now())",
+                    groupId, "INVITE filler " + i, groupId.toString().substring(0, 16));
+            jdbcTemplate.update("insert into group_members (group_id, user_id, role, joined_at) values (?, ?, 'OWNER', now())",
+                    groupId, userId);
+        }
+    }
+
+    private Integer waitingCount(UUID groupId, UUID inviteeId) {
+        return jdbcTemplate.queryForObject("select count(*) from group_invitations where group_id = ? and invitee_id = ?",
+                Integer.class, groupId, inviteeId);
+    }
+
+    private static void refusedWith(Throwable thrown, InvitationConflictException.Reason reason) {
+        assertThat(thrown).isInstanceOfSatisfying(InvitationConflictException.class,
+                e -> assertThat(e.reason()).isEqualTo(reason));
+    }
+
+    private static void refusedFor(Throwable thrown, GroupLimitException.Reason reason, int limit) {
+        assertThat(thrown).isInstanceOfSatisfying(GroupLimitException.class, e -> {
+            assertThat(e.reason()).isEqualTo(reason);
+            assertThat(e.limit()).isEqualTo(limit);
+        });
+    }
+
+    @Test
+    void anyMemberInvitesAndTheInviteeJoinsByAccepting() {
+        UUID groupId = groupWithOwnerAndMember();
+
+        signedInAs(MEMBER);
+        commandService.invite(groupId, INVITEE);
+
+        signedInAs(OWNER);
+        assertThat(queryService.inviteOptions(INVITEE)).singleElement().satisfies(option -> {
+            assertThat(option.groupId()).isEqualTo(groupId);
+            assertThat(option.memberCount()).isEqualTo(2);
+            assertThat(option.memberLimit()).isEqualTo(GroupLimits.MEMBERS);
+            assertThat(option.full()).isFalse();
+            assertThat(option.state()).isEqualTo(GroupInviteOption.State.INVITED);
+        });
+        assertThat(queryService.inviteOptions(OUTSIDER)).singleElement()
+                .extracting(GroupInviteOption::state).isEqualTo(GroupInviteOption.State.INVITABLE);
+        assertThat(queryService.inviteOptions(MEMBER)).singleElement()
+                .extracting(GroupInviteOption::state).isEqualTo(GroupInviteOption.State.MEMBER);
+
+        signedInAs(INVITEE);
+        assertThat(queryService.waitingInvitations()).singleElement().satisfies(invitation -> {
+            assertThat(invitation.groupId()).isEqualTo(groupId);
+            assertThat(invitation.name()).isEqualTo("INVITE Ekipa");
+            assertThat(invitation.memberCount()).isEqualTo(2);
+            assertThat(invitation.invitedBy().userId()).isEqualTo(MEMBER);
+            assertThat(invitation.invitedBy().login()).isEqualTo("invites2");
+            assertThat(invitation.memberPreview()).extracting(preview -> preview.userId())
+                    .containsExactly(OWNER, MEMBER);
+        });
+
+        JoinOutcome outcome = commandService.acceptInvitation(groupId);
+
+        assertThat(outcome.groupId()).isEqualTo(groupId);
+        assertThat(queryService.detail(groupId).members()).extracting(GroupDetail.Member::userId).contains(INVITEE);
+        assertThat(queryService.waitingInvitations()).isEmpty();
+        assertThat(waitingCount(groupId, INVITEE)).isZero();
+    }
+
+    @Test
+    void anInvitationIsRefusedWithAReasonTheAppCanTell() {
+        UUID groupId = groupWithOwnerAndMember();
+        signedInAs(OWNER);
+
+        refusedWith(catchThrowable(() -> commandService.invite(groupId, MEMBER)),
+                InvitationConflictException.Reason.ALREADY_MEMBER);
+        assertThatThrownBy(() -> commandService.invite(groupId, NAMELESS)).isInstanceOf(UnknownPlayerException.class);
+        assertThatThrownBy(() -> commandService.invite(groupId, UUID.randomUUID()))
+                .isInstanceOf(UnknownPlayerException.class);
+
+        commandService.invite(groupId, INVITEE);
+        signedInAs(MEMBER);
+        refusedWith(catchThrowable(() -> commandService.invite(groupId, INVITEE)),
+                InvitationConflictException.Reason.ALREADY_INVITED);
+
+        signedInAs(OUTSIDER);
+        assertThatThrownBy(() -> commandService.invite(groupId, INVITEE)).isInstanceOf(GroupNotFoundException.class);
+    }
+
+    @Test
+    void aFullGroupCannotInviteAndItsInvitationWaitsForRoom() {
+        UUID groupId = groupWithOwnerAndMember();
+        signedInAs(OWNER);
+        commandService.invite(groupId, INVITEE);
+        addStrangers(groupId, GroupLimits.MEMBERS - 2);
+
+        refusedFor(catchThrowable(() -> commandService.invite(groupId, OUTSIDER)),
+                GroupLimitException.Reason.GROUP_FULL, GroupLimits.MEMBERS);
+        assertThat(queryService.inviteOptions(OUTSIDER)).singleElement()
+                .satisfies(option -> assertThat(option.full()).isTrue());
+
+        signedInAs(INVITEE);
+        refusedFor(catchThrowable(() -> commandService.acceptInvitation(groupId)),
+                GroupLimitException.Reason.GROUP_FULL, GroupLimits.MEMBERS);
+        assertThat(waitingCount(groupId, INVITEE)).isOne();
+    }
+
+    @Test
+    void aPlayerInAsManyGroupsAsAllowedCannotBeInvited() {
+        UUID groupId = groupWithOwnerAndMember();
+        putInOtherGroups(INVITEE, GroupLimits.JOINED_GROUPS);
+        signedInAs(OWNER);
+
+        refusedFor(catchThrowable(() -> commandService.invite(groupId, INVITEE)),
+                GroupLimitException.Reason.INVITEE_GROUP_LIMIT_REACHED, GroupLimits.JOINED_GROUPS);
+    }
+
+    @Test
+    void theDailyBudgetStopsTheNextInvitation() {
+        UUID groupId = groupWithOwnerAndMember();
+        LocalDate today = LocalDate.now(clock.withZone(ZoneOffset.UTC));
+        redis.opsForValue().set("groups:invites:" + OWNER + ":" + today, String.valueOf(GroupLimits.DAILY_INVITES));
+        signedInAs(OWNER);
+
+        assertThatThrownBy(() -> commandService.invite(groupId, INVITEE))
+                .isInstanceOfSatisfying(GroupInviteLimitException.class, e -> {
+                    assertThat(e.limit()).isEqualTo(GroupLimits.DAILY_INVITES);
+                    assertThat(e.retryAfter()).isPositive();
+                });
+        assertThat(waitingCount(groupId, INVITEE)).isZero();
+    }
+
+    @Test
+    void onlyTheSenderTakesAnInvitationBackAndAnAcceptedOneSaysSo() {
+        UUID groupId = groupWithOwnerAndMember();
+        signedInAs(MEMBER);
+        commandService.invite(groupId, INVITEE);
+
+        signedInAs(OWNER);
+        commandService.cancelInvitation(groupId, INVITEE);
+        assertThat(waitingCount(groupId, INVITEE)).isOne();
+
+        signedInAs(MEMBER);
+        commandService.cancelInvitation(groupId, INVITEE);
+        assertThat(waitingCount(groupId, INVITEE)).isZero();
+        assertThatCode(() -> commandService.cancelInvitation(groupId, INVITEE)).doesNotThrowAnyException();
+
+        commandService.invite(groupId, INVITEE);
+        signedInAs(INVITEE);
+        commandService.acceptInvitation(groupId);
+        signedInAs(MEMBER);
+        refusedWith(catchThrowable(() -> commandService.cancelInvitation(groupId, INVITEE)),
+                InvitationConflictException.Reason.ALREADY_MEMBER);
+    }
+
+    @Test
+    void decliningOrJoiningByCodeClearsTheInvitation() {
+        UUID groupId = groupWithOwnerAndMember();
+        signedInAs(OWNER);
+        commandService.invite(groupId, INVITEE);
+        commandService.invite(groupId, OUTSIDER);
+
+        signedInAs(INVITEE);
+        commandService.declineInvitation(groupId);
+        assertThat(waitingCount(groupId, INVITEE)).isZero();
+        assertThatThrownBy(() -> commandService.acceptInvitation(groupId))
+                .isInstanceOf(InvitationNotFoundException.class);
+
+        signedInAs(OUTSIDER);
+        commandService.joinByCode(jdbcTemplate.queryForObject(
+                "select invite_code from groups where id = ?", String.class, groupId));
+        assertThat(waitingCount(groupId, OUTSIDER)).isZero();
+    }
+
+    @Test
+    void aDeletedAccountTakesItsInvitationsWithIt() {
+        UUID groupId = groupWithOwnerAndMember();
+        signedInAs(MEMBER);
+        commandService.invite(groupId, INVITEE);
+        commandService.invite(groupId, OUTSIDER);
+
+        commandService.forgetMember(MEMBER);
+        commandService.forgetMember(INVITEE);
+
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from group_invitations where group_id = ?", Integer.class, groupId)).isZero();
+    }
+
+    @Test
+    void aGroupThatDisappearsTakesItsInvitationsWithIt() {
+        signedInAs(OWNER);
+        UUID groupId = commandService.createGroup("INVITE Solo", List.of());
+        commandService.invite(groupId, INVITEE);
+
+        commandService.leave(groupId);
+
+        assertThat(waitingCount(groupId, INVITEE)).isZero();
+        signedInAs(INVITEE);
+        assertThat(queryService.waitingInvitations()).isEmpty();
+    }
+}

@@ -242,6 +242,20 @@ class SecurityRulesTest {
                         .content("{\"code\":\"7X3K9QMF\"}"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/groups/by-code/7X3K9QMF")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/groups/00000000-0000-0000-0000-000000000001/invitations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":\"00000000-0000-0000-0000-000000000002\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/groups/00000000-0000-0000-0000-000000000001/invitations/"
+                        + "00000000-0000-0000-0000-000000000002"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/users/00000000-0000-0000-0000-000000000002/group-invite-options"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/groups/invitations")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/me/groups/invitations/00000000-0000-0000-0000-000000000001"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/me/groups/invitations/00000000-0000-0000-0000-000000000001"))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/groups")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Ekipa\"}"))

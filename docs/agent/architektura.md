@@ -64,7 +64,8 @@ i rozkład typów w jednym odczycie do odświeżania co 30 s; części z `footba
 `/api/users/{userId}/{fixtures,fixtures/days,season-markets,stats/**}`
 (typy współczłonka grupy od rozpoczęcia meczu i jego wybory sezonowe po zamknięciu rynku — wspólna grupa,
 obcy dostaje 404; statystyki widzi każdy zalogowany, decyzja aplikacji 46);
-`groups` → `/api/groups/**`, `/api/me/groups` (z `/limits`);
+`groups` → `/api/groups/**`, `/api/me/groups` (z `/limits` i `/invitations/**`),
+`/api/users/{userId}/group-invite-options` (moje grupy wobec tej osoby, K162);
 `notifications` → `/api/me/devices` (`DeviceController`)
 i `/api/me/notification-settings` (`NotificationSettingsController`) — **osobne kontrolery celowo**,
 żeby żaden nie mapował gołego `/api/me` i nie zagarniał cudzych podścieżek;
