@@ -60,6 +60,7 @@ class LineupSyncWriterIntegrationTest {
         jdbcTemplate.update("delete from fixtures where id = ?", FIXTURE);
         jdbcTemplate.update("delete from seasons where id = 966001");
         jdbcTemplate.update("delete from leagues where id = 966001");
+        jdbcTemplate.update("delete from players where team_id in (966001, 966002)");
         jdbcTemplate.update("delete from teams where id in (966001, 966002)");
     }
 

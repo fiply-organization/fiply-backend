@@ -1,5 +1,6 @@
 package com.fiply.football.internal.sync;
 
+import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.client.dto.fixture.LineupDto;
 import com.fiply.football.internal.domain.Fixture;
 import com.fiply.football.internal.domain.FixtureLineup;
@@ -8,14 +9,19 @@ import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.domain.KitColors;
 import com.fiply.football.internal.domain.League;
+import com.fiply.football.internal.domain.Player;
+import com.fiply.football.internal.domain.PlayerRepository;
 import com.fiply.football.internal.domain.Season;
 import com.fiply.football.internal.domain.Team;
 import com.fiply.football.internal.domain.TeamRepository;
+import com.fiply.shared.events.FixtureLineupsAnnouncedEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -26,7 +32,9 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -46,13 +54,20 @@ class LineupSyncWriterTest {
     @Mock
     TeamRepository teamRepository;
 
+    @Mock
+    PlayerRepository playerRepository;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
     private LineupSyncWriter writer;
     private Fixture fixture;
     private Team home;
 
     @BeforeEach
     void setUp() {
-        writer = new LineupSyncWriter(lineupRepository, fixtureRepository, teamRepository,
+        writer = new LineupSyncWriter(lineupRepository, fixtureRepository, teamRepository, playerRepository,
+                eventPublisher,
                 Clock.fixed(NOW, ZoneOffset.UTC));
         League league = League.fromApi(1001L, "Mock League", "League", null, "Mockland", "MK", null);
         Season season = Season.fromApi(league, 2026, LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-31"), true);
@@ -263,5 +278,65 @@ class LineupSyncWriterTest {
         writer.upsertLineups(FIXTURE_API_ID, List.of(lineupDto()));
 
         verify(lineupRepository, never()).save(any());
+    }
+
+    @Test
+    void upsertLineups_announcesTheFirstLineUpOfAMatchStillToStart() {
+        when(fixtureRepository.findDetailedByApiId(FIXTURE_API_ID)).thenReturn(Optional.of(fixture));
+        when(teamRepository.findByApiId(2001L)).thenReturn(Optional.of(home));
+        when(lineupRepository.findByFixtureAndTeam(fixture, home)).thenReturn(Optional.empty());
+        when(lineupRepository.save(any(FixtureLineup.class))).thenReturn(FixtureLineup.fromApi(fixture, home));
+
+        writer.upsertLineups(FIXTURE_API_ID, List.of(lineupDto()));
+
+        verify(eventPublisher).publishEvent(new FixtureLineupsAnnouncedEvent(FIXTURE_API_ID, NOW));
+    }
+
+    @Test
+    void upsertLineups_doesNotAnnounceALineUpAlreadyKnown() {
+        FixtureLineup existing = FixtureLineup.fromApi(fixture, home);
+        existing.addPlayers(List.of(FixtureLineupPlayer.fromApi(existing, 7001L, "Garcia", 1, "G", "1:1", true)));
+        when(fixtureRepository.findDetailedByApiId(FIXTURE_API_ID)).thenReturn(Optional.of(fixture));
+        when(lineupRepository.findByFixtureApiId(FIXTURE_API_ID)).thenReturn(List.of(existing));
+        when(teamRepository.findByApiId(2001L)).thenReturn(Optional.of(home));
+        when(lineupRepository.findByFixtureAndTeam(fixture, home)).thenReturn(Optional.of(existing));
+
+        writer.upsertLineups(FIXTURE_API_ID, List.of(lineupDto()));
+
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void upsertLineups_doesNotAnnounceTheLineUpOfAMatchUnderWay() {
+        fixture.updateFromApi(fixture.getKickoffAt(), fixture.getRound(), "1H", FixtureStatus.LIVE, null, null,
+                null, null, null, null, null, null);
+        when(fixtureRepository.findDetailedByApiId(FIXTURE_API_ID)).thenReturn(Optional.of(fixture));
+        when(teamRepository.findByApiId(2001L)).thenReturn(Optional.of(home));
+        when(lineupRepository.findByFixtureAndTeam(fixture, home)).thenReturn(Optional.empty());
+        when(lineupRepository.save(any(FixtureLineup.class))).thenReturn(FixtureLineup.fromApi(fixture, home));
+
+        writer.upsertLineups(FIXTURE_API_ID, List.of(lineupDto()));
+
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void upsertLineups_registersPlayersWeDidNotKnowUnderTheLineUpsTeam() {
+        when(fixtureRepository.findDetailedByApiId(FIXTURE_API_ID)).thenReturn(Optional.of(fixture));
+        when(teamRepository.findByApiId(2001L)).thenReturn(Optional.of(home));
+        when(lineupRepository.findByFixtureAndTeam(fixture, home)).thenReturn(Optional.empty());
+        when(lineupRepository.save(any(FixtureLineup.class))).thenReturn(FixtureLineup.fromApi(fixture, home));
+        when(playerRepository.findByApiIdIn(anyCollection())).thenReturn(List.of(
+                Player.fromApi(7001L, "Garcia", "Goalkeeper", 1, null, home)));
+
+        writer.upsertLineups(FIXTURE_API_ID, List.of(lineupDto()));
+
+        ArgumentCaptor<List<Player>> saved = ArgumentCaptor.forClass(List.class);
+        verify(playerRepository).saveAll(saved.capture());
+        assertThat(saved.getValue()).extracting(Player::getApiId, Player::getName, Player::getPosition, Player::getTeam)
+                .containsExactlyInAnyOrder(
+                        tuple(7002L, "Lewandowski", "Attacker", home),
+                        tuple(7003L, "Torres", "Attacker", home));
     }
 }

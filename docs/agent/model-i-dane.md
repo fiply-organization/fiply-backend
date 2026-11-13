@@ -27,7 +27,7 @@ migracje `V1`–`V23`, 38 tabel (36 aplikacyjnych + `event_publication` Modulith
   snapshot sezonu meczu, i `held_at`, typ wstrzymany przez przełożenie, §5), `season_market_results`,
   od `V47` także `season_market_voids` (rynek unieważniony bez zwycięzcy, `docs/agent/scoring.md`).
 - **`V6` (notifications)** — `device_tokens`, `notification_settings` (przełącznik per rodzaj pusha:
-  `match_start`, `match_goals`, `match_results`, `friends`, `groups`, od `V49` `group_invites` — wszystkie
+  `match_start`, `match_goals`, `match_results`, `friends`, `groups`, od `V49` `group_invites`, od `V50` `match_lineups` — wszystkie
   `DEFAULT TRUE`).
 - **`V7` (ranks)** — `rank_seasons` (sezon rang: daty i `frozen_at`), `player_rank_seasons` (stan gracza
   w sezonie: dywizja, pasek, tarcza, skuteczność, szczyt), `rank_changes` (awanse i spadki) i `rank_days`
@@ -47,7 +47,9 @@ migracje `V1`–`V23`, 38 tabel (36 aplikacyjnych + `event_publication` Modulith
 - **`V12` (football)** — `squad_members`: przynależność piłkarza do kadry, z numerem w tej kadrze. Piłkarz bywa
   naraz w klubie i w reprezentacji (z innym numerem), a `players.team_id` mieści jedną drużynę — nocny sync kadr
   nadpisywał ją tą, którą przerobił ostatnią, i w przerwie na kadry Yamal „wyprowadził się” z Barcelony do Hiszpanii
-  (2026-10-13). Kadra meczu (`fixtureSquads`) czyta wyłącznie `squad_members`, a picker rozgrywek
+  (2026-10-13). Kadra meczu (`fixtureSquads`) czyta `squad_members`, **dopóki drużyna nie ma składu meczowego**;
+  od ogłoszenia składu jej kandydatami jest wyłącznie skład (wyjściowa jedenastka i ławka, 2026-11-13, `decyzje.md`).
+  Picker rozgrywek
   (`competitionPlayers`) i rankingi (`/leaders`) numer z kadry drużyny, w której gra w tych rozgrywkach (klub albo
   reprezentacja; 2026-10-17). Gdy kadra tej drużyny go nie ma (wypadł z ostatniego powołania, odszedł w trakcie
   sezonu), numer to ten z **jego ostatniego składu meczowego w tej drużynie** (`fixture_lineup_players`,

@@ -58,4 +58,17 @@ public class FixtureLineupPlayer {
                                               Integer shirtNumber, String position, String grid, boolean starter) {
         return new FixtureLineupPlayer(lineup, playerApiId, playerName, shirtNumber, position, grid, starter);
     }
+
+    public String playerPosition() {
+        if (position == null) {
+            return null;
+        }
+        return switch (position) {
+            case "G" -> "Goalkeeper";
+            case "D" -> "Defender";
+            case "M" -> "Midfielder";
+            case "F" -> "Attacker";
+            default -> null;
+        };
+    }
 }

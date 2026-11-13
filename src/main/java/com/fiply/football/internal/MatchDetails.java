@@ -15,6 +15,7 @@ import com.fiply.football.internal.domain.FixtureStatisticRepository;
 import com.fiply.football.internal.domain.Player;
 import com.fiply.football.internal.domain.PlayerCleanSheetCount;
 import com.fiply.football.internal.domain.PlayerEventCount;
+import com.fiply.football.internal.domain.PlayerRepository;
 import com.fiply.football.internal.domain.PlayerStatisticRepository;
 import com.fiply.football.internal.domain.SquadMember;
 import com.fiply.football.internal.domain.SquadMemberRepository;
@@ -23,6 +24,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -37,6 +39,7 @@ class MatchDetails {
     private static final Duration LINEUPS_AVAILABLE_BEFORE_KICKOFF = Duration.ofHours(1);
 
     private final SquadMemberRepository squadMemberRepository;
+    private final PlayerRepository playerRepository;
     private final FixtureLineupRepository lineupRepository;
     private final FixtureStatisticRepository fixtureStatisticRepository;
     private final FixtureEventRepository fixtureEventRepository;
@@ -47,6 +50,7 @@ class MatchDetails {
     private final boolean personPhotos;
 
     MatchDetails(SquadMemberRepository squadMemberRepository,
+                 PlayerRepository playerRepository,
                  FixtureLineupRepository lineupRepository,
                  FixtureStatisticRepository fixtureStatisticRepository,
                  FixtureEventRepository fixtureEventRepository,
@@ -56,6 +60,7 @@ class MatchDetails {
                  SeasonLabels seasonLabels,
                  @Value("${app.football.person-photos:false}") boolean personPhotos) {
         this.squadMemberRepository = squadMemberRepository;
+        this.playerRepository = playerRepository;
         this.lineupRepository = lineupRepository;
         this.fixtureStatisticRepository = fixtureStatisticRepository;
         this.fixtureEventRepository = fixtureEventRepository;
@@ -94,37 +99,88 @@ class MatchDetails {
     }
 
     List<PlayerCandidate> squad(Fixture fixture) {
-        List<SquadMember> members = squadMemberRepository.findWithPlayersByTeamIn(
-                List.of(fixture.getHomeTeam(), fixture.getAwayTeam()));
-        Map<Long, FixtureLineups.Kit> kits = matchKits(fixture, lineupsByTeam(fixture.getApiId()));
-        Set<Long> squad = members.stream().map(member -> member.getPlayer().getApiId()).collect(Collectors.toSet());
+        Map<Long, FixtureLineup> lineups = lineupsByTeam(fixture.getApiId());
+        Map<Long, FixtureLineups.Kit> kits = matchKits(fixture, lineups);
+        List<SquadEntry> entries = squadEntries(fixture, lineups);
+        Set<Long> squad = entries.stream().map(SquadEntry::apiId).collect(Collectors.toSet());
         Map<Long, Long> goals = toCountMap(fixtureEventRepository.countSeasonGoalsByPlayer(fixture.getSeason(), squad));
         Map<Long, Long> assists = toCountMap(fixtureEventRepository.countSeasonAssistsByPlayer(fixture.getSeason(), squad));
         Map<Long, Integer> cleanSheets = toCleanSheetMap(
                 playerStatisticRepository.countSeasonCleanSheetsByPlayer(fixture.getSeason(), squad));
         String seasonLabel = seasonLabels.of(fixture.getSeason());
-        return members.stream()
-                .map(member -> toSquadCandidate(member, goals, assists, cleanSheets, seasonLabel,
-                        kits.get(member.getTeam().getApiId())))
+        return entries.stream()
+                .map(entry -> toSquadCandidate(entry, goals, assists, cleanSheets, seasonLabel,
+                        kits.get(entry.teamApiId())))
                 .sorted(Comparator.comparing(PlayerCandidate::teamApiId)
                         .thenComparing(PlayerCandidate::shirtNumber, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
     }
 
-    private PlayerCandidate toSquadCandidate(SquadMember member, Map<Long, Long> goals,
+    private List<SquadEntry> squadEntries(Fixture fixture, Map<Long, FixtureLineup> lineups) {
+        List<Team> teamsWithoutLineup = new ArrayList<>();
+        List<FixtureLineupPlayer> lineupPlayers = new ArrayList<>();
+        for (Team team : List.of(fixture.getHomeTeam(), fixture.getAwayTeam())) {
+            FixtureLineup lineup = lineups.get(team.getApiId());
+            if (lineup == null || lineup.getPlayers().isEmpty()) {
+                teamsWithoutLineup.add(team);
+            } else {
+                lineup.getPlayers().stream()
+                        .filter(player -> player.getPlayerApiId() != null)
+                        .forEach(lineupPlayers::add);
+            }
+        }
+        List<SquadEntry> entries = new ArrayList<>();
+        if (!teamsWithoutLineup.isEmpty()) {
+            squadMemberRepository.findWithPlayersByTeamIn(teamsWithoutLineup).stream()
+                    .map(SquadEntry::of)
+                    .forEach(entries::add);
+        }
+        if (!lineupPlayers.isEmpty()) {
+            Map<Long, Player> known = playerRepository.findByApiIdIn(lineupPlayers.stream()
+                            .map(FixtureLineupPlayer::getPlayerApiId)
+                            .toList()).stream()
+                    .collect(Collectors.toMap(Player::getApiId, Function.identity(), (first, second) -> first));
+            lineupPlayers.stream()
+                    .map(player -> SquadEntry.of(player, known.get(player.getPlayerApiId())))
+                    .forEach(entries::add);
+        }
+        return entries;
+    }
+
+    private record SquadEntry(long apiId, String name, String position, Integer shirtNumber, String photo,
+                              long teamApiId) {
+
+        static SquadEntry of(SquadMember member) {
+            Player player = member.getPlayer();
+            return new SquadEntry(player.getApiId(), player.getName(), player.getPosition(), member.getShirtNumber(),
+                    player.getPhoto(), member.getTeam().getApiId());
+        }
+
+        static SquadEntry of(FixtureLineupPlayer lineupPlayer, Player player) {
+            return new SquadEntry(
+                    lineupPlayer.getPlayerApiId(),
+                    player != null ? player.getName() : lineupPlayer.getPlayerName(),
+                    player != null && player.getPosition() != null ? player.getPosition()
+                            : lineupPlayer.playerPosition(),
+                    lineupPlayer.getShirtNumber(),
+                    player == null ? null : player.getPhoto(),
+                    lineupPlayer.getLineup().getTeam().getApiId());
+        }
+    }
+
+    private PlayerCandidate toSquadCandidate(SquadEntry entry, Map<Long, Long> goals,
                                                     Map<Long, Long> assists, Map<Long, Integer> cleanSheets,
                                                     String seasonLabel, FixtureLineups.Kit kit) {
-        Player player = member.getPlayer();
         return new PlayerCandidate(
-                player.getApiId(),
-                player.getName(),
-                player.getPosition(),
-                member.getShirtNumber(),
-                personPhoto(player.getPhoto()),
-                member.getTeam().getApiId(),
-                goals.getOrDefault(player.getApiId(), 0L).intValue(),
-                assists.getOrDefault(player.getApiId(), 0L).intValue(),
-                cleanSheets.getOrDefault(player.getApiId(), 0),
+                entry.apiId(),
+                entry.name(),
+                entry.position(),
+                entry.shirtNumber(),
+                personPhoto(entry.photo()),
+                entry.teamApiId(),
+                goals.getOrDefault(entry.apiId(), 0L).intValue(),
+                assists.getOrDefault(entry.apiId(), 0L).intValue(),
+                cleanSheets.getOrDefault(entry.apiId(), 0),
                 seasonLabel,
                 null,
                 null,

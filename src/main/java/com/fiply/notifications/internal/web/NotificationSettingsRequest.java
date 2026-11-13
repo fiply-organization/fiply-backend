@@ -4,9 +4,10 @@ import com.fiply.notifications.internal.PushSwitches;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 
-@Schema(description = "Which push notifications to send. Every flag but groupInvites is required, so a client "
-        + "always states the full picture rather than patching one of them blind. groupInvites came later and may be "
-        + "left out, which keeps its current value, so an app that does not know it yet does not break.")
+@Schema(description = "Which push notifications to send. Every flag but groupInvites and matchLineups is required, "
+        + "so a client always states the full picture rather than patching one of them blind. groupInvites and "
+        + "matchLineups came later and may be left out, which keeps their current value, so an app that does not know "
+        + "them yet does not break.")
 record NotificationSettingsRequest(
         @NotNull(message = "matchStart is required")
         Boolean matchStart,
@@ -19,10 +20,12 @@ record NotificationSettingsRequest(
         @NotNull(message = "groups is required")
         Boolean groups,
         @Schema(description = "Leaving it out keeps the current value")
-        Boolean groupInvites
+        Boolean groupInvites,
+        @Schema(description = "Leaving it out keeps the current value")
+        Boolean matchLineups
 ) {
 
     PushSwitches switches() {
-        return new PushSwitches(matchStart, matchGoals, matchResults, friends, groups, groupInvites);
+        return new PushSwitches(matchStart, matchGoals, matchResults, friends, groups, groupInvites, matchLineups);
     }
 }

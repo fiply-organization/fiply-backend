@@ -24,6 +24,8 @@ final class RichPushTexts {
     private static final String POSTPONED_BODY = "push_v2_postponed_body";
     private static final String CORRECTED_TITLE = "push_v2_corrected_title";
     private static final String CORRECTED_BODY = "push_v2_corrected_body";
+    private static final String LINEUPS_TITLE = "push_v2_lineups_title";
+    private static final String LINEUPS_BODY = "push_v2_lineups_body";
 
     private RichPushTexts() {
     }
@@ -54,6 +56,13 @@ final class RichPushTexts {
             case OWN -> GOAL_OWN_BODY;
         };
         return PushText.of(GOAL_TITLE, title, body, List.of(goal.minute(), goal.scorer()));
+    }
+
+    static PushText lineups(String home, String away) {
+        if (unnamed(home, away)) {
+            return null;
+        }
+        return PushText.of(LINEUPS_TITLE, List.of(home, away), LINEUPS_BODY, List.of(home, away));
     }
 
     static PushText postponed(String home, String away) {
