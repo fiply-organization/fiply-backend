@@ -139,6 +139,33 @@ class PredictionCommandServiceTest {
     }
 
     @Test
+    void savePrediction_aScorerLeftOutOfTheLineUpCanBeSentBackUnchangedWithTheRestOfTheBets() {
+        UserPrediction scorer = UserPrediction.scorer(USER_ID, FIXTURE, 999L);
+        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of(scorer));
+
+        service().savePrediction(FIXTURE, new SavePredictionCommand(2, 1, 999L, null, null));
+
+        verify(fixturePort, never()).squadPlayerApiIds(FIXTURE);
+        assertThat(scorer.getPredictedPlayerApiId()).isEqualTo(999L);
+    }
+
+    @Test
+    void savePrediction_aScorerChangedToSomebodyOutsideTheLineUpIsRefused() {
+        UserPrediction scorer = UserPrediction.scorer(USER_ID, FIXTURE, 999L);
+        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of(scorer));
+        when(fixturePort.squadPlayerApiIds(FIXTURE)).thenReturn(Set.of(4001L));
+
+        assertThatThrownBy(() -> service().savePrediction(FIXTURE, new SavePredictionCommand(null, null, 998L, null,
+                null)))
+                .isInstanceOf(InvalidPredictionException.class);
+        assertThat(scorer.getPredictedPlayerApiId()).isEqualTo(999L);
+    }
+
+    @Test
     void savePrediction_scorerWithoutExactScore_persistsOnlyTheScorer() {
         when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
         when(fixturePort.squadPlayerApiIds(FIXTURE)).thenReturn(Set.of(4001L));

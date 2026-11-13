@@ -13,6 +13,26 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
 **zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
 
+### Rozstrzygnięte 2026-11-13 (skład meczowy zamiast kadry, push o składach) — nie podważaj
+
+- **Po ogłoszeniu składu kandydatami na strzelca i asystenta drużyny jest wyłącznie jej skład meczowy** (wyjściowa
+  jedenastka i ławka, decyzja usera). Wcześniej `fixtureSquads` czytało tylko kadrę z `/players/squads`, a ta
+  u reprezentacji bywa starym powołaniem: Niemcy 2026-11-13 mieli w bazie 23 graczy, z czego w meczowej
+  dwudziestce trójce było 10, a w jedenastce brakowało 6 (m.in. Wirtza), więc nie dało się ich zatypować.
+  Gracz spoza składu i tak nie zagra. Drużyna bez składu dalej pokazuje kadrę. Walidacja zapisu typu
+  (`squadPlayerApiIds`) czyta tę samą listę. Tabeli `squad_members` składem nie nadpisujemy, bo kadra jest per
+  drużyna, a skład per mecz.
+- **Typ na gracza, którego nie ma w składzie, zostaje** i da się go odesłać bez zmian razem z resztą typów
+  (walidacja sprawdza tylko zmienione wybory). Zmiana na gracza spoza listy dalej daje 400.
+- **Zawodnika znanego tylko ze składu zapisujemy w `players`** (`LineupSyncWriter`, drużyna ze składu, pozycja
+  z `G/D/M/F`), żeby jego nazwisko czytało się w typach i wynikach. Do `squad_members` nie trafia.
+- **Push C o składach:** gdy mecz `UPCOMING` dostaje pierwszy skład z graczami, `football` publikuje
+  `FixtureLineupsAnnouncedEvent`, a `predictions` (`LineupNotifier`) wysyła push wszystkim, którzy obstawili ten mecz,
+  o ile typy są jeszcze otwarte. Teksty `push_lineups_title` / `push_lineups_body` (argumenty treści: gospodarze,
+  goście), a na urządzeniach z `pushTexts >= 2` `push_v2_lineups_title` / `_body` (drużyny w tytule i w treści),
+  `data.type = LINEUPS_ANNOUNCED` z `fixtureId`. Kategoria `MATCH_LINEUPS`, własny przełącznik `matchLineups`
+  (kolumna `match_lineups`, V50), w `PUT` opcjonalny jak `groupInvites`.
+
 ### Rozstrzygnięte 2026-11-12 (zaproszenie konkretnego gracza do grupy, K162, potrzeba 192) — nie podważaj
 
 - **Zaprasza każdy członek grupy, nie tylko właściciel** (decyzja Patryka). `POST /api/groups/{groupId}/invitations`

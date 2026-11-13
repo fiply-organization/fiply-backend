@@ -360,6 +360,7 @@ tytułu jako `title_loc_args` (Android) i `title-loc-args` (iOS). Klucze `push_v
 | `push_v2_settled_lost_body` | — |
 | `push_v2_cancelled_title` / `_body` | gospodarze, goście |
 | `push_v2_postponed_title` / `_body` | gospodarze, goście |
+| `push_v2_lineups_title` / `_body` | gospodarze, goście |
 | `push_v2_corrected_title` | — |
 | `push_v2_corrected_body` | gospodarze, gole gospodarzy, gole gości, goście, punkty |
 
@@ -400,10 +401,14 @@ i znajomi, a od 2026-10-05 także **grupa: push A do właściciela, gdy ktoś sa
 czeka na zdarzenia na żywo (P2-1). Od 2026-11-12 jest **push B: zaproszenie konkretnego gracza do grupy**
 (`push_group_invited_title` / `_body`, argumenty: nick zapraszającego i nazwa grupy, `data.type = GROUP_INVITED`
 z `groupId` i `userId` zapraszającego; kategoria `GROUP_INVITED`, przełącznik `groupInvites`, w `PUT` opcjonalny,
-K162 w `decyzje.md`). **Pusha o odznace nie ma** (decyzja aplikacji 71, przyjęta 2026-10-05 — jego
+K162 w `decyzje.md`). Od 2026-11-13 jest **push C: składy ogłoszone** do wszystkich, którzy obstawili mecz, póki
+typy są otwarte (`push_lineups_title` / `_body`, argumenty treści: gospodarze i goście; na `pushTexts >= 2`
+`push_v2_lineups_title` / `_body` z drużynami w tytule i treści, `data.type = LINEUPS_ANNOUNCED`
+z `fixtureId`; kategoria `MATCH_LINEUPS`, przełącznik `matchLineups`, w `PUT` opcjonalny; `LineupNotifier`
+w `predictions`). **Pusha o odznace nie ma** (decyzja aplikacji 71, przyjęta 2026-10-05 — jego
 przełącznik `achievements` zastąpił `groups`), a pusha o otwarciu rynku **nie będzie**. Dokładając kategorię, dokładasz **wartość enuma, kolumnę, pole w `PushSwitches`
 i w kontrakcie ustawień naraz** — `allows(...)` jest `switch`em bez `default`, więc kompilator przypomni
-o reszcie. Pola w `PUT` są wymagane wszystkie poza `groupInvites`: nowy przełącznik dokładaj jako
+o reszcie. Pola w `PUT` są wymagane wszystkie poza `groupInvites` i `matchLineups`: nowy przełącznik dokładaj jako
 opcjonalny (brak pola = bez zmian), inaczej wydana aplikacja dostanie 400 przy zapisie ustawień.
 Wyłączenie obu wycisza push **bez wyrejestrowywania urządzenia** — po ponownym włączeniu
 po prostu działa.

@@ -1,5 +1,6 @@
 package com.fiply.football.internal.sync;
 
+import com.fiply.football.FixtureStatus;
 import com.fiply.football.internal.client.dto.fixture.LineupDto;
 import com.fiply.football.internal.domain.Fixture;
 import com.fiply.football.internal.domain.FixtureLineup;
@@ -7,14 +8,19 @@ import com.fiply.football.internal.domain.FixtureLineupPlayer;
 import com.fiply.football.internal.domain.FixtureLineupRepository;
 import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.domain.KitColors;
+import com.fiply.football.internal.domain.Player;
+import com.fiply.football.internal.domain.PlayerRepository;
 import com.fiply.football.internal.domain.Team;
 import com.fiply.football.internal.domain.TeamRepository;
+import com.fiply.shared.events.FixtureLineupsAnnouncedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -34,6 +40,8 @@ class LineupSyncWriter {
     private final FixtureLineupRepository lineupRepository;
     private final FixtureRepository fixtureRepository;
     private final TeamRepository teamRepository;
+    private final PlayerRepository playerRepository;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     @Transactional
@@ -43,8 +51,14 @@ class LineupSyncWriter {
             log.warn("Lineups skipped, fixture apiId={} is not synced yet", fixtureApiId);
             return;
         }
+        boolean announcedBefore = lineupRepository.findByFixtureApiId(fixtureApiId).stream()
+                .anyMatch(lineup -> !lineup.getPlayers().isEmpty());
+        boolean written = false;
         for (LineupDto dto : dtos) {
-            upsertTeamLineup(fixture.get(), dto);
+            written |= upsertTeamLineup(fixture.get(), dto);
+        }
+        if (written && !announcedBefore && fixture.get().getStatus() == FixtureStatus.UPCOMING) {
+            eventPublisher.publishEvent(new FixtureLineupsAnnouncedEvent(fixtureApiId, Instant.now(clock)));
         }
     }
 
@@ -71,14 +85,14 @@ class LineupSyncWriter {
         return kit == null ? null : KitColors.fromProvider(kit.primary(), kit.number(), kit.border());
     }
 
-    private void upsertTeamLineup(Fixture fixture, LineupDto dto) {
+    private boolean upsertTeamLineup(Fixture fixture, LineupDto dto) {
         if (dto.team() == null || dto.team().id() == null || !hasPlayers(dto)) {
-            return;
+            return false;
         }
         Optional<Team> team = teamRepository.findByApiId(dto.team().id());
         if (team.isEmpty()) {
             log.warn("Lineup row skipped, team apiId={} is not synced yet", dto.team().id());
-            return;
+            return false;
         }
         FixtureLineup lineup = lineupRepository.findByFixtureAndTeam(fixture, team.get())
                 .orElseGet(() -> lineupRepository.save(FixtureLineup.fromApi(fixture, team.get())));
@@ -93,6 +107,30 @@ class LineupSyncWriter {
         players.addAll(toPlayers(lineup, dto.startXI(), true));
         players.addAll(toPlayers(lineup, dto.substitutes(), false));
         replacePlayers(lineup, oncePerPlayer(fixture, dto.team().id(), players));
+        registerUnknownPlayers(lineup.getPlayers(), team.get());
+        return !lineup.getPlayers().isEmpty();
+    }
+
+    private void registerUnknownPlayers(List<FixtureLineupPlayer> players, Team team) {
+        List<Long> apiIds = players.stream()
+                .map(FixtureLineupPlayer::getPlayerApiId)
+                .filter(Objects::nonNull)
+                .toList();
+        if (apiIds.isEmpty()) {
+            return;
+        }
+        Set<Long> known = playerRepository.findByApiIdIn(apiIds).stream()
+                .map(Player::getApiId)
+                .collect(Collectors.toSet());
+        List<Player> unknown = players.stream()
+                .filter(player -> player.getPlayerApiId() != null && !known.contains(player.getPlayerApiId()))
+                .map(player -> Player.fromApi(player.getPlayerApiId(), player.getPlayerName(), player.playerPosition(),
+                        player.getShirtNumber(), null, team))
+                .toList();
+        if (!unknown.isEmpty()) {
+            playerRepository.saveAll(unknown);
+            log.info("Lineup of team apiId={} brought {} players we did not know", team.getApiId(), unknown.size());
+        }
     }
 
     private static boolean hasPlayers(LineupDto dto) {

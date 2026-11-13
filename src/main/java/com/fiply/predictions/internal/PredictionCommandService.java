@@ -37,14 +37,13 @@ public class PredictionCommandService {
         if (predictionLock.isLocked(fixture)) {
             throw new PredictionLockedException(fixtureApiId);
         }
-        validatePlayers(fixtureApiId, command);
-
         Map<BetType, UserPrediction> existing = new EnumMap<>(BetType.class);
         List<UserPrediction> mine = repository.findByUserIdAndFixtureApiId(userId, fixtureApiId);
         clearLeftoversOfAPostponement(mine);
         mine.stream()
                 .filter(prediction -> !prediction.isHeld())
                 .forEach(prediction -> existing.put(prediction.getBetType(), prediction));
+        validatePlayers(fixtureApiId, command, existing);
 
         upsertExactScore(existing, userId, fixture, command);
         upsertPlayer(existing, BetType.SCORER, userId, fixture, command.scorerPlayerId());
@@ -63,13 +62,23 @@ public class PredictionCommandService {
         repository.flush();
     }
 
-    private void validatePlayers(long fixtureApiId, SavePredictionCommand command) {
-        if (command.scorerPlayerId() == null && command.assistPlayerId() == null) {
+    private void validatePlayers(long fixtureApiId, SavePredictionCommand command,
+                                 Map<BetType, UserPrediction> existing) {
+        Long scorer = changedPick(existing.get(BetType.SCORER), command.scorerPlayerId());
+        Long assist = changedPick(existing.get(BetType.ASSIST), command.assistPlayerId());
+        if (scorer == null && assist == null) {
             return;
         }
         Set<Long> squad = fixturePort.squadPlayerApiIds(fixtureApiId);
-        requireInSquad(squad, command.scorerPlayerId());
-        requireInSquad(squad, command.assistPlayerId());
+        requireInSquad(squad, scorer);
+        requireInSquad(squad, assist);
+    }
+
+    private static Long changedPick(UserPrediction current, Long playerApiId) {
+        if (current != null && playerApiId != null && playerApiId.equals(current.getPredictedPlayerApiId())) {
+            return null;
+        }
+        return playerApiId;
     }
 
     private void requireInSquad(Set<Long> squad, Long playerApiId) {
