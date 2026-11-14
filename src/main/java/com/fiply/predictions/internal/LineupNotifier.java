@@ -24,9 +24,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 class LineupNotifier {
 
-    private static final String TITLE_KEY = "push_lineups_title";
-    private static final String BODY_KEY = "push_lineups_body";
-
     private final UserPredictionRepository repository;
     private final FixturePort fixturePort;
     private final PredictionLock predictionLock;
@@ -58,9 +55,7 @@ class LineupNotifier {
                 "fixtureId", String.valueOf(event.fixtureApiId()));
         PushText richText = RichPushTexts.lineups(event.homeTeam(), event.awayTeam());
         notifications.send(event.bettors().stream()
-                .map(userId -> PushMessage.to(userId, PushCategory.MATCH_LINEUPS, TITLE_KEY, BODY_KEY,
-                                List.of(event.homeTeam(), event.awayTeam()), data)
-                        .withRichText(richText))
+                .map(userId -> PushMessage.richOnly(userId, PushCategory.MATCH_LINEUPS, richText, data))
                 .toList());
     }
 

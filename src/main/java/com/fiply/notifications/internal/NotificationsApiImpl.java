@@ -2,7 +2,6 @@ package com.fiply.notifications.internal;
 
 import com.fiply.notifications.NotificationsApi;
 import com.fiply.notifications.PushMessage;
-import com.fiply.notifications.PushText;
 import com.fiply.notifications.internal.domain.DeviceToken;
 import com.fiply.notifications.internal.domain.DeviceTokenRepository;
 import com.fiply.notifications.internal.domain.NotificationSettings;
@@ -53,9 +52,10 @@ class NotificationsApiImpl implements NotificationsApi {
         List<PushSender.Delivery> deliveries = new ArrayList<>();
         for (PushMessage message : wanted) {
             for (DeviceToken device : devicesByUser.getOrDefault(message.userId(), List.of())) {
-                PushText text = message.textFor(device.getPushTexts());
-                deliveries.add(new PushSender.Delivery(device.getToken(), device.getPlatform(),
-                        text.titleKey(), text.titleArgs(), text.bodyKey(), text.bodyArgs(), message.data()));
+                message.textFor(device.getPushTexts()).ifPresent(text ->
+                        deliveries.add(new PushSender.Delivery(device.getToken(), device.getPlatform(),
+                                text.titleKey(), text.titleArgs(), text.bodyKey(), text.bodyArgs(),
+                                message.data())));
             }
         }
         if (deliveries.isEmpty()) {

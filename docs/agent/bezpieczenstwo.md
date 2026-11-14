@@ -402,8 +402,8 @@ czeka na zdarzenia na żywo (P2-1). Od 2026-11-12 jest **push B: zaproszenie kon
 (`push_group_invited_title` / `_body`, argumenty: nick zapraszającego i nazwa grupy, `data.type = GROUP_INVITED`
 z `groupId` i `userId` zapraszającego; kategoria `GROUP_INVITED`, przełącznik `groupInvites`, w `PUT` opcjonalny,
 K162 w `decyzje.md`). Od 2026-11-13 jest **push C: składy ogłoszone** do wszystkich, którzy obstawili mecz, póki
-typy są otwarte (`push_lineups_title` / `_body`, argumenty treści: gospodarze i goście; na `pushTexts >= 2`
-`push_v2_lineups_title` / `_body` z drużynami w tytule i treści, `data.type = LINEUPS_ANNOUNCED`
+typy są otwarte — **wyłącznie na urządzenia z `pushTexts >= 2`** (`push_v2_lineups_title` / `_body` z drużynami
+w tytule i treści; starsze buildy nie mają tych tekstów, więc nie dostają nic — `PushMessage.richOnly`), `data.type = LINEUPS_ANNOUNCED`
 z `fixtureId`; kategoria `MATCH_LINEUPS`, przełącznik `matchLineups`, w `PUT` opcjonalny; `LineupNotifier`
 w `predictions`). **Pusha o odznace nie ma** (decyzja aplikacji 71, przyjęta 2026-10-05 — jego
 przełącznik `achievements` zastąpił `groups`), a pusha o otwarciu rynku **nie będzie**. Dokładając kategorię, dokładasz **wartość enuma, kolumnę, pole w `PushSwitches`
