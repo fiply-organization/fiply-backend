@@ -211,6 +211,22 @@ class NotificationDeliveryIntegrationTest {
     }
 
     @Test
+    void aPushWithOnlyRichTextsSkipsTheOldBuilds() {
+        signedIn();
+        registrationService.register(TOKEN, DevicePlatform.ANDROID, PushTexts.RICH);
+        registrationService.register(OLD_BUILD_TOKEN, DevicePlatform.IOS, null);
+
+        notifications.send(List.of(PushMessage.richOnly(PLAYER, PushCategory.MATCH_LINEUPS, PushText.of(
+                "push_v2_lineups_title", List.of("Germany", "Slovakia"), "push_v2_lineups_body",
+                List.of("Germany", "Slovakia")), Map.of())));
+
+        assertThat(pushSender.sent)
+                .as("a build without the key would show it raw, so it gets nothing")
+                .extracting(PushSender.Delivery::token).containsExactly(TOKEN);
+        assertThat(deliveryTo(TOKEN).titleKey()).isEqualTo("push_v2_lineups_title");
+    }
+
+    @Test
     void reRegisteringWithoutTheFieldFallsBackToTheOriginalTexts() {
         signedIn();
         registrationService.register(TOKEN, DevicePlatform.ANDROID, PushTexts.RICH);

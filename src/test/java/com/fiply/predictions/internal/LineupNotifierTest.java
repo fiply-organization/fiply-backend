@@ -4,6 +4,7 @@ import com.fiply.notifications.NotificationsApi;
 import com.fiply.notifications.PushCategory;
 import com.fiply.notifications.PushMessage;
 import com.fiply.notifications.PushText;
+import com.fiply.notifications.PushTexts;
 import com.fiply.predictions.internal.domain.UserPredictionRepository;
 import com.fiply.predictions.internal.port.FixturePort;
 import com.fiply.shared.events.FixtureLineupsAnnouncedEvent;
@@ -83,9 +84,7 @@ class LineupNotifierTest {
         PushMessage message = sent().getFirst();
         assertThat(message.userId()).isEqualTo(BETTOR);
         assertThat(message.category()).isEqualTo(PushCategory.MATCH_LINEUPS);
-        assertThat(message.titleKey()).isEqualTo("push_lineups_title");
-        assertThat(message.bodyKey()).isEqualTo("push_lineups_body");
-        assertThat(message.bodyArgs()).containsExactly("Germany", "Slovakia");
+        assertThat(message.textFor(PushTexts.LEGACY)).isEmpty();
         assertThat(message.data()).containsEntry("type", "LINEUPS_ANNOUNCED").containsEntry("fixtureId", "777");
         assertThat(message.richText()).isEqualTo(PushText.of("push_v2_lineups_title", List.of("Germany", "Slovakia"),
                 "push_v2_lineups_body", List.of("Germany", "Slovakia")));

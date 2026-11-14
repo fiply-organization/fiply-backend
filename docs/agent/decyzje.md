@@ -28,8 +28,9 @@ Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycię
   z `G/D/M/F`), żeby jego nazwisko czytało się w typach i wynikach. Do `squad_members` nie trafia.
 - **Push C o składach:** gdy mecz `UPCOMING` dostaje pierwszy skład z graczami, `football` publikuje
   `FixtureLineupsAnnouncedEvent`, a `predictions` (`LineupNotifier`) wysyła push wszystkim, którzy obstawili ten mecz,
-  o ile typy są jeszcze otwarte. Teksty `push_lineups_title` / `push_lineups_body` (argumenty treści: gospodarze,
-  goście), a na urządzeniach z `pushTexts >= 2` `push_v2_lineups_title` / `_body` (drużyny w tytule i w treści),
+  o ile typy są jeszcze otwarte. Idzie **tylko na urządzenia z `pushTexts >= 2`** (prośba aplikacji 2026-11-14:
+  stare buildy nie mają tekstów i pokazałyby surowy klucz), teksty `push_v2_lineups_title` / `_body` (drużyny w tytule
+  i w treści); kluczy `push_lineups_*` nie ma,
   `data.type = LINEUPS_ANNOUNCED` z `fixtureId`. Kategoria `MATCH_LINEUPS`, własny przełącznik `matchLineups`
   (kolumna `match_lineups`, V50), w `PUT` opcjonalny jak `groupInvites`.
 
