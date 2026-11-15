@@ -38,7 +38,7 @@ i alert nieudanej kopii na healthchecks.io (#36). Klucze aplikacji wpisane na de
       strojów, odczyty arkusza gracza, `DELETE /api/me/friends/{userId}/invitation`, `GET /api/me/friends/by-link/{code}`.
 
 **Do decyzji:**
-- [#47](https://github.com/fiply-organization/fiply-backend/issues/47) rynek znikający z oferty (VOID czy kasowanie typu), [#45](https://github.com/fiply-organization/fiply-backend/issues/45) zgłoszenia i kary (K33/K34),
+- [#45](https://github.com/fiply-organization/fiply-backend/issues/45) zgłoszenia i kary (K33/K34),
   [#46](https://github.com/fiply-organization/fiply-backend/issues/46) administrator danych w `/privacy`, [#51](https://github.com/fiply-organization/fiply-backend/issues/51) polskie nazwy rund pucharów,
   [app#11](https://github.com/fiply-organization/fiply-app/issues/11) K15, K17, K18, K29, K30.
 - [#72](https://github.com/fiply-organization/fiply-backend/issues/72) **Podwójny push po „Cofnij” (K129)** — w kodzie nic nie ma: `FriendNotifier` wysyła przy każdym
@@ -153,14 +153,6 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
   2026-09-28: `/api/groups/{id}/scoring-rules` i `pointsPerGroup` zniknęły, a zasady aplikacja czyta
   z publicznego `GET /api/scoring-rules`. Przy „Przerwij" na kroku nazwy aplikacja woła
   `DELETE /api/me/account/sign-up` (konto kasowane twardo, `CLAUDE.md` §7e).
-- [#47](https://github.com/fiply-organization/fiply-backend/issues/47) **Typ na rynku, który znika z oferty, zostaje `PENDING` na zawsze.** Kształt sezonu przed
-  pierwszą kolejką bierze się z typu rozgrywki u dostawcy, a `standings` koryguje go później
-  (`CLAUDE.md` §11, „Rozstrzygnięte 2026-09-03"). Liga Mistrzów, LE i LK **tego już nie mają**
-  (2026-09-29): spadkowicza nie dostaje żadna rozgrywka z `decidedByFinal`, bo to wiemy z konfiguracji
-  od pierwszego dnia, a najgorszą drużynę fazy ligowej obstawia się `LEAGUE_PHASE_LAST`. Zostaje liga
-  bez spadków, którą dostawca nazywa `League` (np. MLS): do pierwszej tabeli oferuje spadkowicza, potem
-  przestaje, a wiersz w `user_predictions` zostaje nierozliczony. Do domknięcia: albo `VOID` przy
-  zniknięciu rynku, albo kasowanie typu — obie drogi zabierają graczowi typ.
 - [x] ~~**Drabinka pucharowa: dwumecz i krawędzie par**~~ — **weszła 2026-09-06** razem z makietą
   „Faza pucharowa". Mój wcześniejszy wniosek („krawędzi nie da się zbudować, bo dostawca nie ma pola
   ta-para-zasila-tamtą") był **za mocny**: ekran nie potrzebuje pozycji z losowania, tylko linii do
