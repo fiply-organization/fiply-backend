@@ -180,6 +180,24 @@ class MatchDetailsBackfillServiceTest {
     }
 
     @Test
+    void aMatchWhoseDataBreaksTheWriterDoesNotStopTheOthers() {
+        remaining(7000);
+        pending(new MissingFixtureDetails(1L, false, true), new MissingFixtureDetails(2L, false, true));
+        List<LineupDto> broken = List.of(mock(LineupDto.class));
+        List<LineupDto> fine = List.of(mock(LineupDto.class));
+        when(fixtureApiClient.fixturesKeyedById(List.of(1L, 2L))).thenReturn(Map.of(
+                1L, withDetails(1L, broken, List.of()),
+                2L, withDetails(2L, fine, List.of())));
+        doThrow(new NullPointerException("team")).when(lineupWriter).upsertLineups(1L, broken);
+
+        service().backfillMatchDetails();
+
+        verify(lineupWriter).upsertLineups(2L, fine);
+        verify(fixtureRepository, never()).markDetailsBackfilled(eq(1L), any());
+        verify(fixtureRepository).markDetailsBackfilled(2L, NOW_UTC);
+    }
+
+    @Test
     void oneRequestAboveTheReserveCoversTwentyMatches() {
         remaining(5003);
         pending();

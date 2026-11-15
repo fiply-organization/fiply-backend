@@ -5,6 +5,8 @@ import java.util.List;
 
 public interface PredictionScoringApi {
 
+    void holdSettlementLock();
+
     List<PredictionToScore> findMatchPredictions(long fixtureApiId);
 
     void applyOutcomes(long fixtureApiId, List<BetOutcome> outcomes);

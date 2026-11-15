@@ -12,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -96,13 +95,12 @@ public class MatchDetailsBackfillService {
                             + "leaving it for the next run", missing.fixtureApiId());
                     continue;
                 }
-                try {
+                boolean saved = SyncSteps.apply("Match details backfill", "fixture apiId=" + missing.fixtureApiId(), () -> {
                     backfill(missing, fixture);
                     fixtureRepository.markDetailsBackfilled(missing.fixtureApiId(), now);
+                });
+                if (saved) {
                     done++;
-                } catch (DataAccessException e) {
-                    log.warn("Match details backfill could not save fixture apiId={}, leaving it for the next run: {}",
-                            missing.fixtureApiId(), e.getMostSpecificCause().getMessage());
                 }
             }
         }

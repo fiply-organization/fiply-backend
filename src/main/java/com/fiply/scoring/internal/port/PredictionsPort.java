@@ -9,6 +9,8 @@ import java.util.List;
 
 public interface PredictionsPort {
 
+    void holdSettlementLock();
+
     List<PredictionToScore> findMatchPredictions(long fixtureApiId);
 
     void applyOutcomes(long fixtureApiId, List<BetOutcome> outcomes);

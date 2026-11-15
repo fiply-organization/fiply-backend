@@ -177,6 +177,12 @@ inaczej dwa pierwsze przeliczenia kolidowały na unikacie `player_rank_seasons`,
 się nieaktualnym stanem. **Każdy nowy kod, który publikuje `UserPointsRecalculatedEvent`, liczy sumę pod
 tą samą blokadą**; pilnuje tego `ConcurrentSettlementIntegrationTest`.
 
+**`rescore` i `voidFixture` biorą tę blokadę, zanim przeczytają wynik meczu** (2026-11-15, audyt A8).
+Wcześniej wynik czytało się przed blokadą: przeliczenie, które czekało w kolejce na inne, mogło po korekcie
+zapisać punkty według starego wyniku, i to jako ostatnie. Dziś cała metoda jest jedną transakcją
+(`PredictionScoringApi.holdSettlementLock`, `MANDATORY`), a odczyt po blokadzie widzi najnowszy zatwierdzony
+wynik (READ COMMITTED). Pilnuje tego test w `ScoringIntegrationTest`.
+
 **Pod blokadą zapis jest zbiorczy** (audyt 2026-11, C1): `applyOutcomes` czyta projekcję
 `ScoredPrediction` (bez encji), pomija typy o tym samym wyniku i punktach, a resztę zapisuje jednym
 `UPDATE … WHERE id IN` na każdą kombinację (wynik, punkty, maksimum), po 1000 id. `settled_at` bierze

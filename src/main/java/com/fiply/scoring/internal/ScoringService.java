@@ -12,6 +12,7 @@ import com.fiply.scoring.internal.port.RulesetPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -36,7 +37,9 @@ public class ScoringService {
     private final ResolutionEngine resolutionEngine;
     private final Clock clock;
 
+    @Transactional
     public void rescore(long fixtureApiId) {
+        predictionsPort.holdSettlementLock();
         Optional<MatchResult> result = footballResultsPort.result(fixtureApiId);
         if (result.isEmpty() || !result.get().finished()) {
             log.info("Skipping rescore for fixture apiId={}: result not finished", fixtureApiId);
@@ -75,7 +78,9 @@ public class ScoringService {
                 card.status(), bets.bets(), card.status() == FixtureStatus.FINISHED);
     }
 
+    @Transactional
     void voidFixture(long fixtureApiId) {
+        predictionsPort.holdSettlementLock();
         List<PredictionToScore> predictions = predictionsPort.findMatchPredictions(fixtureApiId);
         if (predictions.isEmpty()) {
             return;
