@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 final class SeasonProgressCalculator {
 
@@ -31,7 +32,10 @@ final class SeasonProgressCalculator {
                 .max(Integer::compare)
                 .orElse(null);
         Integer roundsPlayed = numbered.isEmpty() ? null : (int) numbered.stream()
-                .filter(round -> round.done().equals(round.fixtures()))
+                .collect(Collectors.groupingBy(round -> number(round.round()).getAsInt(),
+                        Collectors.reducing(true, round -> round.done().equals(round.fixtures()), Boolean::logicalAnd)))
+                .values().stream()
+                .filter(Boolean::booleanValue)
                 .count();
         boolean afterLeaguePhase = rounds.stream().anyMatch(round -> KnockoutRound.namesLeaguePhase(round.round()));
         Optional<RoundTally> stage = currentKnockout(rounds, numbered);
