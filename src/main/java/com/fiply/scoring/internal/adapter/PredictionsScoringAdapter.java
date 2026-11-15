@@ -18,6 +18,11 @@ class PredictionsScoringAdapter implements PredictionsPort {
     private final PredictionScoringApi predictionScoringApi;
 
     @Override
+    public void holdSettlementLock() {
+        predictionScoringApi.holdSettlementLock();
+    }
+
+    @Override
     public List<PredictionToScore> findMatchPredictions(long fixtureApiId) {
         return predictionScoringApi.findMatchPredictions(fixtureApiId);
     }

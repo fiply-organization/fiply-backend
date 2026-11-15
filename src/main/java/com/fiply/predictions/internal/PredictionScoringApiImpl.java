@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
@@ -44,6 +45,12 @@ class PredictionScoringApiImpl implements PredictionScoringApi {
     @Transactional(readOnly = true)
     public List<OpenMatchBets> openMatchBetsKickedOffBefore(Instant kickoffBefore, int limit) {
         return repository.findOpenMatchBets(kickoffBefore.atOffset(ZoneOffset.UTC), Limit.of(limit));
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void holdSettlementLock() {
+        repository.lockPointsSettlement();
     }
 
     @Override

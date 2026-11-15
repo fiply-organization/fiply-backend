@@ -15,6 +15,7 @@ import com.fiply.shared.game.PredictionOutcome;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -32,6 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -74,6 +76,17 @@ class ScoringServiceTest {
         verify(predictionsPort).applyOutcomes(eq(FIXTURE), outcomes.capture());
         assertThat(outcomes.getValue()).containsExactly(
                 new BetOutcome(prediction.predictionId(), PredictionOutcome.EXACT_HIT, 3, 3));
+    }
+
+    @Test
+    void rescore_readsTheResultOnlyOnceItHoldsTheSettlementLock() {
+        when(footballResultsPort.result(FIXTURE)).thenReturn(Optional.empty());
+
+        service().rescore(FIXTURE);
+
+        InOrder order = inOrder(predictionsPort, footballResultsPort);
+        order.verify(predictionsPort).holdSettlementLock();
+        order.verify(footballResultsPort).result(FIXTURE);
     }
 
     @Test

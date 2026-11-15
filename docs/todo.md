@@ -26,11 +26,7 @@ LM 1789), 834/7 500 zapytań do 08:19 UTC. Kopie bazy do S3 z próbą odtworzeni
 i alert nieudanej kopii na healthchecks.io (#36). Klucze aplikacji wpisane na dev i prod (#38).
 
 **Kod, który na nikogo nie czeka:**
-- [#48](https://github.com/fiply-organization/fiply-backend/issues/48) **Push o kartce (K74)** — blokada zdjęta: czekał na P2-1 na prod, a ten przeszedł 2026-10-19.
-- [#50](https://github.com/fiply-organization/fiply-backend/issues/50) **Strzelec, asysta i kartki w `livePoints`** — `/fixtures?ids=` w pollingu na żywo i tak niesie
-      `events`, więc nie kosztuje to dodatkowych zapytań. Dziś `LiveFixtureSyncService` zapisuje zdarzenia dopiero
-      przy `FINISHED` (osobnym `eventsByFixture`). Zmienia regułę „zdarzenia tylko przy `FINISHED`” (`docs/agent/`),
-      więc zacznij od propozycji; #48 i #50 dzielą ten sam krok.
+- #48 (push o kartce) zamknięty 2026-11-15 — za dużo powiadomień; #50 (`livePoints`) zamknięty, bo ranking meczu usunięto 2026-10-14.
 
 - [ ] **Skasować `users.avatar_url`** — od 2026-10-22 (K135) nieużywana; zostaje jedno wydanie dla blue/green,
       potem migracja `V…__users_drop_avatar_url.sql`.
@@ -50,8 +46,8 @@ i alert nieudanej kopii na healthchecks.io (#36). Klucze aplikacji wpisane na de
       anulowane w ostatnich kilku minutach.
 
 **Infra i człowiek:**
-- [#36](https://github.com/fiply-organization/fiply-backend/issues/36) **Monitoring** — od 2026-10-25 na gałęzi: Loki + alerty Grafany (ERROR, backend, pula API-Football); zostało sprawdzić maila po wdrożeniu prod. Wcześniej: alert na ERROR (np. Sentry), alert na pulę API-Football
-      (`ApiFootballHealthIndicator`), na serwerze łatki, firewall, fail2ban (najpierw sprawdzić stan).
+- [#36](https://github.com/fiply-organization/fiply-backend/issues/36) **Monitoring** — alerty działają (Grafana: ERROR w logach, backend, pula API-Football; kopie: healthchecks.io; uptime: UptimeRobot).
+      Zostało na serwerze: łatki, firewall, fail2ban (najpierw sprawdzić stan).
 - [#44](https://github.com/fiply-organization/fiply-backend/issues/44) **Ubuntu 26 w Actions** — 2026-10-19 `Deploy` szedł jeszcze na `ubuntu-24.04` (obraz 20261012);
       sprawdzić pierwszy przebieg na nowym obrazie.
 - [#53](https://github.com/fiply-organization/fiply-backend/issues/53) DMARC `p=quarantine`, potem BIMI — po starcie, sprawa dla spółki.
@@ -184,10 +180,6 @@ stos, sprawdź, czy warunek nie przepuszcza czegoś istotnego.
   §11, 2026-09-07). Pozycja bierze się z **punktów globalnych**, tak samo jak
   `GET /api/leaderboard?groupId=` — czyli liczy się **cały dorobek gracza, także sprzed dołączenia
   do grupy** (decyzja usera 2026-09-13, `CLAUDE.md` §11).
-- [#50](https://github.com/fiply-organization/fiply-backend/issues/50) **Strzelec, asysta i kartki nie liczą się do `livePoints`** (2026-09-05). Nie jest to dług
-  w kodzie, tylko konsekwencja limitu dostawcy: `fixture_events` dociągamy przy `FINISHED`, bo na
-  żywo kosztowałyby zapytania z puli 100/dzień (`CLAUDE.md` §7c). Gdyby kiedyś wszedł płatny plan
-  albo webhook, te trzy rynki dołączą do `livePoints` **bez zmiany kontraktu** — pole już jest.
 
 ---
 
