@@ -490,6 +490,16 @@ innego, niż serwer robi. Naprawia je `OpenApiConfig`, nie adnotacje przy 66 ope
   a `SchemaNamesTest` skanuje classpath i **czerwieni się na duplikacie** — bez Dockera, bo to
   zwykły skan, nie test integracyjny.
 
+**Wymagalność i `null` w kontrakcie (2026-11-15, #40, K115).** Jackson zawsze wysyła klucz, także z `null`,
+więc `RecordSchemaNullability` (`config`) oznacza **każde pole rekordu odpowiedzi jako `required`**.
+Schematy, które trafiają do ciała żądania (także pośrednio), zostają bez tego, bo tam pominięte pole coś znaczy.
+Pole, które **może** być `null`, nosi JSpecify **`@Nullable`** przy typie komponentu (`@Nullable Integer roundsTotal`),
+a customizer zamienia je na `type: [X, "null"]` albo, dla `$ref`, na `anyOf: [{$ref}, {type: "null"}]` (OpenAPI 3.1).
+**Zasada właściciela: w razie wątpliwości `@Nullable`.** Kontrakt może zawyżać nullowalność, ale nie może jej zaniżać,
+bo wtedy kompilator aplikacji przestaje ostrzegać. `OpenApiContractTest` czerwieni się na polu odpowiedzi bez
+`required` i na opisie mówiącym o `null` („null when…”) przy typie bez `null`. **Nowy rekord odpowiedzi:
+przy każdym polu obiektowym zdecyduj o `@Nullable`.**
+
 ### 7d. Kontrakt błędów
 
 **Każdy błąd wychodzi jako `ProblemDetail` (RFC 9457), `application/problem+json`** — wszystkie

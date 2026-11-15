@@ -1,6 +1,7 @@
 package com.fiply.football;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
 
@@ -18,20 +19,20 @@ public record FixtureStatistics(
     @Schema(description = "One team's statistics. Null fields mean the provider did not report that number.")
     public record TeamStatistics(
             TeamInfo team,
-            @Schema(description = "Ball possession in percent") Integer possession,
-            @Schema(description = "Expected goals, only for competitions the provider covers") BigDecimal expectedGoals,
-            Integer shotsTotal,
-            Integer shotsOnGoal,
-            Integer shotsOffGoal,
-            Integer shotsBlocked,
-            Integer goalkeeperSaves,
-            Integer cornerKicks,
-            Integer fouls,
-            Integer offsides,
-            Integer yellowCards,
-            Integer redCards,
-            Integer passesTotal,
-            Integer passesAccurate
+            @Schema(description = "Ball possession in percent") @Nullable Integer possession,
+            @Schema(description = "Expected goals, only for competitions the provider covers") @Nullable BigDecimal expectedGoals,
+            @Nullable Integer shotsTotal,
+            @Nullable Integer shotsOnGoal,
+            @Nullable Integer shotsOffGoal,
+            @Nullable Integer shotsBlocked,
+            @Nullable Integer goalkeeperSaves,
+            @Nullable Integer cornerKicks,
+            @Nullable Integer fouls,
+            @Nullable Integer offsides,
+            @Nullable Integer yellowCards,
+            @Nullable Integer redCards,
+            @Nullable Integer passesTotal,
+            @Nullable Integer passesAccurate
     ) {
     }
 }

@@ -2,6 +2,7 @@ package com.fiply.users.internal.web.dto;
 
 import com.fiply.users.internal.identity.AuthTokens;
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 @Schema(description = "Tokens issued by the backend.")
 public record TokenResponse(
@@ -10,7 +11,7 @@ public record TokenResponse(
         @Schema(description = "Opaque refresh token for /api/auth/refresh. Null when the client asked "
                 + "for cookie transport, in which case it travels as an HttpOnly cookie instead and never "
                 + "reaches JavaScript")
-        String refreshToken,
+        @Nullable String refreshToken,
         @Schema(description = "Access token lifetime in seconds")
         long expiresIn,
         @Schema(description = "Refresh token lifetime in seconds")

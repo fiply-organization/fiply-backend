@@ -1,6 +1,7 @@
 package com.fiply.football;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -15,8 +16,8 @@ import java.util.List;
 public record BracketView(
         @Schema(description = "Competition apiId") long competitionId,
         @Schema(description = "Year of the season shown: the one asked for, otherwise the current one, null "
-                + "when no season is marked current") Integer seasonYear,
-        @Schema(description = "26/27 for cross-year seasons, 2026 for calendar-year ones") String seasonLabel,
+                + "when no season is marked current") @Nullable Integer seasonYear,
+        @Schema(description = "26/27 for cross-year seasons, 2026 for calendar-year ones") @Nullable String seasonLabel,
         List<BracketRound> rounds
 ) {
 }

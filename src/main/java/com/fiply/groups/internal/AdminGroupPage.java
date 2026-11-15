@@ -1,6 +1,7 @@
 package com.fiply.groups.internal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -18,8 +19,8 @@ public record AdminGroupPage(
             String name,
             long memberCount,
             @Schema(description = "Null only for a group that lost its owner, which should not happen")
-            UUID ownerId,
-            String ownerLogin,
+            @Nullable UUID ownerId,
+            @Nullable String ownerLogin,
             @Schema(description = "apiIds of the competitions whose season the group plays now")
             List<Long> leagueApiIds,
             OffsetDateTime createdAt

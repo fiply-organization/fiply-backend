@@ -1,6 +1,7 @@
 package com.fiply.achievements.internal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 import java.time.OffsetDateTime;
 
@@ -9,7 +10,7 @@ import java.time.OffsetDateTime;
 public record AchievementView(
         @Schema(description = "Stable identifier; the label and the artwork belong to the app") Achievement code,
         boolean unlocked,
-        @Schema(description = "When it was earned, null while it is not") OffsetDateTime unlockedAt,
+        @Schema(description = "When it was earned, null while it is not") @Nullable OffsetDateTime unlockedAt,
         @Schema(description = "How far the player is, capped at target so a bar never runs past its end")
         long progress,
         @Schema(description = "What progress has to reach") long target

@@ -1,18 +1,19 @@
 package com.fiply.football;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 @Schema(description = "A league or cup, with its current season.")
 public record CompetitionInfo(
         @Schema(description = "Competition apiId (API-Football league id)") long apiId,
         String name,
         @Schema(description = "League or Cup") String type,
-        String logo,
+        @Nullable String logo,
         String countryName,
-        String countryFlag,
-        @Schema(description = "Year of the current season, null when no season is marked current") Integer seasonYear,
+        @Nullable String countryFlag,
+        @Schema(description = "Year of the current season, null when no season is marked current") @Nullable Integer seasonYear,
         @Schema(description = "Season label: 26/27 for cross-year seasons, 2026 for calendar-year ones",
-                example = "26/27") String seasonLabel,
+                example = "26/27") @Nullable String seasonLabel,
         @Schema(description = "True when the current season publishes a table, so the standings tab has "
                 + "something to show. Read this rather than type: the provider calls both the Champions League "
                 + "and a domestic cup a Cup, which says nothing about what has been published")
@@ -26,14 +27,14 @@ public record CompetitionInfo(
                 + "there a RUNNER_UP market, and it means the losing finalist; a league has no such market")
         boolean decidedByFinal,
         @Schema(description = "How far the current season has got, null when no season is marked current")
-        SeasonProgress progress,
+        @Nullable SeasonProgress progress,
         @Schema(description = "Year of the previous season or edition, the one the standings, bracket and leaders "
                 + "endpoints serve when given it as season. Null when we hold none, which is when the season "
                 + "switch has nothing to offer")
-        Integer previousSeasonYear,
+        @Nullable Integer previousSeasonYear,
         @Schema(description = "Label of the previous season, in the same form as seasonLabel, null with "
                 + "previousSeasonYear", example = "25/26")
-        String previousSeasonLabel,
+        @Nullable String previousSeasonLabel,
         @Schema(description = "True for a national-team finals tournament (World Cup, Euro, Copa America), "
                 + "which goes by its year. False for club competitions and for the Nations League, which runs "
                 + "across two years like a club season. Read this rather than the shape of seasonLabel")

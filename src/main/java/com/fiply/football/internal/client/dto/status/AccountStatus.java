@@ -2,6 +2,7 @@ package com.fiply.football.internal.client.dto.status;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import org.jspecify.annotations.Nullable;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record AccountStatus(
@@ -11,7 +12,7 @@ public record AccountStatus(
 ) {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Account(String firstname, String lastname, String email) {
+    public record Account(String firstname, String lastname, @Nullable String email) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

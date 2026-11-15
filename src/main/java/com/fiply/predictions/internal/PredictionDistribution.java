@@ -3,6 +3,7 @@ package com.fiply.predictions.internal;
 import com.fiply.shared.game.BetType;
 import com.fiply.shared.game.CardsBucket;
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -33,10 +34,10 @@ public record PredictionDistribution(
             + "depending on betType: homeGoals+awayGoals for EXACT_SCORE, player for SCORER and "
             + "ASSIST, cardsBucket for CARDS. Display text is the client's job, so no labels here.")
     public record MarketOption(
-            @Schema(description = "EXACT_SCORE only") Integer homeGoals,
-            @Schema(description = "EXACT_SCORE only") Integer awayGoals,
-            @Schema(description = "SCORER and ASSIST only") PlayerRef player,
-            @Schema(description = "CARDS only") CardsBucket cardsBucket,
+            @Schema(description = "EXACT_SCORE only") @Nullable Integer homeGoals,
+            @Schema(description = "EXACT_SCORE only") @Nullable Integer awayGoals,
+            @Schema(description = "SCORER and ASSIST only") @Nullable PlayerRef player,
+            @Schema(description = "CARDS only") @Nullable CardsBucket cardsBucket,
             @Schema(description = "Predictions on this option") long count,
             @Schema(description = "Share of totalCount, rounded to a whole percent") int percent,
             @Schema(description = "True when this option is what the match currently says: the score "
@@ -51,6 +52,6 @@ public record PredictionDistribution(
     }
 
     @Schema(name = "DistributionPlayerRef", description = "A picked player, name resolved at read time.")
-    public record PlayerRef(long id, String name) {
+    public record PlayerRef(long id, @Nullable String name) {
     }
 }

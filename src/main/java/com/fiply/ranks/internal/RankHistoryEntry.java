@@ -2,6 +2,7 @@ package com.fiply.ranks.internal;
 
 import com.fiply.ranks.RankTier;
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 import java.time.OffsetDateTime;
 
@@ -10,7 +11,7 @@ import java.time.OffsetDateTime;
 public record RankHistoryEntry(
         @Schema(description = "Rank season the change belongs to, e.g. 2026-AUTUMN") String seasonKey,
         @Schema(description = "Tier held before this change, null for the first rank of a season")
-        RankTier previousTier,
+        @Nullable RankTier previousTier,
         RankTier tier,
         @Schema(description = "FIRST, UP or DOWN") RankDirection direction,
         @Schema(description = "The bar right after the change: 0 after a promotion, 75 after a demotion")

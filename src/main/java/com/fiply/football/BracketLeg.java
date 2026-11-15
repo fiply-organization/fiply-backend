@@ -1,6 +1,7 @@
 package com.fiply.football;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 import java.time.OffsetDateTime;
 
@@ -14,14 +15,14 @@ public record BracketLeg(
         OffsetDateTime kickoffTime,
         FixtureStatus status,
         @Schema(description = "Goals as played, extra time included. Null before the match has a score")
-        Integer goalsHome,
-        Integer goalsAway,
-        @Schema(description = "Shoot-out score, null unless this leg went to penalties") Integer penaltyHome,
-        Integer penaltyAway,
+        @Nullable Integer goalsHome,
+        @Nullable Integer goalsAway,
+        @Schema(description = "Shoot-out score, null unless this leg went to penalties") @Nullable Integer penaltyHome,
+        @Nullable Integer penaltyAway,
         @Schema(description = "Minute of the match while it is in play, null otherwise. The bracket is "
                 + "cached like the rest of the catalog, so it can trail the match screen by a minute or two")
-        Integer liveMinute,
+        @Nullable Integer liveMinute,
         @Schema(description = "Added time on top of liveMinute, so a card prints 45+2'; null when none is "
-                + "being played or the match is not live") Integer liveExtraMinute
+                + "being played or the match is not live") @Nullable Integer liveExtraMinute
 ) {
 }

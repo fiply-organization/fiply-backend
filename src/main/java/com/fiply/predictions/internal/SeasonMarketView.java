@@ -4,6 +4,7 @@ import com.fiply.football.FixtureLineups;
 import com.fiply.shared.game.PredictionOutcome;
 import com.fiply.shared.game.SeasonMarketType;
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -31,27 +32,27 @@ public record SeasonMarketView(
                 + "first: they close at the first knockout kickoff, so the bracket can be picked once its "
                 + "participants are known. Null when the date is not known yet, in which case the market "
                 + "counts as open")
-        OffsetDateTime deadline,
+        @Nullable OffsetDateTime deadline,
         @Schema(description = "UPCOMING before the market opens (only the two final markets of a competition "
                 + "with a league phase), OPEN while picks are accepted, CLOSED after the deadline, RESOLVED "
                 + "once settled. A market the data never decided is voided a month after the last match and "
                 + "is RESOLVED too, with results empty and a pick's outcome VOID")
         Status status,
-        @Schema(description = "What the caller picked, null when nothing is picked") Pick myPick,
+        @Schema(description = "What the caller picked, null when nothing is picked") @Nullable Pick myPick,
         @Schema(description = "Every candidate a pick hits with, empty until the market is resolved and "
                 + "empty for good when it was voided. Usually "
                 + "one, but WORST_RELEGATED lists every side relegated directly (a relegation play-off spot "
                 + "is not one of them), and a player board lists everyone level at the top rather than "
                 + "picking one by a tie-break")
         List<Pick> results,
-        @Schema(description = "Granular outcome of the caller's pick, null until resolved") PredictionOutcome outcome,
+        @Schema(description = "Granular outcome of the caller's pick, null until resolved") @Nullable PredictionOutcome outcome,
         @Schema(description = "What a hit on this market pays in this competition, the same for everyone")
         int pointsForHit,
-        @Schema(description = "Points the caller's pick earned, null until resolved") Integer points,
+        @Schema(description = "Points the caller's pick earned, null until resolved") @Nullable Integer points,
         @Schema(description = "How everyone picked this market, null while it is still OPEN: before the "
                 + "deadline a popularity bar would just be a copying aid, the same rule that hides other "
                 + "people's match bets until kickoff. Null as well once picks close on a market nobody bet on")
-        Distribution distribution
+        @Nullable Distribution distribution
 ) {
 
     @Schema(name = "SeasonMarketPick",
@@ -59,23 +60,23 @@ public record SeasonMarketView(
     public record Pick(
             @Schema(description = "Team or player apiId, depending on the market") long id,
             @Schema(description = "Name resolved at read time, null when the candidate is no longer known")
-            String name,
+            @Nullable String name,
             @Schema(description = "Team logo, so a saved pick renders without asking the picker again. Null "
                     + "when the candidate is no longer known or carries no image, and always null for a player: "
                     + "Fiply shows no photos of real people, for licensing reasons")
-            String imageUrl,
+            @Nullable String imageUrl,
             @Schema(description = "Only on myPick of a PLAYER market, null everywhere else: the previous "
                     + "season or edition of this competition, as PlayerCandidate.previousSeasonLabel. Null "
                     + "when we hold no previous season", example = "25/26")
-            String previousSeasonLabel,
+            @Nullable String previousSeasonLabel,
             @Schema(description = "Only on myPick of a PLAYER market: the picked player's numbers in that "
                     + "season, the same line the picker prints, so a player from outside the picker's list "
                     + "still has it. Null while previousSeasonLabel is set means the player did not play in it")
-            PastFigures previousSeason,
+            @Nullable PastFigures previousSeason,
             @Schema(description = "A player's shirt number at his club, as PlayerCandidate.shirtNumber; null when "
-                    + "unknown and always null for a team") Integer shirtNumber,
+                    + "unknown and always null for a team") @Nullable Integer shirtNumber,
             @Schema(description = "Default home kit of a player's club, as PlayerLeader.kit; null when we know no "
-                    + "colours for it and always null for a team") FixtureLineups.Kit kit
+                    + "colours for it and always null for a team") FixtureLineups.@Nullable Kit kit
     ) {
     }
 
@@ -83,10 +84,10 @@ public record SeasonMarketView(
             description = "A picked player's numbers in the previous season or edition, read the same way as "
                     + "PlayerPastFigures: null is unknown, 0 is zero.")
     public record PastFigures(
-            @Schema(description = "Goals, null when the provider reported none") Integer goals,
-            @Schema(description = "Assists, null when the provider reported none") Integer assists,
+            @Schema(description = "Goals, null when the provider reported none") @Nullable Integer goals,
+            @Schema(description = "Assists, null when the provider reported none") @Nullable Integer assists,
             @Schema(description = "Clean sheets, null when we did not collect that season's line-ups")
-            Integer cleanSheets
+            @Nullable Integer cleanSheets
     ) {
     }
 
@@ -138,7 +139,7 @@ public record SeasonMarketView(
             int betsTotal,
             @Schema(description = "The soonest deadline still ahead across the open markets, so a card can "
                     + "count down without reading every market. Null once nothing is open")
-            OffsetDateTime deadline,
+            @Nullable OffsetDateTime deadline,
             @Schema(description = "Always in the same order, with the markets not offered here left out: "
                     + "COMPETITION_WINNER, RUNNER_UP, WORST_RELEGATED, LEAGUE_PHASE_WINNER, LEAGUE_PHASE_LAST, "
                     + "TOP_SCORER, TOP_ASSISTS, MOST_CLEAN_SHEETS_GK, MOST_CLEAN_SHEETS_DEF")

@@ -6,6 +6,7 @@ import com.fiply.predictions.internal.port.GroupContextPort;
 import com.fiply.shared.game.BetType;
 import com.fiply.shared.game.CardsBucket;
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -14,16 +15,16 @@ import java.util.Map;
 public record MyPrediction(
         @Schema(description = "Fixture apiId") long fixtureId,
         @Schema(description = "True once predictions can no longer be changed (kickoff passed or not upcoming)") boolean locked,
-        @Schema(description = "Predicted exact score, null if not placed") ExactScoreView exactScore,
-        @Schema(description = "Predicted goalscorer apiId, null if not placed") Long scorerPlayerId,
-        @Schema(description = "Predicted assist apiId, null if not placed") Long assistPlayerId,
-        @Schema(description = "Predicted cards bucket, null if not placed") CardsBucket cardsBucket,
+        @Schema(description = "Predicted exact score, null if not placed") @Nullable ExactScoreView exactScore,
+        @Schema(description = "Predicted goalscorer apiId, null if not placed") @Nullable Long scorerPlayerId,
+        @Schema(description = "Predicted assist apiId, null if not placed") @Nullable Long assistPlayerId,
+        @Schema(description = "Predicted cards bucket, null if not placed") @Nullable CardsBucket cardsBucket,
         @Schema(description = "Groups this prediction counts in") List<GroupContextPort.GroupRef> groups,
         @Schema(description = "The picked goalscorer to print, null if not placed. Resolved from the player "
                 + "himself, not from this match's squads, so a player who left the squad still has a name")
-        PickedPlayer scorer,
+        @Nullable PickedPlayer scorer,
         @Schema(description = "The picked assister to print, null if not placed; same rules as scorer")
-        PickedPlayer assist,
+        @Nullable PickedPlayer assist,
         @Schema(description = "The same summary the day's list carries for this match")
         CompetitionFixture.Summary summary
 ) {
@@ -35,10 +36,10 @@ public record MyPrediction(
     @Schema(description = "A picked player as he is printed.")
     public record PickedPlayer(
             @Schema(description = "Player apiId") long id,
-            @Schema(description = "Null only when the player is unknown to us altogether") String name,
-            @Schema(description = "Always null for now: Fiply shows no photos of real people, for licensing reasons") String photo,
+            @Schema(description = "Null only when the player is unknown to us altogether") @Nullable String name,
+            @Schema(description = "Always null for now: Fiply shows no photos of real people, for licensing reasons") @Nullable String photo,
             @Schema(description = "Shirt number at his club, as PlayerCandidate.shirtNumber; null when unknown")
-            Integer shirtNumber
+            @Nullable Integer shirtNumber
     ) {
     }
 

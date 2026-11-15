@@ -1,9 +1,11 @@
 package com.fiply.football.internal.domain;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-public record KitColors(String shirt, String number, String border) {
+public record KitColors(@Nullable String shirt, @Nullable String number, @Nullable String border) {
 
     private static final Pattern PROVIDER_HEX = Pattern.compile("#?[0-9a-fA-F]{6}");
     private static final String DARK_NUMBER = "#0D0D0F";

@@ -1,6 +1,7 @@
 package com.fiply.groups;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.UUID;
@@ -23,6 +24,6 @@ public record GroupInfo(
                 + "active seasons and counted the same way as GET /api/leaderboard?groupId= so the card and "
                 + "the standing never disagree. Null while nobody in the group has scored a point in them: a "
                 + "group that has not started has no standing to show")
-        Integer myRank
+        @Nullable Integer myRank
 ) {
 }
