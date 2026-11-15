@@ -39,7 +39,7 @@ i alert nieudanej kopii na healthchecks.io (#36). Klucze aplikacji wpisane na de
 
 **Do decyzji:**
 - [#45](https://github.com/fiply-organization/fiply-backend/issues/45) zgłoszenia i kary (K33/K34),
-  [#46](https://github.com/fiply-organization/fiply-backend/issues/46) administrator danych w `/privacy`, [#51](https://github.com/fiply-organization/fiply-backend/issues/51) polskie nazwy rund pucharów,
+  [#46](https://github.com/fiply-organization/fiply-backend/issues/46) administrator danych w `/privacy`,
   [app#11](https://github.com/fiply-organization/fiply-app/issues/11) K15, K17, K18, K29, K30.
 - [#72](https://github.com/fiply-organization/fiply-backend/issues/72) **Podwójny push po „Cofnij” (K129)** — w kodzie nic nie ma: `FriendNotifier` wysyła przy każdym
       `INVITED`. Propozycja do odpowiedzi: nie wysyłać pusha o zaproszeniu, jeśli ta sama para miała zaproszenie
@@ -225,7 +225,7 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
   Pusha o otwarciu rynku nie będzie (decyzja usera 2026-09-28).
 - [ ] **Brak źródła danych:** ranking FIFA i UEFA (K19, K52), liczby zawodników turnieju z sezonu
   klubowego (K20), liczby z poprzedniego sezonu przy kandydatach (K13–K18).
-- [#41](https://github.com/fiply-organization/fiply-backend/issues/41), [#51](https://github.com/fiply-organization/fiply-backend/issues/51) **Prośby frontu z 2026-10-12, otwarte** (zrobione tego dnia: rozbite przerwy `LivePeriod`, minuta w
+- [#41](https://github.com/fiply-organization/fiply-backend/issues/41) **Prośby frontu z 2026-10-12** (zrobione tego dnia: rozbite przerwy `LivePeriod`, minuta w
   `BracketLeg`, pełna lista sprzecznych typów, liczby z poprzedniego sezonu w `myPick`, znacznik `national`,
   strefy w grupach turniejów sprawdzone na mundialach 2022/2026 i Euro 2024, `logo` reprezentacji to flaga,
   wartości VAR zebrane z obu mundiali):
@@ -254,8 +254,6 @@ minuta między kodami (K4), nick raz na 30 dni (decyzja 65), zmiana e-maila wylo
     `GET /api/users/{userId}/fixtures?date=&groupId=` i `/fixtures/days?month=&groupId=` (mecze grupy, które obstawił
     choć jeden z nas, `viewerBets` wypełnione), `GET /api/users/{userId}/season-markets?groupId=` i
     `/api/competitions/{id}/users/{userId}/season-markets?groupId=` (wybór po zamknięciu rynku, tylko sezony bieżące).
-  - [#51](https://github.com/fiply-organization/fiply-backend/issues/51) **Polskie nazwy rund (stage `OTHER`, rundy pucharów krajowych).** Tekst to sprawa klienta; serwer nie ma
-    lepszego źródła niż słownik aplikacji. Ewentualnie numer rundy — do decyzji.
 - [x] ~~H2H z historii dostawcy~~ — **zrobione 2026-10-14** (wariant A; decyzje usera: sparingi pomijamy,
   5 meczów, forma drużyny bez zmian). `HeadToHeadSyncService` + `V14__football_head_to_head.sql`, opis w
   `docs/agent/api-football.md` §10. Dwie zmiany względem planu: para odświeża się **po 7 dniach**, a nie „gdy
