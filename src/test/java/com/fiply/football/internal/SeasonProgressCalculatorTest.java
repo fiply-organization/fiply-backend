@@ -45,6 +45,23 @@ class SeasonProgressCalculatorTest {
     }
 
     @Test
+    void parallelDivisionsShareTheirMatchdays() {
+        SeasonProgress progress = SeasonProgressCalculator.of(List.of(
+                played("League A - 1", 8, AUGUST),
+                played("League B - 1", 8, AUGUST),
+                played("League C - 1", 8, AUGUST),
+                played("League A - 2", 8, AUGUST.plusDays(3)),
+                ahead("League B - 2", 8, AUGUST.plusDays(3)),
+                ahead("League A - 6", 8, AUGUST.plusMonths(2)),
+                ahead("League B - 6", 8, AUGUST.plusMonths(2))), START, END);
+
+        assertThat(progress.roundsPlayed())
+                .as("a matchday is played once every division has played it")
+                .isEqualTo(1);
+        assertThat(progress.roundsTotal()).isEqualTo(6);
+    }
+
+    @Test
     void aCupNamesTheRoundUnderWay() {
         SeasonProgress progress = SeasonProgressCalculator.of(List.of(
                 played("1st Round", 32, AUGUST),
