@@ -79,7 +79,7 @@ class CompetitionController {
     }
 
     private void requireSeason(long id, Integer season) {
-        if (season != null && footballApi.season(id, season).isEmpty()) {
+        if (season != null && !footballApi.hasSeason(id, season)) {
             throw new SeasonNotFoundException(id, season);
         }
     }

@@ -67,9 +67,6 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
             """)
     long countStarted(@Param("leagueApiId") Long leagueApiId, @Param("seasonYear") Integer seasonYear);
 
-    @Query("select min(f.kickoffAt) from Fixture f where f.season = :season")
-    Optional<OffsetDateTime> findEarliestKickoff(@Param("season") Season season);
-
     @Query("""
             select new com.fiply.football.internal.domain.SeasonKickoffSpan(
                 f.season.id,

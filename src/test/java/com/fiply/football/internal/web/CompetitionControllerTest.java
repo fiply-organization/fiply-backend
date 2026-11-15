@@ -4,7 +4,6 @@ import com.fiply.football.CompetitionLeaders;
 import com.fiply.football.FootballApi;
 import com.fiply.football.PlayerCandidate;
 import com.fiply.football.QualificationZone;
-import com.fiply.football.SeasonInfo;
 import com.fiply.football.StandingRow;
 import com.fiply.football.TeamCandidate;
 import com.fiply.football.TeamInfo;
@@ -20,11 +19,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -71,7 +68,7 @@ class CompetitionControllerTest {
 
     @Test
     void standings_ofAPastSeasonPassTheSeasonOn() throws Exception {
-        when(footballApi.season(1001L, 2025)).thenReturn(Optional.of(mock(SeasonInfo.class)));
+        when(footballApi.hasSeason(1001L, 2025)).thenReturn(true);
         when(footballApi.standings(1001L, 2025)).thenReturn(List.of(
                 new StandingRow(1, new TeamInfo(2002L, "Real Madrid", "REA", "logo", null), null,
                         38, 26, 6, 6, 80, 30, 50, 84, "WWWWD", QualificationZone.CHAMPIONS_LEAGUE, null)));
@@ -84,7 +81,7 @@ class CompetitionControllerTest {
 
     @Test
     void aSeasonTheCompetitionNeverHadIsNotFound() throws Exception {
-        when(footballApi.season(1001L, 1990)).thenReturn(Optional.empty());
+        when(footballApi.hasSeason(1001L, 1990)).thenReturn(false);
 
         mockMvc.perform(get("/api/competitions/1001/standings").param("season", "1990"))
                 .andExpect(status().isNotFound());

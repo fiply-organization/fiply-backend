@@ -1,6 +1,7 @@
 package com.fiply.football.internal.web;
 
 import com.fiply.football.FixtureEventInfo;
+import com.fiply.football.FixtureForm;
 import com.fiply.football.FixtureInfo;
 import com.fiply.football.FixtureLineups;
 import com.fiply.football.FixtureStatus;
@@ -21,6 +22,8 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -226,5 +229,40 @@ class FixtureControllerTest {
 
     private static PlayerCandidate candidate(long id, String name, String position, Integer number, int goals, int assists) {
         return new PlayerCandidate(id, name, position, number, "photo" + id, 10L, goals, assists, 0, "26/27", null, null, null);
+    }
+
+    @Test
+    void form_narrowsToACompetitionOfferedAsAChip() throws Exception {
+        when(footballApi.fixtureForm(555L, null)).thenReturn(Optional.of(form(39L)));
+        when(footballApi.fixtureForm(555L, 39L)).thenReturn(Optional.of(form(39L)));
+
+        mockMvc.perform(get("/api/fixtures/555/form").param("competition", "39"))
+                .andExpect(status().isOk());
+
+        verify(footballApi).fixtureForm(555L, 39L);
+    }
+
+    @Test
+    void form_ignoresACompetitionThatIsNotAChipSoItNeverReachesTheCache() throws Exception {
+        when(footballApi.fixtureForm(555L, null)).thenReturn(Optional.of(form(39L)));
+
+        mockMvc.perform(get("/api/fixtures/555/form").param("competition", "123456789"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.availableCompetitions[0].apiId").value(39));
+
+        verify(footballApi, never()).fixtureForm(555L, 123456789L);
+    }
+
+    @Test
+    void form_unknownFixtureIs404() throws Exception {
+        when(footballApi.fixtureForm(999L, null)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/fixtures/999/form").param("competition", "39"))
+                .andExpect(status().isNotFound());
+    }
+
+    private static FixtureForm form(long competitionApiId) {
+        return new FixtureForm(555L, null, null, null, null,
+                List.of(new FixtureForm.CompetitionRef(competitionApiId, "Premier League")));
     }
 }
