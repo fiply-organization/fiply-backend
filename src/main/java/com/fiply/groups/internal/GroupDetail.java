@@ -3,6 +3,7 @@ package com.fiply.groups.internal;
 import com.fiply.groups.internal.domain.MemberRole;
 import com.fiply.users.Avatar;
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -39,17 +40,17 @@ public record GroupDetail(
         List<TrackedSeason> seasons,
         @Schema(description = "How many players the group may have, owner included. Null means no limit; "
                 + "every group has one today", example = "10")
-        Integer memberLimit,
+        @Nullable Integer memberLimit,
         @Schema(description = "How many competitions the group may play at a time, whatever the sport; "
                 + "finished seasons do not count. Null means no limit; every group has one today", example = "3")
-        Integer competitionLimit
+        @Nullable Integer competitionLimit
 ) {
 
     @Schema(description = "One member of the group.")
     public record Member(
             UUID userId,
-            String login,
-            @Schema(description = "Avatar, null when the player has none") Avatar avatar,
+            @Nullable String login,
+            @Schema(description = "Avatar, null when the player has none") @Nullable Avatar avatar,
             @Schema(description = "OWNER or MEMBER; there is at most one owner") MemberRole role,
             OffsetDateTime joinedAt
     ) {
@@ -59,7 +60,7 @@ public record GroupDetail(
     public record TrackedSeason(
             @Schema(description = "Competition apiId") long leagueApiId,
             @Schema(description = "Season year as the provider keys it", example = "2025") int seasonYear,
-            @Schema(description = "Season as people say it", example = "25/26") String label,
+            @Schema(description = "Season as people say it", example = "25/26") @Nullable String label,
             @Schema(description = "When the group started tracking this season. Only matches kicking off from "
                     + "then on count in the group's standings, and season-long picks only on markets that were "
                     + "still open then") OffsetDateTime countedFrom,

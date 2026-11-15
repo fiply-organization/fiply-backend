@@ -1,6 +1,7 @@
 package com.fiply.predictions.internal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -17,6 +18,6 @@ public record PredictionHistory(
                 example = "128")
         long total,
         @Schema(description = "Pass back as \"cursor\" to get the next page; null on the last one")
-        String nextCursor
+        @Nullable String nextCursor
 ) {
 }

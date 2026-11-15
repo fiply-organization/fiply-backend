@@ -1,6 +1,7 @@
 package com.fiply.football;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -19,15 +20,15 @@ public record CompetitionLeaders(
     public record PlayerLeader(
             @Schema(description = "Player apiId") long apiId,
             String name,
-            @Schema(description = "Always null for now: Fiply shows no photos of real people, for licensing reasons") String photo,
+            @Schema(description = "Always null for now: Fiply shows no photos of real people, for licensing reasons") @Nullable String photo,
             @Schema(description = "Club the player is shown under: the one he plays for now, among the clubs he "
                     + "has figures for in this competition; the one he did more of it at when no squad says")
             TeamInfo team,
             @Schema(description = "Goals, assists or clean sheets, depending on the board") int value,
             @Schema(description = "Default home kit of that club, the same shape as TeamLineup.kit; null when we "
-                    + "know no colours for it") FixtureLineups.Kit kit,
+                    + "know no colours for it") FixtureLineups.@Nullable Kit kit,
             @Schema(description = "Shirt number at that club, as PlayerCandidate.shirtNumber; null when unknown")
-            Integer shirtNumber
+            @Nullable Integer shirtNumber
     ) {
     }
 }

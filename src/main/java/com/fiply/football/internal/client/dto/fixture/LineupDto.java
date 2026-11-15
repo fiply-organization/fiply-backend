@@ -1,6 +1,7 @@
 package com.fiply.football.internal.client.dto.fixture;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -38,6 +39,6 @@ public record LineupDto(
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Coach(Long id, String name, String photo) {
+    public record Coach(Long id, @Nullable String name, @Nullable String photo) {
     }
 }

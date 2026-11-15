@@ -1,13 +1,14 @@
 package com.fiply.football;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 @Schema(description = "One row of a competition table.")
 public record StandingRow(
         @Schema(description = "Position in the table, 1-based") int rank,
         TeamInfo team,
         @Schema(description = "The provider's name for the table the row belongs to: \"Group A\" in a group stage, the competition's own name in a single-table league. Never null in practice, so count the distinct values rather than testing for null")
-        String groupLabel,
+        @Nullable String groupLabel,
         int played,
         int win,
         int draw,
@@ -16,7 +17,7 @@ public record StandingRow(
         int goalsAgainst,
         int goalsDiff,
         int points,
-        @Schema(description = "Recent results, newest last", example = "WWDLW") String form,
+        @Schema(description = "Recent results, newest last", example = "WWDLW") @Nullable String form,
         @Schema(description = "What the row's position wins or costs, so a table can be banded without "
                 + "parsing prose. A domestic table uses CHAMPIONS_LEAGUE, EUROPA_LEAGUE, CONFERENCE_LEAGUE, "
                 + "PROMOTION, RELEGATION or NONE. The league phase of a European competition uses its own "
@@ -30,6 +31,6 @@ public record StandingRow(
                 + "table ranking the third-placed teams is not served: every team appears once, in its group")
         QualificationZone zone,
         @Schema(description = "Raw API-Football zone description, kept for tooltips")
-        String description
+        @Nullable String description
 ) {
 }

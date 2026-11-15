@@ -131,6 +131,7 @@ Streszczenie — uzasadnienia i wyjątki w plikach z mapy.
 - Nowy moduł z danymi per user: **kontrybutor RODO**, sprzątanie na `UserDeletedEvent`, a gdy zostawia trwały ślad — `PlayerActivity`.
 - Publiczny endpoint dostaje pusty `@SecurityRequirements`; nie dodawaj `produces` do kontrolerów;
   nie dopisuj ręcznie `@ApiResponse(200)` (robi to `OpenApiConfig`); kolidujące rekordy → `@Schema(name = ...)`.
+- Pole rekordu odpowiedzi, które bywa `null`, nosi JSpecify `@Nullable` (w razie wątpliwości też); `required` dokłada `RecordSchemaNullability`.
 
 **API-Football (§10)**
 - Zasób listowy → **zawsze `getAllPages`**; pierwsza strona bez `page`.

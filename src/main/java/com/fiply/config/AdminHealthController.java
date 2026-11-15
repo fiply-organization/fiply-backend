@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -52,7 +53,7 @@ class AdminHealthController {
             long waiting,
             @Schema(description = "Failed and waiting for the resubmission job") long failed,
             @Schema(description = "When the oldest of them was published; null when none waits")
-            OffsetDateTime oldestWaitingSince
+            @Nullable OffsetDateTime oldestWaitingSince
     ) {
     }
 
@@ -60,8 +61,8 @@ class AdminHealthController {
     record MailView(
             long sent,
             @Schema(description = "Given up on after every retry") long failed,
-            Instant lastSentAt,
-            Instant lastFailedAt,
+            @Nullable Instant lastSentAt,
+            @Nullable Instant lastFailedAt,
             @Schema(description = "Queued and not sent yet") int waiting,
             @Schema(description = "When this instance started counting") Instant countingSince
     ) {

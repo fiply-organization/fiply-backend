@@ -198,7 +198,7 @@ Dashboardy są **generowane**: `python deploy/monitoring/grafana/build_dashboard
 podchwytuje zmianę pliku sama (co 30 s), a `deploy.sh` po wdrożeniu przeładowuje konfigurację Prometheusa (SIGHUP).
 Konfiguracje są katalogami, nie pojedynczymi plikami, bo bind mount pliku trzyma stary i-węzeł (jak przy `Caddyfile`).
 Retencja 30 dni / 8 GB (`PROMETHEUS_RETENTION_*`). Pamięć: limity sumują się do ~2 GB, realnie ~0,5 GB.
-Alertów jeszcze nie ma (#36) — to następny krok: reguły w Prometheusie albo alerting Grafany z mailem.
+Alerty: alerting Grafany z mailem, opisany wyżej („Alerty Grafany”).
 
 **Testy lokalnie, GitHub tylko wdraża** (decyzja usera 2026-10-14, żeby nie przepalać 2000 minut Actions
 organizacji, które dzieli też aplikacja mobilna). Testy chodziły w Actions ~4 min na push, a GitHub liczy każdy

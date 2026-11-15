@@ -3,6 +3,7 @@ package com.fiply.leaderboard.internal;
 import com.fiply.ranks.RankTier;
 import com.fiply.users.Avatar;
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.UUID;
@@ -17,28 +18,28 @@ public record RankLadder(
         @Schema(description = "Rows on the ladder in this scope, the player asking included") int total,
         List<Row> rows,
         @Schema(description = "Pass back as cursor for the rows above this page, null on the first one")
-        String previousCursor,
+        @Nullable String previousCursor,
         @Schema(description = "Pass back as cursor for the rows below this page, null on the last one")
-        String nextCursor
+        @Nullable String nextCursor
 ) {
 
     @Schema(name = "RankLadderRow", description = "One player on the ladder.")
     public record Row(
             UUID userId,
-            String login,
-            @Schema(description = "Avatar, null when the player has none") Avatar avatar,
+            @Nullable String login,
+            @Schema(description = "Avatar, null when the player has none") @Nullable Avatar avatar,
             RankTier tier,
             @Schema(description = "The bar the player's rank card shows: out of 100 when ranked, settled bets "
                     + "out of 15 while unranked") Progress progress,
             @Schema(description = "Accuracy over the rank window (the latest settled match bets of the season, as many "
-                    + "as the rank card's windowSize), 0..1, the one the rank card shows; null before the first one", example = "0.31") Double accuracy,
+                    + "as the rank card's windowSize), 0..1, the one the rank card shows; null before the first one", example = "0.31") @Nullable Double accuracy,
             @Schema(description = "Place on the whole ladder in this scope, 1-based", example = "42") int position,
             @Schema(description = "Place inside the tier, 1-based, restarting in every tier and "
                     + "counted over the same scope as position, so with scope=FRIENDS only among friends",
                     example = "3")
             int placeInTier,
             @Schema(description = "Always null: movement is no longer tracked. Kept so the contract does "
-                    + "not change", deprecated = true) Integer previousPosition,
+                    + "not change", deprecated = true) @Nullable Integer previousPosition,
             @Schema(description = "True on the row of the player asking") boolean me
     ) {
     }

@@ -10,9 +10,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -21,6 +24,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @IntegrationTest
 class OpenApiContractTest {
+
+    private static final Set<String> NOT_RECORDS = Set.of("ProblemDetail");
+    private static final Pattern MENTIONS_NULL = Pattern.compile("\\bnull\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern NEVER_NULL = Pattern.compile("\\b(never|not) null\\b", Pattern.CASE_INSENSITIVE);
 
     @Autowired
     WebApplicationContext context;
@@ -225,5 +232,80 @@ class OpenApiContractTest {
                             + "the document does not exist for a generated client")
                     .contains("zone");
         }
+    }
+
+    @Test
+    void everyFieldOfAResponseIsRequiredBecauseJacksonAlwaysSendsIt() {
+        JsonNode schemas = document.get("components").get("schemas");
+        Set<String> sentByClients = schemasInRequestBodies(schemas);
+        List<String> optional = new ArrayList<>();
+        schemas.properties().forEach(schema -> {
+            if (sentByClients.contains(schema.getKey()) || NOT_RECORDS.contains(schema.getKey())
+                    || !schema.getValue().has("properties")) {
+                return;
+            }
+            Set<String> required = new HashSet<>();
+            schema.getValue().path("required").forEach(name -> required.add(name.asText()));
+            schema.getValue().get("properties").fieldNames().forEachRemaining(property -> {
+                if (!required.contains(property)) {
+                    optional.add(schema.getKey() + "." + property);
+                }
+            });
+        });
+        assertThat(optional)
+                .as("a response record's key is always in the body, null or not, so a generated client must "
+                        + "not read it as possibly missing")
+                .isEmpty();
+    }
+
+    @Test
+    void aFieldDescribedAsSometimesNullIsNullableInTheDocument() {
+        List<String> undeclared = new ArrayList<>();
+        document.get("components").get("schemas").properties().forEach(schema -> schema.getValue()
+                .path("properties").properties().forEach(property -> {
+                    String description = property.getValue().path("description").asText("");
+                    if (MENTIONS_NULL.matcher(description).find() && !NEVER_NULL.matcher(description).find()
+                            && !nullable(property.getValue())) {
+                        undeclared.add(schema.getKey() + "." + property.getKey());
+                    }
+                }));
+        assertThat(undeclared)
+                .as("the description promises a null the type does not allow: add @Nullable to the component")
+                .isEmpty();
+    }
+
+    private static boolean nullable(JsonNode property) {
+        JsonNode type = property.path("type");
+        if (type.isArray()) {
+            for (JsonNode name : type) {
+                if ("null".equals(name.asText())) {
+                    return true;
+                }
+            }
+        }
+        for (JsonNode part : property.path("anyOf")) {
+            if ("null".equals(part.path("type").asText())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Set<String> schemasInRequestBodies(JsonNode schemas) {
+        Set<String> reached = new HashSet<>();
+        forEachOperation((name, operation) -> operation.path("requestBody").path("content")
+                .forEach(media -> collect(media.path("schema"), schemas, reached)));
+        return reached;
+    }
+
+    private static void collect(JsonNode node, JsonNode schemas, Set<String> reached) {
+        if (node.has("$ref")) {
+            String name = node.get("$ref").asText().substring("#/components/schemas/".length());
+            if (reached.add(name)) {
+                collect(schemas.path(name), schemas, reached);
+            }
+            return;
+        }
+        node.forEach(child -> collect(child, schemas, reached));
     }
 }

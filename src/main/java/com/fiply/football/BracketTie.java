@@ -1,6 +1,7 @@
 package com.fiply.football;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -14,19 +15,19 @@ public record BracketTie(
                 + "for those. A tie not drawn yet has a negative id, stable until its fixtures exist, when it "
                 + "takes the first leg's id like any other") long id,
         @Schema(description = "The side that played at home in the first leg. The aggregate below is written "
-                + "from this side's point of view. Null, like away, in a tie not drawn yet") TeamInfo home,
-        TeamInfo away,
+                + "from this side's point of view. Null, like away, in a tie not drawn yet") @Nullable TeamInfo home,
+        @Nullable TeamInfo away,
         @Schema(description = "Aggregate goals over the legs played so far, oriented to home and away above. "
-                + "Null until at least one leg has a score") Integer scoreHome,
-        Integer scoreAway,
+                + "Null until at least one leg has a score") @Nullable Integer scoreHome,
+        @Nullable Integer scoreAway,
         @Schema(description = "Shoot-out score of the leg that decided the tie, null unless there was one")
-        Integer penaltyHome,
-        Integer penaltyAway,
+        @Nullable Integer penaltyHome,
+        @Nullable Integer penaltyAway,
         @Schema(description = "Who goes through, null while the tie is undecided. A single match takes it "
                 + "from the provider's own winner flag, so extra time and penalties are already accounted "
                 + "for; a two-legged tie takes the higher aggregate and falls back to the shoot-out. The "
                 + "away-goals rule is not applied - competitions dropped it in 2021")
-        Long winnerTeamApiId,
+        @Nullable Long winnerTeamApiId,
         @Schema(description = "The matches of this tie, earliest first. Empty in a tie not drawn yet")
         List<BracketLeg> legs,
         @Schema(description = "Ties of the previous round whose winners meet here, by tie id - the edges to "

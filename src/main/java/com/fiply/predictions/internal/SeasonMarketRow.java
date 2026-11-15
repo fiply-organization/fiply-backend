@@ -1,6 +1,7 @@
 package com.fiply.predictions.internal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 import java.time.OffsetDateTime;
 
@@ -20,7 +21,7 @@ public record SeasonMarketRow(
                 + "markets its final settles open until the last 16 kicks off, long after the rest closed. "
                 + "Null when no open market has a known deadline; deadlineUnknown tells that apart from "
                 + "nothing being open")
-        OffsetDateTime deadline,
+        @Nullable OffsetDateTime deadline,
         @Schema(description = "True when a market here is open but its deadline is not known yet, so the row "
                 + "is open with nothing to count down to. False when nothing is open or every open market has "
                 + "a deadline")
@@ -29,9 +30,9 @@ public record SeasonMarketRow(
         boolean resolved,
         @Schema(description = "How many of the caller's picks here hit, counted over the settled ones; null "
                 + "until at least one of them is settled")
-        Integer hits,
+        @Nullable Integer hits,
         @Schema(description = "Points the caller's settled picks here earned; null until at least one of them "
                 + "is settled")
-        Integer points
+        @Nullable Integer points
 ) {
 }

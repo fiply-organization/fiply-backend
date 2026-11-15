@@ -1,6 +1,7 @@
 package com.fiply.predictions.internal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 @Schema(description = "Lifetime numbers behind the statistics card on the profile.")
 public record ProfileStats(
@@ -8,7 +9,7 @@ public record ProfileStats(
         @Schema(description = "Points earned divided by the most the settled bets could have earned, 0..1: "
                 + "a winner-only hit on the score counts as half of an exact one. Cancelled matches are left out "
                 + "entirely, and the field is null until something is settled", example = "0.57")
-        Double accuracy,
+        @Nullable Double accuracy,
         @Schema(description = "Settled bets that earned something (result WON), a winner-only hit on the score "
                 + "and a won season market included; the per-competition rows add up to this", example = "88")
         long wonPredictions,

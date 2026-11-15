@@ -16,6 +16,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -120,11 +121,11 @@ class AdminSyncController {
 
     @Schema(description = "API-Football plan limits as of the provider's last answer; all null before the first one.")
     record QuotaView(
-            @Schema(description = "Requests left today", example = "4870") Integer dayRemaining,
-            @Schema(description = "Requests per day on the plan", example = "7500") Integer dayLimit,
-            @Schema(description = "Requests left this minute", example = "295") Integer minuteRemaining,
-            @Schema(description = "Requests per minute on the plan", example = "300") Integer minuteLimit,
-            @Schema(description = "When the provider's answer carrying these numbers came in") Instant observedAt
+            @Schema(description = "Requests left today", example = "4870") @Nullable Integer dayRemaining,
+            @Schema(description = "Requests per day on the plan", example = "7500") @Nullable Integer dayLimit,
+            @Schema(description = "Requests left this minute", example = "295") @Nullable Integer minuteRemaining,
+            @Schema(description = "Requests per minute on the plan", example = "300") @Nullable Integer minuteLimit,
+            @Schema(description = "When the provider's answer carrying these numbers came in") @Nullable Instant observedAt
     ) {
     }
 
@@ -133,8 +134,8 @@ class AdminSyncController {
             @Schema(description = "Key to start it with", example = "kit-backfill") String job,
             String description,
             @Schema(description = "Running now, on any instance") boolean running,
-            @Schema(description = "Last start, scheduled or by hand; null when it never ran") OffsetDateTime lastStartedAt,
-            @Schema(description = "Default limits of a backfill; null for any other job") LimitsView limits
+            @Schema(description = "Last start, scheduled or by hand; null when it never ran") @Nullable OffsetDateTime lastStartedAt,
+            @Schema(description = "Default limits of a backfill; null for any other job") @Nullable LimitsView limits
     ) {
     }
 
@@ -160,7 +161,7 @@ class AdminSyncController {
     @Schema(description = "A job started in the background.")
     record SyncRunView(
             @Schema(example = "kit-backfill") String job,
-            @Schema(description = "Limits this run uses; null for a job that is not a backfill") LimitsView limits
+            @Schema(description = "Limits this run uses; null for a job that is not a backfill") @Nullable LimitsView limits
     ) {
     }
 }

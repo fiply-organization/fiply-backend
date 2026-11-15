@@ -1,6 +1,7 @@
 package com.fiply.football;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -18,7 +19,7 @@ public record FixtureForm(
         TeamForm away,
         HeadToHead headToHead,
         @Schema(description = "Provider comparison, null when it has not published one for this match")
-        MatchPotential potential,
+        @Nullable MatchPotential potential,
         @Schema(description = "Competitions the two teams have recent matches in, for the filter chips. "
                 + "Always the unfiltered set, so narrowing by competition does not shrink the chips")
         List<CompetitionRef> availableCompetitions
@@ -58,13 +59,13 @@ public record FixtureForm(
             @Schema(description = "Competition apiId") long competitionApiId,
             String competitionName,
             @Schema(description = "Competition logo URL, null when the provider has none")
-            String competitionLogo,
+            @Nullable String competitionLogo,
             TeamInfo opponent,
             @Schema(description = "True when the team of this list played at home") boolean playedAtHome,
-            Integer goalsFor,
-            Integer goalsAgainst,
+            @Nullable Integer goalsFor,
+            @Nullable Integer goalsAgainst,
             @Schema(description = "W, D or L from the point of view of the team of this list", example = "W")
-            String outcome
+            @Nullable String outcome
     ) {
     }
 
@@ -78,12 +79,12 @@ public record FixtureForm(
     @Schema(description = "Pre-match comparison from the provider. Values are percentages that "
             + "add up to 100 across the pair.")
     public record MatchPotential(
-            Integer percentHome,
-            Integer percentDraw,
-            Integer percentAway,
+            @Nullable Integer percentHome,
+            @Nullable Integer percentDraw,
+            @Nullable Integer percentAway,
             @Schema(description = "apiId of the team the provider favours, null when it expects a draw")
-            Long favouriteTeamApiId,
-            String advice,
+            @Nullable Long favouriteTeamApiId,
+            @Nullable String advice,
             @Schema(description = "The seven comparison rows, in display order") List<Comparison> comparisons
     ) {
     }
@@ -92,8 +93,8 @@ public record FixtureForm(
     public record Comparison(
             @Schema(description = "FORM/ATTACK/DEFENCE/RESULT_FORECAST/HEAD_TO_HEAD/GOALS/FAVOURITE")
             String metric,
-            Integer home,
-            Integer away
+            @Nullable Integer home,
+            @Nullable Integer away
     ) {
     }
 }
