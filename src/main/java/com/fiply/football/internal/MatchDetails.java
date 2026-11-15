@@ -201,7 +201,7 @@ class MatchDetails {
         long away = fixture.getAwayTeam().getApiId();
         TeamKits.Defaults defaults = teamKits.defaultsOf(List.of(home, away), fixture.getSeason().getYear());
         TeamKits.MatchKits worn = TeamKits.matchKits(lineups.get(home), defaults.options(home, FixtureSide.HOME),
-                lineups.get(away), defaults.options(away, FixtureSide.AWAY));
+                lineups.get(away), defaults.options(away, FixtureSide.HOME));
         Map<Long, FixtureLineups.Kit> kits = new HashMap<>();
         kits.put(home, worn.home());
         kits.put(away, worn.away());

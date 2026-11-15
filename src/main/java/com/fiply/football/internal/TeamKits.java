@@ -16,6 +16,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.function.BiPredicate;
 import java.util.stream.Stream;
 
 @Component
@@ -43,14 +45,22 @@ class TeamKits {
                                FixtureLineup awayLineup, List<FixtureLineups.Kit> awayDefaults) {
         List<FixtureLineups.Kit> homeOptions = options(homeLineup, homeDefaults);
         List<FixtureLineups.Kit> awayOptions = options(awayLineup, awayDefaults);
+        return firstPair(homeOptions, awayOptions, KitContrast::clearlyDistinct)
+                .or(() -> firstPair(homeOptions, awayOptions, KitContrast::distinct))
+                .orElseGet(() -> new MatchKits(homeOptions.getFirst(), awayOptions.getFirst()));
+    }
+
+    private static Optional<MatchKits> firstPair(List<FixtureLineups.Kit> homeOptions,
+                                                 List<FixtureLineups.Kit> awayOptions,
+                                                 BiPredicate<FixtureLineups.Kit, FixtureLineups.Kit> apart) {
         for (FixtureLineups.Kit home : homeOptions) {
             for (FixtureLineups.Kit away : awayOptions) {
-                if (KitContrast.distinct(home, away)) {
-                    return new MatchKits(home, away);
+                if (apart.test(home, away)) {
+                    return Optional.of(new MatchKits(home, away));
                 }
             }
         }
-        return new MatchKits(homeOptions.getFirst(), awayOptions.getFirst());
+        return Optional.empty();
     }
 
     private static List<FixtureLineups.Kit> options(FixtureLineup lineup, List<FixtureLineups.Kit> defaults) {

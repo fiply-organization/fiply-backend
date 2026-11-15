@@ -151,7 +151,19 @@ class TeamKitsIntegrationTest {
     }
 
     @Test
+    void theAwaySideWearsItsHomeKitWhenItDoesNotClash() {
+        fixture(990502L, RIVAL, CLUB);
+
+        FixtureLineups lineups = footballApi.fixtureLineups(990502L).orElseThrow();
+
+        assertThat(lineups.away().kit())
+                .as("red stands clear of the rival's green, so the away side keeps its home kit")
+                .isEqualTo(kit("#E10000", "#FFFFFF", "#FFFFFF", "#E859F6", "#000000", "#E859F6"));
+    }
+
+    @Test
     void theAwaySideTakesThisSeasonsAwayKitAndAMissingNumberContrastsWithTheShirt() {
+        kit(RIVAL, 2026, "HOME", "c80000", "c80000", null, null, null, null);
         fixture(990502L, RIVAL, CLUB);
 
         FixtureLineups lineups = footballApi.fixtureLineups(990502L).orElseThrow();
@@ -184,7 +196,7 @@ class TeamKitsIntegrationTest {
         assertThat(footballApi.fixtureSquads(990504L).orElseThrow())
                 .extracting(PlayerCandidate::apiId, PlayerCandidate::shirtNumber, candidate -> candidate.kit().outfield().shirt())
                 .containsExactlyInAnyOrder(
-                        tuple(STRIKER, 9, "#0D1B5C"),
+                        tuple(STRIKER, 9, "#E10000"),
                         tuple(KEEPER, 1, "#00842C"));
     }
 
@@ -199,7 +211,7 @@ class TeamKitsIntegrationTest {
     }
 
     @Test
-    void whenTheDefaultKitsClashTheAwaySideChangesFirstAndThenTheHomeSide() {
+    void whenNeitherAwaySideKitStandsClearOfTheHomeNavyTheHomeSideChanges() {
         kit(NATION, 2026, "HOME", "18345e", "18345e", null, null, null, null);
         kit(NATION, 2026, "AWAY", "ffffff", "ffffff", null, null, null, null);
         kit(NO_KIT, 2026, "HOME", "282e60", "282e60", null, null, null, null);
@@ -209,8 +221,8 @@ class TeamKitsIntegrationTest {
         FixtureLineups lineups = footballApi.fixtureLineups(990506L).orElseThrow();
 
         assertThat(lineups.away().kit().outfield().shirt())
-                .as("both away-side kits are dark like the home navy, so the away team keeps its away kit")
-                .isEqualTo("#000000");
+                .as("both away-side kits are dark like the home navy, so the away team keeps its home kit")
+                .isEqualTo("#282E60");
         assertThat(lineups.home().kit().outfield().shirt())
                 .as("and the home team wears its other kit instead")
                 .isEqualTo("#FFFFFF");
@@ -231,6 +243,19 @@ class TeamKitsIntegrationTest {
 
         assertThat(lineups.home().kit().outfield().shirt()).isEqualTo("#E41E2C");
         assertThat(lineups.away().kit().outfield().shirt()).isEqualTo("#FFFFFF");
+    }
+
+    @Test
+    void twoRedsTheChartCouldTellApartStillCountAsAClash() {
+        kit(NATION, 2026, "HOME", "c21522", "c21522", null, null, null, null);
+        kit(NO_KIT, 2026, "HOME", "fe080a", "fe080a", null, null, null, null);
+        kit(NO_KIT, 2026, "AWAY", "f7f7f7", "f7f7f7", null, null, null, null);
+        fixture(990507L, NATION, NO_KIT);
+
+        FixtureLineups lineups = footballApi.fixtureLineups(990507L).orElseThrow();
+
+        assertThat(lineups.home().kit().outfield().shirt()).isEqualTo("#C21522");
+        assertThat(lineups.away().kit().outfield().shirt()).isEqualTo("#F7F7F7");
     }
 
     @Test
