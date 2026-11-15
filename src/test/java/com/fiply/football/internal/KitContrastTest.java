@@ -1,6 +1,7 @@
 package com.fiply.football.internal;
 
 import com.fiply.football.FixtureLineups;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -30,6 +31,18 @@ class KitContrastTest {
     @CsvSource(nullValues = "-", value = {"-, #FFFFFF", "#FFFFFF, -"})
     void aSideWithoutAShirtColourNeverPasses(String homeShirt, String awayShirt) {
         assertThat(KitContrast.distinct(kit(homeShirt, null), kit(awayShirt, null))).isFalse();
+    }
+
+    @Test
+    void twoRedsTheChartCanTellApartAreNotClearlyDistinctShirts() {
+        assertThat(KitContrast.distinct(kit("#C21522", "#C21522"), kit("#FE080A", "#FE080A"))).isTrue();
+        assertThat(KitContrast.clearlyDistinct(kit("#C21522", "#C21522"), kit("#FE080A", "#FE080A"))).isFalse();
+        assertThat(KitContrast.clearlyDistinct(kit("#C21522", "#C21522"), kit("#F7F7F7", "#F7F7F7"))).isTrue();
+    }
+
+    @Test
+    void aClearlyDistinctShirtDoesNotLeanOnTheBorder() {
+        assertThat(KitContrast.clearlyDistinct(kit("#C21522", "#C21522"), kit("#FE080A", "#F7F7F7"))).isFalse();
     }
 
     private static FixtureLineups.Kit kit(String shirt, String border) {

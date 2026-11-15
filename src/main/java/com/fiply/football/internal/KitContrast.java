@@ -13,6 +13,7 @@ final class KitContrast {
     private static final List<Lab> AVOIDED = List.of(toOklab(parse("#C2C4CE")));
     private static final double MIN_CONTRAST = 3;
     private static final double DISTINCT_DELTA_E = 0.1;
+    private static final double CLEARLY_DISTINCT_DELTA_E = 0.2;
     private static final double LIGHTNESS_STEP = 0.002;
 
     private KitContrast() {
@@ -33,6 +34,18 @@ final class KitContrast {
         }
         Rgb awayBorder = parse(outfield(away, false));
         return awayBorder != null && clearOf(toOklab(readable(awayBorder)), homeColour);
+    }
+
+    static boolean clearlyDistinct(FixtureLineups.Kit home, FixtureLineups.Kit away) {
+        Rgb homeShirt = parse(outfield(home, true));
+        Rgb awayShirt = parse(outfield(away, true));
+        if (homeShirt == null || awayShirt == null) {
+            return false;
+        }
+        Lab homeColour = toOklab(readable(homeShirt));
+        Lab awayColour = toOklab(readable(awayShirt));
+        return clearOf(homeColour, null) && clearOf(awayColour, null)
+                && deltaE(homeColour, awayColour) >= CLEARLY_DISTINCT_DELTA_E;
     }
 
     private static String outfield(FixtureLineups.Kit kit, boolean shirt) {

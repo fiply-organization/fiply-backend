@@ -289,10 +289,15 @@ w razie kolizji obwódka gości) kolory są za blisko, wraca do czerwono-żółt
 składami: domyślny granat PSG i czarny wyjazdowy Barcy po rozjaśnieniu są prawie tym samym kolorem.
 - **Kolory od dostawcy zawsze wygrywają** (decyzja usera): drużyna, której skład ma zestaw `outfield`
   z API-Football, nosi go bez zmian, nawet gdy koliduje. Zmieniać wolno tylko strój domyślny.
-- **Kolejność kandydatów:** (gospodarz home, gość away) → gość w drugim stroju → gospodarz w drugim stroju
-  z gościem w wyjazdowym → obaj w drugich. Wygrywa pierwsza para, która przechodzi test; bez takiej zostaje
+- **Kolejność kandydatów: najpierw domowy z domowym** (decyzja usera 2026-11-15): (obaj w domowych) → gość
+  w wyjazdowym → gospodarz w wyjazdowym z gościem w domowym → obaj w wyjazdowych. Gość nosi więc domowy, póki
+  ten się nie zlewa.
+- **Dwa przejścia po tej samej kolejności.** Najpierw `KitContrast.clearlyDistinct`: same koszulki, bez obwódki,
+  odległość OKLab ≥ 0,2 po tej samej korekcie co wyżej. Dopiero gdy żadna para tego nie spełnia, test aplikacji
+  (`distinct`, próg 0,1). Powód: Hiszpania–Anglia 15.11, ciemna czerwień `#C21522` i jaskrawa `#FE080A` dają
+  0,11, czyli wykres je rozróżni, ale człowiek widzi dwie czerwone koszulki. Bez pary w żadnym przejściu zostaje
   pierwsza, a aplikacja zostaje przy czerwono-żółtym.
-- **Test jest portem `teamGraphicColours` z `fiply-app/lib/teamKit.ts` 1:1** (`KitContrastTest` trzyma przypadki
+- **`distinct` jest portem `teamGraphicColours` z `fiply-app/lib/teamKit.ts` 1:1** (`KitContrastTest` trzyma przypadki
   policzone funkcją aplikacji). Zmiana progów albo tła w aplikacji wymaga tej samej zmiany tu.
 - Dotyczy `TeamLineup.kit` i kadry meczu (`PlayerCandidate.kit` w `/players`), więc koszulki i wykresy się zgadzają.
   Picker i liderzy pokazują domowy strój jak dotąd.
