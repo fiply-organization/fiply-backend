@@ -1188,7 +1188,7 @@
                 {
                   "key": "competition",
                   "value": "{{competitionId}}",
-                  "description": "Competition apiId to narrow the recent results",
+                  "description": "Competition apiId to narrow the recent results, one of availableCompetitions; any other value is ignored",
                   "disabled": true
                 }
               ],

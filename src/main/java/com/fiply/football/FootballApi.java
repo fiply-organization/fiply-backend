@@ -39,6 +39,8 @@ public interface FootballApi {
 
     Optional<SeasonInfo> season(long leagueApiId, int seasonYear);
 
+    boolean hasSeason(long leagueApiId, int seasonYear);
+
     List<SeasonInfo> seasons(Collection<CompetitionSeason> seasons);
 
     Set<Long> seasonTeamApiIds(long leagueApiId);

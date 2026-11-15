@@ -12,6 +12,7 @@ import com.fiply.football.internal.domain.LeagueRepository;
 import com.fiply.football.internal.domain.PlayerRepository;
 import com.fiply.football.internal.domain.PlayerStatisticRepository;
 import com.fiply.football.internal.domain.Season;
+import com.fiply.football.internal.domain.SeasonKickoffSpan;
 import com.fiply.football.internal.domain.SeasonRepository;
 import com.fiply.football.internal.domain.StandingRepository;
 import com.fiply.football.internal.domain.Team;
@@ -28,7 +29,6 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -105,7 +105,8 @@ class FootballApiImplCompetitionsTest {
         Season season = Season.fromApi(league, 2026, LocalDate.parse("2026-08-15"), LocalDate.parse("2027-05-25"), true);
         OffsetDateTime firstWhistle = OffsetDateTime.parse("2026-08-15T19:00:00+02:00");
         when(seasonRepository.findByLeague_ApiIdAndCurrentTrue(140L)).thenReturn(Optional.of(season));
-        when(fixtureRepository.findEarliestKickoff(season)).thenReturn(Optional.of(firstWhistle));
+        when(fixtureRepository.findKickoffSpans(List.of(season)))
+                .thenReturn(List.of(new SeasonKickoffSpan(season.getId(), firstWhistle, firstWhistle, 0L)));
 
         assertThat(api().currentSeason(140L).orElseThrow().startsAt()).isEqualTo(firstWhistle);
     }
@@ -115,8 +116,9 @@ class FootballApiImplCompetitionsTest {
         League league = league(140L, "La liga");
         Season season = Season.fromApi(league, 2026, LocalDate.parse("2026-08-15"), LocalDate.parse("2027-05-25"), true);
         when(seasonRepository.findByLeague_ApiIdAndCurrentTrue(140L)).thenReturn(Optional.of(season));
-        when(fixtureRepository.findEarliestKickoff(season))
-                .thenReturn(Optional.of(OffsetDateTime.parse("2026-09-20T19:00:00+02:00")));
+        OffsetDateTime laterKickoff = OffsetDateTime.parse("2026-09-20T19:00:00+02:00");
+        when(fixtureRepository.findKickoffSpans(List.of(season)))
+                .thenReturn(List.of(new SeasonKickoffSpan(season.getId(), laterKickoff, laterKickoff, 0L)));
 
         assertThat(api().currentSeason(140L).orElseThrow().startsAt())
                 .as("the sync began mid-season, so the oldest match we hold is not the first one")
@@ -128,7 +130,6 @@ class FootballApiImplCompetitionsTest {
         League league = league(140L, "La liga");
         Season season = Season.fromApi(league, 2026, LocalDate.parse("2026-08-15"), LocalDate.parse("2027-05-25"), true);
         when(seasonRepository.findByLeague_ApiIdAndCurrentTrue(140L)).thenReturn(Optional.of(season));
-        when(fixtureRepository.findEarliestKickoff(any())).thenReturn(Optional.empty());
 
         assertThat(api().currentSeason(140L).orElseThrow().startsAt())
                 .isEqualTo(OffsetDateTime.parse("2026-08-15T00:00:00+02:00"));

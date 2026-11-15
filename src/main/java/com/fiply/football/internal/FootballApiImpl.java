@@ -30,6 +30,7 @@ import com.fiply.football.internal.domain.FixtureRepository;
 import com.fiply.football.internal.domain.League;
 import com.fiply.football.internal.domain.LeagueRepository;
 import com.fiply.football.internal.domain.RoundTally;
+import com.fiply.football.internal.domain.SeasonKickoffSpan;
 import com.fiply.football.internal.domain.SeasonRoundKickoff;
 import com.fiply.football.internal.domain.PlayerRepository;
 import com.fiply.football.internal.domain.PlayerStatisticRepository;
@@ -261,14 +262,19 @@ public class FootballApiImpl implements FootballApi {
     public Optional<SeasonInfo> currentSeason(long leagueApiId) {
         return seasonRepository.findByLeague_ApiIdAndCurrentTrue(leagueApiId)
                 .map(season -> toSeasonInfo(season, tableShapes(List.of(season)),
-                        leaguePhaseSchedules(List.of(season))));
+                        leaguePhaseSchedules(List.of(season)), firstKickoffs(List.of(season))));
     }
 
     @Override
     public Optional<SeasonInfo> season(long leagueApiId, int seasonYear) {
         return seasonRepository.findByLeague_ApiIdAndYear(leagueApiId, seasonYear)
                 .map(season -> toSeasonInfo(season, tableShapes(List.of(season)),
-                        leaguePhaseSchedules(List.of(season))));
+                        leaguePhaseSchedules(List.of(season)), firstKickoffs(List.of(season))));
+    }
+
+    @Override
+    public boolean hasSeason(long leagueApiId, int seasonYear) {
+        return seasonRepository.existsByLeague_ApiIdAndYear(leagueApiId, seasonYear);
     }
 
     @Override
@@ -287,8 +293,9 @@ public class FootballApiImpl implements FootballApi {
         }
         Map<Long, SeasonTableShape> shapes = tableShapes(seasons);
         Map<Long, LeaguePhaseSchedule> schedules = leaguePhaseSchedules(seasons);
+        Map<Long, OffsetDateTime> kickoffs = firstKickoffs(seasons);
         return seasons.stream()
-                .map(season -> toSeasonInfo(season, shapes, schedules))
+                .map(season -> toSeasonInfo(season, shapes, schedules, kickoffs))
                 .toList();
     }
 
@@ -300,8 +307,9 @@ public class FootballApiImpl implements FootballApi {
         }
         Map<Long, SeasonTableShape> shapes = tableShapes(seasons);
         Map<Long, LeaguePhaseSchedule> schedules = leaguePhaseSchedules(seasons);
+        Map<Long, OffsetDateTime> kickoffs = firstKickoffs(seasons);
         return seasons.stream()
-                .map(season -> toSeasonInfo(season, shapes, schedules))
+                .map(season -> toSeasonInfo(season, shapes, schedules, kickoffs))
                 .toList();
     }
 
@@ -329,8 +337,14 @@ public class FootballApiImpl implements FootballApi {
                 .collect(Collectors.toMap(SeasonTableShape::seasonId, shape -> shape));
     }
 
+    private Map<Long, OffsetDateTime> firstKickoffs(Collection<Season> seasons) {
+        return fixtureRepository.findKickoffSpans(seasons).stream()
+                .collect(Collectors.toMap(SeasonKickoffSpan::seasonId, SeasonKickoffSpan::firstKickoff));
+    }
+
     private SeasonInfo toSeasonInfo(Season season, Map<Long, SeasonTableShape> shapes,
-                                    Map<Long, LeaguePhaseSchedule> schedules) {
+                                    Map<Long, LeaguePhaseSchedule> schedules,
+                                    Map<Long, OffsetDateTime> firstKickoffs) {
         boolean knockout = isKnockout(season.getLeague());
         SeasonTableShape shape = shapes.get(season.getId());
         LeaguePhaseSchedule schedule = season.getId() == null
@@ -340,7 +354,7 @@ public class FootballApiImpl implements FootballApi {
                 season.getLeague().getApiId(),
                 season.getYear(),
                 seasonLabels.of(season),
-                seasonStart(season),
+                seasonStart(season, Optional.ofNullable(firstKickoffs.get(season.getId()))),
                 shape == null ? !knockout : shape.singleTable(),
                 shape == null ? !knockout : shape.relegationZone(),
                 knockout,
@@ -374,8 +388,7 @@ public class FootballApiImpl implements FootballApi {
         return CompetitionFormat.isDecidedByFinal(league, knockoutLeagueApiIds);
     }
 
-    private OffsetDateTime seasonStart(Season season) {
-        Optional<OffsetDateTime> earliestKickoff = fixtureRepository.findEarliestKickoff(season);
+    private OffsetDateTime seasonStart(Season season, Optional<OffsetDateTime> earliestKickoff) {
         if (season.getStartDate() == null) {
             return earliestKickoff.orElse(null);
         }

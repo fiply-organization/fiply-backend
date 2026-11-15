@@ -142,8 +142,13 @@ class FixtureController {
     @EdgeCached
     @GetMapping("/{id}/form")
     FixtureForm form(@Parameter(description = "Fixture apiId") @PathVariable long id,
-                     @Parameter(description = "Competition apiId to narrow the recent results")
+                     @Parameter(description = "Competition apiId to narrow the recent results, one of "
+                             + "availableCompetitions; any other value is ignored")
                      @RequestParam(required = false) Long competition) {
+        FixtureForm form = footballApi.fixtureForm(id, null).orElseThrow(() -> new FixtureNotFoundException(id));
+        if (competition == null || form.availableCompetitions().stream().noneMatch(ref -> ref.apiId() == competition)) {
+            return form;
+        }
         return footballApi.fixtureForm(id, competition).orElseThrow(() -> new FixtureNotFoundException(id));
     }
 

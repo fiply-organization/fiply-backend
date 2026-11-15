@@ -75,7 +75,7 @@ class MatchDetails {
         long fixtureApiId = fixture.getApiId();
         Map<Long, FixtureLineup> byTeam = lineupsByTeam(fixtureApiId);
         Map<Long, FixtureLineups.Kit> kits = matchKits(fixture, byTeam);
-        Map<Long, PlayerCandidate> seasonNumbers = squad(fixture).stream()
+        Map<Long, PlayerCandidate> seasonNumbers = squad(fixture, byTeam, kits).stream()
                 .collect(Collectors.toMap(PlayerCandidate::apiId, Function.identity(), (first, second) -> first));
         return new FixtureLineups(
                 fixtureApiId,
@@ -100,7 +100,11 @@ class MatchDetails {
 
     List<PlayerCandidate> squad(Fixture fixture) {
         Map<Long, FixtureLineup> lineups = lineupsByTeam(fixture.getApiId());
-        Map<Long, FixtureLineups.Kit> kits = matchKits(fixture, lineups);
+        return squad(fixture, lineups, matchKits(fixture, lineups));
+    }
+
+    private List<PlayerCandidate> squad(Fixture fixture, Map<Long, FixtureLineup> lineups,
+                                        Map<Long, FixtureLineups.Kit> kits) {
         List<SquadEntry> entries = squadEntries(fixture, lineups);
         Set<Long> squad = entries.stream().map(SquadEntry::apiId).collect(Collectors.toSet());
         Map<Long, Long> goals = toCountMap(fixtureEventRepository.countSeasonGoalsByPlayer(fixture.getSeason(), squad));
