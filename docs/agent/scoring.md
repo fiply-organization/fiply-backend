@@ -36,6 +36,8 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
   rozstrzygnięty: status `RESOLVED` z pustym `results` i `SeasonMarketRow.resolved = true`. Bez znacznika wiersz
   w zakładce „Sezonowe” czekał na rozliczenie na zawsze. Znacznik dostaje każdy typ rynku bez zwycięzcy, także
   rynek, którego nikt nie typował. Gdy zwycięzca przyjdzie później, resolver kasuje znacznik i przelicza typy.
+  Ta sama droga domyka typ na rynku, który zniknął z oferty: spadkowicz w lidze bez spadków (np. MLS) nie dostaje
+  zwycięzcy, więc jego typy idą na `VOID` miesiąc po ostatnim meczu (#47).
 
   Tabeli **nie ma w `point_rulesets`** (kolumna `season_market_points` wypadła): rynek płaci wszędzie
   tyle samo. `/api/scoring-rules` pokazuje tabelę
