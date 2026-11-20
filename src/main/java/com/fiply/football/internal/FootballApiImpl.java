@@ -593,6 +593,7 @@ public class FootballApiImpl implements FootballApi {
                 currentSeason == null ? null : currentSeason.getYear(),
                 seasonLabels.of(currentSeason),
                 seasonId != null && shapes.containsKey(seasonId),
+                seasonId != null && shapes.containsKey(seasonId) ? shapes.get(seasonId).singleTable() : !isKnockout(league),
                 seasonId != null && withKnockout.contains(seasonId),
                 isDecidedByFinal(league),
                 currentSeason == null ? null : SeasonProgressCalculator.of(
