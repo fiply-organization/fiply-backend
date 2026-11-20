@@ -172,6 +172,20 @@ class AccountServiceTest {
     }
 
     @Test
+    void resolveOrCreate_unverifiedEmailNobodyUsesYet_createsNoAccount() {
+        when(identityRepository.findByProviderAndSubject(Provider.GOOGLE, "g-unverified")).thenReturn(Optional.empty());
+        when(userRepository.existsByEmail("victim@example.com")).thenReturn(false);
+
+        assertThatThrownBy(() -> service().resolveOrCreate(
+                new VerifiedIdentity(Provider.GOOGLE, "g-unverified", "victim@example.com", false), Language.EN))
+                .as("an account made on an address nobody proved would later swallow the real owner's code "
+                        + "sign-in, with the provider sign-in still attached")
+                .isInstanceOf(InvalidCredentialsException.class);
+        verify(userRepository, never()).save(any());
+        verify(identityRepository, never()).save(any());
+    }
+
+    @Test
     void resolveOrCreate_rejectsMissingEmailForNewIdentity() {
         when(identityRepository.findByProviderAndSubject(Provider.APPLE, "a-4")).thenReturn(Optional.empty());
 

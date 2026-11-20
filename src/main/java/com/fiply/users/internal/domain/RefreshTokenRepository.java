@@ -23,6 +23,13 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
 
     List<RefreshToken> findByUserIdAndRevokedAtIsNull(UUID userId);
 
+    @Query(value = "select 1 from users where id = :userId for update", nativeQuery = true)
+    List<Integer> lockOwner(@Param("userId") UUID userId);
+
+    @Query(value = "select 1 from users u join refresh_tokens t on t.user_id = u.id "
+            + "where t.token_hash = :tokenHash for update of u", nativeQuery = true)
+    List<Integer> lockOwnerOfToken(@Param("tokenHash") String tokenHash);
+
     @Modifying
     @Query("delete from RefreshToken t where t.userId = :userId")
     void deleteAllOfUser(@Param("userId") UUID userId);

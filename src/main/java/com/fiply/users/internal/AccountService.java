@@ -53,7 +53,7 @@ class AccountService {
         if (userRepository.existsByEmail(email)) {
             throw new IdentityConflictException("Sign in with the method you used to create this account");
         }
-        return new ResolvedAccount(createUser(email, languageOfNewcomer), true);
+        throw new InvalidCredentialsException("The provider does not vouch for the address");
     }
 
     private User createUser(String email, Language language) {

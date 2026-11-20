@@ -10,9 +10,11 @@ import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserIdentity;
 import com.fiply.users.internal.domain.UserIdentityRepository;
 import com.fiply.users.internal.domain.UserRepository;
+import com.fiply.users.internal.identity.AuthProperties;
 import com.fiply.users.internal.identity.EmailChangeTicket;
 import com.fiply.users.internal.identity.EmailCodeService;
 import com.fiply.users.internal.identity.Provider;
+import com.fiply.users.internal.identity.SuspendedAccounts;
 import com.fiply.users.internal.identity.exception.IdentityConflictException;
 import com.fiply.users.internal.identity.exception.InvalidCredentialsException;
 import com.fiply.users.internal.port.CurrentUserPort;
@@ -52,6 +54,7 @@ import static org.mockito.Mockito.when;
 class AccountUpdateServiceTest {
 
     private static final UUID PLAYER = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final UUID SESSION = UUID.fromString("11111111-1111-1111-1111-5e5510000001");
     private static final String CURRENT_EMAIL = "patryk@example.com";
     private static final String NEW_EMAIL = "patryk@new.example.com";
 
@@ -71,6 +74,8 @@ class AccountUpdateServiceTest {
     EmailLoginCodeRepository codeRepository;
     @Mock
     ApplicationEventPublisher eventPublisher;
+    @Mock
+    SuspendedAccounts suspendedAccounts;
 
     private static final Instant NOW = Instant.parse("2026-08-22T10:00:00Z");
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
@@ -85,9 +90,12 @@ class AccountUpdateServiceTest {
                 emailCodeService, emailChangeTicket, currentUserPort, clock,
                 new AccountProperties(Duration.ofDays(30), Duration.ofHours(24), Duration.ofDays(30)),
                 new AccountDeletion(identityRepository, refreshTokenRepository, codeRepository, eventPublisher, clock,
-                        List.<LedGroups>of(userId -> List.copyOf(ledWithOthers))));
+                        List.<LedGroups>of(userId -> List.copyOf(ledWithOthers)), suspendedAccounts,
+                        new AuthProperties(null, Duration.ofMinutes(15), null, null, null, null, null, null, null,
+                                null)));
         player = User.provision("patryk", CURRENT_EMAIL, Language.EN);
         lenient().when(currentUserPort.currentUserId()).thenReturn(PLAYER);
+        lenient().when(currentUserPort.currentSessionId()).thenReturn(Optional.of(SESSION));
     }
 
     private void accountExists() {
@@ -100,7 +108,7 @@ class AccountUpdateServiceTest {
     }
 
     private void currentAddressAlreadyProven() {
-        lenient().when(emailChangeTicket.isGranted(PLAYER)).thenReturn(true);
+        lenient().when(emailChangeTicket.grantedSession(PLAYER)).thenReturn(Optional.of(SESSION));
     }
 
     @Test
@@ -311,7 +319,21 @@ class AccountUpdateServiceTest {
         service.confirmCurrentEmail("123456");
 
         verify(emailCodeService).confirmCurrentEmail(CURRENT_EMAIL, "123456", PLAYER);
-        verify(emailChangeTicket).grant(PLAYER);
+        verify(emailChangeTicket).grant(PLAYER, SESSION);
+    }
+
+    @Test
+    void confirmCurrentEmail_withoutASession_spendsNoCodeAndUnlocksNothing() {
+        signsInByEmail();
+        when(currentUserPort.currentSessionId()).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.confirmCurrentEmail("123456"))
+                .isInstanceOf(EmailChangeRefusedException.class)
+                .as("the confirmation belongs to one session, so a token without one has nowhere to keep it")
+                .extracting(refused -> ((EmailChangeRefusedException) refused).reason())
+                .isEqualTo(EmailChangeRefusedException.Reason.CURRENT_EMAIL_NOT_CONFIRMED);
+
+        verifyNoInteractions(emailCodeService, emailChangeTicket);
     }
 
     @Test
@@ -324,13 +346,13 @@ class AccountUpdateServiceTest {
         assertThatThrownBy(() -> service.confirmCurrentEmail("000000"))
                 .isInstanceOf(InvalidCredentialsException.class);
 
-        verify(emailChangeTicket, never()).grant(PLAYER);
+        verify(emailChangeTicket, never()).grant(any(), any());
     }
 
     @Test
     void startEmailChange_withoutProvingTheCurrentAddress_isRefused() {
         signsInByEmail();
-        when(emailChangeTicket.isGranted(PLAYER)).thenReturn(false);
+        when(emailChangeTicket.grantedSession(PLAYER)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.startEmailChange(NEW_EMAIL))
                 .isInstanceOf(EmailChangeRefusedException.class)
@@ -361,6 +383,7 @@ class AccountUpdateServiceTest {
         RefreshToken thisPhone = RefreshToken.issue(PLAYER, "this", issued, issued.plusDays(30));
         RefreshToken otherPhone = RefreshToken.issue(PLAYER, "other", issued, issued.plusDays(30));
         when(currentUserPort.currentSessionId()).thenReturn(Optional.of(thisPhone.getId()));
+        when(emailChangeTicket.grantedSession(PLAYER)).thenReturn(Optional.of(thisPhone.getId()));
         when(refreshTokenRepository.findByUserIdAndRevokedAtIsNull(PLAYER)).thenReturn(List.of(thisPhone, otherPhone));
 
         service.confirmEmailChange(NEW_EMAIL, "123456");
@@ -459,6 +482,7 @@ class AccountUpdateServiceTest {
         verify(identityRepository).deleteAll(List.of(identity));
         verify(codeRepository).deleteAllOfUser(player.getId(), CURRENT_EMAIL);
         verify(eventPublisher).publishEvent(new UserDeletedEvent(player.getId(), NOW));
+        verify(suspendedAccounts).markDeleted(player.getId(), Duration.ofMinutes(15));
     }
 
     @Test

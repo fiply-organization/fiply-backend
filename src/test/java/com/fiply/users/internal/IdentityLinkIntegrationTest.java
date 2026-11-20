@@ -3,6 +3,7 @@ package com.fiply.users.internal;
 import com.fiply.IntegrationTest;
 import com.fiply.users.internal.identity.Provider;
 import com.fiply.users.internal.identity.VerifiedIdentity;
+import com.fiply.users.internal.identity.exception.InvalidCredentialsException;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -76,6 +77,30 @@ class IdentityLinkIntegrationTest {
     private int count(String sql, Object... args) {
         Integer value = jdbcTemplate.queryForObject(sql, Integer.class, args);
         return value == null ? 0 : value;
+    }
+
+    @Test
+    void aSuspendedAccountCannotBeMergedAwayFromANewOne() {
+        jdbcTemplate.update("update users set status = 'SUSPENDED', suspended_at = now() where id = ?", BUSY);
+        signedInAs(FRESH);
+
+        assertThatThrownBy(() -> identityLinkService.link(BUSY_GOOGLE, AccountToKeep.CURRENT))
+                .as("taking the suspended account's sign-in onto a fresh account would leave the suspension "
+                        + "on a deleted husk that no admin can act on")
+                .isInstanceOf(AccountSuspendedException.class);
+        assertThat(status(BUSY)).isEqualTo("SUSPENDED");
+        assertThat(ownerOf(Provider.GOOGLE, "google-busy")).isEqualTo(BUSY);
+    }
+
+    @Test
+    void aDeletedAccountCannotPickUpANewSignIn() {
+        jdbcTemplate.update("update users set status = 'DELETED' where id = ?", FRESH);
+        signedInAs(FRESH);
+
+        assertThatThrownBy(() -> identityLinkService.link(UNUSED_GOOGLE, null))
+                .as("a token that outlived the deletion must not give the account a lasting way back in")
+                .isInstanceOf(InvalidCredentialsException.class);
+        assertThat(count("select count(*) from user_identities where subject = 'google-new'")).isZero();
     }
 
     @Test

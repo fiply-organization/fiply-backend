@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.util.UUID;
 
 @Slf4j
@@ -13,6 +14,7 @@ import java.util.UUID;
 public class SuspendedAccounts {
 
     private static final String KEY_PREFIX = "users:suspended:";
+    private static final String DELETED = "deleted";
 
     private final StringRedisTemplate redis;
 
@@ -20,16 +22,31 @@ public class SuspendedAccounts {
         redis.opsForValue().set(KEY_PREFIX + userId, "1");
     }
 
+    public void markDeleted(UUID userId, Duration outlivingTokens) {
+        redis.opsForValue().set(KEY_PREFIX + userId, DELETED, outlivingTokens);
+    }
+
     public void clear(UUID userId) {
         redis.delete(KEY_PREFIX + userId);
     }
 
-    public boolean isSuspended(String userId) {
+    public Block blockOf(String userId) {
+        String marker;
         try {
-            return Boolean.TRUE.equals(redis.hasKey(KEY_PREFIX + userId));
+            marker = redis.opsForValue().get(KEY_PREFIX + userId);
         } catch (RuntimeException e) {
             log.warn("Suspension check failed, allowing request (fail-open): {}", e.getMessage());
-            return false;
+            return Block.NONE;
         }
+        if (marker == null) {
+            return Block.NONE;
+        }
+        return DELETED.equals(marker) ? Block.DELETED : Block.SUSPENDED;
+    }
+
+    public enum Block {
+        NONE,
+        SUSPENDED,
+        DELETED
     }
 }

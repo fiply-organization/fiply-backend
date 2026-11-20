@@ -204,6 +204,9 @@ class AccountController {
             @ApiResponse(responseCode = "409", description = "\"reason\" is BOTH_ACCOUNTS_IN_USE when both "
                     + "accounts have predictions or groups and \"keep\" was left out, or GROUPS_TO_HAND_OVER "
                     + "with \"groups\" when the account to delete runs groups with other people in them"),
+            @ApiResponse(responseCode = "403", description = "\"reason\" is ACCOUNT_SUSPENDED when the "
+                    + "sign-in belongs to a suspended account: a suspension is not escaped by merging the account "
+                    + "away"),
             @ApiResponse(responseCode = "422", description = "The id_token could not be verified, or the "
                     + "provider is EMAIL"),
             @ApiResponse(responseCode = "400", description = "Validation failed"),

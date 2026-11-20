@@ -6,6 +6,8 @@ import com.fiply.users.internal.domain.EmailLoginCodeRepository;
 import com.fiply.users.internal.domain.RefreshTokenRepository;
 import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserIdentityRepository;
+import com.fiply.users.internal.identity.AuthProperties;
+import com.fiply.users.internal.identity.SuspendedAccounts;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
@@ -25,6 +27,8 @@ class AccountDeletion {
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private final List<LedGroups> ledGroups;
+    private final SuspendedAccounts suspendedAccounts;
+    private final AuthProperties authProperties;
 
     private void requireNoGroupsToHandOver(UUID userId) {
         List<LedGroups.LedGroup> toHandOver = ledGroups.stream()
@@ -48,9 +52,11 @@ class AccountDeletion {
         UUID userId = user.getId();
         OffsetDateTime now = OffsetDateTime.now(clock);
         identityRepository.deleteAll(identityRepository.findByUserId(userId));
+        refreshTokenRepository.lockOwner(userId);
         refreshTokenRepository.findByUserIdAndRevokedAtIsNull(userId).forEach(token -> token.revoke(now));
         codeRepository.deleteAllOfUser(userId, user.getEmail());
         user.anonymize();
         eventPublisher.publishEvent(new UserDeletedEvent(userId, now.toInstant()));
+        AfterCommit.updateAccountMarker(() -> suspendedAccounts.markDeleted(userId, authProperties.accessTtl()));
     }
 }

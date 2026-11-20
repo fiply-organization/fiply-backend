@@ -61,7 +61,7 @@ public class IdentityLinkService {
     }
 
     private User attach(UUID currentId, VerifiedIdentity identity, AccountToKeep keep) {
-        User current = load(currentId);
+        User current = linkable(load(currentId));
         Optional<UserIdentity> existing =
                 identityRepository.findByProviderAndSubject(identity.provider(), identity.subject());
         if (existing.isEmpty()) {
@@ -73,7 +73,7 @@ public class IdentityLinkService {
         if (otherId.equals(currentId)) {
             return current;
         }
-        User other = load(otherId);
+        User other = linkable(load(otherId));
         boolean keepCurrent = keepsCurrent(currentId, otherId, keep);
         User kept = keepCurrent ? current : other;
         User dropped = keepCurrent ? other : current;
@@ -113,6 +113,16 @@ public class IdentityLinkService {
         identityRepository.flush();
         moving.forEach(identity -> identityRepository.save(
                 UserIdentity.link(to, identity.getProvider(), identity.getSubject(), identity.getEmail())));
+    }
+
+    private static User linkable(User user) {
+        if (user.isSuspended()) {
+            throw new AccountSuspendedException(user.getId());
+        }
+        if (user.isDeleted()) {
+            throw new InvalidCredentialsException("The account is deleted");
+        }
+        return user;
     }
 
     private User load(UUID userId) {

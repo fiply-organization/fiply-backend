@@ -52,6 +52,13 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
   uwierzytelnienie) odrzuca żądania z access tokenem wydanym przed blokadą — po znaczniku w Redisie, nie po bazie,
   żeby nie dokładać zapytania do każdego żądania. **Filtrów servletu nie łapie `webAppContextSetup` w MockMvc**:
   test musi go dodać przez `addFilters` (`AdminAccountIntegrationTest`).
+  Ten sam klucz (`users:suspended:{id}`) z wartością `deleted` i TTL równym TTL access tokenu stawia
+  **usunięcie konta** (§7e) — filtr odpowiada wtedy 401 z `reason: ACCOUNT_DELETED`. Usunięcie przez admina
+  nadpisuje znacznik zawieszenia, zamiast go kasować, więc stary token zawieszonego gracza nie ożywa.
+  `TokenService` nie wydaje tokenów także kontu `DELETED` (refresh następcy, który przeżył usunięcie).
+  Łączenie tożsamości (`IdentityLinkService`) odmawia, gdy którekolwiek z kont jest zawieszone
+  (403 `ACCOUNT_SUSPENDED`) albo usunięte — inaczej zawieszony gracz przenosił logowanie Google na nowe konto,
+  a stare znikało razem z zawieszeniem (audyt 2026-11-21).
 - **ADMIN-a nadaje i odbiera inny admin w panelu, potwierdzając kodem z własnego maila** (od 2026-11-05,
   `PUT /api/admin/users/{id}/role` z kodem z `POST /api/admin/role-changes/code`, cel kodu `ADMIN_ROLE`).
   Kod idzie do **nadającego**, nie do awansowanego: przejęta sesja admina sama nikogo nie awansuje. Nikt nie zmienia
@@ -107,6 +114,11 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
    `findByTokenHash` bierze `PESSIMISTIC_WRITE`, bo bez blokady dwa równoległe odświeżenia tym
    samym tokenem widzą go jako aktywny i **tworzą dwie żywe rodziny**, po czym detekcja nie
    odpali się już nigdy. Nie zdejmuj żadnego z tych dwóch.
+   **Trzecia (audyt 2026-11-21): blokada wiersza gracza.** `rotate` najpierw blokuje wiersz `users` właściciela
+   tokenu (`lockOwnerOfToken`), a każde masowe unieważnianie (usunięcie konta, zawieszenie, wylogowanie innych
+   urządzeń przy zmianie adresu) robi to samo (`lockOwner`), zanim przeczyta aktywne tokeny. Bez tego
+   unieważnianie czytało migawkę sprzed commitu równoległej rotacji i następca zostawał żywy
+   (`RefreshRevocationRaceIntegrationTest`). Kolejność blokad jest zawsze ta sama: najpierw gracz, potem tokeny.
    **Okno łaski (K88, 2026-10-13):** zużyty token pokazany ponownie w ciągu `auth.refresh-reuse-grace`
    (30 s) od swojej rotacji, gdy jego następca **nie był jeszcze użyty**, nie jest kradzieżą, tylko
    powtórką klienta, który zginął przed zapisaniem odpowiedzi: następca jest unieważniany i wydajemy
@@ -219,7 +231,11 @@ wyprowadzała adres z konta bez dotykania skrzynki właściciela. Trzy rzeczy, k
   Gdyby leciał jako `EMAIL_CHANGE`, dałby się podać w kroku 4 jako potwierdzenie „nowego" adresu
   równego obecnemu; gdyby jako `LOGIN` — byłby kodem logowania. To ta sama zasada co niżej w pkt 1.
 - **Zgoda mieszka w Redisie i wygasa sama** (`EmailChangeTicket`, `app.auth.email-change-ttl`,
-  domyślnie 30 min), a krok 4 ją **zużywa**, więc druga zmiana zaczyna się od nowa. Lookup jest
+  domyślnie 30 min), a krok 4 ją **zużywa**, więc druga zmiana zaczyna się od nowa. **Zgoda należy do
+  sesji, nie do gracza** (audyt 2026-11-21): bilet pamięta `sid` sesji, która potwierdziła obecny adres,
+  a kroki 3–4 przechodzą tylko z tej sesji albo z jej następcy po łańcuchu `rotated_to` (access token
+  odświeża się w trakcie 30 minut). Wcześniej skradziona sesja mogła poczekać, aż właściciel sam
+  potwierdzi adres, i przepiąć go na swój. Token bez `sid` nie potwierdzi adresu wcale. Lookup jest
   **fail-closed**: przy niedostępnym Redisie zmiana adresu jest odmawiana, a nie przepuszczana —
   to warunek autoryzacji, nie licznik (rate-limity fail-open, bo tam koszt błędu jest odwrotny).
 - **Konto społecznościowe nie zmienia adresu w ogóle.** Wszystkie cztery kroki wymagają tożsamości
@@ -646,9 +662,12 @@ niżej. Sprawdzenie i zdarzenie to dwa momenty, więc między nimi ktoś może d
 gracz był sam; wtedy `groups` przy sprzątaniu **przekazuje ją najdłużej obecnemu członkowi**, zamiast
 ją kasować albo zostawiać bez właściciela. To siatka bezpieczeństwa, nie ścieżka, którą obsługuje front.
 
-**Świadoma luka:** access token żyje do 15 minut, więc usunięte konto może jeszcze przez ten czas
-wołać API. Refresh jest już rewokowany, więc sesja nie przedłuży się ani o minutę.
-Zamknięcie tej szpary wymaga listy unieważnionych tokenów — do zrobienia, gdy ktoś uzna, że warto.
+**Access token usuniętego konta przestaje działać od razu** (audyt 2026-11-21, wcześniej „świadoma luka”
+15 minut). Po commicie usunięcia `SuspendedAccounts.markDeleted` stawia znacznik z TTL access tokenu, a
+`SuspendedAccountFilter` odbija nim każde żądanie (401 `ACCOUNT_DELETED`). Bez tego przez kwadrans dało się
+ponownie zarejestrować urządzenie, zapisać ustawienia czy zgłosić gracza, a sprzątanie na `UserDeletedEvent`
+już się odbyło, więc te wiersze zostawały na zawsze. Znacznik jest fail-open jak zawieszenie: przy
+niedostępnym Redisie wraca stara szpara, nic więcej.
 
 **Porzucone rejestracje sprząta serwer** (decyzja usera 2026-10-11). Od tej daty „Anuluj” na kroku nazwy w
 aplikacji tylko wylogowuje (`POST /api/auth/logout`), a konto z wygenerowaną nazwą zostaje. Nocny
