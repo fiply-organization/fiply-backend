@@ -1,6 +1,7 @@
 package com.fiply.football.internal.sync;
 
 import com.fiply.IntegrationTest;
+import com.fiply.football.CompetitionInfo;
 import com.fiply.football.FootballApi;
 import com.fiply.football.internal.client.dto.common.TeamRef;
 import com.fiply.football.internal.client.dto.standing.StandingsResponseDto;
@@ -9,6 +10,7 @@ import com.fiply.football.internal.domain.SeasonRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.CacheManager;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
 
@@ -36,6 +38,9 @@ class StandingShapeIntegrationTest {
     @Autowired
     JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    CacheManager cacheManager;
+
     @AfterEach
     void restoreSeededTable() {
         jdbcTemplate.update("update standings set group_label = 'Season League' where season_id = 910001");
@@ -49,6 +54,14 @@ class StandingShapeIntegrationTest {
                 description,
                 new StandingsResponseDto.Standing.Stats(10, 5, 2, 3,
                         new StandingsResponseDto.Standing.Stats.Goals(15, 12)));
+    }
+
+    private CompetitionInfo competition() {
+        cacheManager.getCache("catalog-competitions").clear();
+        return footballApi.competitions().stream()
+                .filter(competition -> competition.apiId() == LEAGUE)
+                .findFirst()
+                .orElseThrow();
     }
 
     private Season currentSeason() {
@@ -71,6 +84,7 @@ class StandingShapeIntegrationTest {
                         + "look like a cup and silently withdrew its winner and relegation markets")
                 .isTrue();
         assertThat(footballApi.currentSeason(LEAGUE).orElseThrow().relegationZone()).isTrue();
+        assertThat(competition().singleTable()).isTrue();
     }
 
     @Test
@@ -81,5 +95,8 @@ class StandingShapeIntegrationTest {
 
         assertThat(footballApi.currentSeason(LEAGUE).orElseThrow().singleTable()).isFalse();
         assertThat(footballApi.currentSeason(LEAGUE).orElseThrow().relegationZone()).isFalse();
+        assertThat(competition().singleTable())
+                .as("the competition tab reads this to show groups instead of one table")
+                .isFalse();
     }
 }

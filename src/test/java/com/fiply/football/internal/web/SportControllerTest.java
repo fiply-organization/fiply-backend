@@ -48,7 +48,7 @@ class SportControllerTest {
     void competitions_returnsFootballCompetitions() throws Exception {
         when(footballApi.competitions()).thenReturn(List.of(
                 new CompetitionInfo(1001L, "Mock League A", "League", "logoA", "Mockland", "flagA", 2026,
-                        "26/27", true, false, false,
+                        "26/27", true, true, false, false,
                         new SeasonProgress(0.66, 25, 38, null, null, LocalDate.parse("2026-08-15"),
                                 LocalDate.parse("2027-05-30")), 2025, "25/26", false)
         ));
@@ -71,7 +71,7 @@ class SportControllerTest {
     void catalogue_carriesEachSportWithItsCompetitions() throws Exception {
         when(footballApi.competitions()).thenReturn(List.of(
                 new CompetitionInfo(1001L, "Mock League A", "League", "logoA", "Mockland", "flagA", 2026,
-                        "26/27", true, false, false, null, 2025, "25/26", false)
+                        "26/27", true, true, false, false, null, 2025, "25/26", false)
         ));
 
         mockMvc.perform(get("/api/sports/catalogue"))

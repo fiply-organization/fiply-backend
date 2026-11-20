@@ -18,6 +18,11 @@ public record CompetitionInfo(
                 + "something to show. Read this rather than type: the provider calls both the Champions League "
                 + "and a domestic cup a Cup, which says nothing about what has been published")
         boolean hasTable,
+        @Schema(description = "True when the current season is played in one table, false for a group stage "
+                + "such as the World Cup's or the Nations League's, where rank restarts in every group. Counted "
+                + "from the distinct groupLabel values of the published table; before it is published this falls "
+                + "back to the competition type, so a cup reads false")
+        boolean singleTable,
         @Schema(description = "True when the current season already has knockout fixtures, named by the "
                 + "provider's round. False before the bracket is drawn, which is the honest answer: we "
                 + "learn the rounds from the fixtures themselves")

@@ -80,10 +80,10 @@ class CatalogCacheTest {
     @Test
     void competitionsSurviveTheRoundTrip() {
         List<CompetitionInfo> competitions = List.of(
-                new CompetitionInfo(106L, "Ekstraklasa", "League", "logo", "Poland", "flag", 2026, "26/27", true,
+                new CompetitionInfo(106L, "Ekstraklasa", "League", "logo", "Poland", "flag", 2026, "26/27", true, true,
                         false, false, new SeasonProgress(0.4, 14, 34, null, null, LocalDate.parse("2026-07-18"),
                         LocalDate.parse("2027-05-23")), 2025, "25/26", false),
-                new CompetitionInfo(1L, "World Cup", "Cup", null, "World", null, null, null, false, false, true,
+                new CompetitionInfo(1L, "World Cup", "Cup", null, "World", null, null, null, false, false, false, true,
                         null, null, null, true));
 
         assertThat(roundTrip("catalog-competitions", competitions)).isEqualTo(competitions);
