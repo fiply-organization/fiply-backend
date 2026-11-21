@@ -58,7 +58,9 @@ class AuthController {
     @Parameter(in = ParameterIn.HEADER, name = RefreshCookie.TRANSPORT_HEADER,
             description = "Set to \"cookie\" to receive the refresh token as an HttpOnly cookie")
     @ApiResponses({
-            @ApiResponse(responseCode = "401", description = "Invalid or untrusted identity token"),
+            @ApiResponse(responseCode = "401", description = "Invalid or untrusted identity token, or the "
+                    + "provider does not vouch for the address (email_verified is not true) and no account uses "
+                    + "it yet: an unproven address never starts an account"),
             @ApiResponse(responseCode = "409", description = "The provider does not vouch for the address "
                     + "(email_verified is not true) and an account with that address already exists, so it is "
                     + "not linked: sign in with the method that created the account"),

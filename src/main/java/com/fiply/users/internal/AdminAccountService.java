@@ -6,13 +6,10 @@ import com.fiply.users.internal.domain.UserGlobalRole;
 import com.fiply.users.internal.domain.UserRepository;
 import com.fiply.users.internal.identity.SuspendedAccounts;
 import com.fiply.users.internal.port.CurrentUserPort;
-import com.fiply.shared.LogMasking;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -35,8 +32,9 @@ public class AdminAccountService {
         User user = actionableAccount(userId);
         OffsetDateTime now = OffsetDateTime.now(clock);
         user.suspend(reason == null || reason.isBlank() ? null : reason.trim(), now);
+        refreshTokenRepository.lockOwner(userId);
         refreshTokenRepository.findByUserIdAndRevokedAtIsNull(userId).forEach(token -> token.revoke(now));
-        afterCommit(() -> suspendedAccounts.mark(userId));
+        AfterCommit.updateAccountMarker(() -> suspendedAccounts.mark(userId));
         log.info("Admin {} suspended account {}", currentUserPort.currentUserId(), userId);
     }
 
@@ -44,7 +42,7 @@ public class AdminAccountService {
     public void reinstate(UUID userId) {
         User user = actionableAccount(userId);
         user.reinstate();
-        afterCommit(() -> suspendedAccounts.clear(userId));
+        AfterCommit.updateAccountMarker(() -> suspendedAccounts.clear(userId));
         log.info("Admin {} reinstated account {}", currentUserPort.currentUserId(), userId);
     }
 
@@ -52,7 +50,6 @@ public class AdminAccountService {
     public void delete(UUID userId) {
         User user = actionableAccount(userId);
         accountDeletion.deleteHandingGroupsOn(user);
-        afterCommit(() -> suspendedAccounts.clear(userId));
         log.info("Admin {} deleted account {}", currentUserPort.currentUserId(), userId);
     }
 
@@ -71,19 +68,5 @@ public class AdminAccountService {
                     "Another admin's account is changed in the database, not here");
         }
         return user;
-    }
-
-    private static void afterCommit(Runnable action) {
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                try {
-                    action.run();
-                } catch (RuntimeException e) {
-                    log.error("Committed account change but could not update the suspension marker: {}",
-                            LogMasking.describe(e));
-                }
-            }
-        });
     }
 }

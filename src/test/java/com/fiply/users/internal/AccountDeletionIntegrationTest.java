@@ -1,6 +1,7 @@
 package com.fiply.users.internal;
 
 import com.fiply.IntegrationTest;
+import com.fiply.users.internal.identity.SuspendedAccounts;
 import com.fiply.shared.LedGroups;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterEach;
@@ -38,6 +39,9 @@ class AccountDeletionIntegrationTest {
     @Autowired
     JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    SuspendedAccounts suspendedAccounts;
+
     @BeforeEach
     void signInAsTheLeavingPlayer() {
         signedInAs(LEAVING);
@@ -62,6 +66,7 @@ class AccountDeletionIntegrationTest {
             }
         }
         SecurityContextHolder.clearContext();
+        suspendedAccounts.clear(LEAVING);
     }
 
     private int count(String sql, Object... args) {
@@ -88,6 +93,10 @@ class AccountDeletionIntegrationTest {
                 .isZero();
         assertThat(count("select count(*) from refresh_tokens where user_id = ? and revoked_at is null", LEAVING))
                 .isZero();
+        assertThat(suspendedAccounts.blockOf(LEAVING.toString()))
+                .as("the access token still has minutes to live, and with it the account would grow back the "
+                        + "devices and settings the deletion just erased")
+                .isEqualTo(SuspendedAccounts.Block.DELETED);
     }
 
     @Test

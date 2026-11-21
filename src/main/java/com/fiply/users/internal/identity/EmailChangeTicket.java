@@ -6,6 +6,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
+import java.util.Optional;
 import java.util.UUID;
 
 @Slf4j
@@ -19,16 +20,16 @@ public class EmailChangeTicket {
     private final StringRedisTemplate redis;
     private final AuthProperties properties;
 
-    public void grant(UUID userId) {
-        redis.opsForValue().set(key(userId), "1", ttl());
+    public void grant(UUID userId, UUID sessionId) {
+        redis.opsForValue().set(key(userId), sessionId.toString(), ttl());
     }
 
-    public boolean isGranted(UUID userId) {
+    public Optional<UUID> grantedSession(UUID userId) {
         try {
-            return Boolean.TRUE.equals(redis.hasKey(key(userId)));
+            return Optional.ofNullable(redis.opsForValue().get(key(userId))).map(UUID::fromString);
         } catch (RuntimeException e) {
             log.warn("Email change ticket lookup failed, refusing the change (fail-closed): {}", e.getMessage());
-            return false;
+            return Optional.empty();
         }
     }
 

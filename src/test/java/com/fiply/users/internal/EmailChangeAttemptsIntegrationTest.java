@@ -2,6 +2,7 @@ package com.fiply.users.internal;
 
 import com.fiply.IntegrationTest;
 import com.fiply.users.internal.identity.EmailChangeTicket;
+import com.fiply.users.internal.identity.Tokens;
 import com.fiply.users.internal.identity.exception.InvalidCredentialsException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +26,7 @@ class EmailChangeAttemptsIntegrationTest {
     private static final UUID CODE_ID = UUID.fromString("94c00000-0000-0000-0000-0000000000ff");
     private static final UUID IDENTITY_ID = UUID.fromString("94d00000-0000-0000-0000-0000000000ff");
     private static final String NEW_EMAIL = "brand-new@example.com";
+    private static final UUID SESSION = UUID.fromString("94e00000-0000-0000-0000-00000000c0c0");
     private static final String CODE_HASH =
             "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92";
 
@@ -59,11 +61,12 @@ class EmailChangeAttemptsIntegrationTest {
         Jwt jwt = Jwt.withTokenValue("test-token")
                 .header("alg", "none")
                 .subject(PLAYER.toString())
+                .claim(Tokens.SESSION_CLAIM, SESSION.toString())
                 .issuedAt(Instant.now())
                 .expiresAt(Instant.now().plusSeconds(300))
                 .build();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
-        emailChangeTicket.grant(PLAYER);
+        emailChangeTicket.grant(PLAYER, SESSION);
     }
 
     @AfterEach

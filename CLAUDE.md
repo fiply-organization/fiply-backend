@@ -122,7 +122,8 @@ Streszczenie — uzasadnienia i wyjątki w plikach z mapy.
   **Pułapka `*`**: łapie dokładnie jeden segment, także literalne rodzeństwo `{id}` (stąd `/api/me/fixtures/days`).
 - Reguły ról stawiaj w `SecurityConfig`, nie `@PreAuthorize`. ADMIN-a nadaje inny admin w panelu, potwierdzając kodem
   ze **swojego** maila (`AdminRoleService`); `/api/admin/**` sprawdza rolę w bazie przy każdym żądaniu (`AdminRoleFilter`).
-- Refresh: rotacja + reuse-detection; **nie zdejmuj** `noRollbackFor` na `rotate` ani `PESSIMISTIC_WRITE` na `findByTokenHash`.
+- Refresh: rotacja + reuse-detection; **nie zdejmuj** `noRollbackFor` na `rotate`, `PESSIMISTIC_WRITE` na `findByTokenHash`
+  ani blokady wiersza gracza (`lockOwner*`) przed rotacją i masowym unieważnianiem.
 - Bez `@Transactional` wokół wywołań zdalnych (JWKS, SMTP, FCM); push idzie **po commicie**.
 - Adres e-mail normalizuj tam, gdzie wchodzi; endpointy kodów nie zdradzają istnienia konta.
 - Akcja stawiająca gracza przed innymi sprawdza `hasChosenNickname` (409 `NICKNAME_REQUIRED`).

@@ -4,6 +4,7 @@ import com.fiply.IntegrationTest;
 import com.fiply.users.internal.domain.UserRepository;
 import com.fiply.users.internal.domain.UserStatus;
 import com.fiply.users.internal.identity.AuthTokens;
+import com.fiply.users.internal.identity.SuspendedAccounts;
 import com.fiply.users.internal.identity.token.TokenService;
 import jakarta.servlet.Filter;
 import org.junit.jupiter.api.AfterEach;
@@ -40,6 +41,7 @@ class AdminAccountIntegrationTest {
     private static final UUID TARGET = UUID.fromString("b2e00000-0000-0000-0000-000000000002");
     private static final UUID PEER = UUID.fromString("b2e00000-0000-0000-0000-000000000003");
     private static final UUID GONE = UUID.fromString("b2e00000-0000-0000-0000-000000000004");
+    private static final UUID BANNED = UUID.fromString("b2e00000-0000-0000-0000-000000000005");
 
     @Autowired
     AdminAccountService adminAccountService;
@@ -60,6 +62,9 @@ class AdminAccountIntegrationTest {
     @Qualifier("suspendedAccountFilter")
     Filter suspendedAccountFilter;
 
+    @Autowired
+    SuspendedAccounts suspendedAccounts;
+
     @AfterEach
     void cleanUp() {
         SecurityContextHolder.clearContext();
@@ -69,6 +74,8 @@ class AdminAccountIntegrationTest {
         }
         SecurityContextHolder.clearContext();
         jdbcTemplate.update("delete from refresh_tokens where user_id = ?", TARGET);
+        jdbcTemplate.update("delete from users where id = ?", BANNED);
+        suspendedAccounts.clear(BANNED);
     }
 
     private void signedInAs(UUID userId) {
@@ -123,6 +130,27 @@ class AdminAccountIntegrationTest {
         assertThatThrownBy(() -> adminAccountService.delete(GONE))
                 .isInstanceOfSatisfying(AdminActionRefusedException.class, e ->
                         assertThat(e.reason()).isEqualTo(AdminActionRefusedException.Reason.ACCOUNT_DELETED));
+    }
+
+    @Test
+    void deletingASuspendedAccountKeepsItsOldTokenOut() throws Exception {
+        jdbcTemplate.update("""
+                insert into users (id, login, email, role, status, points, created_at, updated_at)
+                values (?, 'adm_banned', 'adm_banned@example.com', 'USER', 'ACTIVE', 0, now(), now())
+                """, BANNED);
+        signedInAs(BOSS);
+        adminAccountService.suspend(BANNED, "cheating");
+        adminAccountService.delete(BANNED);
+
+        MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .addFilters(suspendedAccountFilter)
+                .build();
+        mockMvc.perform(get("/api/me/account")
+                        .with(jwt().jwt(token -> token.subject(BANNED.toString()))
+                                .authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.reason").value("ACCOUNT_DELETED"));
     }
 
     @Test

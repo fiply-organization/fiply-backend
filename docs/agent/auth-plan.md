@@ -23,6 +23,8 @@
   w nowej tabeli `user_identities`. **[ZROBIONE w sprzątaniu]**
 - **D5** — Linkowanie kont po **zweryfikowanym mailu** (Google/Apple/magic link dają
   verified email → dopięcie tożsamości do istniejącego usera, nie duplikat).
+  Niezweryfikowany adres (`email_verified` ≠ true) **nie zakłada konta wcale** (401; audyt 2026-11-21):
+  założone na cudzy adres przejmowałoby później logowanie kodem prawdziwego właściciela.
 - **D6** — `login` auto-generowany z maila/imienia + deduplikacja; zmiana w onboardingu.
 - **D7** — Apple/Google: weryfikacja natywnego `id_token` po JWKS dostawcy
   (bez token-exchange, bez Apple client-secret-JWT).

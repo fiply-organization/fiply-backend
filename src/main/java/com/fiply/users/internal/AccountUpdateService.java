@@ -1,6 +1,7 @@
 package com.fiply.users.internal;
 
 import com.fiply.users.Avatar;
+import com.fiply.users.internal.domain.RefreshToken;
 import com.fiply.users.internal.domain.RefreshTokenRepository;
 import com.fiply.users.internal.domain.Language;
 import com.fiply.users.internal.domain.User;
@@ -21,12 +22,15 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class AccountUpdateService {
+
+    private static final int MAX_ROTATIONS_DURING_CHANGE = 64;
 
     private final UserRepository userRepository;
     private final UserIdentityRepository identityRepository;
@@ -91,8 +95,9 @@ public class AccountUpdateService {
     public void confirmCurrentEmail(String code) {
         UUID userId = currentUserPort.currentUserId();
         requireOwnEmailIdentity(userId);
+        UUID sessionId = currentSession();
         emailCodeService.confirmCurrentEmail(load(userId).getEmail(), code, userId);
-        emailChangeTicket.grant(userId);
+        emailChangeTicket.grant(userId, sessionId);
     }
 
     public void startEmailChange(String email) {
@@ -125,6 +130,7 @@ public class AccountUpdateService {
 
     private void signOutOtherDevices(UUID userId, UUID keep) {
         OffsetDateTime now = OffsetDateTime.now(clock);
+        refreshTokenRepository.lockOwner(userId);
         refreshTokenRepository.findByUserIdAndRevokedAtIsNull(userId).stream()
                 .filter(token -> !token.getId().equals(keep))
                 .forEach(token -> token.revoke(now));
@@ -137,8 +143,32 @@ public class AccountUpdateService {
         }
     }
 
+    private boolean sameSession(UUID userId, UUID confirmedBy, UUID current) {
+        UUID link = confirmedBy;
+        for (int hop = 0; hop < MAX_ROTATIONS_DURING_CHANGE && link != null; hop++) {
+            if (link.equals(current)) {
+                return true;
+            }
+            link = refreshTokenRepository.findById(link)
+                    .filter(token -> token.getUserId().equals(userId))
+                    .map(RefreshToken::getRotatedTo)
+                    .orElse(null);
+        }
+        return false;
+    }
+
+    private UUID currentSession() {
+        return currentUserPort.currentSessionId().orElseThrow(() -> new EmailChangeRefusedException(
+                EmailChangeRefusedException.Reason.CURRENT_EMAIL_NOT_CONFIRMED,
+                "This sign-in carries no session, so it cannot hold the confirmation"));
+    }
+
     private void requireConfirmedCurrentEmail(UUID userId) {
-        if (!emailChangeTicket.isGranted(userId)) {
+        Optional<UUID> session = currentUserPort.currentSessionId();
+        boolean granted = session.isPresent() && emailChangeTicket.grantedSession(userId)
+                .map(confirmedBy -> sameSession(userId, confirmedBy, session.get()))
+                .orElse(false);
+        if (!granted) {
             throw new EmailChangeRefusedException(EmailChangeRefusedException.Reason.CURRENT_EMAIL_NOT_CONFIRMED,
                     "Confirm the address currently on the account first");
         }

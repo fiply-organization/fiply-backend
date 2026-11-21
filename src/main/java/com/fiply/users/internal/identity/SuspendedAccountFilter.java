@@ -23,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 class SuspendedAccountFilter extends OncePerRequestFilter {
 
     static final String REASON = "ACCOUNT_SUSPENDED";
+    static final String DELETED_REASON = "ACCOUNT_DELETED";
 
     private final SuspendedAccounts suspendedAccounts;
     private final ObjectMapper objectMapper;
@@ -31,16 +32,23 @@ class SuspendedAccountFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication instanceof JwtAuthenticationToken token
-                && suspendedAccounts.isSuspended(token.getToken().getSubject())) {
-            ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "The account is suspended");
-            problem.setProperty("reason", REASON);
-            response.setStatus(HttpStatus.FORBIDDEN.value());
-            response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            objectMapper.writeValue(response.getWriter(), problem);
-            return;
+        SuspendedAccounts.Block block = authentication instanceof JwtAuthenticationToken token
+                ? suspendedAccounts.blockOf(token.getToken().getSubject())
+                : SuspendedAccounts.Block.NONE;
+        switch (block) {
+            case SUSPENDED -> refuse(response, HttpStatus.FORBIDDEN, "The account is suspended", REASON);
+            case DELETED -> refuse(response, HttpStatus.UNAUTHORIZED, "The account is deleted", DELETED_REASON);
+            case NONE -> chain.doFilter(request, response);
         }
-        chain.doFilter(request, response);
+    }
+
+    private void refuse(HttpServletResponse response, HttpStatus status, String detail, String reason)
+            throws IOException {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setProperty("reason", reason);
+        response.setStatus(status.value());
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        objectMapper.writeValue(response.getWriter(), problem);
     }
 }

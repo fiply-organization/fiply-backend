@@ -36,7 +36,9 @@ class RefreshTokenService {
     @Transactional(noRollbackFor = InvalidCredentialsException.class)
     Rotation rotate(String rawToken) {
         OffsetDateTime now = OffsetDateTime.now(clock);
-        RefreshToken current = repository.findByTokenHash(Tokens.sha256Hex(rawToken))
+        String tokenHash = Tokens.sha256Hex(rawToken);
+        repository.lockOwnerOfToken(tokenHash);
+        RefreshToken current = repository.findByTokenHash(tokenHash)
                 .orElseThrow(() -> {
                     log.info("Refresh refused: unknown token");
                     return new InvalidCredentialsException("Invalid refresh token");
