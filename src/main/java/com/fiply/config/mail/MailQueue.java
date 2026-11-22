@@ -23,6 +23,7 @@ public class MailQueue {
 
     private final MailOutbox outbox;
     private final TaskExecutor executor;
+    private final TaskExecutor codeExecutor;
     private final int attempts;
     private final Duration retryDelay;
     private final Clock clock;
@@ -33,11 +34,13 @@ public class MailQueue {
     private final AtomicReference<Instant> lastFailedAt = new AtomicReference<>();
 
     public MailQueue(MailOutbox outbox, @Qualifier("mailExecutor") TaskExecutor executor,
+                     @Qualifier("codeMailExecutor") TaskExecutor codeExecutor,
                      @Value("${app.mail.queue.attempts:3}") int attempts,
                      @Value("${app.mail.queue.retry-delay:2s}") Duration retryDelay,
                      Clock clock) {
         this.outbox = outbox;
         this.executor = executor;
+        this.codeExecutor = codeExecutor;
         this.attempts = Math.max(1, attempts);
         this.retryDelay = retryDelay;
         this.clock = clock;
@@ -45,12 +48,20 @@ public class MailQueue {
     }
 
     public Stats stats() {
-        int waiting = executor instanceof ThreadPoolTaskExecutor pool ? pool.getQueueSize() : 0;
+        int waiting = waiting(executor) + waiting(codeExecutor);
         return new Stats(sent.get(), failed.get(), lastSentAt.get(), lastFailedAt.get(), waiting, countingSince);
     }
 
     public void enqueue(BrandedMail mail) {
         executor.execute(() -> deliver(mail));
+    }
+
+    public void enqueueCode(BrandedMail mail) {
+        codeExecutor.execute(() -> deliver(mail));
+    }
+
+    private static int waiting(TaskExecutor executor) {
+        return executor instanceof ThreadPoolTaskExecutor pool ? pool.getQueueSize() : 0;
     }
 
     void deliver(BrandedMail mail) {

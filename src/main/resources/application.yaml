@@ -161,9 +161,15 @@ app:
       capacity: ${MAIL_QUEUE_CAPACITY:1000}
       attempts: ${MAIL_QUEUE_ATTEMPTS:3}
       retry-delay: ${MAIL_QUEUE_RETRY_DELAY:2s}
+    code-queue:
+      pool-size: ${MAIL_CODE_QUEUE_POOL_SIZE:2}
+      capacity: ${MAIL_CODE_QUEUE_CAPACITY:1000}
   petitions:
     confirm-ttl: ${PETITIONS_CONFIRM_TTL:7d}
     resend-spacing: ${PETITIONS_RESEND_SPACING:10m}
+    turnstile-secret: ${TURNSTILE_SECRET:}
+    mails-per-hour: ${PETITIONS_MAILS_PER_HOUR:500}
+    mails-per-day: ${PETITIONS_MAILS_PER_DAY:3000}
     cleanup-cron: ${PETITIONS_CLEANUP_CRON:0 40 5 * * *}
   auth:
     issuer: ${AUTH_ISSUER:https://api.fiply.local}
@@ -181,9 +187,12 @@ app:
       max: ${AUTH_CODE_SENDS_MAX:5}
       window: ${AUTH_CODE_SENDS_WINDOW:1h}
       spacing: ${AUTH_CODE_SENDS_SPACING:60s}
+      global-per-hour: ${AUTH_CODE_SENDS_GLOBAL_PER_HOUR:1000}
     review:
       email: ${AUTH_REVIEW_EMAIL:}
       code: ${AUTH_REVIEW_CODE:}
+      max-failures: ${AUTH_REVIEW_MAX_FAILURES:10}
+      failure-window: ${AUTH_REVIEW_FAILURE_WINDOW:24h}
     cookie:
       secure: ${AUTH_COOKIE_SECURE:true}
       same-site: ${AUTH_COOKIE_SAME_SITE:Strict}

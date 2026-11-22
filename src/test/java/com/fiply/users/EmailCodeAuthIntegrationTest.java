@@ -77,7 +77,7 @@ class EmailCodeAuthIntegrationTest {
                 .andExpect(status().isOk());
 
         ArgumentCaptor<BrandedMail> captor = ArgumentCaptor.forClass(BrandedMail.class);
-        verify(mailSender).enqueue(captor.capture());
+        verify(mailSender).enqueueCode(captor.capture());
         String code = extract(CODE, captor.getValue().text());
 
         String verifyBody = mockMvc.perform(post("/api/auth/email/verify")
@@ -144,7 +144,7 @@ class EmailCodeAuthIntegrationTest {
 
     @Test
     void aFullMailQueueIsA503TheClientCanRetryNotAnUnexplained500() throws Exception {
-        doThrow(new TaskRejectedException("mail queue is full")).when(mailSender).enqueue(any(BrandedMail.class));
+        doThrow(new TaskRejectedException("mail queue is full")).when(mailSender).enqueueCode(any(BrandedMail.class));
 
         startCode("outage." + UUID.randomUUID().toString().substring(0, 8) + "@example.com")
                 .andExpect(status().isServiceUnavailable())
@@ -160,7 +160,7 @@ class EmailCodeAuthIntegrationTest {
     private ResultActions signInWithCode(String startWith, String verifyWith) throws Exception {
         startCode(startWith).andExpect(status().isOk());
         ArgumentCaptor<BrandedMail> captor = ArgumentCaptor.forClass(BrandedMail.class);
-        verify(mailSender, atLeastOnce()).enqueue(captor.capture());
+        verify(mailSender, atLeastOnce()).enqueueCode(captor.capture());
         String code = extract(CODE, captor.getValue().text());
         return mockMvc.perform(post("/api/auth/email/verify")
                         .contentType(MediaType.APPLICATION_JSON)

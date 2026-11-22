@@ -32,6 +32,7 @@ public class EmailCodeService {
     private final EmailCodeSendBudget sendBudget;
     private final AuthProperties properties;
     private final ReviewAccountProperties reviewAccount;
+    private final ReviewAccountLock reviewAccountLock;
     private final MailQueue mailQueue;
     private final UserRepository userRepository;
     private final MessageSource messages;
@@ -113,6 +114,10 @@ public class EmailCodeService {
     }
 
     private void consume(String email, String code, EmailCodePurpose purpose, UUID userId) {
+        boolean review = purpose == EmailCodePurpose.LOGIN && reviewAccount.isReviewAccount(email);
+        if (review && reviewAccountLock.isLocked()) {
+            throw rejected(email, purpose, false);
+        }
         OffsetDateTime now = OffsetDateTime.now(clock);
         EmailLoginCode entry = repository
                 .findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(email, purpose)
@@ -122,6 +127,9 @@ public class EmailCodeService {
         }
         if (!attempts.claim(entry.getId(), MAX_ATTEMPTS, now) || !entry.matches(Tokens.sha256Hex(code))
                 || repository.markConsumed(entry.getId(), now) == 0) {
+            if (review) {
+                reviewAccountLock.recordFailure();
+            }
             throw rejected(email, purpose, false);
         }
     }
@@ -141,7 +149,7 @@ public class EmailCodeService {
 
     private void send(String to, String key, String code, Language language) {
         Locale locale = language.locale();
-        mailQueue.enqueue(BrandedMail.withCode(to, locale,
+        mailQueue.enqueueCode(BrandedMail.withCode(to, locale,
                 messages.getMessage(key + ".subject", new Object[]{code}, locale),
                 messages.getMessage(key + ".heading", null, locale),
                 messages.getMessage(key + ".intro", null, locale),

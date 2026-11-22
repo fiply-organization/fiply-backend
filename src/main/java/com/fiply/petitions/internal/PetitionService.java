@@ -41,13 +41,15 @@ public class PetitionService {
     private final PetitionProperties properties;
     private final TransactionOperations transactions;
     private final Clock clock;
+    private final TurnstileCheck turnstileCheck;
+    private final PetitionMailBudget mailBudget;
 
     @Transactional(readOnly = true)
     public long count(String slug) {
         return signatures.countByPetitionAndConfirmedAtIsNotNull(petition(slug).slug());
     }
 
-    public void sign(String slug, String email, PetitionSignature.Signer signer) {
+    public void sign(String slug, String email, PetitionSignature.Signer signer, String captchaToken) {
         Petition petition = petition(slug);
         SignatureLanguage language = SignatureLanguage.parse(signer.language())
                 .orElseThrow(() -> new InvalidSignatureException("Unknown language"));
@@ -55,6 +57,8 @@ public class PetitionService {
         if (!COUNTRIES.contains(country)) {
             throw new InvalidSignatureException("Unknown country code");
         }
+        turnstileCheck.requirePassed(captchaToken);
+        mailBudget.spendOne();
         String address = email.strip().toLowerCase(Locale.ROOT);
         PetitionSignature.Signer cleaned = new PetitionSignature.Signer(signer.displayName().strip(), country,
                 blankToNull(signer.city()), language.name().toLowerCase(Locale.ROOT), signer.marketingConsent());

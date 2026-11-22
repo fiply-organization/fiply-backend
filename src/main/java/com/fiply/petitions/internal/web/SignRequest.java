@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
 
 @Schema(description = "A signature on a petition. It counts only after the link from the confirmation email is used.")
 record SignRequest(
@@ -49,6 +50,12 @@ record SignRequest(
         Boolean signed,
 
         @Schema(description = "The optional, separate checkbox: emails from Fiply about news and the app launch")
-        boolean marketingConsent
+        boolean marketingConsent,
+
+        @Schema(description = "Token from the Cloudflare Turnstile widget on the page. Required once the server "
+                + "has a Turnstile secret; until then it is ignored")
+        @Nullable
+        @Size(max = 2048, message = "captchaToken must be at most 2048 characters")
+        String captchaToken
 ) {
 }

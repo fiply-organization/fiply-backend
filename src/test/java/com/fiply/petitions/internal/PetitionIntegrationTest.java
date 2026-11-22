@@ -8,9 +8,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -34,19 +37,48 @@ class PetitionIntegrationTest {
     @Autowired
     JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    StringRedisTemplate redis;
+
     @MockitoBean
     MailQueue mailQueue;
 
     @AfterEach
     void cleanUp() {
         jdbcTemplate.update("delete from petition_signatures where email like '%@petition.test'");
+        redis.delete(List.of("petitions:mails:hour", "petitions:mails:day"));
+    }
+
+    @Test
+    void onceTheHourlyMailBudgetIsSpentSignaturesWaitAndNothingIsSent() {
+        redis.opsForValue().set("petitions:mails:hour", "500", Duration.ofMinutes(20));
+
+        assertThatThrownBy(() -> petitionService.sign(PETITION, "jola@petition.test", signer("pl", false), null))
+                .as("a public form that mails any address must not be able to drain the sender the sign-in "
+                        + "codes depend on")
+                .isInstanceOfSatisfying(PetitionMailBudgetSpentException.class, e ->
+                        assertThat(e.retryAfter()).isPositive().isLessThanOrEqualTo(Duration.ofMinutes(20)));
+
+        verify(mailQueue, never()).enqueue(any());
+        assertThat(count("jola@petition.test")).isZero();
+    }
+
+    @Test
+    void theDailyBudgetHoldsEvenWithHoursLeft() {
+        redis.opsForValue().set("petitions:mails:day", "3000", Duration.ofHours(5));
+
+        assertThatThrownBy(() -> petitionService.sign(PETITION, "kuba@petition.test", signer("pl", false), null))
+                .isInstanceOf(PetitionMailBudgetSpentException.class);
+        assertThat(redis.opsForValue().get("petitions:mails:hour"))
+                .as("a refused signature spends nothing from either budget")
+                .isNull();
     }
 
     @Test
     void aSignatureCountsOnlyOnceTheEmailedLinkConfirmsIt() {
         long before = petitionService.count(PETITION);
 
-        petitionService.sign(PETITION, "  Ala@Petition.TEST ", signer("pl", false));
+        petitionService.sign(PETITION, "  Ala@Petition.TEST ", signer("pl", false), null);
         BrandedMail mail = lastMail();
 
         assertThat(petitionService.count(PETITION)).isEqualTo(before);
@@ -64,7 +96,7 @@ class PetitionIntegrationTest {
 
     @Test
     void theEnglishPageGetsAnEnglishEmailPointingBackAtIt() {
-        petitionService.sign(PETITION, "bob@petition.test", signer("EN", false));
+        petitionService.sign(PETITION, "bob@petition.test", signer("EN", false), null);
 
         BrandedMail mail = lastMail();
         assertThat(mail.locale()).isEqualTo(Locale.ENGLISH);
@@ -75,7 +107,7 @@ class PetitionIntegrationTest {
     @Test
     void theDetailsAndBothConsentsAreKeptWithTheVersionOfTheirWording() {
         petitionService.sign(PETITION, "cela@petition.test",
-                new PetitionSignature.Signer("  Cela ", "pl", "  ", "pl", true));
+                new PetitionSignature.Signer("  Cela ", "pl", "  ", "pl", true), null);
 
         assertThat(stored("cela@petition.test"))
                 .containsEntry("display_name", "Cela")
@@ -87,13 +119,13 @@ class PetitionIntegrationTest {
 
     @Test
     void signingAgainSoonSendsNoSecondEmailAndAConfirmedSignatureIsLeftAlone() {
-        petitionService.sign(PETITION, "dawid@petition.test", signer("pl", false));
-        petitionService.sign(PETITION, "dawid@petition.test", signer("pl", true));
+        petitionService.sign(PETITION, "dawid@petition.test", signer("pl", false), null);
+        petitionService.sign(PETITION, "dawid@petition.test", signer("pl", true), null);
         verify(mailQueue, times(1)).enqueue(any());
 
         jdbcTemplate.update("update petition_signatures set confirmation_sent_at = now() - interval '11 minutes' "
                 + "where email = 'dawid@petition.test'");
-        petitionService.sign(PETITION, "dawid@petition.test", signer("en", true));
+        petitionService.sign(PETITION, "dawid@petition.test", signer("en", true), null);
         BrandedMail fresh = lastMail();
         assertThat(stored("dawid@petition.test"))
                 .containsEntry("language", "en")
@@ -103,7 +135,7 @@ class PetitionIntegrationTest {
         clearInvocations(mailQueue);
         jdbcTemplate.update("update petition_signatures set confirmation_sent_at = now() - interval '11 minutes' "
                 + "where email = 'dawid@petition.test'");
-        petitionService.sign(PETITION, "dawid@petition.test", signer("pl", false));
+        petitionService.sign(PETITION, "dawid@petition.test", signer("pl", false), null);
 
         verify(mailQueue, never()).enqueue(any());
         assertThat(stored("dawid@petition.test")).containsEntry("marketing_consent", true);
@@ -111,12 +143,12 @@ class PetitionIntegrationTest {
 
     @Test
     void aLinkFromAnEarlierEmailStopsWorkingOnceAFreshOneIsSent() {
-        petitionService.sign(PETITION, "ewa@petition.test", signer("pl", false));
+        petitionService.sign(PETITION, "ewa@petition.test", signer("pl", false), null);
         String first = token(lastMail());
         jdbcTemplate.update("update petition_signatures set confirmation_sent_at = now() - interval '11 minutes' "
                 + "where email = 'ewa@petition.test'");
         clearInvocations(mailQueue);
-        petitionService.sign(PETITION, "ewa@petition.test", signer("pl", false));
+        petitionService.sign(PETITION, "ewa@petition.test", signer("pl", false), null);
 
         assertThatThrownBy(() -> petitionService.confirm(first)).isInstanceOf(UnknownSignatureLinkException.class);
         petitionService.confirm(token(lastMail()));
@@ -124,7 +156,7 @@ class PetitionIntegrationTest {
 
     @Test
     void anExpiredLinkNoLongerConfirmsAndTheCleanupDeletesTheSignature() {
-        petitionService.sign(PETITION, "filip@petition.test", signer("pl", false));
+        petitionService.sign(PETITION, "filip@petition.test", signer("pl", false), null);
         String token = token(lastMail());
         jdbcTemplate.update("update petition_signatures set confirmation_sent_at = now() - interval '8 days' "
                 + "where email = 'filip@petition.test'");
@@ -136,7 +168,7 @@ class PetitionIntegrationTest {
 
     @Test
     void theCleanupKeepsConfirmedSignaturesHoweverOld() {
-        petitionService.sign(PETITION, "gosia@petition.test", signer("pl", false));
+        petitionService.sign(PETITION, "gosia@petition.test", signer("pl", false), null);
         petitionService.confirm(token(lastMail()));
         jdbcTemplate.update("update petition_signatures set confirmation_sent_at = now() - interval '300 days' "
                 + "where email = 'gosia@petition.test'");
@@ -149,7 +181,7 @@ class PetitionIntegrationTest {
     @Test
     void withdrawingDeletesTheSignatureConfirmedOrNot() {
         long before = petitionService.count(PETITION);
-        petitionService.sign(PETITION, "henryk@petition.test", signer("pl", true));
+        petitionService.sign(PETITION, "henryk@petition.test", signer("pl", true), null);
         String token = token(lastMail());
         petitionService.confirm(token);
 
@@ -162,10 +194,10 @@ class PetitionIntegrationTest {
 
     @Test
     void anUnknownPetitionOrCountryIsRefusedAndNothingIsSent() {
-        assertThatThrownBy(() -> petitionService.sign("messi-2020", "ida@petition.test", signer("pl", false)))
+        assertThatThrownBy(() -> petitionService.sign("messi-2020", "ida@petition.test", signer("pl", false), null))
                 .isInstanceOf(UnknownPetitionException.class);
         assertThatThrownBy(() -> petitionService.sign(PETITION, "ida@petition.test",
-                new PetitionSignature.Signer("Ida", "XX", null, "pl", false)))
+                new PetitionSignature.Signer("Ida", "XX", null, "pl", false), null))
                 .isInstanceOf(InvalidSignatureException.class);
         assertThatThrownBy(() -> petitionService.count("messi-2020")).isInstanceOf(UnknownPetitionException.class);
 

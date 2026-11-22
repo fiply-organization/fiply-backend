@@ -60,6 +60,8 @@ class EmailCodeServiceTest {
     EmailCodeSendBudget sendBudget;
     @Mock
     UserRepository userRepository;
+    @Mock
+    ReviewAccountLock reviewAccountLock;
 
 
     private final AuthProperties properties = new AuthProperties("iss", Duration.ofMinutes(15),
@@ -84,7 +86,8 @@ class EmailCodeServiceTest {
     private EmailCodeService service(TransactionOperations transactions) {
         lenient().when(attempts.claim(any(), anyInt(), any())).thenReturn(true);
         lenient().when(repository.markConsumed(any(), any())).thenReturn(1);
-        return new EmailCodeService(repository, attempts, budget, sendBudget, properties, reviewAccount, mailQueue,
+        return new EmailCodeService(repository, attempts, budget, sendBudget, properties, reviewAccount,
+                reviewAccountLock, mailQueue,
                 userRepository, messages(), clock, transactions);
     }
 
@@ -104,7 +107,7 @@ class EmailCodeServiceTest {
         service().start(email, languageOfNewcomer);
 
         ArgumentCaptor<BrandedMail> captor = ArgumentCaptor.forClass(BrandedMail.class);
-        verify(mailQueue).enqueue(captor.capture());
+        verify(mailQueue).enqueueCode(captor.capture());
         return captor.getValue();
     }
 
@@ -160,7 +163,7 @@ class EmailCodeServiceTest {
         assertThat(codeCaptor.getValue().getExpiresAt()).isEqualTo(now().plusMinutes(10));
 
         ArgumentCaptor<BrandedMail> mailCaptor = ArgumentCaptor.forClass(BrandedMail.class);
-        verify(mailQueue).enqueue(mailCaptor.capture());
+        verify(mailQueue).enqueueCode(mailCaptor.capture());
         assertThat(mailCaptor.getValue().to()).isEqualTo(EMAIL);
         assertThat(mailCaptor.getValue().code()).matches("\\d{6}");
     }
@@ -177,7 +180,7 @@ class EmailCodeServiceTest {
         ArgumentCaptor<EmailLoginCode> codeCaptor = ArgumentCaptor.forClass(EmailLoginCode.class);
         verify(repository).save(codeCaptor.capture());
         assertThat(codeCaptor.getValue().matches(Tokens.sha256Hex("170426"))).isTrue();
-        verify(mailQueue, never()).enqueue(any());
+        verify(mailQueue, never()).enqueueCode(any());
     }
 
     @Test
@@ -188,6 +191,43 @@ class EmailCodeServiceTest {
         BrandedMail sent = sentFor(EMAIL, Language.EN);
 
         assertThat(sent.code()).matches("\\d{6}");
+    }
+
+    @Test
+    void verify_aWrongCodeForTheReviewAccountCountsTowardsItsLock() {
+        reviewAccount = new ReviewAccountProperties("review@example.com", "170426");
+        when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(
+                "review@example.com", EmailCodePurpose.LOGIN))
+                .thenReturn(Optional.of(EmailLoginCode.issueForLogin("review@example.com",
+                        Tokens.sha256Hex("170426"), now(), now().plusMinutes(5))));
+
+        assertThatThrownBy(() -> service().verify("review@example.com", "000000"))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        verify(reviewAccountLock).recordFailure();
+    }
+
+    @Test
+    void verify_aLockedReviewAccountRefusesEvenItsRightCode() {
+        reviewAccount = new ReviewAccountProperties("review@example.com", "170426");
+        when(reviewAccountLock.isLocked()).thenReturn(true);
+
+        assertThatThrownBy(() -> service().verify("review@example.com", "170426"))
+                .as("every fresh code used to bring five new guesses at the same fixed secret")
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        verify(repository, never()).markConsumed(any(), any());
+    }
+
+    @Test
+    void verify_anyOtherAddressNeverTouchesTheReviewLock() {
+        reviewAccount = new ReviewAccountProperties("review@example.com", "170426");
+        when(repository.findFirstByEmailAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(EMAIL, EmailCodePurpose.LOGIN))
+                .thenReturn(Optional.of(loginCode("123456")));
+
+        assertThatThrownBy(() -> service().verify(EMAIL, "000000")).isInstanceOf(InvalidCredentialsException.class);
+
+        verifyNoInteractions(reviewAccountLock);
     }
 
     @Test
@@ -210,7 +250,7 @@ class EmailCodeServiceTest {
         verify(repository).save(codeCaptor.capture());
         assertThat(codeCaptor.getValue().getPurpose()).isEqualTo(EmailCodePurpose.EMAIL_CHANGE);
         assertThat(codeCaptor.getValue().getUserId()).isEqualTo(PLAYER);
-        verify(mailQueue).enqueue(any(BrandedMail.class));
+        verify(mailQueue).enqueueCode(any(BrandedMail.class));
     }
 
     @Test
@@ -279,11 +319,11 @@ class EmailCodeServiceTest {
                     .as("a slow SMTP server must not hold a database connection")
                     .isFalse();
             return null;
-        }).when(mailQueue).enqueue(any(BrandedMail.class));
+        }).when(mailQueue).enqueueCode(any(BrandedMail.class));
 
         service(tracking).start(EMAIL, Language.EN);
 
-        verify(mailQueue).enqueue(any(BrandedMail.class));
+        verify(mailQueue).enqueueCode(any(BrandedMail.class));
     }
 
     @Test
