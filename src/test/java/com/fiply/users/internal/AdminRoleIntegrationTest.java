@@ -87,7 +87,7 @@ class AdminRoleIntegrationTest {
 
     private String codeSentTo(String email) {
         ArgumentCaptor<BrandedMail> sent = ArgumentCaptor.forClass(BrandedMail.class);
-        verify(mailQueue, atLeastOnce()).enqueue(sent.capture());
+        verify(mailQueue, atLeastOnce()).enqueueCode(sent.capture());
         List<BrandedMail> codes = sent.getAllValues().stream()
                 .filter(mail -> mail.to().equals(email) && mail.code() != null)
                 .toList();

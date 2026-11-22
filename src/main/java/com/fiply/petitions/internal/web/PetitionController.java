@@ -43,15 +43,18 @@ class PetitionController {
                     + "and replaces the details given. A confirmed signature is left as it is.")
     @ApiResponses({
             @ApiResponse(responseCode = "202", description = "Received; a confirmation email may follow"),
-            @ApiResponse(responseCode = "400", description = "Validation failed, or an unknown country code"),
+            @ApiResponse(responseCode = "400", description = "Validation failed, an unknown country code, or "
+                    + "the Turnstile check failed or its token is missing"),
             @ApiResponse(responseCode = "404", description = "No such petition"),
+            @ApiResponse(responseCode = "429", description = "Too many signatures site-wide right now, or from "
+                    + "this network; Retry-After says when to try again"),
             @ApiResponse(responseCode = "503", description = "The mail queue is full; try again in a moment")
     })
     @PostMapping("/api/petition-signatures")
     @ResponseStatus(HttpStatus.ACCEPTED)
     void sign(@Valid @RequestBody SignRequest body) {
         petitionService.sign(body.petition(), body.email(), new PetitionSignature.Signer(body.name(),
-                body.country(), body.city(), body.language(), body.marketingConsent()));
+                body.country(), body.city(), body.language(), body.marketingConsent()), body.captchaToken());
     }
 
     @Operation(summary = "Confirm a signature",

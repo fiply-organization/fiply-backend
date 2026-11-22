@@ -75,6 +75,14 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
 
 ## 2. Serwer produkcyjny
 
+- [ ] **Turnstile przy petycji** (2026-11-22). W panelu Cloudflare: Turnstile → „Add widget”, domena
+      `fiply.app`, tryb „Managed”. **Kolejność:** (1) klucz witryny (site key, publiczny) wpisz w `fiply-web`
+      do `TURNSTILE_SITE_KEY` w `src/sections/petition.ts` i wdróż stronę; (2) dopiero potem sekret
+      (secret key) do `.env` na prodzie jako `TURNSTILE_SECRET` i restart backendu. Odwrotnie każdy podpis
+      dostanie 400 (`docs/agent/bezpieczenstwo.md` §7g).
+- [ ] **`AUTH_REVIEW_EMAIL` pusty poza recenzją sklepu** (audyt 2026-11). Ustawiaj go na czas recenzji,
+      potem czyść; licznik błędów i tak blokuje konto po 10 złych kodach na dobę.
+
 - [ ] **Konto dla recenzentów Google Play / App Store** (2026-11-07). Kod w sklepie musi mieć **6 cyfr**
       (tyle przyjmuje aplikacja). W `.env` na prodzie: `AUTH_REVIEW_EMAIL=review@fiply.app`,
       `AUTH_REVIEW_CODE=<kod ze sklepu>`, wdrożenie, potem `deploy/review-account.sql` przez `psql` i

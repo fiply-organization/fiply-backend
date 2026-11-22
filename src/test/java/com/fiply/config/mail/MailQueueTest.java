@@ -27,7 +27,7 @@ class MailQueueTest {
             "Sign in", "Enter this code.", "113403", List.of());
 
     private final MailOutbox outbox = mock(MailOutbox.class);
-    private final MailQueue queue = new MailQueue(outbox, new SyncTaskExecutor(), 3, Duration.ZERO,
+    private final MailQueue queue = new MailQueue(outbox, new SyncTaskExecutor(), new SyncTaskExecutor(), 3, Duration.ZERO,
             Clock.systemUTC());
 
     @Test
@@ -73,7 +73,7 @@ class MailQueueTest {
             release.await(5, TimeUnit.SECONDS);
             return null;
         }).doNothing().when(outbox).send(MAIL);
-        MailQueue small = new MailQueue(outbox, executor, 1, Duration.ZERO, Clock.systemUTC());
+        MailQueue small = new MailQueue(outbox, executor, new SyncTaskExecutor(), 1, Duration.ZERO, Clock.systemUTC());
         try {
             small.enqueue(MAIL);
             busy.await(5, TimeUnit.SECONDS);

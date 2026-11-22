@@ -148,8 +148,12 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
    **po commicie**. Kolejność z §11 (2026-09-06) zostaje: `sendBudget` przed `budget.refill`,
    a zajęty adres dostaje wystawiony kod bez wysyłki.
    **Od 2026-10-19 (C7, #42) mail z kodem nie idzie w żądaniu**: `EmailCodeService` oddaje go do
-   `config.mail.MailQueue` (do 2026-10-29 w `users.internal.mail`), czyli na własną pulę `mailExecutor` (`config/AsyncConfig`: 4 wątki,
-   kolejka 1000, `MAIL_QUEUE_*`), a `/email/start` odpowiada od razu po zapisie kodu. Powód: test obciążenia
+   `config.mail.MailQueue` (do 2026-10-29 w `users.internal.mail`), czyli na własną pulę (od 2026-11-22
+   `codeMailExecutor`, osobną od petycji: 2 wątki, kolejka 1000, `MAIL_CODE_QUEUE_*`; wcześniej wspólny
+   `mailExecutor`), a `/email/start` odpowiada od razu po zapisie kodu.
+   **Globalny budżet kodów** (2026-11-22, audyt): ponad limit na adres i na IP cały serwis wysyła najwyżej
+   `AUTH_CODE_SENDS_GLOBAL_PER_HOUR` (1000) kodów na godzinę; dalej 429 z `Retry-After`, jak przy limicie adresu.
+   Chroni nadawcę SES przed kodami rozsyłanymi na tysiące różnych adresów. Fail-open jak reszta limitów. Powód: test obciążenia
    (S3a) — przy ~40 kodach/s synchroniczny SMTP dawał p95 5,2 s i 503, choć backend i baza stały bezczynne.
    Chwilowy błąd dostawcy (np. limit SES na sekundę) kolejka ponawia w tle (`attempts` 3, przerwa
    `retry-delay` × numer próby); mail, którego nie da się zbudować, nie jest ponawiany. Nieudana wysyłka
@@ -296,6 +300,12 @@ w aplikacji; inny kod wywraca start). `start` dla tego adresu zapisuje **zwykły
 i nie wysyła maila, więc weryfikacja idzie tą samą ścieżką co zawsze: te same limity wysyłek i prób, ten sam
 TTL, a kod istnieje tylko dla tego jednego adresu i nigdzie indziej nie przejdzie. Wartość kodu jest sekretem
 (`${ZMIENNA}`), nie trzymamy jej w repo. Puste zmienne wyłączają mechanizm.
+**Licznik błędów konta review** (2026-11-22, audyt, trop 6): zwykły limit prób liczy się per wystawiony kod, a
+każdy nowy kod daje pięć prób więcej — przy stałym sekrecie to ~25 strzałów na godzinę. Dlatego
+`ReviewAccountLock` liczy złe kody dla tego adresu w Redisie i **nowy kod go nie zeruje**: po
+`AUTH_REVIEW_MAX_FAILURES` (10) w oknie `AUTH_REVIEW_FAILURE_WINDOW` (24 h) logowanie review odpada, także
+poprawnym kodem. Blokada jest fail-closed (bez Redisa konto review nie wejdzie). Poza recenzją trzymaj
+`AUTH_REVIEW_EMAIL` pusty.
 
 Konto recenzenta i jego otoczenie zakłada `deploy/review-account.sql` (idempotentny): gracza `jamie_k`
 na `review@fiply.app`, pięć kont z mailami `@demo.fiply.invalid` (nikt się na nie nie zaloguje), dwie grupy
@@ -623,7 +633,17 @@ tabeli katalogu nie ma. Progi (20 200 / 100 000 / 550 000) zna wyłącznie front
 - **Limit zapytań:** `/api/petition-signatures` leży pod `AuthRateLimitFilter` (20/min na IP, **wspólny
   kubełek** z logowaniem). Licznik (`/api/petitions/*`) celowo nie ma limitu, bo czyta go każde wejście
   na stronę. Ryzyko: przy fali udostępnień za jednym CGNAT-em operatora komórkowego część podpisów dostanie
-  429. Jeśli to wyjdzie w praktyce, następny krok to osobny, wyższy limit i Turnstile, nie zdejmowanie limitu.
+  429. Jeśli to wyjdzie w praktyce, następny krok to osobny, wyższy limit, nie zdejmowanie limitu.
+- **Globalny budżet maili petycji** (2026-11-22, audyt, trop 5; decyzja usera: 500/h i 3000/dobę,
+  `PETITIONS_MAILS_PER_HOUR`/`_PER_DAY`). Formularz wysyła maila na dowolny adres, więc sam limit na IP
+  pozwalał z kilku adresów zjeść dzienny limit SES i reputację nadawcy, od którego zależy logowanie.
+  `PetitionMailBudget` (Lua w Redisie, oba okna sprawdzane i liczone atomowo) odmawia **przed** zapisem
+  podpisu: 429 z `Retry-After`, strona pokazuje swój komunikat „za dużo prób”. Fail-open.
+- **Turnstile** (Cloudflare, 2026-11-22): `captchaToken` z widżetu sprawdzamy w `siteverify`, gdy ustawiony
+  jest `TURNSTILE_SECRET`; pusty sekret wyłącza sprawdzanie. Brak lub zły token → 400. Cloudflare
+  nieosiągalny → przepuszczamy (fail-open, budżet i tak trzyma). **Kolejność włączania:** najpierw klucz
+  witryny w `fiply-web` (`TURNSTILE_SITE_KEY` w `src/sections/petition.ts`), dopiero potem sekret na serwerze —
+  odwrotnie każdy podpis dostałby 400.
 - **Zaproszenie po nazwie** (`POST /api/me/friends/by-login`, K126) leży pod tym samym filtrem i kubełkiem —
   bez limitu dałoby się nim sprawdzać, które nazwy istnieją. Ten sam kompromis CGNAT co wyżej.
 

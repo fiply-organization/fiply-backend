@@ -164,6 +164,9 @@ wiedzieć:
   `config.mail.MailQueue`, uzasadnienie w `docs/agent/bezpieczenstwo.md` §7a. To **jedyna** pula z ograniczoną
   kolejką — pełna odmawia (`TaskRejectedException` → 503), zamiast rosnąć bez końca, i dlatego ma sztywne
   `maxPoolSize`. Pule listenerów zostają nieograniczone (zakleszczenie przy limicie, wyżej).
+  **Od 2026-11-22 kody mają osobną pulę `codeMailExecutor`** (2 wątki, kolejka 1000, `app.mail.code-queue.*`,
+  `MailQueue.enqueueCode`); na `mailExecutor` zostały petycje i powiadomienia. Powód: publiczny formularz petycji
+  zapychał wspólną kolejkę i kod logowania dostawał 503 (audyt bezpieczeństwa, trop 5).
 
 ---
 
