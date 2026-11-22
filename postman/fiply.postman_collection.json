@@ -4611,13 +4611,13 @@
                 "petition-signatures"
               ]
             },
-            "description": "Always answers 202 the same way, whether or not the address has signed already, so it says nothing about who signed. A new signature gets an email with a link to confirm it (?confirm=) and one to withdraw it (?withdraw=), both pointing at the petition page in the signer's language. Until it is confirmed it is not counted, and once the link expires it is deleted. Signing again before confirming sends a fresh link, at most one every ten minutes, and replaces the details given. A confirmed signature is left as it is.\n\nResponses:\n- **202** Received; a confirmation email may follow\n- **400** Validation failed, or an unknown country code\n- **404** No such petition\n- **429** Too many requests: 20 every 60 seconds from one address across every rate-limited path. Retry-After carries the seconds to wait\n- **503** The mail queue is full; try again in a moment",
+            "description": "Always answers 202 the same way, whether or not the address has signed already, so it says nothing about who signed. A new signature gets an email with a link to confirm it (?confirm=) and one to withdraw it (?withdraw=), both pointing at the petition page in the signer's language. Until it is confirmed it is not counted, and once the link expires it is deleted. Signing again before confirming sends a fresh link, at most one every ten minutes, and replaces the details given. A confirmed signature is left as it is.\n\nResponses:\n- **202** Received; a confirmation email may follow\n- **400** Validation failed, an unknown country code, or the Turnstile check failed or its token is missing\n- **404** No such petition\n- **429** Too many requests: 20 every 60 seconds from one address across every rate-limited path. Retry-After carries the seconds to wait\n- **503** The mail queue is full; try again in a moment",
             "auth": {
               "type": "noauth"
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"petition\": \"lewandowski-2020\",\n  \"name\": \"Karol\",\n  \"country\": \"PL\",\n  \"city\": \"Kraków\",\n  \"email\": \"jan@example.com\",\n  \"language\": \"pl\",\n  \"signed\": false,\n  \"marketingConsent\": false\n}",
+              "raw": "{\n  \"petition\": \"lewandowski-2020\",\n  \"name\": \"Karol\",\n  \"country\": \"PL\",\n  \"city\": \"Kraków\",\n  \"email\": \"jan@example.com\",\n  \"language\": \"pl\",\n  \"signed\": false,\n  \"marketingConsent\": false,\n  \"captchaToken\": \"string\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
