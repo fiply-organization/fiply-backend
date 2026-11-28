@@ -4156,6 +4156,62 @@
           "response": []
         },
         {
+          "name": "Season-long picks unlock",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/season-markets/unlock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "season-markets",
+                "unlock"
+              ]
+            },
+            "description": "Whether season-long markets closed by their deadline are open again.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
+          "name": "Turn the season-long picks unlock on or off",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/season-markets/unlock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "season-markets",
+                "unlock"
+              ]
+            },
+            "description": "On: every market of a current season that its deadline closed is OPEN again, with a null deadline, and players can place or change their picks; other players' picks and the distribution hide again while it lasts. Markets already resolved, markets still waiting to open and seasons whose last fixture is played stay as they are. Off: those markets close again with every pick placed meanwhile kept.\n\nResponses:\n- **200** OK\n- **400** unlocked is missing\n- **403** The caller is not an admin",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unlocked\": false,\n  \"changedAt\": \"2026-10-13T18:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Groups in numbers",
           "request": {
             "method": "GET",

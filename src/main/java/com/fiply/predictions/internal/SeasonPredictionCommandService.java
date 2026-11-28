@@ -39,6 +39,7 @@ public class SeasonPredictionCommandService {
     private final CurrentUserPort currentUserPort;
     private final UserDirectoryPort userDirectoryPort;
     private final Clock clock;
+    private final SeasonMarketUnlock unlock;
 
     @Transactional
     public SeasonPicksSummary savePicks(long leagueApiId, SaveSeasonPicksCommand command) {
@@ -53,9 +54,11 @@ public class SeasonPredictionCommandService {
         }
         Set<SeasonMarketType> offered = offeredTypes(season);
 
+        Set<SeasonMarketType> resolved = resolvedTypes(leagueApiId, season);
+        Lateness lateness = new Lateness(leagueApiId, season);
         Set<SeasonMarketType> seen = new HashSet<>();
         for (SaveSeasonPicksCommand.Pick pick : command.picks()) {
-            validate(pick, offered, seen, season);
+            validate(pick, offered, seen, season, resolved, lateness);
         }
         UUID userId = currentUserPort.currentUserId();
         Map<SeasonMarketType, UserPrediction> existing = new EnumMap<>(SeasonMarketType.class);
@@ -70,7 +73,7 @@ public class SeasonPredictionCommandService {
 
         Set<SeasonMarketType> picked = EnumSet.copyOf(existing.keySet());
         return new SeasonPicksSummary(leagueApiId, season.year(), season.label(), picked.size(),
-                countableTotal(leagueApiId, season, offered, picked));
+                countableTotal(season, offered, resolved));
     }
 
     private static List<SaveSeasonPicksCommand.Pick> afterSaving(Map<SeasonMarketType, UserPrediction> existing,
@@ -82,21 +85,45 @@ public class SeasonPredictionCommandService {
         return List.copyOf(merged.values());
     }
 
-    private int countableTotal(long leagueApiId, CompetitionPort.SeasonView season,
-                               Set<SeasonMarketType> offered, Set<SeasonMarketType> picked) {
+    private Set<SeasonMarketType> resolvedTypes(long leagueApiId, CompetitionPort.SeasonView season) {
         Set<SeasonMarketType> resolved = EnumSet.noneOf(SeasonMarketType.class);
         resultRepository.findByLeagueApiIdAndSeasonYear(leagueApiId, season.year())
                 .forEach(result -> resolved.add(result.getMarketType()));
         voidRepository.findByLeagueApiIdAndSeasonYear(leagueApiId, season.year())
                 .forEach(marker -> resolved.add(marker.getMarketType()));
+        return resolved;
+    }
+
+    private int countableTotal(CompetitionPort.SeasonView season, Set<SeasonMarketType> offered,
+                               Set<SeasonMarketType> resolved) {
         return (int) offered.stream()
                 .filter(type -> SeasonMarketAvailability.countsTowardsTotal(type, season, resolved))
                 .count();
     }
 
-    private boolean isClosed(SeasonMarketType type, CompetitionPort.SeasonView season) {
+    private boolean pastDeadline(SeasonMarketType type, CompetitionPort.SeasonView season) {
         OffsetDateTime deadline = SeasonMarketAvailability.deadlineFor(type, season);
         return deadline != null && !OffsetDateTime.now(clock).isBefore(deadline);
+    }
+
+    private final class Lateness {
+
+        private final long leagueApiId;
+        private final CompetitionPort.SeasonView season;
+        private Boolean allowed;
+
+        private Lateness(long leagueApiId, CompetitionPort.SeasonView season) {
+            this.leagueApiId = leagueApiId;
+            this.season = season;
+        }
+
+        boolean allowed() {
+            if (allowed == null) {
+                allowed = unlock.isOn()
+                        && competitionPort.finishedSeasonOutcome(leagueApiId, season.year()).isEmpty();
+            }
+            return allowed;
+        }
     }
 
     private Set<SeasonMarketType> offeredTypes(CompetitionPort.SeasonView season) {
@@ -106,7 +133,8 @@ public class SeasonPredictionCommandService {
     }
 
     private void validate(SaveSeasonPicksCommand.Pick pick, Set<SeasonMarketType> offered,
-                          Set<SeasonMarketType> seen, CompetitionPort.SeasonView season) {
+                          Set<SeasonMarketType> seen, CompetitionPort.SeasonView season,
+                          Set<SeasonMarketType> resolved, Lateness lateness) {
         if (pick.type() == null) {
             throw new InvalidPredictionException("Each pick needs a market type");
         }
@@ -119,7 +147,8 @@ public class SeasonPredictionCommandService {
         if (SeasonMarketAvailability.opensLater(pick.type(), season)) {
             throw new SeasonMarketNotOpenException(pick.type());
         }
-        if (isClosed(pick.type(), season)) {
+        if (resolved.contains(pick.type())
+                || pastDeadline(pick.type(), season) && !lateness.allowed()) {
             throw new SeasonMarketClosedException(pick.type(),
                     SeasonMarketAvailability.deadlineFor(pick.type(), season));
         }

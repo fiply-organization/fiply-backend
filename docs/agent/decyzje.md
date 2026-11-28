@@ -516,6 +516,15 @@ sezonu, **o ile wypada w dniu startu z `/leagues`**; w przeciwnym razie północ
 jest celowy: mecz z innego dnia znaczy, że sync zaczął się w trakcie sezonu albo pierwszego meczu jeszcze
 nie mamy, i wtedy „najstarszy znany mecz" otworzyłby rynki sezonu, który już trwa.
 
+**Przełącznik admina odblokowuje typy sezonowe po terminie** (decyzja usera 2026-11-28): `PUT /api/admin/season-markets/unlock`
+(panel admina, karta „Typy i rozliczenia”). Włączony otwiera każdy rynek **bieżącego** sezonu, który zamknął termin:
+status `OPEN`, `deadline` `null` (więc `deadlineUnknown`), cudze wybory i rozkład znowu ukryte. Nie rusza rynków
+rozstrzygniętych (wynik albo VOID), `UPCOMING` ani sezonu po ostatnim meczu (zapis sprawdza `finishedSeasonOutcome`,
+bo przed rozliczeniem o 05:30 zwycięzca jest już znany). Wyłączenie zamyka rynki, typy zostają. Stan w jednowierszowej
+tabeli `season_market_unlock` (V51), nie w konfiguracji — obie instancje blue/green muszą go widzieć tak samo.
+Rynku rozstrzygniętego **de facto** w trakcie sezonu (np. faza ligowa LM po ostatniej kolejce) przełącznik nie
+rozpozna — kiedy go wyłączyć, decyduje admin.
+
 **`betsTotal` liczy każdy rynek, który się otworzył — otwarty, zamknięty i rozstrzygnięty** (decyzja
 aplikacji 87, przyjęta 2026-10-05; zastępuje „tylko to, co gracz może jeszcze zrobić”). Rynek zamknięty bez
 typu zostaje w liczniku, bo wiersz ma czytać „0/6 — Brak typów, czas minął”; poza licznikiem jest wyłącznie
