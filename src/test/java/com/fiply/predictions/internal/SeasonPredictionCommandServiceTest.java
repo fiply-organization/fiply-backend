@@ -2,6 +2,7 @@ package com.fiply.predictions.internal;
 
 import com.fiply.predictions.internal.domain.UserPrediction;
 import com.fiply.predictions.internal.domain.SeasonMarketResultRepository;
+import com.fiply.predictions.internal.domain.SeasonMarketVoid;
 import com.fiply.predictions.internal.domain.SeasonMarketVoidRepository;
 import com.fiply.predictions.internal.domain.UserPredictionRepository;
 import com.fiply.predictions.internal.port.CompetitionPort;
@@ -19,6 +20,7 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -57,6 +59,9 @@ class SeasonPredictionCommandServiceTest {
     @Mock
     UserDirectoryPort userDirectoryPort;
 
+    @Mock
+    SeasonMarketUnlock unlock;
+
     @BeforeEach
     void everyPlayerHereHasChosenANickname() {
         lenient().when(userDirectoryPort.hasChosenNickname(any())).thenReturn(true);
@@ -65,7 +70,7 @@ class SeasonPredictionCommandServiceTest {
     private SeasonPredictionCommandService service() {
         return new SeasonPredictionCommandService(repository, resultRepository, voidRepository, competitionPort,
                 currentUserPort,
-                userDirectoryPort, CLOCK);
+                userDirectoryPort, CLOCK, unlock);
     }
 
     private void league(boolean started) {
@@ -314,6 +319,49 @@ class SeasonPredictionCommandServiceTest {
                 .as("rank restarts in every group, so the top of a group is not the winner of anything")
                 .isInstanceOf(InvalidPredictionException.class)
                 .hasMessageContaining("not offered");
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void theUnlockLetsAPlayerPickAfterTheSeasonHasStarted() {
+        league(true);
+        teamsExist();
+        when(unlock.isOn()).thenReturn(true);
+        when(competitionPort.finishedSeasonOutcome(LEAGUE, 2026)).thenReturn(Optional.empty());
+        when(currentUserPort.currentUserId()).thenReturn(USER);
+        when(repository.findByUserIdAndLeagueApiIdAndSeasonYear(USER, LEAGUE, 2026)).thenReturn(List.of());
+        when(repository.save(any(UserPrediction.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, 2001L))));
+
+        verify(repository).save(any(UserPrediction.class));
+    }
+
+    @Test
+    void theUnlockDoesNotReopenASeasonWhoseLastFixtureIsPlayed() {
+        league(true);
+        when(unlock.isOn()).thenReturn(true);
+        when(competitionPort.finishedSeasonOutcome(LEAGUE, 2026)).thenReturn(Optional.of(
+                new CompetitionPort.SeasonOutcomeView(Map.of(), false, NOW.toLocalDate())));
+
+        assertThatThrownBy(() -> service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, 2001L)))))
+                .isInstanceOf(SeasonMarketClosedException.class);
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void theUnlockDoesNotReopenAResolvedMarket() {
+        league(true);
+        when(voidRepository.findByLeagueApiIdAndSeasonYear(LEAGUE, 2026)).thenReturn(List.of(
+                SeasonMarketVoid.of(LEAGUE, 2026, SeasonMarketType.COMPETITION_WINNER, NOW)));
+
+        assertThatThrownBy(() -> service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, 2001L)))))
+                .isInstanceOf(SeasonMarketClosedException.class);
 
         verify(repository, never()).save(any());
     }

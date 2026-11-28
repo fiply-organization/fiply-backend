@@ -38,6 +38,9 @@ class SeasonMarketIntegrationTest {
     @Autowired
     JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    SeasonMarketUnlock unlock;
+
     @AfterEach
     void cleanUp() {
         SecurityContextHolder.clearContext();
@@ -48,6 +51,7 @@ class SeasonMarketIntegrationTest {
         jdbcTemplate.update("update seasons set start_date = (now() + interval '10 days')::date where id = 910001");
         jdbcTemplate.update("delete from player_statistics where season_id = 910091");
         jdbcTemplate.update("delete from seasons where id = 910091");
+        unlock.set(false);
     }
 
     private void signedIn() {
@@ -122,6 +126,33 @@ class SeasonMarketIntegrationTest {
                 .isAfter(java.time.OffsetDateTime.now().plusDays(8));
     }
 
+    @Test
+    void theUnlockReopensTheMarketsOfAStartedSeasonUntilItIsTurnedOff() {
+        signedIn();
+        jdbcTemplate.update("update seasons set start_date = (now() - interval '3 days')::date where id = 910001");
+        assertThat(marketService.markets(LEAGUE).markets()).extracting(SeasonMarketView::status)
+                .containsOnly(SeasonMarketView.Status.CLOSED);
+
+        unlock.set(true);
+        SeasonMarketView.Summary reopened = marketService.markets(LEAGUE);
+        commandService.savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, CHAMPION))));
+
+        assertThat(reopened.markets()).extracting(SeasonMarketView::status)
+                .containsOnly(SeasonMarketView.Status.OPEN);
+        assertThat(reopened.markets()).extracting(SeasonMarketView::deadline)
+                .as("the deadline that closed them is behind us, so a reopened market has none")
+                .containsOnlyNulls();
+        assertThat(reopened.deadline()).isNull();
+
+        unlock.set(false);
+        SeasonMarketView.Summary closedAgain = marketService.markets(LEAGUE);
+        assertThat(closedAgain.markets()).extracting(SeasonMarketView::status)
+                .containsOnly(SeasonMarketView.Status.CLOSED);
+        assertThat(closedAgain.betsPlaced())
+                .as("closing again keeps the pick placed while the markets were open")
+                .isEqualTo(1);
+    }
     @Test
     void picksSurviveTheSchemaAndComeBackWithResolvedNames() {
         signedIn();
