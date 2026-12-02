@@ -30,6 +30,8 @@
 	@trailingSlash path_regexp trailingSlash ^(.+)/$
 	redir @trailingSlash {re.trailingSlash.1}{?query} 308
 
+	redir /qr / 302
+
 	handle /.well-known/apple-app-site-association {
 		header Content-Type application/json
 		respond `{"applinks":{"details":[{"appIDs":["{$APPLE_TEAM_ID}.{$APP_BUNDLE_ID:com.fiply.app}"],"components":[{"/":"/join/*"},{"/":"/friend/*"}]}]}}` 200
