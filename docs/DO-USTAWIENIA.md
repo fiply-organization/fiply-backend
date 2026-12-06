@@ -80,6 +80,9 @@ https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply
       do `TURNSTILE_SITE_KEY` w `src/sections/petition.ts` i wdróż stronę; (2) dopiero potem sekret
       (secret key) do `.env` na prodzie jako `TURNSTILE_SECRET` i restart backendu. Odwrotnie każdy podpis
       dostanie 400 (`docs/agent/bezpieczenstwo.md` §7g).
+- [ ] **Mail o nowym zgłoszeniu gracza** (2026-12-06). Na prodzie nic nie trzeba: domyślnie idzie na
+      `contact@fiply.app`. Inny adres: `MODERATION_REPORT_ALERT_EMAIL` w `.env` i restart. Na stosie testowym
+      (dev) ustaw `MODERATION_REPORT_ALERT_EMAIL=` (puste), jeśli zgłoszenia z testów nie mają trafiać do skrzynki.
 - [ ] **`AUTH_REVIEW_EMAIL` pusty poza recenzją sklepu** (audyt 2026-11). Ustawiaj go na czas recenzji,
       potem czyść; licznik błędów i tak blokuje konto po 10 złych kodach na dobę.
 

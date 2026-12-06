@@ -1,13 +1,17 @@
 package com.fiply.moderation.internal;
 
 import com.fiply.IntegrationTest;
+import com.fiply.config.mail.BrandedMail;
+import com.fiply.config.mail.MailQueue;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.time.Duration;
@@ -18,6 +22,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 @IntegrationTest
 @Sql("/db/moderation-seed.sql")
@@ -33,6 +40,9 @@ class ReportIntegrationTest {
 
     @Autowired
     JdbcTemplate jdbcTemplate;
+
+    @MockitoBean
+    MailQueue mailQueue;
 
     @AfterEach
     void cleanUp() {
@@ -57,6 +67,31 @@ class ReportIntegrationTest {
         assertThat(reports).extracting(ReportView::reportsAgainstPlayer)
                 .as("one reporter counts once, whatever the number of reasons")
                 .containsOnly(1L);
+    }
+
+    @Test
+    void aNewReportMailsTheModeratorsAndARepeatDoesNot() {
+        signedInAs(ALA);
+        reportService.report(BARTEK, ReportReason.HARASSMENT);
+
+        ArgumentCaptor<BrandedMail> sent = ArgumentCaptor.forClass(BrandedMail.class);
+        verify(mailQueue).enqueue(sent.capture());
+        UUID reportId = ours(reportService.recent(ReportStatus.ALL, 100)).getFirst().id();
+        BrandedMail alert = sent.getValue();
+        assertThat(alert.to()).isEqualTo("contact@fiply.app");
+        assertThat(alert.text()).contains("HARASSMENT", reportId.toString(), BARTEK.toString())
+                .as("ids and the reason are enough to find the report; no nickname, no reporter")
+                .doesNotContain("md_bartek", "md_ala", ALA.toString());
+        assertThat(alert.action().url()).endsWith("/admin#reports");
+
+        reportService.report(BARTEK, ReportReason.HARASSMENT);
+        verify(mailQueue, times(1)).enqueue(any());
+
+        signedInAs(CELINA);
+        reportService.resolve(reportId, null);
+        signedInAs(ALA);
+        reportService.report(BARTEK, ReportReason.HARASSMENT);
+        verify(mailQueue, times(2)).enqueue(any());
     }
 
     @Test
