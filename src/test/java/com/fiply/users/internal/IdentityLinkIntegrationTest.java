@@ -3,7 +3,7 @@ package com.fiply.users.internal;
 import com.fiply.IntegrationTest;
 import com.fiply.users.internal.identity.Provider;
 import com.fiply.users.internal.identity.VerifiedIdentity;
-import com.fiply.users.internal.identity.exception.InvalidCredentialsException;
+import com.fiply.users.internal.identity.exception.AccountDeletedException;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -99,7 +99,7 @@ class IdentityLinkIntegrationTest {
 
         assertThatThrownBy(() -> identityLinkService.link(UNUSED_GOOGLE, null))
                 .as("a token that outlived the deletion must not give the account a lasting way back in")
-                .isInstanceOf(InvalidCredentialsException.class);
+                .isInstanceOf(AccountDeletedException.class);
         assertThat(count("select count(*) from user_identities where subject = 'google-new'")).isZero();
     }
 

@@ -97,7 +97,9 @@ class AdminAccountIntegrationTest {
         assertThat(userRepository.findById(TARGET).orElseThrow().getSuspensionReason()).isEqualTo("spam in group names");
         assertThatThrownBy(() -> tokenService.issueFor(userRepository.findById(TARGET).orElseThrow()))
                 .isInstanceOf(AccountSuspendedException.class);
-        assertThatThrownBy(() -> tokenService.refresh(tokens.refreshToken())).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> tokenService.refresh(tokens.refreshToken()))
+                .as("the suspension revoked the token, but the answer still says why rather than reporting reuse")
+                .isInstanceOf(AccountSuspendedException.class);
         MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(context)
                 .apply(springSecurity())
                 .addFilters(suspendedAccountFilter)

@@ -1,9 +1,12 @@
 package com.fiply.users.internal.identity.token;
 
+import com.fiply.users.internal.AccountSuspendedException;
 import com.fiply.users.internal.domain.RefreshToken;
 import com.fiply.users.internal.domain.RefreshTokenRepository;
+import com.fiply.users.internal.domain.UserStatus;
 import com.fiply.users.internal.identity.AuthProperties;
 import com.fiply.users.internal.identity.Tokens;
+import com.fiply.users.internal.identity.exception.AccountDeletedException;
 import com.fiply.users.internal.identity.exception.InvalidCredentialsException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,12 +40,13 @@ class RefreshTokenService {
     Rotation rotate(String rawToken) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         String tokenHash = Tokens.sha256Hex(rawToken);
-        repository.lockOwnerOfToken(tokenHash);
+        List<String> ownerStatus = repository.lockOwnerOfToken(tokenHash);
         RefreshToken current = repository.findByTokenHash(tokenHash)
                 .orElseThrow(() -> {
                     log.info("Refresh refused: unknown token");
                     return new InvalidCredentialsException("Invalid refresh token");
                 });
+        refuseUnusableOwner(current, ownerStatus);
 
         if (current.isRevoked()) {
             boolean successorWithdrawn = withdrawUnusedSuccessor(current, now);
@@ -81,6 +85,18 @@ class RefreshTokenService {
                             token.isRevoked());
                     token.revoke(OffsetDateTime.now(clock));
                 });
+    }
+
+    private static void refuseUnusableOwner(RefreshToken current, List<String> ownerStatus) {
+        if (ownerStatus.contains(UserStatus.DELETED.name())) {
+            log.info("Refresh refused: the account is deleted: user={} token={}", current.getUserId(), current.getId());
+            throw new AccountDeletedException();
+        }
+        if (ownerStatus.contains(UserStatus.SUSPENDED.name())) {
+            log.info("Refresh refused: the account is suspended: user={} token={}", current.getUserId(),
+                    current.getId());
+            throw new AccountSuspendedException(current.getUserId());
+        }
     }
 
     private boolean withinGrace(RefreshToken current, OffsetDateTime now) {

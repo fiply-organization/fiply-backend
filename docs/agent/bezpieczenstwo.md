@@ -56,6 +56,13 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
   **usunięcie konta** (§7e) — filtr odpowiada wtedy 401 z `reason: ACCOUNT_DELETED`. Usunięcie przez admina
   nadpisuje znacznik zawieszenia, zamiast go kasować, więc stary token zawieszonego gracza nie ożywa.
   `TokenService` nie wydaje tokenów także kontu `DELETED` (refresh następcy, który przeżył usunięcie).
+  **Refresh mówi, dlaczego odmawia** (K164, 2026-12-06): `RefreshTokenService.rotate` czyta status właściciela
+  tą samą instrukcją, która blokuje jego wiersz (`lockOwnerOfToken`), i **przed** wykrywaniem powtórek odpowiada
+  401 `reason: ACCOUNT_DELETED` (konto usunięte) albo 403 `ACCOUNT_SUSPENDED` (zawieszone). Bez tego token
+  unieważniony przez usunięcie albo zawieszenie (nie ma następcy) wyglądał jak kradzież: zwykłe 401, `WARN`
+  o reuse, a drugi telefon wylogowywał się bez komunikatu. Masowego unieważniania wtedy nie ma (i tak nie ma
+  czego). Konto skasowane twardo (porzucona rejestracja) i token skasowany nocnym jobem to dalej „unknown token”
+  — zwykłe 401 bez `reason`, bo nie ma już po czym rozpoznać właściciela.
   Łączenie tożsamości (`IdentityLinkService`) odmawia, gdy którekolwiek z kont jest zawieszone
   (403 `ACCOUNT_SUSPENDED`) albo usunięte — inaczej zawieszony gracz przenosił logowanie Google na nowe konto,
   a stare znikało razem z zawieszeniem (audyt 2026-11-21).
