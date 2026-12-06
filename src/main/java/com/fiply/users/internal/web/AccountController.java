@@ -207,6 +207,8 @@ class AccountController {
             @ApiResponse(responseCode = "403", description = "\"reason\" is ACCOUNT_SUSPENDED when the "
                     + "sign-in belongs to a suspended account: a suspension is not escaped by merging the account "
                     + "away"),
+            @ApiResponse(responseCode = "401", description = "\"reason\" is ACCOUNT_DELETED when this account "
+                    + "was deleted: the access token outlived the deletion, so the session is over"),
             @ApiResponse(responseCode = "422", description = "The id_token could not be verified, or the "
                     + "provider is EMAIL"),
             @ApiResponse(responseCode = "400", description = "Validation failed"),
