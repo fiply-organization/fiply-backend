@@ -49,6 +49,14 @@ public interface FriendshipRepository extends JpaRepository<Friendship, UUID> {
     int deleteInvitationBetween(@Param("one") UUID one, @Param("other") UUID other);
 
     @Modifying
+    @Query("""
+            delete from Friendship f
+            where (f.inviterId = :one and f.inviteeId = :other)
+               or (f.inviterId = :other and f.inviteeId = :one)
+            """)
+    int deleteBetween(@Param("one") UUID one, @Param("other") UUID other);
+
+    @Modifying
     @Query("delete from Friendship f where f.inviterId = :userId or f.inviteeId = :userId")
     int deleteAllOf(@Param("userId") UUID userId);
 }

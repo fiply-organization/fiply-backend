@@ -6,6 +6,7 @@ import com.fiply.friends.internal.FriendInviteLimitException;
 import com.fiply.friends.internal.FriendLinkNotFoundException;
 import com.fiply.friends.internal.InvalidFriendRequestException;
 import com.fiply.friends.internal.NicknameRequiredException;
+import com.fiply.friends.internal.PlayerBlockedException;
 import com.fiply.friends.internal.UnknownLoginException;
 import com.fiply.friends.internal.UnknownPlayerException;
 import org.springframework.core.Ordered;
@@ -44,6 +45,13 @@ class FriendExceptionHandler {
     ProblemDetail handleAlreadyInvited(AlreadyInvitedException e) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
         problem.setProperty("reason", "ALREADY_INVITED");
+        return problem;
+    }
+
+    @ExceptionHandler(PlayerBlockedException.class)
+    ProblemDetail handlePlayerBlocked(PlayerBlockedException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        problem.setProperty("reason", "PLAYER_BLOCKED");
         return problem;
     }
 
