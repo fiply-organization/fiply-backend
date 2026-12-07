@@ -16,6 +16,7 @@ import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -31,6 +32,7 @@ public class ReportService {
     private final PlayerReportRepository reportRepository;
     private final CurrentUserPort currentUserPort;
     private final UserDirectoryPort userDirectoryPort;
+    private final ReportAlert reportAlert;
     private final Clock clock;
 
     @Transactional
@@ -44,7 +46,13 @@ public class ReportService {
         }
         OffsetDateTime now = OffsetDateTime.now(clock);
         requireReportRoom(reporterId, reportedId, now);
-        reportRepository.upsert(UUID.randomUUID(), reporterId, reportedId, reason.name(), now);
+        Optional<PlayerReport> previous = reportRepository.findByReporterIdAndReportedIdAndReason(reporterId,
+                reportedId, reason);
+        UUID reportId = previous.map(PlayerReport::getId).orElseGet(UUID::randomUUID);
+        reportRepository.upsert(reportId, reporterId, reportedId, reason.name(), now);
+        if (previous.map(report -> report.getResolvedAt() != null).orElse(true)) {
+            reportAlert.afterCommit(reportId, reportedId, reason);
+        }
     }
 
     private void requireReportRoom(UUID reporterId, UUID reportedId, OffsetDateTime now) {

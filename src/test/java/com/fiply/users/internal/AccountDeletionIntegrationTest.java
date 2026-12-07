@@ -1,18 +1,26 @@
 package com.fiply.users.internal;
 
 import com.fiply.IntegrationTest;
+import com.fiply.users.internal.domain.UserRepository;
+import com.fiply.users.internal.identity.AuthTokens;
 import com.fiply.users.internal.identity.SuspendedAccounts;
+import com.fiply.users.internal.identity.token.TokenService;
 import com.fiply.shared.LedGroups;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -21,6 +29,10 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @IntegrationTest
 @Sql("/db/account-deletion-seed.sql")
@@ -41,6 +53,15 @@ class AccountDeletionIntegrationTest {
 
     @Autowired
     SuspendedAccounts suspendedAccounts;
+
+    @Autowired
+    TokenService tokenService;
+
+    @Autowired
+    UserRepository userRepository;
+
+    @Autowired
+    WebApplicationContext context;
 
     @BeforeEach
     void signInAsTheLeavingPlayer() {
@@ -97,6 +118,35 @@ class AccountDeletionIntegrationTest {
                 .as("the access token still has minutes to live, and with it the account would grow back the "
                         + "devices and settings the deletion just erased")
                 .isEqualTo(SuspendedAccounts.Block.DELETED);
+    }
+
+    @Test
+    void aSecondDeviceRefreshingAfterTheDeletionIsToldTheAccountIsGone() throws Exception {
+        AuthTokens otherPhone = tokenService.issueFor(userRepository.findById(LEAVING).orElseThrow());
+        String spent = tokenService.issueFor(userRepository.findById(LEAVING).orElseThrow()).refreshToken();
+        tokenService.refresh(spent);
+        MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+
+        accountUpdateService.deleteAccount();
+
+        refresh(mockMvc, otherPhone.refreshToken())
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.reason").value("ACCOUNT_DELETED"));
+        refresh(mockMvc, spent)
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.reason").value("ACCOUNT_DELETED"));
+        refresh(mockMvc, "not-a-token-anybody-was-given")
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.reason").doesNotExist());
+        assertThat(count("select count(*) from refresh_tokens where user_id = ? and revoked_at is null", LEAVING))
+                .as("the refusal hands out nothing new")
+                .isZero();
+    }
+
+    private static ResultActions refresh(MockMvc mockMvc, String refreshToken) throws Exception {
+        return mockMvc.perform(post("/api/auth/refresh")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"refreshToken\":\"" + refreshToken + "\"}"));
     }
 
     @Test

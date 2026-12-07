@@ -171,6 +171,8 @@ app:
     mails-per-hour: ${PETITIONS_MAILS_PER_HOUR:500}
     mails-per-day: ${PETITIONS_MAILS_PER_DAY:3000}
     cleanup-cron: ${PETITIONS_CLEANUP_CRON:0 40 5 * * *}
+  moderation:
+    report-alert-email: ${MODERATION_REPORT_ALERT_EMAIL:contact@fiply.app}
   auth:
     issuer: ${AUTH_ISSUER:https://api.fiply.local}
     access-ttl: ${AUTH_ACCESS_TTL:15m}

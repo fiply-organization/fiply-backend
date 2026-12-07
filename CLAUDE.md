@@ -64,7 +64,7 @@ jedno — zmień oba (i tabelę w `docs/agent/architektura.md`).
 | `notifications` | `shared` | **wyłącznie dostarczanie** pushy i rejestr urządzeń |
 | `ranks` | `shared`, `predictions` | drabinka 27 progów, pasek dywizji, sezony rang |
 | `achievements` | `shared`, `predictions` | odznaki, bez punktów i bez pusha |
-| `moderation` | `shared`, `users` | zgłoszenia graczy i ich podgląd dla ADMIN-a; kary (K34) jeszcze nie |
+| `moderation` | `shared`, `users`, `config` | zgłoszenia graczy, ich podgląd dla ADMIN-a i mail o nowym zgłoszeniu (przez `config.mail`); kary (K34) jeszcze nie |
 | `blocks` | `shared`, `users` | blokowanie graczy (Apple 1.2): blokada działa w obie strony i zamyka zaproszenia do znajomych i do grup |
 | `petitions` | `shared`, `config` | petycje kibiców ze strony: licznik i podpis z double opt-in; podpisujący to nie konta |
 | `shared` | — | typy bazowe i zdarzeń, interfejsy odwracające zależności; **bez logiki domenowej** |

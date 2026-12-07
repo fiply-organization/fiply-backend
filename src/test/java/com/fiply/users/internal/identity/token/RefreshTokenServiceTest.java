@@ -1,9 +1,11 @@
 package com.fiply.users.internal.identity.token;
 
+import com.fiply.users.internal.AccountSuspendedException;
 import com.fiply.users.internal.domain.RefreshToken;
 import com.fiply.users.internal.domain.RefreshTokenRepository;
 import com.fiply.users.internal.identity.AuthProperties;
 import com.fiply.users.internal.identity.Tokens;
+import com.fiply.users.internal.identity.exception.AccountDeletedException;
 import com.fiply.users.internal.identity.exception.InvalidCredentialsException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -155,6 +157,34 @@ class RefreshTokenServiceTest {
         assertThatThrownBy(() -> service().rotate(raw)).isInstanceOf(InvalidCredentialsException.class);
 
         assertThat(sibling.isRevoked()).isTrue();
+    }
+
+    @Test
+    void rotate_ofATokenOfADeletedAccount_saysSoInsteadOfReportingReuse() {
+        String raw = "revoked-by-deletion";
+        RefreshToken revoked = active(raw);
+        revoked.revoke(now().minusMinutes(5));
+        when(repository.lockOwnerOfToken(Tokens.sha256Hex(raw))).thenReturn(List.of("DELETED"));
+        when(repository.findByTokenHash(Tokens.sha256Hex(raw))).thenReturn(Optional.of(revoked));
+
+        assertThatThrownBy(() -> service().rotate(raw)).isInstanceOf(AccountDeletedException.class);
+
+        verify(repository, never()).findByUserIdAndRevokedAtIsNull(any());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void rotate_ofATokenOfASuspendedAccount_saysSoInsteadOfReportingReuse() {
+        String raw = "revoked-by-suspension";
+        RefreshToken revoked = active(raw);
+        revoked.revoke(now().minusMinutes(5));
+        when(repository.lockOwnerOfToken(Tokens.sha256Hex(raw))).thenReturn(List.of("SUSPENDED"));
+        when(repository.findByTokenHash(Tokens.sha256Hex(raw))).thenReturn(Optional.of(revoked));
+
+        assertThatThrownBy(() -> service().rotate(raw)).isInstanceOf(AccountSuspendedException.class);
+
+        verify(repository, never()).findByUserIdAndRevokedAtIsNull(any());
+        verify(repository, never()).save(any());
     }
 
     @Test

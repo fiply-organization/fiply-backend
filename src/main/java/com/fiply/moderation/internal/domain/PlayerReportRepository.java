@@ -1,5 +1,6 @@
 package com.fiply.moderation.internal.domain;
 
+import com.fiply.moderation.internal.ReportReason;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -9,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface PlayerReportRepository extends JpaRepository<PlayerReport, UUID> {
@@ -30,6 +32,9 @@ public interface PlayerReportRepository extends JpaRepository<PlayerReport, UUID
                 @Param("reportedAt") OffsetDateTime reportedAt);
 
     List<PlayerReport> findByReporterIdOrderByReportedAtDesc(UUID reporterId);
+
+    Optional<PlayerReport> findByReporterIdAndReportedIdAndReason(UUID reporterId, UUID reportedId,
+                                                                  ReportReason reason);
 
     @Query("""
             select max(r.reportedAt) from PlayerReport r

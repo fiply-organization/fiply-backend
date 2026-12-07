@@ -5,6 +5,7 @@ import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserRepository;
 import com.fiply.users.internal.identity.AuthProperties;
 import com.fiply.users.internal.identity.AuthTokens;
+import com.fiply.users.internal.identity.exception.AccountDeletedException;
 import com.fiply.users.internal.identity.exception.InvalidCredentialsException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -44,7 +45,7 @@ public class TokenService {
             throw new AccountSuspendedException(user.getId());
         }
         if (user.isDeleted()) {
-            throw new InvalidCredentialsException("The account is deleted");
+            throw new AccountDeletedException();
         }
     }
 

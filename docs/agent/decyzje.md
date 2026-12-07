@@ -211,6 +211,12 @@ Sprawdzone, bez zmian w kodzie:
   właściciel dostaje push), usunięcie rotuje kod. Usunięcie właściciela oddaje grupę dalej, ostatniego — kasuje ją.
 - **Zgłoszenia mają status**: admin zamyka je z notatką, a ponowne zgłoszenie tego samego (ten sam zgłaszający,
   gracz, powód) otwiera je znowu.
+- **Nowe zgłoszenie przychodzi mailem** (2026-12-06, K33 częściowo): wiersz nowy albo otwarty na nowo z zamkniętego
+  wysyła po commicie mail na `app.moderation.report-alert-email` (`MODERATION_REPORT_ALERT_EMAIL`, domyślnie
+  `contact@fiply.app`; puste wyłącza). Powtórka otwartego zgłoszenia nie wysyła nic. W treści tylko powód, id
+  zgłoszenia, id zgłoszonego i link do `/admin#reports` — bez nicków i bez zgłaszającego, bo mail ląduje w
+  skrzynce poza bazą i jej retencją. Osobnego budżetu nie ma: liczbę zgłoszeń trzyma D-26 (10 graczy na dobę
+  na zgłaszającego, razy pięć powodów). Kto obsługuje skrzynkę i kary (K34) — dalej otwarte.
 
 ### Rozstrzygnięte 2026-11-05 (decyzja usera, K29) — nie podważaj
 
