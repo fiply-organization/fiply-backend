@@ -42,6 +42,7 @@ public class GroupQueryService {
     private final CompetitionCalendar competitionCalendar;
     private final WrongInviteCodes wrongInviteCodes;
     private final MemberInvitationRepository invitationRepository;
+    private final InvitationBlockGuard blockGuard;
 
     @Transactional(readOnly = true)
     public GroupDetail detail(UUID groupId) {
@@ -136,7 +137,9 @@ public class GroupQueryService {
         if (!userDirectoryPort.hasChosenNickname(userId)) {
             throw new UnknownPlayerException(userId);
         }
-        List<Group> mine = groupRepository.findGroupsByMember(currentUserPort.currentUserId());
+        UUID me = currentUserPort.currentUserId();
+        blockGuard.requireNotBlocked(me, userId);
+        List<Group> mine = groupRepository.findGroupsByMember(me);
         if (mine.isEmpty()) {
             return List.of();
         }

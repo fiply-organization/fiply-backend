@@ -142,9 +142,11 @@ class GroupController {
                     + "/api/users/{userId}/group-invite-options tells in advance which groups would refuse.")
     @ApiResponses({
             @ApiResponse(responseCode = "404", description = "No such group you belong to; or no such player, "
-                    + "which includes a deleted account and one that has not chosen a nickname yet"),
+                    + "which includes a deleted account, one that has not chosen a nickname yet and one that "
+                    + "blocked the caller"),
             @ApiResponse(responseCode = "409", description = "\"reason\" says why: NICKNAME_REQUIRED, the caller "
-                    + "has not chosen a nickname yet; ALREADY_MEMBER, the player is in the group; ALREADY_INVITED, "
+                    + "has not chosen a nickname yet; ALREADY_MEMBER, the player is in the group; PLAYER_BLOCKED, "
+                    + "the caller blocked the player; ALREADY_INVITED, "
                     + "the player already has an invitation to it; GROUP_FULL, the group has no room, \"limit\" "
                     + "its member limit; INVITEE_GROUP_LIMIT_REACHED, the player is in as many groups as a player "
                     + "may be, \"limit\" that number"),

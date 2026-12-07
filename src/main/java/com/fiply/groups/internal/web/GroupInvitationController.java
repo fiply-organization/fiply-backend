@@ -35,8 +35,12 @@ class GroupInvitationController {
             description = "Every group of the caller, ordered by name, with where that player stands towards it "
                     + "(MEMBER, INVITED or INVITABLE) and whether the group is full. One read for the \"Zaproś do "
                     + "grupy\" list instead of reading each group.")
-    @ApiResponse(responseCode = "404", description = "No such player, which includes a deleted account and one "
-            + "that has not chosen a nickname yet")
+    @ApiResponses({
+            @ApiResponse(responseCode = "404", description = "No such player, which includes a deleted account, one "
+                    + "that has not chosen a nickname yet and one that blocked the caller"),
+            @ApiResponse(responseCode = "409", description = "The caller blocked the player; \"reason\" is "
+                    + "PLAYER_BLOCKED")
+    })
     @GetMapping("/api/users/{userId}/group-invite-options")
     List<GroupInviteOption> inviteOptions(@Parameter(description = "The player to invite") @PathVariable UUID userId) {
         return queryService.inviteOptions(userId);

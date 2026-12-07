@@ -49,6 +49,7 @@ public class GroupCommandService {
     private final WrongInviteCodes wrongInviteCodes;
     private final MemberInvitationRepository invitationRepository;
     private final GroupInviteBudget inviteBudget;
+    private final InvitationBlockGuard blockGuard;
 
     @Transactional
     public UUID createGroup(String name, List<Long> leagueApiIds) {
@@ -159,6 +160,7 @@ public class GroupCommandService {
         if (!userDirectoryPort.hasChosenNickname(inviteeId)) {
             throw new UnknownPlayerException(inviteeId);
         }
+        blockGuard.requireNotBlocked(me, inviteeId);
         if (invitationRepository.findByGroupAndInviteeId(group, inviteeId).isPresent()) {
             throw new InvitationConflictException(InvitationConflictException.Reason.ALREADY_INVITED,
                     "Player " + inviteeId + " already has an invitation to this group");
@@ -182,6 +184,11 @@ public class GroupCommandService {
             throw new InvitationConflictException(InvitationConflictException.Reason.ALREADY_MEMBER,
                     "Player " + inviteeId + " has already accepted the invitation");
         }
+    }
+
+    @Transactional
+    public int dropInvitationsBetween(UUID one, UUID other) {
+        return invitationRepository.deleteBetween(one, other);
     }
 
     @Transactional
