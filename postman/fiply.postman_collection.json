@@ -2144,7 +2144,7 @@
                 }
               ]
             },
-            "description": "Any member may invite, not only the owner. The player gets a push (switch groupInvites) and finds the invitation in GET /api/me/groups/invitations, where they accept or decline it. A group has one invitation per player, whoever sent it. A waiting invitation does not hold a place: the member limit is checked again on accepting. GET /api/users/{userId}/group-invite-options tells in advance which groups would refuse.\n\nResponses:\n- **204** No Content\n- **404** No such group you belong to; or no such player, which includes a deleted account and one that has not chosen a nickname yet\n- **409** \"reason\" says why: NICKNAME_REQUIRED, the caller has not chosen a nickname yet; ALREADY_MEMBER, the player is in the group; ALREADY_INVITED, the player already has an invitation to it; GROUP_FULL, the group has no room, \"limit\" its member limit; INVITEE_GROUP_LIMIT_REACHED, the player is in as many groups as a player may be, \"limit\" that number\n- **429** The caller sent as many group invitations today (UTC) as a player may: \"reason\" is GROUP_INVITE_LIMIT_REACHED, \"limit\" that number and \"retryAfterSeconds\" (also the Retry-After header) the time to midnight UTC. Refused invitations do not count",
+            "description": "Any member may invite, not only the owner. The player gets a push (switch groupInvites) and finds the invitation in GET /api/me/groups/invitations, where they accept or decline it. A group has one invitation per player, whoever sent it. A waiting invitation does not hold a place: the member limit is checked again on accepting. GET /api/users/{userId}/group-invite-options tells in advance which groups would refuse.\n\nResponses:\n- **204** No Content\n- **404** No such group you belong to; or no such player, which includes a deleted account, one that has not chosen a nickname yet and one that blocked the caller\n- **409** \"reason\" says why: NICKNAME_REQUIRED, the caller has not chosen a nickname yet; ALREADY_MEMBER, the player is in the group; PLAYER_BLOCKED, the caller blocked the player; ALREADY_INVITED, the player already has an invitation to it; GROUP_FULL, the group has no room, \"limit\" its member limit; INVITEE_GROUP_LIMIT_REACHED, the player is in as many groups as a player may be, \"limit\" that number\n- **429** The caller sent as many group invitations today (UTC) as a player may: \"reason\" is GROUP_INVITE_LIMIT_REACHED, \"limit\" that number and \"retryAfterSeconds\" (also the Retry-After header) the time to midnight UTC. Refused invitations do not count",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"userId\": \"00000000-0000-0000-0000-000000000000\"\n}",
@@ -2538,7 +2538,7 @@
                 }
               ]
             },
-            "description": "Every group of the caller, ordered by name, with where that player stands towards it (MEMBER, INVITED or INVITABLE) and whether the group is full. One read for the \"Zaproś do grupy\" list instead of reading each group.\n\nResponses:\n- **200** OK\n- **404** No such player, which includes a deleted account and one that has not chosen a nickname yet"
+            "description": "Every group of the caller, ordered by name, with where that player stands towards it (MEMBER, INVITED or INVITABLE) and whether the group is full. One read for the \"Zaproś do grupy\" list instead of reading each group.\n\nResponses:\n- **200** OK\n- **404** No such player, which includes a deleted account, one that has not chosen a nickname yet and one that blocked the caller\n- **409** The caller blocked the player; \"reason\" is PLAYER_BLOCKED"
           },
           "response": []
         }
@@ -3211,7 +3211,7 @@
                 }
               ]
             },
-            "description": "Any player can be invited, from a group, from the ranking or anywhere else. With no relation yet this sends an invitation and a push; when the other player has already invited the caller, it accepts and they become friends. Calling it again changes nothing.\n\nResponses:\n- **200** OK\n- **404** No such player\n- **409** The caller has not chosen a nickname yet; \"reason\" is NICKNAME_REQUIRED\n- **422** The player invited is the caller\n- **429** The caller already sent 20 invitations today (UTC), \"reason\" is FRIEND_INVITE_LIMIT_REACHED; Retry-After carries the seconds until midnight UTC. Accepting an invitation is never limited, and POST /by-login counts against the same 20"
+            "description": "Any player can be invited, from a group, from the ranking or anywhere else. With no relation yet this sends an invitation and a push; when the other player has already invited the caller, it accepts and they become friends. Calling it again changes nothing.\n\nResponses:\n- **200** OK\n- **404** No such player, which includes a player who blocked the caller\n- **409** \"reason\" says why: NICKNAME_REQUIRED (the caller has not chosen a nickname yet) or PLAYER_BLOCKED (the caller blocked that player)\n- **422** The player invited is the caller\n- **429** The caller already sent 20 invitations today (UTC), \"reason\" is FRIEND_INVITE_LIMIT_REACHED; Retry-After carries the seconds until midnight UTC. Accepting an invitation is never limited, and POST /by-login counts against the same 20"
           },
           "response": []
         },
@@ -3266,7 +3266,7 @@
                 "by-link"
               ]
             },
-            "description": "Makes the signed-in player and the link's owner friends straight away, and tells the owner by push. Opening it again changes nothing.\n\nResponses:\n- **200** OK\n- **404** No player answers to that code\n- **409** The caller has not chosen a nickname yet; \"reason\" is NICKNAME_REQUIRED\n- **422** The link is the caller's own",
+            "description": "Makes the signed-in player and the link's owner friends straight away, and tells the owner by push. Opening it again changes nothing.\n\nResponses:\n- **200** OK\n- **404** No player answers to that code, which includes an owner who blocked the caller\n- **409** \"reason\" says why: NICKNAME_REQUIRED (the caller has not chosen a nickname yet) or PLAYER_BLOCKED (the caller blocked the link's owner)\n- **422** The link is the caller's own",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"code\": \"7X3K9QMF\"\n}",
@@ -3304,7 +3304,7 @@
                 }
               ]
             },
-            "description": "Reads the link's owner and where the caller stands with them, without changing anything, so the app can ask before POST /by-link makes them friends. Case, spaces and a dash in the code do not matter.\n\nResponses:\n- **200** OK\n- **404** No player answers to that code: it is unknown, was replaced by a new one, or its owner's account is gone\n- **422** The link is the caller's own"
+            "description": "Reads the link's owner and where the caller stands with them, without changing anything, so the app can ask before POST /by-link makes them friends. Case, spaces and a dash in the code do not matter.\n\nResponses:\n- **200** OK\n- **404** No player answers to that code: it is unknown, was replaced by a new one, or its owner's account is gone. A link whose owner blocked the caller answers the same\n- **409** The caller blocked the link's owner; \"reason\" is PLAYER_BLOCKED\n- **422** The link is the caller's own"
           },
           "response": []
         },
@@ -3330,7 +3330,7 @@
                 "by-login"
               ]
             },
-            "description": "Looks the nickname up regardless of case and surrounding spaces. With no relation yet this sends an invitation and a push, and the answer's state is INVITED_BY_ME; when that player has already invited the caller, it accepts and the state is FRIENDS. Every other case has its own answer below. Guessing nicknames is held back by the same per-address limit as signing in.\n\nResponses:\n- **200** OK\n- **404** No player goes by that nickname\n- **409** \"reason\" says why: ALREADY_INVITED (the caller invited that player before and the invitation still waits), ALREADY_FRIENDS, or NICKNAME_REQUIRED (the caller has not chosen a nickname yet)\n- **422** The nickname is the caller's own\n- **429** Too many requests: 20 every 60 seconds from one address across every rate-limited path, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait",
+            "description": "Looks the nickname up regardless of case and surrounding spaces. With no relation yet this sends an invitation and a push, and the answer's state is INVITED_BY_ME; when that player has already invited the caller, it accepts and the state is FRIENDS. Every other case has its own answer below. Guessing nicknames is held back by the same per-address limit as signing in.\n\nResponses:\n- **200** OK\n- **404** No player goes by that nickname, which includes a player who blocked the caller\n- **409** \"reason\" says why: ALREADY_INVITED (the caller invited that player before and the invitation still waits), ALREADY_FRIENDS, NICKNAME_REQUIRED (the caller has not chosen a nickname yet), or PLAYER_BLOCKED (the caller blocked that player)\n- **422** The nickname is the caller's own\n- **429** Too many requests: 20 every 60 seconds from one address across every rate-limited path, and separately a cap on how many sign-in codes one email address may ask for, at most one a minute. Retry-After carries the seconds to wait",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"login\": \"karol\"\n}",
@@ -3403,6 +3403,88 @@
               ]
             },
             "description": "The previous link stops working immediately; friends made through it stay friends.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Blocks",
+      "description": "Blocking players. A block works both ways: neither player can invite the other to be friends or to a group. The blocked player is never told.",
+      "item": [
+        {
+          "name": "Players I blocked",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/blocks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "blocks"
+              ]
+            },
+            "description": "Only the blocks the caller set, the most recent first. Blocks set against the caller are never shown.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        },
+        {
+          "name": "Unblock a player",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/blocks/:userId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "blocks",
+                ":userId"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The player to unblock"
+                }
+              ]
+            },
+            "description": "Invitations work again both ways. A friendship ended by the block does not come back. With no block it does nothing, so it is safe to repeat.\n\nResponses:\n- **204** The player is not blocked"
+          },
+          "response": []
+        },
+        {
+          "name": "Block a player",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/blocks/:userId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "blocks",
+                ":userId"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The player to block"
+                }
+              ]
+            },
+            "description": "Ends the friendship and every waiting friend invitation between the two, and takes back the group invitations either of them sent the other. From then on neither can invite the other: the caller is answered 409 PLAYER_BLOCKED, the blocked player hears the same as if the caller did not exist. Shared groups, rankings, predictions and profiles stay as they are. Blocking again keeps the first time and changes nothing else. A nickname is not needed.\n\nResponses:\n- **204** The player is blocked\n- **404** No active player with that id\n- **409** The caller has already blocked as many players as a player may: \"reason\" is BLOCK_LIMIT_REACHED and \"limit\" that number (500)\n- **422** The player is the caller"
           },
           "response": []
         }
