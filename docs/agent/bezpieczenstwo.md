@@ -660,7 +660,8 @@ posypałyby się cudze rankingi.
 tylko ogłasza fakt, a nasłuchujący sprzątają u siebie: `groups` kasuje członkostwa, a grupę, w której
 usunięty był sam, **kasuje razem z nim**, `friends` kasuje znajomości, zaproszenia i osobisty link,
 `notifications` kasuje device-tokeny i ustawienia,
-`ranks` kasuje rangę z historią, `achievements` kasuje odznaki.
+`ranks` kasuje rangę z historią, `achievements` kasuje odznaki, `blocks` kasuje blokady ustawione przez gracza
+i przeciw niemu (sekcja eksportu `blocks` niesie tylko te pierwsze).
 **Dokładając moduł z danymi per user, dopisz go do tej listy** — `leaderboard` wypadł z niej przy
 pierwszym podejściu i usunięte konto zostawało w (usuniętym 2026-10-14) globalnym rankingu jako wiersz
 z samym UUID (przegląd 2026-08-23).

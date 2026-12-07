@@ -13,6 +13,33 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
 **zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
 
+### Rozstrzygnięte: blokowanie (2026-12-06, wymóg Apple 1.2, decyzja usera) — nie podważaj
+
+- **Osobny moduł `blocks`** (`shared`, `users`; od `users` tylko `isActive`, nick i awatar do listy). Tabela
+  `player_blocks` (V52): jeden wiersz na parę blokujący–zablokowany, `UNIQUE (blocker_id, blocked_id)`, `CHECK`
+  przeciw blokowaniu siebie, indeks na `blocked_id`, bez FK. Zapis `INSERT … ON CONFLICT DO NOTHING`.
+  `friends` i `groups` pytają przez własne `BlockListPort` (adaptery na `BlocksApi`: `blockedEitherWay`,
+  `hasBlocked`) — kierunek jest potrzebny, bo obie strony dostają inną odpowiedź.
+- **API (zalogowany):** `GET /api/me/blocks` → `[{ userId, login?, avatar?, blockedAt }]`, najnowsze pierwsze,
+  tylko blokady ustawione przez wołającego. `PUT /api/me/blocks/{userId}` → 204, idempotentne: powtórka zostawia
+  pierwsze `blockedAt`, ale zdarzenie publikuje ponownie (listenery są idempotentne, a powtórka dosprząta, gdyby
+  coś się prześlizgnęło). Siebie → 422, nieznany albo usunięty → 404, **limit 500 blokad** → 409
+  `reason: BLOCK_LIMIT_REACHED`, `limit: 500` (powtórka istniejącej blokady limitu nie liczy). Nick niewymagany.
+  `DELETE /api/me/blocks/{userId}` → 204, idempotentne; odblokowanie **nie przywraca** znajomości.
+- **Blokada działa w obie strony.** Zaproszenie do znajomych (`befriend`, `by-login`, link: odczyt właściciela
+  i otwarcie) oraz zaproszenie do grupy (`POST /api/groups/{id}/invitations`) i `group-invite-options`:
+  blokujący dostaje 409 `reason: PLAYER_BLOCKED`, zablokowany dostaje 404 **nieodróżnialne** od „nie ma takiego
+  gracza / nicku / linku”. Sprawdzenie stoi zaraz po sprawdzeniu istnienia drugiej osoby, więc kolejność
+  pozostałych błędów jest taka sama jak przy nieznanym id i blokady nie zdradza.
+- **Sprzątanie zdarzeniem `PlayerBlockedEvent(blockerId, blockedId, at)`** (w `shared`): `friends` kasuje
+  znajomość i oczekujące zaproszenie pary, `groups` kasuje zaproszenia do grup wysłane między nimi w obie strony
+  (`MemberInvitationRepository.deleteBetween`). Zaproszenia od osób trzecich zostają.
+- **Bez zmian:** `joinByCode`, wspólna grupa, ranking, typy, profil, tabela rang, `FriendshipState`
+  (`GET /api/me/friends/{userId}` dalej mówi NONE). Zablokowany nie dostaje pusha ani żadnej informacji.
+- **RODO:** sekcja eksportu `blocks` (tylko blokady ustawione przez gracza: `blockedUserId`, `blockedAt`),
+  `UserDeletedEvent` kasuje wiersze z obu stron. `PlayerActivity` celowo nie ma — blokada nie jest śladem gry,
+  który miałby wstrzymać sprzątanie porzuconej rejestracji.
+
 ### Rozstrzygnięte 2026-11-13 (skład meczowy zamiast kadry, push o składach) — nie podważaj
 
 - **Po ogłoszeniu składu kandydatami na strzelca i asystenta drużyny jest wyłącznie jej skład meczowy** (wyjściowa

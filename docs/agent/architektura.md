@@ -18,15 +18,16 @@ Moduły (`com.fiply.<moduł>`); kolumna „zależy od" to **faktyczna** zawarto�
 |---|---|---|
 | `football` | `shared` | sync + odczyt danych z API-Football; scheduler, cache. Profil I/O-heavy. **Pierwszy kandydat do wydzielenia** — trzymaj najczystiej. |
 | `users` | `shared`, `config` | profil, punkty, rangi. Tożsamość passwordless (§7a). Od `config` bierze tylko wysyłkę maili (`config.mail`). |
-| `groups` | `shared`, `users`, `notifications` | grupy, członkostwo, ligi grupy, `PointRuleset`. Zależność od `users` wyłącznie prezentacyjna (nick/avatar członka); od `notifications` dla pusha do właściciela, gdy ktoś dołączy kodem (§7c). |
+| `groups` | `shared`, `users`, `notifications`, `blocks` | grupy, członkostwo, ligi grupy, `PointRuleset`. Zależność od `users` wyłącznie prezentacyjna (nick/avatar członka); od `notifications` dla pusha do właściciela, gdy ktoś dołączy kodem (§7c); od `blocks` tylko po to, żeby odmówić zaproszenia do grupy między zablokowaną parą (`BlockListPort`, §11 2026-12-06). |
 | `predictions` | `shared`, `football`, `groups`, `users`, `notifications` | typy usera; walidacja deadline'u, zamrażanie `oddSnapshot`. Warstwa społeczna ekranu meczu. |
 | `scoring` | `shared`, `predictions`, `football`, `groups` | rozliczanie po meczu, aktualizacja rankingów. |
 | `leaderboard` | `shared`, `users`, `groups`, `friends`, `predictions`, `ranks` | ranking grupy liczony z sezonów grupy przez `PlayerTallyApi` z `predictions` (§11, 2026-09-28); tabela graczy według rangi przez `RankLadderApi` z `ranks` (§11, 2026-09-29), `friends` tylko dla jej zakładki „Znajomi”. Globalny ranking punktowy i ranking znajomych na Redisie usunięto 2026-10-14 (aplikacja ich nie używa). |
-| `friends` | `shared`, `users`, `notifications` | znajomi: zaproszenie, akceptacja, osobisty link. Daje **wyłącznie** zakładkę „Znajomi” w rankingu (decyzja aplikacji 50) — widoczności cudzych typów i profili nie zmienia, ta zostaje przy wspólnej grupie. |
+| `friends` | `shared`, `users`, `notifications`, `blocks` | znajomi: zaproszenie, akceptacja, osobisty link. Daje **wyłącznie** zakładkę „Znajomi” w rankingu (decyzja aplikacji 50) — widoczności cudzych typów i profili nie zmienia, ta zostaje przy wspólnej grupie. Od `blocks` bierze tylko „czy para jest zablokowana” (`BlockListPort`), żeby odmówić zaproszenia. |
 | `notifications` | `shared` | **wyłącznie dostarczanie**: rejestr device-tokenów + wysyłka push. Nie wie nic o meczach ani typach. |
 | `ranks` | `shared`, `predictions` | drabinka rang (27 progów) w **sezonach rang** (jesień/wiosna), pasek dywizji, historia awansów/spadków i wykres dnia. Pasek rusza się ze **skutecznością z okna ostatnich 50 rozliczonych typów meczowych** względem oczekiwań dywizji, więc spada tak samo jak rośnie (§11, 2026-09-29). |
 | `achievements` | `shared`, `predictions` | odznaki (12 progów na czterech licznikach). Nadawane po rozliczeniu, **bez punktów** — nie zmieniają gry. Pusha o odznace **nie ma** (decyzja aplikacji 71, przyjęta przez usera 2026-10-05), więc moduł nie zależy od `notifications`. |
 | `moderation` | `shared`, `users` | zgłoszenia graczy (jeden wiersz na trójkę zgłaszający–zgłoszony–powód, powtórka tego samego powodu odświeża tylko czas; licznik liczy różnych zgłaszających — decyzja usera 2026-10-29) i ich lista dla ADMIN-a (decyzje usera 2026-10-12). Od `users` bierze tylko `isActive` i nick do listy. Kto obsługuje zgłoszenia i jakie są kary (K33, K34) — otwarte. |
+| `blocks` | `shared`, `users` | blokowanie graczy (wymóg Apple 1.2, decyzja usera 2026-12-06): lista blokad gracza, publiczne `BlocksApi` (`blockedEitherWay`, `hasBlocked`) i zdarzenie `PlayerBlockedEvent` w `shared`, na które `friends` i `groups` sprzątają znajomość i zaproszenia pary. Od `users` bierze tylko `isActive` i nick z awatarem do listy. Szczegóły w §11 „Rozstrzygnięte 2026-12-06”. |
 | `petitions` | `shared`, `config` | petycje kibiców ze strony (pierwsza: Złota Piłka 2020 dla Lewandowskiego, decyzja usera 2026-10-29): licznik i podpis z potwierdzeniem mailem. Podpisujący **nie są kontami** — moduł nie zna `users`. Szczegóły w `docs/agent/bezpieczenstwo.md` §7g. |
 | `shared` | — | wspólne typy bazowe i typy zdarzeń. BEZ logiki domenowej. |
 
@@ -72,6 +73,7 @@ i `/api/me/notification-settings` (`NotificationSettingsController`) — **osobn
 `ranks` → `/api/me/rank/**` i `/api/users/{userId}/rank/**` (współczłonek grupy albo ja; obcy dostaje 404);
 `friends` → `/api/me/friends/**`;
 `moderation` → `/api/users/{userId}/report` i `/api/admin/reports` (tylko `ROLE_ADMIN`, reguła `/api/admin/**` w `SecurityConfig`);
+`blocks` → `/api/me/blocks/**` (lista, `PUT`/`DELETE /{userId}`);
 `leaderboard` → `/api/leaderboard` i `/api/leaderboard/ladder` (tabela rangi); `groups` dodatkowo `/api/scoring-rules` (publiczne, z rulesetu);
 `users` → `/api/auth/**`, `/api/me/account/**` i goły `/api/users/{userId}` (nick i awatar innego gracza)
 (`AccountController` — konto zalogowanego gracza; **nie** goły `/api/me`, z tego samego powodu
