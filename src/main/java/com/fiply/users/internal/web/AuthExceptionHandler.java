@@ -13,6 +13,7 @@ import com.fiply.users.internal.InvalidAccountUpdateException;
 import com.fiply.users.internal.LoginChangeTooSoonException;
 import com.fiply.users.internal.identity.exception.IdentityConflictException;
 import com.fiply.users.internal.identity.TooManyCodeRequestsException;
+import com.fiply.users.internal.identity.exception.AccountDeletedException;
 import com.fiply.users.internal.identity.exception.IdentityProviderException;
 import com.fiply.users.internal.identity.exception.InvalidCredentialsException;
 import lombok.extern.slf4j.Slf4j;
@@ -43,6 +44,13 @@ class AuthExceptionHandler {
         if (e.codeExpired() != null) {
             problem.setProperty("codeExpired", e.codeExpired());
         }
+        return problem;
+    }
+
+    @ExceptionHandler(AccountDeletedException.class)
+    ProblemDetail handleDeleted(AccountDeletedException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
+        problem.setProperty("reason", "ACCOUNT_DELETED");
         return problem;
     }
 

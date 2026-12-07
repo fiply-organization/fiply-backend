@@ -56,15 +56,16 @@ jedno — zmień oba (i tabelę w `docs/agent/architektura.md`).
 |---|---|---|
 | `football` | `shared` | sync i odczyt API-Football; pierwszy kandydat do wydzielenia — trzymaj najczyściej |
 | `users` | `shared`, `config` | profil, konto, tożsamość passwordless; maile wysyła przez `config.mail` |
-| `groups` | `shared`, `users`, `notifications` | grupy, członkostwo, sezony grupy, `PointRuleset` |
+| `groups` | `shared`, `users`, `notifications`, `blocks` | grupy, członkostwo, sezony grupy, `PointRuleset` |
 | `predictions` | `shared`, `football`, `groups`, `users`, `notifications` | typy, deadline, widoczność cudzych typów, ranking meczu |
 | `scoring` | `shared`, `predictions`, `football`, `groups` | rozliczanie po meczu |
 | `leaderboard` | `shared`, `users`, `groups`, `friends`, `predictions`, `ranks` | ranking punktowy grupy, tabela rangi (globalnie i wśród znajomych) |
-| `friends` | `shared`, `users`, `notifications` | znajomi — dają wyłącznie zakładkę „Znajomi" w rankingu |
+| `friends` | `shared`, `users`, `notifications`, `blocks` | znajomi — dają wyłącznie zakładkę „Znajomi" w rankingu |
 | `notifications` | `shared` | **wyłącznie dostarczanie** pushy i rejestr urządzeń |
 | `ranks` | `shared`, `predictions` | drabinka 27 progów, pasek dywizji, sezony rang |
 | `achievements` | `shared`, `predictions` | odznaki, bez punktów i bez pusha |
-| `moderation` | `shared`, `users` | zgłoszenia graczy i ich podgląd dla ADMIN-a; kary (K34) jeszcze nie |
+| `moderation` | `shared`, `users`, `config` | zgłoszenia graczy, ich podgląd dla ADMIN-a i mail o nowym zgłoszeniu (przez `config.mail`); kary (K34) jeszcze nie |
+| `blocks` | `shared`, `users` | blokowanie graczy (Apple 1.2): blokada działa w obie strony i zamyka zaproszenia do znajomych i do grup |
 | `petitions` | `shared`, `config` | petycje kibiców ze strony: licznik i podpis z double opt-in; podpisujący to nie konta |
 | `shared` | — | typy bazowe i zdarzeń, interfejsy odwracające zależności; **bez logiki domenowej** |
 

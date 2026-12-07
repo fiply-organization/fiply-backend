@@ -7,6 +7,7 @@ import com.fiply.users.internal.domain.UserIdentityRepository;
 import com.fiply.users.internal.domain.UserRepository;
 import com.fiply.users.internal.identity.Provider;
 import com.fiply.users.internal.identity.VerifiedIdentity;
+import com.fiply.users.internal.identity.exception.AccountDeletedException;
 import com.fiply.users.internal.identity.exception.InvalidCredentialsException;
 import com.fiply.users.internal.identity.social.SocialVerifiers;
 import com.fiply.users.internal.identity.token.TokenService;
@@ -120,7 +121,7 @@ public class IdentityLinkService {
             throw new AccountSuspendedException(user.getId());
         }
         if (user.isDeleted()) {
-            throw new InvalidCredentialsException("The account is deleted");
+            throw new AccountDeletedException();
         }
         return user;
     }

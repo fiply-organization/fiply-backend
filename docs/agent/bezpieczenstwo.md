@@ -56,9 +56,19 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
   **usunięcie konta** (§7e) — filtr odpowiada wtedy 401 z `reason: ACCOUNT_DELETED`. Usunięcie przez admina
   nadpisuje znacznik zawieszenia, zamiast go kasować, więc stary token zawieszonego gracza nie ożywa.
   `TokenService` nie wydaje tokenów także kontu `DELETED` (refresh następcy, który przeżył usunięcie).
+  **Refresh mówi, dlaczego odmawia** (K164, 2026-12-06): `RefreshTokenService.rotate` czyta status właściciela
+  tą samą instrukcją, która blokuje jego wiersz (`lockOwnerOfToken`), i **przed** wykrywaniem powtórek odpowiada
+  401 `reason: ACCOUNT_DELETED` (konto usunięte) albo 403 `ACCOUNT_SUSPENDED` (zawieszone). Bez tego token
+  unieważniony przez usunięcie albo zawieszenie (nie ma następcy) wyglądał jak kradzież: zwykłe 401, `WARN`
+  o reuse, a drugi telefon wylogowywał się bez komunikatu. Masowego unieważniania wtedy nie ma (i tak nie ma
+  czego). Konto skasowane twardo (porzucona rejestracja) i token skasowany nocnym jobem to dalej „unknown token”
+  — zwykłe 401 bez `reason`, bo nie ma już po czym rozpoznać właściciela.
   Łączenie tożsamości (`IdentityLinkService`) odmawia, gdy którekolwiek z kont jest zawieszone
   (403 `ACCOUNT_SUSPENDED`) albo usunięte — inaczej zawieszony gracz przenosił logowanie Google na nowe konto,
   a stare znikało razem z zawieszeniem (audyt 2026-11-21).
+- **Mail o nowym zgłoszeniu gracza** (`moderation.ReportAlert`, 2026-12-06) idzie po commicie przez `MailQueue`
+  (async, z ponawianiem); pełna kolejka kończy się linią w logu, nie błędem zgłoszenia. Treść bez danych
+  osobowych poza id zgłoszonego (szczegóły i powód: `decyzje.md`).
 - **ADMIN-a nadaje i odbiera inny admin w panelu, potwierdzając kodem z własnego maila** (od 2026-11-05,
   `PUT /api/admin/users/{id}/role` z kodem z `POST /api/admin/role-changes/code`, cel kodu `ADMIN_ROLE`).
   Kod idzie do **nadającego**, nie do awansowanego: przejęta sesja admina sama nikogo nie awansuje. Nikt nie zmienia
@@ -660,7 +670,8 @@ posypałyby się cudze rankingi.
 tylko ogłasza fakt, a nasłuchujący sprzątają u siebie: `groups` kasuje członkostwa, a grupę, w której
 usunięty był sam, **kasuje razem z nim**, `friends` kasuje znajomości, zaproszenia i osobisty link,
 `notifications` kasuje device-tokeny i ustawienia,
-`ranks` kasuje rangę z historią, `achievements` kasuje odznaki.
+`ranks` kasuje rangę z historią, `achievements` kasuje odznaki, `blocks` kasuje blokady ustawione przez gracza
+i przeciw niemu (sekcja eksportu `blocks` niesie tylko te pierwsze).
 **Dokładając moduł z danymi per user, dopisz go do tej listy** — `leaderboard` wypadł z niej przy
 pierwszym podejściu i usunięte konto zostawało w (usuniętym 2026-10-14) globalnym rankingu jako wiersz
 z samym UUID (przegląd 2026-08-23).

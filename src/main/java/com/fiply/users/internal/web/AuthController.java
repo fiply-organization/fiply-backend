@@ -122,8 +122,13 @@ class AuthController {
             description = "Rotates the refresh token (reuse is detected) and returns a new pair. The token is "
                     + "taken from the HttpOnly cookie when one is present, otherwise from the body, so a "
                     + "browser sends no body at all and a native app keeps sending one.")
-    @ApiResponse(responseCode = "401",
-            description = "Refresh token is missing, invalid, expired or reused")
+    @ApiResponses({
+            @ApiResponse(responseCode = "401", description = "Refresh token is missing, invalid, expired or "
+                    + "reused. \"reason\" is ACCOUNT_DELETED when the token belongs to an account that was "
+                    + "deleted, so a second device can say why the session ended; no reason otherwise"),
+            @ApiResponse(responseCode = "403", description = "\"reason\" is ACCOUNT_SUSPENDED when the token "
+                    + "belongs to a suspended account")
+    })
     @PostMapping("/refresh")
     TokenResponse refresh(@RequestBody(required = false) RefreshRequest body,
                           HttpServletRequest request,

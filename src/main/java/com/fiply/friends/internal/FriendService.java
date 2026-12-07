@@ -5,6 +5,7 @@ import com.fiply.friends.internal.domain.FriendLink;
 import com.fiply.friends.internal.domain.FriendLinkRepository;
 import com.fiply.friends.internal.domain.Friendship;
 import com.fiply.friends.internal.domain.FriendshipRepository;
+import com.fiply.friends.internal.port.BlockListPort;
 import com.fiply.friends.internal.port.CurrentUserPort;
 import com.fiply.friends.internal.port.UserDirectoryPort;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 @Service
 @RequiredArgsConstructor
@@ -29,6 +31,7 @@ public class FriendService {
     private final UserDirectoryPort userDirectory;
     private final ApplicationEventPublisher eventPublisher;
     private final FriendInviteBudget inviteBudget;
+    private final BlockListPort blockList;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -58,6 +61,7 @@ public class FriendService {
         UUID me = currentUserPort.currentUserId();
         requireSomebodyElse(me, otherId);
         requireActive(otherId);
+        requireNotBlocked(me, otherId, () -> new UnknownPlayerException(otherId));
         requireNickname(me);
         OffsetDateTime now = OffsetDateTime.now(clock);
         Optional<Friendship> existing = friendshipRepository.findBetween(me, otherId);
@@ -81,6 +85,7 @@ public class FriendService {
         requireNickname(me);
         UUID otherId = userDirectory.findPlayerByLogin(login).orElseThrow(UnknownLoginException::new);
         requireSomebodyElse(me, otherId);
+        requireNotBlocked(me, otherId, UnknownLoginException::new);
         Optional<Friendship> existing = friendshipRepository.findBetween(me, otherId);
         if (existing.isPresent() && existing.get().isAccepted()) {
             throw new AlreadyFriendsException(otherId);
@@ -161,13 +166,29 @@ public class FriendService {
         if (!userDirectory.isActive(owner) || !userDirectory.hasChosenNickname(owner)) {
             throw new FriendLinkNotFoundException();
         }
+        requireNotBlocked(me, owner, FriendLinkNotFoundException::new);
         return owner;
+    }
+
+    private void requireNotBlocked(UUID me, UUID otherId, Supplier<RuntimeException> unknownToTheBlocked) {
+        if (!blockList.blockedEitherWay(me, otherId)) {
+            return;
+        }
+        if (blockList.hasBlocked(me, otherId)) {
+            throw new PlayerBlockedException(otherId);
+        }
+        throw unknownToTheBlocked.get();
     }
 
     private void requireNickname(UUID userId) {
         if (!userDirectory.hasChosenNickname(userId)) {
             throw new NicknameRequiredException(userId);
         }
+    }
+
+    @Transactional
+    public int separate(UUID one, UUID other) {
+        return friendshipRepository.deleteBetween(one, other);
     }
 
     @Transactional

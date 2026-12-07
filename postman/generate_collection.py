@@ -10,7 +10,7 @@ CONTRACT = ROOT.parent / "build" / "openapi.json"
 FOLDER_ORDER = [
     "Auth", "Account", "Avatars", "Sports", "Competitions", "Fixtures", "Predictions", "Prediction history",
     "Season markets", "Scoring rules", "Groups", "Leaderboard", "Rank", "Profile stats", "Achievements",
-    "Friends", "Notification settings", "Devices", "Moderation", "Admin",
+    "Friends", "Blocks", "Notification settings", "Devices", "Moderation", "Admin",
 ]
 
 ENVIRONMENTS = {

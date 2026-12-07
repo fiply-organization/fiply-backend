@@ -176,7 +176,9 @@ class OpenApiConfig {
                                 + "inviting or accepting a friend, opening a friend link) while the account still "
                                 + "has the nickname generated at sign-up. Also on one 422: CONTRADICTORY_PICKS "
                                 + "when season picks name one club for two markets that exclude each other (the pairs are listed "
-                                + "on PUT /api/competitions/{competitionId}/season-predictions)"))
+                                + "on PUT /api/competitions/{competitionId}/season-predictions). And on any request "
+                                + "carrying a token of a blocked account, POST /api/auth/refresh included: "
+                                + "ACCOUNT_SUSPENDED with 403, ACCOUNT_DELETED with 401"))
                 .addProperty("changeableFrom", new StringSchema()
                         .format("date-time")
                         .description("Only with LOGIN_CHANGE_TOO_SOON: when the nickname may be changed again"))

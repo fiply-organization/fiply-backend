@@ -73,7 +73,10 @@ class FriendController {
                     + "dash in the code do not matter.")
     @ApiResponses({
             @ApiResponse(responseCode = "404", description = "No player answers to that code: it is unknown, "
-                    + "was replaced by a new one, or its owner's account is gone"),
+                    + "was replaced by a new one, or its owner's account is gone. A link whose owner blocked the "
+                    + "caller answers the same"),
+            @ApiResponse(responseCode = "409", description = "The caller blocked the link's owner; \"reason\" is "
+                    + "PLAYER_BLOCKED"),
             @ApiResponse(responseCode = "422", description = "The link is the caller's own")
     })
     @GetMapping("/by-link/{code}")
@@ -86,9 +89,10 @@ class FriendController {
             description = "Makes the signed-in player and the link's owner friends straight away, and tells the "
                     + "owner by push. Opening it again changes nothing.")
     @ApiResponses({
-            @ApiResponse(responseCode = "404", description = "No player answers to that code"),
-            @ApiResponse(responseCode = "409", description = "The caller has not chosen a nickname yet; "
-                    + "\"reason\" is NICKNAME_REQUIRED"),
+            @ApiResponse(responseCode = "404", description = "No player answers to that code, which includes an "
+                    + "owner who blocked the caller"),
+            @ApiResponse(responseCode = "409", description = "\"reason\" says why: NICKNAME_REQUIRED (the caller "
+                    + "has not chosen a nickname yet) or PLAYER_BLOCKED (the caller blocked the link's owner)"),
             @ApiResponse(responseCode = "422", description = "The link is the caller's own")
     })
     @PostMapping("/by-link")
@@ -103,10 +107,12 @@ class FriendController {
                     + "case has its own answer below. Guessing nicknames is held back by the same per-address "
                     + "limit as signing in.")
     @ApiResponses({
-            @ApiResponse(responseCode = "404", description = "No player goes by that nickname"),
+            @ApiResponse(responseCode = "404", description = "No player goes by that nickname, which includes a "
+                    + "player who blocked the caller"),
             @ApiResponse(responseCode = "409", description = "\"reason\" says why: ALREADY_INVITED (the caller "
-                    + "invited that player before and the invitation still waits), ALREADY_FRIENDS, or "
-                    + "NICKNAME_REQUIRED (the caller has not chosen a nickname yet)"),
+                    + "invited that player before and the invitation still waits), ALREADY_FRIENDS, "
+                    + "NICKNAME_REQUIRED (the caller has not chosen a nickname yet), or PLAYER_BLOCKED (the caller "
+                    + "blocked that player)"),
             @ApiResponse(responseCode = "422", description = "The nickname is the caller's own"),
             @ApiResponse(responseCode = "429", description = "Too many attempts from this address; wait the "
                     + "seconds in Retry-After")
@@ -132,9 +138,10 @@ class FriendController {
                     + "relation yet this sends an invitation and a push; when the other player has already "
                     + "invited the caller, it accepts and they become friends. Calling it again changes nothing.")
     @ApiResponses({
-            @ApiResponse(responseCode = "404", description = "No such player"),
-            @ApiResponse(responseCode = "409", description = "The caller has not chosen a nickname yet; "
-                    + "\"reason\" is NICKNAME_REQUIRED"),
+            @ApiResponse(responseCode = "404", description = "No such player, which includes a player who blocked "
+                    + "the caller"),
+            @ApiResponse(responseCode = "409", description = "\"reason\" says why: NICKNAME_REQUIRED (the caller "
+                    + "has not chosen a nickname yet) or PLAYER_BLOCKED (the caller blocked that player)"),
             @ApiResponse(responseCode = "422", description = "The player invited is the caller"),
             @ApiResponse(responseCode = "429", description = "The caller already sent 20 invitations today (UTC), "
                     + "\"reason\" is FRIEND_INVITE_LIMIT_REACHED; Retry-After carries the seconds until midnight UTC. "

@@ -1,6 +1,8 @@
 package com.fiply.groups.internal;
 
 import com.fiply.IntegrationTest;
+import com.fiply.shared.events.PlayerBlockedEvent;
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,8 +14,10 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.test.context.jdbc.Sql;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
@@ -48,6 +52,9 @@ class GroupInvitationIntegrationTest {
     @Autowired
     Clock clock;
 
+    @Autowired
+    PlayerBlockedListener playerBlockedListener;
+
     @AfterEach
     void cleanUp() {
         SecurityContextHolder.clearContext();
@@ -55,6 +62,7 @@ class GroupInvitationIntegrationTest {
         jdbcTemplate.update("delete from group_invitations where group_id in (select id from groups where name like 'INVITE %')");
         jdbcTemplate.update("delete from group_members where group_id in (select id from groups where name like 'INVITE %')");
         jdbcTemplate.update("delete from groups where name like 'INVITE %'");
+        jdbcTemplate.update("delete from player_blocks where blocker_id::text like 'b1e%' or blocked_id::text like 'b1e%'");
     }
 
     private static UUID player(int number) {
@@ -282,5 +290,61 @@ class GroupInvitationIntegrationTest {
         assertThat(waitingCount(groupId, INVITEE)).isZero();
         signedInAs(INVITEE);
         assertThat(queryService.waitingInvitations()).isEmpty();
+    }
+
+    @Test
+    void aBlockStopsGroupInvitationsBothWaysAndHidesTheBlockerFromTheBlocked() {
+        UUID groupId = groupWithOwnerAndMember();
+        signedInAs(INVITEE);
+        UUID inviteesGroupId = commandService.createGroup("INVITE Inna", List.of());
+        block(OWNER, INVITEE);
+
+        signedInAs(OWNER);
+        refusedWith(catchThrowable(() -> commandService.invite(groupId, INVITEE)),
+                InvitationConflictException.Reason.PLAYER_BLOCKED);
+        refusedWith(catchThrowable(() -> queryService.inviteOptions(INVITEE)),
+                InvitationConflictException.Reason.PLAYER_BLOCKED);
+
+        signedInAs(INVITEE);
+        assertThatThrownBy(() -> commandService.invite(inviteesGroupId, OWNER))
+                .as("the blocked player hears what an unknown id would")
+                .isInstanceOf(UnknownPlayerException.class);
+        assertThatThrownBy(() -> queryService.inviteOptions(OWNER)).isInstanceOf(UnknownPlayerException.class);
+
+        signedInAs(MEMBER);
+        commandService.invite(groupId, INVITEE);
+        assertThat(waitingCount(groupId, INVITEE)).isEqualTo(1);
+
+        jdbcTemplate.update("delete from player_blocks where blocker_id = ?", OWNER);
+        signedInAs(INVITEE);
+        commandService.invite(inviteesGroupId, OWNER);
+        assertThat(waitingCount(inviteesGroupId, OWNER)).isEqualTo(1);
+    }
+
+    @Test
+    void blockingTakesBackTheGroupInvitationsBetweenThePairOnly() {
+        UUID groupId = groupWithOwnerAndMember();
+        signedInAs(OWNER);
+        commandService.invite(groupId, INVITEE);
+        signedInAs(MEMBER);
+        commandService.invite(groupId, OUTSIDER);
+        signedInAs(INVITEE);
+        UUID inviteesGroupId = commandService.createGroup("INVITE Inna", List.of());
+        commandService.invite(inviteesGroupId, OWNER);
+
+        PlayerBlockedEvent event = new PlayerBlockedEvent(INVITEE, OWNER, OffsetDateTime.now());
+        playerBlockedListener.onPlayerBlocked(event);
+        playerBlockedListener.onPlayerBlocked(event);
+
+        Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            assertThat(waitingCount(groupId, INVITEE)).isZero();
+            assertThat(waitingCount(inviteesGroupId, OWNER)).isZero();
+        });
+        assertThat(waitingCount(groupId, OUTSIDER)).isEqualTo(1);
+    }
+
+    private void block(UUID blockerId, UUID blockedId) {
+        jdbcTemplate.update("insert into player_blocks (id, blocker_id, blocked_id, blocked_at) "
+                + "values (gen_random_uuid(), ?, ?, now())", blockerId, blockedId);
     }
 }

@@ -15,6 +15,7 @@ public class InvitationConflictException extends RuntimeException {
 
     public enum Reason {
         ALREADY_MEMBER,
-        ALREADY_INVITED
+        ALREADY_INVITED,
+        PLAYER_BLOCKED
     }
 }

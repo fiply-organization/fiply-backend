@@ -2,6 +2,8 @@ package com.fiply.friends.internal;
 
 import com.fiply.IntegrationTest;
 import com.fiply.friends.FriendsApi;
+import com.fiply.shared.events.PlayerBlockedEvent;
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,7 +14,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -39,6 +43,9 @@ class FriendIntegrationTest {
     @Autowired
     StringRedisTemplate redis;
 
+    @Autowired
+    PlayerBlockedListener playerBlockedListener;
+
     @AfterEach
     void cleanUp() {
         SecurityContextHolder.clearContext();
@@ -47,6 +54,7 @@ class FriendIntegrationTest {
         jdbcTemplate.update("update users set login_generated = false, demo = false where id::text like 'f1e%'");
         jdbcTemplate.update("delete from users where id::text like 'f1e00000-0000-0000-0000-0000000009%'");
         redis.delete(redis.keys("friends:invites:*"));
+        jdbcTemplate.update("delete from player_blocks where blocker_id::text like 'f1e%' or blocked_id::text like 'f1e%'");
     }
 
     @Test
@@ -318,5 +326,69 @@ class FriendIntegrationTest {
         assertThat(friendService.invitations().sent()).isEmpty();
         assertThat(jdbcTemplate.queryForObject("select count(*) from friend_links where user_id = ?",
                 Integer.class, ALA)).isZero();
+    }
+
+    @Test
+    void aBlockStopsFriendInvitationsBothWaysAndHidesTheBlockerFromTheBlocked() {
+        signedInAs(ALA);
+        String alasCode = friendService.myLink().code();
+        signedInAs(BARTEK);
+        String barteksCode = friendService.myLink().code();
+        block(ALA, BARTEK);
+
+        signedInAs(ALA);
+        assertThatThrownBy(() -> friendService.befriend(BARTEK)).isInstanceOf(PlayerBlockedException.class);
+        assertThatThrownBy(() -> friendService.inviteByLogin("fr_bartek")).isInstanceOf(PlayerBlockedException.class);
+        assertThatThrownBy(() -> friendService.linkOwner(barteksCode)).isInstanceOf(PlayerBlockedException.class);
+        assertThatThrownBy(() -> friendService.befriendByLink(barteksCode))
+                .isInstanceOf(PlayerBlockedException.class);
+        assertThat(friendService.relation(BARTEK).state()).isEqualTo(FriendshipState.NONE);
+
+        signedInAs(BARTEK);
+        assertThatThrownBy(() -> friendService.befriend(ALA))
+                .as("the blocked player hears what an unknown id would")
+                .isInstanceOf(UnknownPlayerException.class);
+        assertThatThrownBy(() -> friendService.inviteByLogin("fr_ala")).isInstanceOf(UnknownLoginException.class);
+        assertThatThrownBy(() -> friendService.linkOwner(alasCode)).isInstanceOf(FriendLinkNotFoundException.class);
+        assertThatThrownBy(() -> friendService.befriendByLink(alasCode))
+                .isInstanceOf(FriendLinkNotFoundException.class);
+
+        signedInAs(CELINA);
+        assertThat(friendService.befriend(ALA).state()).isEqualTo(FriendshipState.INVITED_BY_ME);
+
+        jdbcTemplate.update("delete from player_blocks where blocker_id = ?", ALA);
+        signedInAs(BARTEK);
+        assertThat(friendService.befriend(ALA).state()).isEqualTo(FriendshipState.INVITED_BY_ME);
+    }
+
+    @Test
+    void blockingEndsTheFriendshipAndTheWaitingInvitationsOfThePairOnly() {
+        signedInAs(ALA);
+        friendService.befriend(BARTEK);
+        signedInAs(BARTEK);
+        friendService.befriend(ALA);
+        signedInAs(CELINA);
+        friendService.befriend(ALA);
+
+        PlayerBlockedEvent event = new PlayerBlockedEvent(ALA, BARTEK, OffsetDateTime.now());
+        playerBlockedListener.onPlayerBlocked(event);
+        playerBlockedListener.onPlayerBlocked(event);
+
+        Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            assertThat(friendsApi.friendsOf(ALA)).isEmpty();
+            assertThat(friendsApi.friendsOf(BARTEK)).isEmpty();
+        });
+        signedInAs(ALA);
+        assertThat(friendService.invitations().received()).extracting(FriendshipView::userId).containsExactly(CELINA);
+
+        playerBlockedListener.onPlayerBlocked(new PlayerBlockedEvent(ALA, CELINA, OffsetDateTime.now()));
+
+        Awaitility.await().atMost(Duration.ofSeconds(10)).until(() -> jdbcTemplate.queryForObject(
+                "select count(*) from friendships where invitee_id = ?", Integer.class, ALA) == 0);
+    }
+
+    private void block(UUID blockerId, UUID blockedId) {
+        jdbcTemplate.update("insert into player_blocks (id, blocker_id, blocked_id, blocked_at) "
+                + "values (gen_random_uuid(), ?, ?, now())", blockerId, blockedId);
     }
 }
