@@ -33,10 +33,17 @@
 	redir /qr / 302
 
 	redir /sitemap.xml /sitemap-index.xml 301
-	redir /zlota-pilka-2027 / 301
-	redir /lewandowski-zlota-pilka-2020 / 301
-	redir /en/ballon-dor-2027 /en 301
-	redir /en/lewandowski-ballon-dor-2020 /en 301
+
+	@gone path /zlota-pilka-2027 /lewandowski-zlota-pilka-2020 /en/ballon-dor-2027 /en/lewandowski-ballon-dor-2020
+	handle @gone {
+		root * /srv/web
+		@goneEn path /en/*
+		rewrite @goneEn /en/404.html
+		rewrite * /404.html
+		file_server {
+			status 410
+		}
+	}
 
 	handle /.well-known/apple-app-site-association {
 		header Content-Type application/json

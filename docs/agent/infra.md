@@ -117,6 +117,9 @@ oszczędza też przeskok z polskiej strony na angielską). Reszta idzie do `hand
 `/en` `/en/404.html`, z kodem 404; gdy takiego pliku nie ma, Caddy oddaje gołe 404. `disable_canonical_uris` jest
 konieczne: katalog bez pliku `.html` obok (`/assets`) file_server przekierowałby na `/assets/`, a reguła ukośnika
 z powrotem na `/assets` — pętla.
+**Usunięte strony to 410, nie 301 na stronę główną** (2026-12-09, SEO): strony o Złotej Piłce (`@gone`) dostają
+stronę 404 z kodem 410, bo masowe 301 na `/` Google traktuje jak miękkie 404 i długo trzyma te adresy w indeksie.
+Kolejna usunięta strona bez tematycznego odpowiednika trafia do tego samego matchera.
 
 **Health z zewnątrz (2026-10-19): `GET|HEAD /api/health`.** `/actuator` nie wychodzi przez Caddy (proxy tylko
 `/api/*`), więc monitory spoza serwera (UptimeRobot, darmowy plan wysyła wyłącznie HEAD) pytają
