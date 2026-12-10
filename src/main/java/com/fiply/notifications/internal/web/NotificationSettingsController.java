@@ -37,7 +37,8 @@ class NotificationSettingsController {
                     + "player or accepts their invitation; groups fire when somebody joins a group the player runs "
                     + "with its code or by accepting an invitation; groupInvites fire when a group member invites the "
                     + "player to their group; matchLineups fire when the line-ups of a match the player bet on are out, "
-                    + "before kickoff. "
+                    + "before kickoff; ranks fire on the first rank of a season, on a move to another metal, when "
+                    + "an act starts, three days before it ends and when it ends. "
                     + "Turning them all off silences push without unregistering the device.")
     @ApiResponse(responseCode = "400", description = "A flag is missing")
     @PutMapping

@@ -12,7 +12,8 @@ public record PushMessage(
         String bodyKey,
         List<String> bodyArgs,
         Map<String, String> data,
-        PushText richText
+        PushText richText,
+        int richTextsFrom
 ) {
 
     public static PushMessage to(UUID userId, PushCategory category, String titleKey, String bodyKey,
@@ -24,21 +25,26 @@ public record PushMessage(
                 bodyKey,
                 bodyArgs == null ? List.of() : List.copyOf(bodyArgs),
                 data == null ? Map.of() : Map.copyOf(data),
-                null);
+                null,
+                PushTexts.RICH);
     }
 
     public static PushMessage richOnly(UUID userId, PushCategory category, PushText richText,
                                        Map<String, String> data) {
         return new PushMessage(userId, category, null, null, List.of(),
-                data == null ? Map.of() : Map.copyOf(data), richText);
+                data == null ? Map.of() : Map.copyOf(data), richText, PushTexts.RICH);
     }
 
     public PushMessage withRichText(PushText richText) {
-        return new PushMessage(userId, category, titleKey, bodyKey, bodyArgs, data, richText);
+        return new PushMessage(userId, category, titleKey, bodyKey, bodyArgs, data, richText, richTextsFrom);
+    }
+
+    public PushMessage requiringPushTexts(int level) {
+        return new PushMessage(userId, category, titleKey, bodyKey, bodyArgs, data, richText, level);
     }
 
     public Optional<PushText> textFor(int pushTexts) {
-        if (richText != null && pushTexts >= PushTexts.RICH) {
+        if (richText != null && pushTexts >= richTextsFrom) {
             return Optional.of(richText);
         }
         if (titleKey == null) {

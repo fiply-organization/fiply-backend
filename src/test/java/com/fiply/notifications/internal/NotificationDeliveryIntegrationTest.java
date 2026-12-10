@@ -124,7 +124,7 @@ class NotificationDeliveryIntegrationTest {
     void turningGoalsOffLeavesTheResultNotificationAlone() {
         signedIn();
         registrationService.register(TOKEN, DevicePlatform.ANDROID, null);
-        registrationService.changeSettings(new PushSwitches(true, false, true, true, true, true, true));
+        registrationService.changeSettings(new PushSwitches(true, false, true, true, true, true, true, true));
 
         notifications.send(List.of(message(PushCategory.MATCH_GOAL), message(PushCategory.MATCH_RESULT)));
 
@@ -135,10 +135,25 @@ class NotificationDeliveryIntegrationTest {
     }
 
     @Test
+    void turningRanksOffKeepsTheOtherSwitchesAndAnOlderAppLeavesItAlone() {
+        signedIn();
+        registrationService.register(TOKEN, DevicePlatform.ANDROID, null);
+        registrationService.changeSettings(new PushSwitches(true, true, true, true, true, true, true, false));
+        registrationService.changeSettings(new PushSwitches(true, true, true, true, true, null, null, null));
+
+        notifications.send(List.of(message(PushCategory.RANKS), message(PushCategory.MATCH_RESULT)));
+
+        assertThat(pushSender.sent).extracting(PushSender.Delivery::titleKey)
+                .as("an app that does not send the ranks flag must not turn rank pushes back on")
+                .containsExactly(titleKeyOf(PushCategory.MATCH_RESULT));
+        assertThat(registrationService.settings().ranks()).isFalse();
+    }
+
+    @Test
     void turningEverythingOffSilencesTheDeviceWithoutUnregisteringIt() {
         signedIn();
         registrationService.register(TOKEN, DevicePlatform.ANDROID, null);
-        registrationService.changeSettings(new PushSwitches(false, false, false, false, false, false, false));
+        registrationService.changeSettings(new PushSwitches(false, false, false, false, false, false, false, false));
 
         notifications.send(List.of(message(PushCategory.MATCH_GOAL), message(PushCategory.MATCH_RESULT)));
 
@@ -232,6 +247,21 @@ class NotificationDeliveryIntegrationTest {
                 .as("a build without the new keys would show a raw key instead of a text")
                 .isEqualTo(titleKeyOf(PushCategory.MATCH_GOAL));
         assertThat(legacy.titleArgs()).isEmpty();
+    }
+
+    @Test
+    void aRankPushGoesOnlyToBuildsThatKnowTheRankTexts() {
+        signedIn();
+        registrationService.register(TOKEN, DevicePlatform.ANDROID, PushTexts.RANKS);
+        registrationService.register(OLD_BUILD_TOKEN, DevicePlatform.IOS, PushTexts.RICH);
+
+        notifications.send(List.of(PushMessage.richOnly(PLAYER, PushCategory.RANKS, PushText.of(
+                "push_v2_rank_first_title", List.of("Srebro 3"), "push_v2_rank_first_body", List.of("Srebro 3")),
+                Map.of()).requiringPushTexts(PushTexts.RANKS)));
+
+        assertThat(pushSender.sent)
+                .as("a build with only the v2 match texts would show the rank key raw, so it gets nothing")
+                .extracting(PushSender.Delivery::token).containsExactly(TOKEN);
     }
 
     @Test

@@ -153,6 +153,11 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/me/rank/history")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/rank/form")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/rank/seasons")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/rank/events")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/me/rank/events/seen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"upTo\":1}"))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/00000000-0000-0000-0000-000000000001/fixtures")
                         .param("date", "2026-08-01").param("groupId", "00000000-0000-0000-0000-000000000002"))
                 .andExpect(status().isUnauthorized());

@@ -7,6 +7,7 @@ import com.fiply.ranks.internal.domain.RankChange;
 import com.fiply.ranks.internal.domain.RankChangeRepository;
 import com.fiply.ranks.internal.domain.RankDay;
 import com.fiply.ranks.internal.domain.RankDayRepository;
+import com.fiply.ranks.internal.domain.RankEventRepository;
 import com.fiply.ranks.internal.domain.RankSeasonRecord;
 import com.fiply.ranks.internal.domain.RankSeasonRecordRepository;
 import com.fiply.ranks.internal.port.CurrentUserPort;
@@ -41,6 +42,9 @@ public class RankService {
     private final RankChangeRepository changeRepository;
     private final RankDayRepository dayRepository;
     private final RankSeasonRecordRepository seasonRecords;
+    private final RankEventRepository eventRepository;
+    private final RankMilestones milestones;
+    private final RankEventService eventService;
     private final PlayerFormPort playerFormPort;
     private final CurrentUserPort currentUserPort;
     private final RankCalendar calendar;
@@ -74,7 +78,7 @@ public class RankService {
                     : carriedDivision(userId, sport, calendar.previous(season).key(), justReplayed);
             RankEngine.Result result = engine.replay(bets, calendar.zone(), previousDivision);
             justReplayed.put(season.key(), result.division());
-            persist(userId, sport, season.key(), result);
+            persist(userId, sport, season, previousDivision != null, result);
         }
     }
 
@@ -148,7 +152,8 @@ public class RankService {
     @Transactional(readOnly = true)
     public PersonalRecord personalRecord(UUID userId) {
         String sport = RankSport.STORED_FOOTBALL;
-        return new PersonalRecord(rankFor(userId, sport), historyFor(userId, sport), seasonsFor(userId, sport));
+        return new PersonalRecord(rankFor(userId, sport), historyFor(userId, sport), seasonsFor(userId, sport),
+                eventService.allOf(userId));
     }
 
     @Transactional
@@ -158,6 +163,7 @@ public class RankService {
     }
 
     private void deleteAllOf(UUID userId) {
+        eventRepository.deleteAllOf(userId);
         changeRepository.deleteAllOf(userId);
         dayRepository.deleteAllOf(userId);
         playerSeasons.deleteAllOf(userId);
@@ -178,9 +184,11 @@ public class RankService {
         return record;
     }
 
-    private void persist(UUID userId, String sport, String seasonKey, RankEngine.Result result) {
+    private void persist(UUID userId, String sport, RankSeason season, boolean carried, RankEngine.Result result) {
+        String seasonKey = season.key();
         Optional<PlayerRankSeason> existing = playerSeasons.findByUserIdAndSportAndSeasonKey(userId, sport, seasonKey);
         if (result.settledCount() == 0) {
+            eventRepository.deleteSeason(userId, sport, seasonKey);
             changeRepository.deleteSeason(userId, sport, seasonKey);
             dayRepository.deleteSeason(userId, sport, seasonKey);
             existing.ifPresent(playerSeasons::delete);
@@ -199,6 +207,7 @@ public class RankService {
                         change.from() == null ? null : RankEngine.tierOf(change.from()),
                         RankEngine.tierOf(change.to()), change.barAfter(), change.betId(), change.at()))
                 .toList());
+        milestones.sync(userId, sport, season, carried, result.changes());
         replaceDays(userId, sport, seasonKey, result.days().stream()
                 .map(day -> RankDay.of(userId, sport, seasonKey, day.day(), RankEngine.tierOf(day.division()),
                         day.division() == null ? UNRANKED_INDEX : day.division(), day.bar(), day.settledCount(),
@@ -352,6 +361,7 @@ public class RankService {
                 : RankDirection.DOWN;
     }
 
-    public record PersonalRecord(RankView current, List<RankHistoryEntry> history, List<RankSeasonResult> seasons) {
+    public record PersonalRecord(RankView current, List<RankHistoryEntry> history, List<RankSeasonResult> seasons,
+                                 List<RankEventView> events) {
     }
 }

@@ -23,6 +23,10 @@ record RankSeason(Kind kind, int year, LocalDate startsOn, LocalDate endsExclusi
         return kind.act;
     }
 
+    boolean hasActs() {
+        return year >= RankCalendar.FIRST_YEAR_OF_ACTS;
+    }
+
     boolean opensTheYear() {
         return kind == Kind.SPRING;
     }

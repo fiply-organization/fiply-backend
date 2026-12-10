@@ -399,6 +399,18 @@ tytułu jako `title_loc_args` (Android) i `title-loc-args` (iOS). Klucze `push_v
 | `push_v2_lineups_title` / `_body` | gospodarze, goście |
 | `push_v2_corrected_title` | — |
 | `push_v2_corrected_body` | gospodarze, gole gospodarzy, gole gości, goście, punkty |
+| `push_v2_rank_first_title` / `_body` | ranga („Srebro 3”) |
+| `push_v2_rank_up_title` / `_body`, `push_v2_rank_down_title` / `_body` | ranga poprzednia, ranga nowa |
+| `push_v2_act_started_title` / `_body` | rok, akt („I”/„II”), ostatni dzień aktu („13.06”) |
+| `push_v2_act_ending_title` / `_body` | rok, akt, liczba dni do końca, ostatni dzień aktu |
+| `push_v2_act_ended_title` / `_body` | rok, akt, ranga końcowa, pierwszy dzień aktu II |
+| `push_v2_season_ended_title` / `_body` | rok, ranga końcowa, pierwszy dzień nowego sezonu |
+
+Pushe rang (kategoria `RANKS`) mają tytuł i treść z **tymi samymi argumentami** i idą **wyłącznie na urządzenia
+z `pushTexts >= 3`** (`PushTexts.RANKS`, `PushMessage.requiringPushTexts`; buildy iOS 4 / Android 9 tych kluczy nie
+znają, więc nie dostają nic — decyzja Patryka 2026-12-10), a w `data`
+niosą `type` (`RANK_FIRST`, `RANK_UP`, `RANK_DOWN`, `ACT_STARTED`, `ACT_ENDING`, `ACT_ENDED`, `SEASON_ENDED`),
+`seasonKey` i — gdy push odpowiada zdarzeniu z `/api/me/rank/events` — `eventId`.
 
 Ustalenia, które teksty aplikacji zakładają:
 - **Minuta** to tekst bez apostrofu: `45` albo `90+3`.
@@ -441,10 +453,11 @@ K162 w `decyzje.md`). Od 2026-11-13 jest **push C: składy ogłoszone** do wszys
 typy są otwarte — **wyłącznie na urządzenia z `pushTexts >= 2`** (`push_v2_lineups_title` / `_body` z drużynami
 w tytule i treści; starsze buildy nie mają tych tekstów, więc nie dostają nic — `PushMessage.richOnly`), `data.type = LINEUPS_ANNOUNCED`
 z `fixtureId`; kategoria `MATCH_LINEUPS`, przełącznik `matchLineups`, w `PUT` opcjonalny; `LineupNotifier`
-w `predictions`). **Pusha o odznace nie ma** (decyzja aplikacji 71, przyjęta 2026-10-05 — jego
+w `predictions`). Od 2026-12-10 są **pushe rang i sezonów** (kategoria `RANKS`, przełącznik `ranks`, w `PUT`
+opcjonalny, tylko `pushTexts >= 2`; `RankNotifier` i `RankAnnouncementJob` w `ranks`, §11 2026-12-10). **Pusha o odznace nie ma** (decyzja aplikacji 71, przyjęta 2026-10-05 — jego
 przełącznik `achievements` zastąpił `groups`), a pusha o otwarciu rynku **nie będzie**. Dokładając kategorię, dokładasz **wartość enuma, kolumnę, pole w `PushSwitches`
 i w kontrakcie ustawień naraz** — `allows(...)` jest `switch`em bez `default`, więc kompilator przypomni
-o reszcie. Pola w `PUT` są wymagane wszystkie poza `groupInvites` i `matchLineups`: nowy przełącznik dokładaj jako
+o reszcie. Pola w `PUT` są wymagane wszystkie poza `groupInvites`, `matchLineups` i `ranks`: nowy przełącznik dokładaj jako
 opcjonalny (brak pola = bez zmian), inaczej wydana aplikacja dostanie 400 przy zapisie ustawień.
 Wyłączenie obu wycisza push **bez wyrejestrowywania urządzenia** — po ponownym włączeniu
 po prostu działa.
