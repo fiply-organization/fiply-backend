@@ -353,7 +353,7 @@ class RankIntegrationTest {
     }
 
     @Test
-    void aPlayerRankedLastSeasonStartsThisOneFourDivisionsLowerWithoutWaitingForFifteenBets() {
+    void aPlayerRankedInActOneStartsActTwoTwoDivisionsLowerWithoutWaitingForFifteenBets() {
         jdbcTemplate.update("""
                 insert into player_rank_seasons (user_id, sport, season_key, settled_count, tier, tier_index, bar,
                                                  shield_left, bets_since_placement, accuracy, form_z, peak_tier,
@@ -367,7 +367,7 @@ class RankIntegrationTest {
         assertThat(rankService.myHistory("football")).last().satisfies(first -> {
             assertThat(first.direction()).isEqualTo(RankDirection.FIRST);
             assertThat(first.tier()).as("above the Gold 5 cap of a first placement")
-                    .isEqualTo(RankEngine.tierOf(RankEngine.indexOf(RankTier.MASTER) - 4));
+                    .isEqualTo(RankEngine.tierOf(RankEngine.indexOf(RankTier.MASTER) - 2));
         });
     }
 

@@ -7,7 +7,7 @@ import org.jspecify.annotations.Nullable;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
-@Schema(description = "The player's standing on the rank ladder in the current rank season (or the one that just "
+@Schema(description = "The player's standing on the rank ladder in the current act of the rank season (or the one that just "
         + "ended, during the break). The bar is progress inside the division and moves with the player's own "
         + "accuracy over the rank window, the latest windowSize settled match bets: it climbs while their form beats what the division "
         + "expects and falls while it does not. Past 100 the player moves up a division and starts at 0; below 0 "
@@ -46,9 +46,10 @@ public record RankView(
                 + "between them. Counted the same way as the lifetime longestPointsStreak in /api/me/stats; 0 until "
                 + "a settled match of the season earned something", example = "4") int longestPointsStreak,
         RankSeasonView season,
-        @Schema(description = "The day the next rank season starts, for labels") LocalDate nextSeasonStartsOn,
-        @Schema(description = "The moment the next rank season starts, midnight Warsaw time, for counting down",
-                example = "2027-01-01T00:00:00+01:00") OffsetDateTime nextSeasonStartsAt
+        @Schema(description = "The day the next act starts (act 2, or act 1 of the next season), for labels")
+        LocalDate nextSeasonStartsOn,
+        @Schema(description = "The moment the next act starts, midnight Warsaw time, for counting down",
+                example = "2027-07-17T00:00:00+02:00") OffsetDateTime nextSeasonStartsAt
 ) {
 
     @Schema(description = "Progress inside the current tier.")

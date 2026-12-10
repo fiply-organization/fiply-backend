@@ -13,6 +13,27 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
 **zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
 
+### Rozstrzygnięte: sezon rang w dwóch aktach (2026-12-10, decyzja usera i Patryka) — nie podważaj
+
+Zastępuje „jesień/wiosna z lipcową przerwą” z 2026-09-29 (niżej) od roku 2027; jesień 2026 kończy się po staremu 31.12.
+
+- **Sezon = rok kalendarzowy w dwóch aktach.** Akt I: 1.01–13.06. Akt II: od dnia pierwszego meczu nowego sezonu
+  Ekstraklasy (`seasons.start_date` ligi 106 z API-Football, rok sezonu = rok aktu) do 20.12; gdy terminarza
+  jeszcze nie ma albo data wypada w akcie I — zapasowo 17.07. Między aktami i przed nowym sezonem jest przerwa
+  (ok. 5 tygodni latem, ok. 10 dni w grudniu). Daty i liga są w `app.rank.season.*` (`RANK_ACT_*`), więc zmienia
+  się je bez wdrożenia; data startu aktu II w przerwie może raz drgnąć, gdy pojawi się terminarz (akceptowane).
+- **Akty to dotychczasowe wiersze sezonów:** akt I = klucz `RRRR-SPRING`, akt II = `RRRR-AUTUMN`, bez migracji.
+  `RankSeasonView` dostał `act` (1/2) obok `year`; `kind` zostaje tylko dla starszych buildów (SPRING ↔ akt I).
+  Jesień 2026 idzie do aplikacji jako akt II roku 2026. Nazwę („Sezon 2027 · Akt I”) składa aplikacja.
+  `nextSeasonStartsOn/At` to start następnego **aktu**.
+- **Resety:** akt II zaczyna się miękkim resetem (2 szczeble niżej od rangi z końca aktu I, od pierwszego typu,
+  pasek 50, dno Brąz 1, `carry-over-divisions` = 2). **Nowy sezon (akt I) to twardy reset** — wszyscy od zera,
+  ranga po 15 typach, najwyżej Złoto 5 (zamyka K43). Także 1.01.2027 po jesieni 2026.
+- **Wydłużanie wiosny pod mundial usunięte** (`extending-league-ids`) — przerwa w środku sezonu i tak wypada latem.
+- **Typy z przerwy** liczą się w punktach i rankingach grup, nie w randze (bez zmian).
+- **Odznaka sezonu** to ranga końcowa aktu z `/api/me/rank/seasons` (i `/api/users/{id}/rank/seasons`), trzymana
+  przy rangach, nie w osiągnięciach. Podsumowanie aktu/sezonu na start bez miejsca w tabeli.
+
 ### Rozstrzygnięte: blokowanie (2026-12-06, wymóg Apple 1.2, decyzja usera) — nie podważaj
 
 - **Osobny moduł `blocks`** (`shared`, `users`; od `users` tylko `isActive`, nick i awatar do listy). Tabela
@@ -843,7 +864,7 @@ w `docs/todo.md` §2a. Nie broń starego zapisu tylko dlatego, że wciąż stoi 
     usunięty). Widoczność cudzych typów i profili **zostaje przy wspólnej
     grupie** (`GroupsApi.groupPeers`) — znajomość daje wyłącznie zakładkę w rankingu (decyzja aplikacji 50).
 - **Ranga z paska skuteczności** (punkty ÷ maksimum z 50 ostatnich typów, awans po 100, spadek poniżej 0)
-  **i sezony rang** (jesień 1.08–31.12, wiosna 1.01–30.06, osobno per sport; od 2026-11-02 miękki reset, niżej). Zastępuje model
+  **i sezony rang** (do 2026 jesień 1.08–31.12, wiosna 1.01–30.06; od 2027 rok w dwóch aktach — „Rozstrzygnięte 2026-12-10”; osobno per sport). Zastępuje model
   z 2026-08-22 (rating = suma punktów z okna) i definicję skuteczności z §5 („odsetek trafionych").
   **Wdrożone 2026-09-29** — model w „Rozstrzygnięte 2026-09-29” niżej.
 - **Grupy nie da się rozwiązać, a konta nie da się usunąć, dopóki gracz prowadzi grupę z innymi** — najpierw
@@ -885,7 +906,7 @@ w `ranks` (`RankEngine`, `RankCalendar`, `RankService`), a każda liczba jest w 
   zatrzymuje się na 0). **Spadek poniżej 0** → niższa dywizja z paskiem 75, żeby jeden słabszy dzień nie
   odbijał gracza w tę i z powrotem. Brąz 1 to dno (pasek stoi na 0), `MASTER` (u analityka „Legenda”) to
   sufit z paskiem najwyżej 100.
-- **Sezony rang**: jesień 1.08–31.12, wiosna 1.01–30.06, **lipiec to przerwa** (karta pokazuje zakończoną
+- **Sezony rang** (do 2026; od 2027 akty — „Rozstrzygnięte 2026-12-10” wyżej): jesień 1.08–31.12, wiosna 1.01–30.06, **lipiec to przerwa** (karta pokazuje zakończoną
   wiosnę z `season.running = false`). Wiosna wydłuża się do dnia finału turnieju z `extending-league-ids`
   (1, 4, 9: mundial, Euro, Copa América), najdalej do 31.07 — inaczej mundial grałby się w przerwie. Każdy
   sezon zaczyna się od zera, z wyjątkiem **miękkiego resetu** (decyzja usera 2026-11-02, od razu, także
@@ -921,7 +942,7 @@ w `ranks` (`RankEngine`, `RankCalendar`, `RankService`), a każda liczba jest w 
 
 Endpointy: `GET /api/me/rank` (karta), `/history` (zmiany progu, najnowsze pierwsze), `/form` (dni do
 wykresu: `days` 1–90, domyślnie 7; od 2026-10-28 dzień z poprzedniego sezonu rang pokazuje stan gracza w tamtym
-sezonie, a każdy dzień niesie `seasonKey`, żeby aplikacja odróżniła reset sezonu od spadku; `null` tylko w lipcowej przerwie), `/seasons` (zamknięte sezony) i to samo pod `/api/users/{userId}/rank/**`.
+sezonie, a każdy dzień niesie `seasonKey`, żeby aplikacja odróżniła reset sezonu od spadku; `null` tylko w przerwie), `/seasons` (zamknięte sezony) i to samo pod `/api/users/{userId}/rank/**`.
 **Odliczanie („za 3 dni”, „za 48 h”) liczy aplikacja** (jej decyzje 107–111), więc karta niesie obok dat do
 napisów (`endsOn`, `nextSeasonStartsOn`) chwile ze strefą: `season.endsAt` i `nextSeasonStartsAt`, obie
 o północy czasu warszawskiego. Sama data nie wystarcza — poniżej 48 h aplikacja liczy godziny i minuty.

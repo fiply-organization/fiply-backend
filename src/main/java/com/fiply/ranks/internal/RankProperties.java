@@ -5,6 +5,7 @@ import com.fiply.shared.game.BetType;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.time.Duration;
+import java.time.MonthDay;
 import java.util.List;
 import java.util.Map;
 
@@ -43,6 +44,33 @@ public record RankProperties(
         };
     }
 
-    public record Season(String zone, List<Long> extendingLeagueIds, Duration freezeGrace, String freezeCron) {
+    public record Season(String zone, Duration freezeGrace, String freezeCron, String actOneLastDay,
+                         long actTwoLeagueId, String actTwoFallbackStart, String actTwoLastDay) {
+
+        public Season {
+            for (String day : List.of(actOneLastDay, actTwoFallbackStart, actTwoLastDay)) {
+                monthDay(day);
+            }
+            if (!monthDay(actOneLastDay).isBefore(monthDay(actTwoFallbackStart))
+                    || !monthDay(actTwoFallbackStart).isBefore(monthDay(actTwoLastDay))) {
+                throw new IllegalStateException("app.rank.season: act one must end before act two starts and ends");
+            }
+        }
+
+        public MonthDay actOneEnd() {
+            return monthDay(actOneLastDay);
+        }
+
+        public MonthDay actTwoFallback() {
+            return monthDay(actTwoFallbackStart);
+        }
+
+        public MonthDay actTwoEnd() {
+            return monthDay(actTwoLastDay);
+        }
+
+        private static MonthDay monthDay(String value) {
+            return MonthDay.parse("--" + value);
+        }
     }
 }

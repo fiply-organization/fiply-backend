@@ -20,13 +20,14 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 class RankCalendar {
 
-    private static final Duration SPRING_END_CACHE = Duration.ofHours(1);
+    static final int FIRST_YEAR_OF_ACTS = 2027;
+    private static final Duration ACT_TWO_START_CACHE = Duration.ofHours(1);
 
     private final CompetitionCalendar competitionCalendar;
     private final RankProperties properties;
     private final Clock clock;
     private final ZoneId zone;
-    private final Map<Integer, CachedEnd> springEnds = new ConcurrentHashMap<>();
+    private final Map<Integer, CachedStart> actTwoStarts = new ConcurrentHashMap<>();
 
     RankCalendar(CompetitionCalendar competitionCalendar, RankProperties properties, Clock clock) {
         this.competitionCalendar = competitionCalendar;
@@ -51,25 +52,34 @@ class RankCalendar {
         return season.endsExclusive().atStartOfDay(zone).toInstant();
     }
 
-    RankSeason autumn(int year) {
-        return new RankSeason(RankSeason.Kind.AUTUMN, year, LocalDate.of(year, Month.AUGUST, 1),
-                LocalDate.of(year + 1, Month.JANUARY, 1));
+    RankSeason spring(int year) {
+        LocalDate end = year < FIRST_YEAR_OF_ACTS
+                ? LocalDate.of(year, Month.JULY, 1)
+                : properties.season().actOneEnd().atYear(year).plusDays(1);
+        return new RankSeason(RankSeason.Kind.SPRING, year, LocalDate.of(year, Month.JANUARY, 1), end);
     }
 
-    RankSeason spring(int year) {
-        return new RankSeason(RankSeason.Kind.SPRING, year, LocalDate.of(year, Month.JANUARY, 1), springEnd(year));
+    RankSeason autumn(int year) {
+        if (year < FIRST_YEAR_OF_ACTS) {
+            return new RankSeason(RankSeason.Kind.AUTUMN, year, LocalDate.of(year, Month.AUGUST, 1),
+                    LocalDate.of(year + 1, Month.JANUARY, 1));
+        }
+        return new RankSeason(RankSeason.Kind.AUTUMN, year, actTwoStart(year),
+                properties.season().actTwoEnd().atYear(year).plusDays(1));
     }
 
     Optional<RankSeason> seasonOn(LocalDate day) {
-        if (day.getMonthValue() >= Month.AUGUST.getValue()) {
-            return Optional.of(autumn(day.getYear()));
-        }
-        RankSeason spring = spring(day.getYear());
-        return spring.contains(day) ? Optional.of(spring) : Optional.empty();
+        RankSeason latest = latestStarted(day);
+        return latest.contains(day) ? Optional.of(latest) : Optional.empty();
     }
 
     RankSeason latestStarted(LocalDate day) {
-        return seasonOn(day).orElseGet(() -> spring(day.getYear()));
+        RankSeason spring = spring(day.getYear());
+        if (spring.contains(day)) {
+            return spring;
+        }
+        RankSeason autumn = autumn(day.getYear());
+        return day.isBefore(autumn.startsOn()) ? spring : autumn;
     }
 
     RankSeason previous(RankSeason season) {
@@ -77,20 +87,21 @@ class RankCalendar {
     }
 
     LocalDate nextStart(LocalDate day) {
-        Optional<RankSeason> current = seasonOn(day);
-        if (current.isPresent() && current.get().kind() == RankSeason.Kind.AUTUMN) {
-            return LocalDate.of(day.getYear() + 1, Month.JANUARY, 1);
-        }
-        return LocalDate.of(day.getYear(), Month.AUGUST, 1);
+        RankSeason latest = latestStarted(day);
+        return latest.kind() == RankSeason.Kind.SPRING
+                ? autumn(latest.year()).startsOn()
+                : LocalDate.of(latest.year() + 1, Month.JANUARY, 1);
     }
 
     List<RankSeason> openSeasons(LocalDate today, Set<String> frozenKeys) {
         List<RankSeason> open = new ArrayList<>();
-        Optional<RankSeason> current = seasonOn(today);
-        current.ifPresent(open::add);
-        RankSeason previous = current.map(this::previous).orElseGet(() -> spring(today.getYear()));
-        boolean withinGrace = today.isBefore(previous.endsExclusive().plusDays(properties.season().freezeGrace().toDays()));
-        if (withinGrace && !frozenKeys.contains(previous.key())) {
+        RankSeason latest = latestStarted(today);
+        boolean running = latest.contains(today);
+        if (running) {
+            open.add(latest);
+        }
+        RankSeason previous = running ? previous(latest) : latest;
+        if (!graceOver(previous, today) && !frozenKeys.contains(previous.key())) {
             open.add(previous);
         }
         return List.copyOf(open);
@@ -100,36 +111,29 @@ class RankCalendar {
         return !today.isBefore(season.endsExclusive().plusDays(properties.season().freezeGrace().toDays()));
     }
 
-    private LocalDate springEnd(int year) {
+    private LocalDate actTwoStart(int year) {
         Instant now = clock.instant();
-        CachedEnd cached = springEnds.get(year);
-        if (cached != null && cached.computedAt().plus(SPRING_END_CACHE).isAfter(now)) {
-            return cached.endsExclusive();
+        CachedStart cached = actTwoStarts.get(year);
+        if (cached != null && cached.computedAt().plus(ACT_TWO_START_CACHE).isAfter(now)) {
+            return cached.startsOn();
         }
-        LocalDate end = computeSpringEnd(year);
-        springEnds.put(year, new CachedEnd(end, now));
-        return end;
+        LocalDate start = computeActTwoStart(year);
+        actTwoStarts.put(year, new CachedStart(start, now));
+        return start;
     }
 
-    private LocalDate computeSpringEnd(int year) {
-        LocalDate regularEnd = LocalDate.of(year, Month.JULY, 1);
-        LocalDate limit = LocalDate.of(year, Month.AUGUST, 1);
-        List<Long> extending = properties.season().extendingLeagueIds();
-        if (extending == null || extending.isEmpty()) {
-            return regularEnd;
-        }
-        LocalDate end = regularEnd;
-        for (SeasonSpan span : competitionCalendar.spansOverlapping(extending, LocalDate.of(year, Month.JUNE, 1),
-                limit.minusDays(1))) {
-            boolean runsIntoJuly = !span.startsOn().isAfter(regularEnd.minusDays(1))
-                    && !span.lastDay().isBefore(regularEnd);
-            if (runsIntoJuly && span.lastDay().plusDays(1).isAfter(end)) {
-                end = span.lastDay().plusDays(1);
-            }
-        }
-        return end.isAfter(limit) ? limit : end;
+    private LocalDate computeActTwoStart(int year) {
+        RankProperties.Season season = properties.season();
+        LocalDate earliest = season.actOneEnd().atYear(year).plusDays(1);
+        LocalDate lastDay = season.actTwoEnd().atYear(year);
+        return competitionCalendar.spansOverlapping(List.of(season.actTwoLeagueId()), earliest, lastDay).stream()
+                .filter(span -> span.seasonYear() == year)
+                .map(SeasonSpan::startsOn)
+                .filter(start -> !start.isBefore(earliest) && start.isBefore(lastDay))
+                .min(LocalDate::compareTo)
+                .orElseGet(() -> season.actTwoFallback().atYear(year));
     }
 
-    private record CachedEnd(LocalDate endsExclusive, Instant computedAt) {
+    private record CachedStart(LocalDate startsOn, Instant computedAt) {
     }
 }

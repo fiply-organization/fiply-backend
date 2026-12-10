@@ -5,12 +5,26 @@ import java.time.LocalDate;
 record RankSeason(Kind kind, int year, LocalDate startsOn, LocalDate endsExclusive) {
 
     enum Kind {
-        AUTUMN,
-        SPRING
+        AUTUMN(2),
+        SPRING(1);
+
+        private final int act;
+
+        Kind(int act) {
+            this.act = act;
+        }
     }
 
     String key() {
         return year + "-" + kind.name();
+    }
+
+    int act() {
+        return kind.act;
+    }
+
+    boolean opensTheYear() {
+        return kind == Kind.SPRING;
     }
 
     LocalDate lastDay() {
