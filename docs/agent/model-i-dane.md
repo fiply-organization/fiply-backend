@@ -27,12 +27,14 @@ migracje `V1`–`V23`, 38 tabel (36 aplikacyjnych + `event_publication` Modulith
   snapshot sezonu meczu, i `held_at`, typ wstrzymany przez przełożenie, §5), `season_market_results`,
   od `V47` także `season_market_voids` (rynek unieważniony bez zwycięzcy, `docs/agent/scoring.md`).
 - **`V6` (notifications)** — `device_tokens`, `notification_settings` (przełącznik per rodzaj pusha:
-  `match_start`, `match_goals`, `match_results`, `friends`, `groups`, od `V49` `group_invites`, od `V50` `match_lineups` — wszystkie
+  `match_start`, `match_goals`, `match_results`, `friends`, `groups`, od `V49` `group_invites`, od `V50` `match_lineups`, od `V53` `ranks` — wszystkie
   `DEFAULT TRUE`).
 - **`V7` (ranks)** — `rank_seasons` (sezon rang: daty i `frozen_at`), `player_rank_seasons` (stan gracza
   w sezonie: dywizja, pasek, tarcza, skuteczność, szczyt), `rank_changes` (awanse i spadki) i `rank_days`
   (stan na koniec każdego dnia z typami, do wykresu i do wczorajszej pozycji w tabeli rangi). Wszystkie trzy tabele gracza są **wynikiem przeliczenia
   od zera** (§11, 2026-09-29), więc zmiana wzoru nie wymaga migracji danych.
+  Od `V54` także `rank_events` (zdarzenia do modala z `seen_at`; awanse i pierwsza ranga synchronizowane przy
+  przeliczeniu, końce aktów dopisuje job) i `rank_announcements` (które ogłoszenie aktu już poszło, §11 2026-12-10).
 - **`V8` (achievements)** — `user_achievements` (`UNIQUE (user_id, code)`). **Tabeli odznak NIE MA**
   i nie powinno być: katalog to enum `Achievement`, dokładnie z tego samego powodu co przy
   `season_markets` (§4 wyżej) — tabela byłaby stanem do seedowania, który rozjeżdża się z kodem.

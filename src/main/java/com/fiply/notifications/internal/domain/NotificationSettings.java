@@ -44,6 +44,9 @@ public class NotificationSettings {
     @Column(name = "match_lineups", nullable = false)
     private boolean matchLineups;
 
+    @Column(nullable = false)
+    private boolean ranks;
+
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
@@ -66,6 +69,9 @@ public class NotificationSettings {
         if (switches.matchLineups() != null) {
             this.matchLineups = switches.matchLineups();
         }
+        if (switches.ranks() != null) {
+            this.ranks = switches.ranks();
+        }
         this.updatedAt = now;
     }
 
@@ -78,6 +84,7 @@ public class NotificationSettings {
             case GROUP_JOINED -> groups;
             case GROUP_INVITED -> groupInvites;
             case MATCH_LINEUPS -> matchLineups;
+            case RANKS -> ranks;
         };
     }
 }

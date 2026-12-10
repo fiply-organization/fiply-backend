@@ -62,7 +62,7 @@ jedno — zmień oba (i tabelę w `docs/agent/architektura.md`).
 | `leaderboard` | `shared`, `users`, `groups`, `friends`, `predictions`, `ranks` | ranking punktowy grupy, tabela rangi (globalnie i wśród znajomych) |
 | `friends` | `shared`, `users`, `notifications`, `blocks` | znajomi — dają wyłącznie zakładkę „Znajomi" w rankingu |
 | `notifications` | `shared` | **wyłącznie dostarczanie** pushy i rejestr urządzeń |
-| `ranks` | `shared`, `predictions` | drabinka 27 progów, pasek dywizji, sezony rang |
+| `ranks` | `shared`, `predictions`, `notifications` | drabinka 27 progów, pasek dywizji, sezony rang, zdarzenia i pushe rang |
 | `achievements` | `shared`, `predictions` | odznaki, bez punktów i bez pusha |
 | `moderation` | `shared`, `users`, `config` | zgłoszenia graczy, ich podgląd dla ADMIN-a i mail o nowym zgłoszeniu (przez `config.mail`); kary (K34) jeszcze nie |
 | `blocks` | `shared`, `users` | blokowanie graczy (Apple 1.2): blokada działa w obie strony i zamyka zaproszenia do znajomych i do grup |

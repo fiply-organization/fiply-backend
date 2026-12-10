@@ -15,12 +15,14 @@ public record NotificationSettingsView(
                 + "invitation") boolean groups,
         @Schema(description = "A member of a group invited the player to join it") boolean groupInvites,
         @Schema(description = "The line-ups of a match the player bet on are out, so the scorer and assist bets "
-                + "can still be changed before kickoff") boolean matchLineups
+                + "can still be changed before kickoff") boolean matchLineups,
+        @Schema(description = "Ranks and seasons: the first rank of a season, a move to another metal, the start "
+                + "of an act, its last days and its end") boolean ranks
 ) {
 
     static NotificationSettingsView allowingEverything() {
         PushSwitches on = PushSwitches.allOn();
         return new NotificationSettingsView(on.matchStart(), on.matchGoals(), on.matchResults(), on.friends(),
-                on.groups(), on.groupInvites(), on.matchLineups());
+                on.groups(), on.groupInvites(), on.matchLineups(), on.ranks());
     }
 }

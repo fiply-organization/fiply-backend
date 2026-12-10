@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -81,6 +82,16 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
     Optional<PlayerRankSeason> findByUserIdAndSportAndSeasonKey(UUID userId, String sport, String seasonKey);
 
     List<PlayerRankSeason> findByUserIdAndSport(UUID userId, String sport);
+
+    @Query("select s.userId from PlayerRankSeason s where s.sport = :sport and s.seasonKey = :seasonKey")
+    List<UUID> playersOf(@Param("sport") String sport, @Param("seasonKey") String seasonKey);
+
+    @Query("""
+            select s.userId from PlayerRankSeason s
+            where s.sport = :sport and s.seasonKey = :seasonKey and s.lastSettledAt >= :since
+            """)
+    List<UUID> playersActiveSince(@Param("sport") String sport, @Param("seasonKey") String seasonKey,
+                                  @Param("since") OffsetDateTime since);
 
     @Modifying
     @Query("delete from PlayerRankSeason s where s.userId = :userId")

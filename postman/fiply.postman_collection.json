@@ -2698,6 +2698,71 @@
           "response": []
         },
         {
+          "name": "Rank news I have not seen yet",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/rank/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "rank",
+                "events"
+              ],
+              "query": [
+                {
+                  "key": "sport",
+                  "value": "football",
+                  "description": "Sport id; only \"football\" exists today",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Oldest first: the first rank of a season, a move to another metal, and the end of an act or a season with the rank the player finished on. Works with push notifications off. Events start with the 2027 season; once shown, send the newest id to /seen.\n\nResponses:\n- **200** OK\n- **400** Unknown sport"
+          },
+          "response": []
+        },
+        {
+          "name": "Mark rank news as seen",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/rank/events/seen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "rank",
+                "events",
+                "seen"
+              ]
+            },
+            "description": "Marks every event of the player with an id up to upTo as seen, so they leave the list. Sending an id twice, or an older one, changes nothing.\n\nResponses:\n- **204** Marked\n- **400** upTo is missing",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"upTo\": 42\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
           "name": "My rank over the last days",
           "request": {
             "method": "GET",
@@ -3535,10 +3600,10 @@
                 "notification-settings"
               ]
             },
-            "description": "Kick-off fires once when a match the player bet on starts; goals fire on every goal of a match the player bet on, which is the chatty one; results fire once per match, when it is settled; friends fire when somebody invites the player or accepts their invitation; groups fire when somebody joins a group the player runs with its code or by accepting an invitation; groupInvites fire when a group member invites the player to their group; matchLineups fire when the line-ups of a match the player bet on are out, before kickoff. Turning them all off silences push without unregistering the device.\n\nResponses:\n- **200** OK\n- **400** A flag is missing",
+            "description": "Kick-off fires once when a match the player bet on starts; goals fire on every goal of a match the player bet on, which is the chatty one; results fire once per match, when it is settled; friends fire when somebody invites the player or accepts their invitation; groups fire when somebody joins a group the player runs with its code or by accepting an invitation; groupInvites fire when a group member invites the player to their group; matchLineups fire when the line-ups of a match the player bet on are out, before kickoff; ranks fire on the first rank of a season, on a move to another metal, when an act starts, three days before it ends and when it ends. Turning them all off silences push without unregistering the device.\n\nResponses:\n- **200** OK\n- **400** A flag is missing",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"matchStart\": false,\n  \"matchGoals\": false,\n  \"matchResults\": false,\n  \"friends\": false,\n  \"groups\": false,\n  \"groupInvites\": false,\n  \"matchLineups\": false\n}",
+              "raw": "{\n  \"matchStart\": false,\n  \"matchGoals\": false,\n  \"matchResults\": false,\n  \"friends\": false,\n  \"groups\": false,\n  \"groupInvites\": false,\n  \"matchLineups\": false,\n  \"ranks\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3620,7 +3685,7 @@
             "description": "Idempotent: sending the same token again only refreshes when it was last seen, and moves it to the caller if somebody else was signed in on that device before.\n\nResponses:\n- **204** No Content",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"token\": \"string\",\n  \"platform\": \"IOS\",\n  \"pushTexts\": 2\n}",
+              "raw": "{\n  \"token\": \"string\",\n  \"platform\": \"IOS\",\n  \"pushTexts\": 3\n}",
               "options": {
                 "raw": {
                   "language": "json"

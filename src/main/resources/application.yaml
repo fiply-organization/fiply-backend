@@ -227,6 +227,10 @@ app:
       act-two-last-day: ${RANK_ACT_TWO_LAST_DAY:12-20}
       freeze-grace: ${RANK_FREEZE_GRACE:4d}
       freeze-cron: ${RANK_FREEZE_CRON:0 30 5 * * *}
+    announcements:
+      cron: ${RANK_ANNOUNCEMENTS_CRON:0 0 10 * * *}
+      reminder-days: ${RANK_ACT_REMINDER_DAYS:3}
+      audience-days: ${RANK_ACT_START_AUDIENCE_DAYS:30}
   oauth:
     google:
       client-ids: ${GOOGLE_CLIENT_IDS:}

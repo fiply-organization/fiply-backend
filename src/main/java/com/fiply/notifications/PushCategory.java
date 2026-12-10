@@ -7,5 +7,6 @@ public enum PushCategory {
     FRIENDS,
     GROUP_JOINED,
     GROUP_INVITED,
-    MATCH_LINEUPS
+    MATCH_LINEUPS,
+    RANKS
 }

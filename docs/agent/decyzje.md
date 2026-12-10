@@ -33,6 +33,32 @@ Zastępuje „jesień/wiosna z lipcową przerwą” z 2026-09-29 (niżej) od rok
 - **Typy z przerwy** liczą się w punktach i rankingach grup, nie w randze (bez zmian).
 - **Odznaka sezonu** to ranga końcowa aktu z `/api/me/rank/seasons` (i `/api/users/{id}/rank/seasons`), trzymana
   przy rangach, nie w osiągnięciach. Podsumowanie aktu/sezonu na start bez miejsca w tabeli.
+- **Jesień 2026 to sezon testowy.** Backend zwraca ją w `/seasons` jak każdy inny sezon, a chowa ją aplikacja
+  (klucz `2026-AUTUMN`; decyzja usera). Zdarzeń i pushy rang dla niej nie ma: działają od sezonu 2027.
+
+### Rozstrzygnięte: zdarzenia i pushe rang (2026-12-10, decyzja usera i Patryka) — nie podważaj
+
+- **Przełącznik `ranks` („Rangi i sezony”)** w `notification_settings` (V53, domyślnie włączony, w `PUT` opcjonalny
+  jak `groupInvites`), kategoria `PushCategory.RANKS`. `ranks` zależy od `notifications`.
+- **Zdarzenia (`rank_events`, V54)** od sezonu 2027: `FIRST_RANK` (ranga po 15 typach; nie przy przeniesieniu
+  rangi do aktu II), `PROMOTED`/`DEMOTED` (tylko zmiana **koloru**, nie szczebla), `ACT_ENDED`, `SEASON_ENDED`.
+  `GET /api/me/rank/events` daje niewidziane (najstarsze pierwsze), `POST /api/me/rank/events/seen {upTo}` je
+  odhacza. Działa niezależnie od pushy (modal w aplikacji).
+- **Zdarzenia z przeliczenia porównujemy po kolorach, nie po szczegółach** (`RankMilestones`): przeliczenie od
+  zera zostawia zdarzenia, których rodzaj i kolory się nie zmieniły (dopisuje tylko nowy szczebel i czas), a
+  usuwa te, które korekta wyniku cofnęła. Nowe zdarzenie starsze niż doba zapisuje się jako już widziane i bez
+  pusha (np. po ponownym przeliczeniu całego sezonu). Z jednego przeliczenia idzie najwyżej jeden push (ostatnie
+  zdarzenie), po commicie.
+- **Ogłoszenia aktów** robi codzienny job (`RankAnnouncementJob`, 10:00, `RANK_ANNOUNCEMENTS_CRON`); każde
+  ogłoszenie raz na akt dzięki `rank_announcements` (`INSERT … ON CONFLICT DO NOTHING`), z kilkudniowym
+  nadrabianiem, gdy job nie ruszył. Start aktu dostają gracze, którzy mieli rozliczony typ w ostatnich 30 dniach
+  poprzedniego aktu (`RANK_ACT_START_AUDIENCE_DAYS`; 1.01.2027 to grudzień 2026); przypomnienie
+  (`RANK_ACT_REMINDER_DAYS` = 3 dni przed końcem) i koniec dostają gracze z typem w tym akcie.
+- **Teksty składa aplikacja** (pushTexts v2, `push_v2_rank_*`, `push_v2_act_*`, `push_v2_season_ended`,
+  tabela w `docs/agent/bezpieczenstwo.md`). Ranga w argumencie to gotowa polska nazwa („Srebro 3”, „Mistrz”,
+  „Bez rangi”), akt to „I”/„II”, data „dd.MM”. Przy wersji EN wracamy do tematu.
+- **Pushe rang tylko na `pushTexts >= 3`.** Teksty są natywnie w buildzie; obecne buildy (iOS 4, Android 9) pokazałyby
+  surowy klucz, więc nie dostają nic (ani starych kluczy). Nowy build wysyła `pushTexts: 3`. Modal (`/rank/events`) działa wszędzie.
 
 ### Rozstrzygnięte: blokowanie (2026-12-06, wymóg Apple 1.2, decyzja usera) — nie podważaj
 

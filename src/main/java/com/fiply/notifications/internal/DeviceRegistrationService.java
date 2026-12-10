@@ -74,6 +74,7 @@ public class DeviceRegistrationService {
 
     private static NotificationSettingsView view(NotificationSettings settings) {
         return new NotificationSettingsView(settings.isMatchStart(), settings.isMatchGoals(), settings.isMatchResults(),
-                settings.isFriends(), settings.isGroups(), settings.isGroupInvites(), settings.isMatchLineups());
+                settings.isFriends(), settings.isGroups(), settings.isGroupInvites(), settings.isMatchLineups(),
+                settings.isRanks());
     }
 }
