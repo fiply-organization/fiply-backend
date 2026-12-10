@@ -169,6 +169,30 @@ class NotificationDeliveryIntegrationTest {
     }
 
     @Test
+    void twoRegistrationsOfTheSameNewTokenAtOnceBothGoThrough() throws Exception {
+        signedIn();
+        AtomicReference<CompletableFuture<Void>> second = new AtomicReference<>();
+
+        new TransactionTemplate(transactionManager).executeWithoutResult(first -> {
+            registrationService.register(TOKEN, DevicePlatform.ANDROID, null);
+            second.set(CompletableFuture.runAsync(() -> {
+                signedIn();
+                registrationService.register(TOKEN, DevicePlatform.IOS, PushTexts.RICH);
+            }));
+            await().atMost(Duration.ofSeconds(10)).until(() -> jdbcTemplate.queryForObject(
+                    "select count(*) from pg_stat_activity where wait_event_type = 'Lock' "
+                            + "and datname = current_database()", Integer.class) > 0);
+        });
+
+        second.get().get(10, TimeUnit.SECONDS);
+        assertThat(jdbcTemplate.queryForObject(
+                "select platform from device_tokens where token = ?", String.class, TOKEN))
+                .as("the app registers on login and on foreground at the same moment; the second one must "
+                        + "update the row the first one is still inserting instead of failing on the unique key")
+                .isEqualTo("IOS");
+    }
+
+    @Test
     void twoSendsRetiringTheSameDeadTokenAtOnceBothGoThrough() throws Exception {
         signedIn();
         registrationService.register(TOKEN, DevicePlatform.ANDROID, null);

@@ -1,6 +1,5 @@
 package com.fiply.notifications.internal.web;
 
-import com.fiply.notifications.internal.ConflictRetry;
 import com.fiply.notifications.internal.DeviceRegistrationService;
 import com.fiply.notifications.internal.MissingDeviceTokenException;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,8 +31,7 @@ class DeviceController {
     @PutMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void register(@Valid @RequestBody RegisterDeviceRequest request) {
-        ConflictRetry.run(() -> registrationService.register(request.token(), request.platform(),
-                request.pushTexts()));
+        registrationService.register(request.token(), request.platform(), request.pushTexts());
     }
 
     @Operation(summary = "Stop sending push to this device",

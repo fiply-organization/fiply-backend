@@ -30,16 +30,12 @@ public class DeviceRegistrationService {
     public void register(String token, DevicePlatform platform, Integer pushTexts) {
         int texts = pushTexts == null ? PushTexts.LEGACY : pushTexts;
         UUID userId = currentUserPort.currentUserId();
-        OffsetDateTime now = OffsetDateTime.now(clock);
-        repository.findByToken(token).ifPresentOrElse(
-                device -> {
-                    if (!device.getUserId().equals(userId)) {
-                        log.info("Device moved from player {} to player {} on {}",
-                                device.getUserId(), userId, platform);
-                    }
-                    device.seenBy(userId, platform, texts, now);
-                },
-                () -> repository.save(DeviceToken.register(userId, token, platform, texts, now)));
+        repository.findByToken(token)
+                .map(DeviceToken::getUserId)
+                .filter(previous -> !previous.equals(userId))
+                .ifPresent(previous -> log.info("Device moved from player {} to player {} on {}",
+                        previous, userId, platform));
+        repository.upsert(userId, token, platform.name(), texts, OffsetDateTime.now(clock));
     }
 
     @Transactional
