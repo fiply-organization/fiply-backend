@@ -28,8 +28,9 @@ class RankEngineTest {
     static RankProperties properties(double targetMin) {
         return new RankProperties(50, 15,
                 Map.of(BetType.EXACT_SCORE, 2900, BetType.SCORER, 3200, BetType.ASSIST, 1800, BetType.CARDS, 5400),
-                targetMin, 0.9, 4.0, 0.5, 1.0, 100, 0.5, RankTier.GOLD_5, 50, 75, 8, 100, 4,
-                new RankProperties.Season("Europe/Warsaw", List.of(1L, 4L, 9L), Duration.ofDays(4), "0 30 5 * * *"));
+                targetMin, 0.9, 4.0, 0.5, 1.0, 100, 0.5, RankTier.GOLD_5, 50, 75, 8, 100, 2,
+                new RankProperties.Season("Europe/Warsaw", Duration.ofDays(4), "0 30 5 * * *", "06-13", 106L, "07-17",
+                        "12-20"));
     }
 
     private final List<RankEngine.Bet> bets = new ArrayList<>();
@@ -209,13 +210,13 @@ class RankEngineTest {
     }
 
     @Test
-    void aPlayerRankedLastSeasonStartsFourDivisionsLowerFromTheFirstBetWithNoGoldCap() {
+    void aPlayerRankedInActOneStartsActTwoTwoDivisionsLowerFromTheFirstBetWithNoGoldCap() {
         bet(BetType.EXACT_SCORE, 0, 4);
         int master = RankEngine.indexOf(RankTier.MASTER);
 
         RankEngine.Result result = replayFirst(1, master);
 
-        assertThat(result.division()).isEqualTo(master - 4);
+        assertThat(result.division()).isEqualTo(master - 2);
         assertThat(result.bar()).isEqualTo(50.0);
         assertThat(result.changes()).extracting(RankEngine.Change::direction).containsExactly(RankDirection.FIRST);
     }
@@ -224,7 +225,7 @@ class RankEngineTest {
     void aCarriedOverRankNeverGoesBelowTheBottomDivision() {
         bet(BetType.EXACT_SCORE, 4, 4);
 
-        assertThat(replayFirst(1, 2).tier()).isEqualTo(RankTier.BRONZE_1);
+        assertThat(replayFirst(1, 1).tier()).isEqualTo(RankTier.BRONZE_1);
     }
 
     @Test

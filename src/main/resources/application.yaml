@@ -218,10 +218,13 @@ app:
     demotion-bar: ${RANK_DEMOTION_BAR:75}
     promotion-shield-bets: ${RANK_PROMOTION_SHIELD_BETS:8}
     legend-bar-cap: ${RANK_LEGEND_BAR_CAP:100}
-    carry-over-divisions: ${RANK_CARRY_OVER_DIVISIONS:4}
+    carry-over-divisions: ${RANK_CARRY_OVER_DIVISIONS:2}
     season:
       zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}
-      extending-league-ids: ${RANK_EXTENDING_LEAGUE_IDS:1,4,9}
+      act-one-last-day: ${RANK_ACT_ONE_LAST_DAY:06-13}
+      act-two-league-id: ${RANK_ACT_TWO_LEAGUE_ID:106}
+      act-two-fallback-start: ${RANK_ACT_TWO_FALLBACK_START:07-17}
+      act-two-last-day: ${RANK_ACT_TWO_LAST_DAY:12-20}
       freeze-grace: ${RANK_FREEZE_GRACE:4d}
       freeze-cron: ${RANK_FREEZE_CRON:0 30 5 * * *}
   oauth:

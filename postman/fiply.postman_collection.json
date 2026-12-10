@@ -2693,7 +2693,7 @@
                 }
               ]
             },
-            "description": "The current rank season, or the one that just ended during the July break. A player is unranked until 15 match bets of the season are settled; until then progress counts them.\n\nResponses:\n- **200** OK\n- **400** Unknown sport"
+            "description": "The current act of the rank season, or the one that just ended during a break. A player is unranked until 15 match bets of the act are settled (act 2 carries the act 1 rank over from its first bet); until then progress counts them.\n\nResponses:\n- **200** OK\n- **400** Unknown sport"
           },
           "response": []
         },
@@ -2728,7 +2728,7 @@
                 }
               ]
             },
-            "description": "One entry per day, oldest first, each the tier and bar at the end of that day in the rank season the day belongs to; a day without settled bets repeats the day before, and a day of the July break has neither.\n\nResponses:\n- **200** OK\n- **400** Unknown sport, or days outside 1-90"
+            "description": "One entry per day, oldest first, each the tier and bar at the end of that day in the rank season the day belongs to; a day without settled bets repeats the day before, and a day of a break has neither.\n\nResponses:\n- **200** OK\n- **400** Unknown sport, or days outside 1-90"
           },
           "response": []
         },

@@ -32,7 +32,7 @@ class RankControllerTest {
     private static final OffsetDateTime WHEN = OffsetDateTime.of(2026, 8, 12, 20, 0, 0, 0, ZoneOffset.UTC);
     private static final OffsetDateTime NEXT_START = OffsetDateTime.of(2027, 1, 1, 0, 0, 0, 0,
             ZoneOffset.ofHours(1));
-    private static final RankSeasonView AUTUMN = new RankSeasonView("2026-AUTUMN", "AUTUMN", 2026,
+    private static final RankSeasonView AUTUMN = new RankSeasonView("2026-AUTUMN", "AUTUMN", 2026, 2,
             LocalDate.of(2026, 8, 1), LocalDate.of(2026, 12, 31),
             OffsetDateTime.of(2027, 1, 1, 0, 0, 0, 0, ZoneOffset.ofHours(1)), true);
 
@@ -67,6 +67,8 @@ class RankControllerTest {
                 .andExpect(jsonPath("$.wonPredictions").value(41))
                 .andExpect(jsonPath("$.longestPointsStreak").value(4))
                 .andExpect(jsonPath("$.season.key").value("2026-AUTUMN"))
+                .andExpect(jsonPath("$.season.year").value(2026))
+                .andExpect(jsonPath("$.season.act").value(2))
                 .andExpect(jsonPath("$.season.endsAt").value("2027-01-01T00:00:00+01:00"))
                 .andExpect(jsonPath("$.nextSeasonStartsOn").value("2027-01-01"))
                 .andExpect(jsonPath("$.nextSeasonStartsAt").value("2027-01-01T00:00:00+01:00"));

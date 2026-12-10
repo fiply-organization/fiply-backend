@@ -31,8 +31,9 @@ class RankController {
     private final RankService rankService;
 
     @Operation(summary = "My rank",
-            description = "The current rank season, or the one that just ended during the July break. A player is "
-                    + "unranked until 15 match bets of the season are settled; until then progress counts them.")
+            description = "The current act of the rank season, or the one that just ended during a break. A player is "
+                    + "unranked until 15 match bets of the act are settled (act 2 carries the act 1 rank over from its first "
+                    + "bet); until then progress counts them.")
     @ApiResponse(responseCode = "400", description = "Unknown sport")
     @GetMapping
     RankView rank(@Parameter(description = "Sport id; only \"football\" exists today")
@@ -53,7 +54,7 @@ class RankController {
     @Operation(summary = "My rank over the last days",
             description = "One entry per day, oldest first, each the tier and bar at the end of that day in the rank "
                     + "season the day belongs to; a day without settled bets repeats the day before, and a day of "
-                    + "the July break has neither.")
+                    + "a break has neither.")
     @ApiResponse(responseCode = "400", description = "Unknown sport, or days outside 1-90")
     @GetMapping("/form")
     List<RankFormDay> form(@Parameter(description = "Sport id; only \"football\" exists today")

@@ -69,14 +69,19 @@ public class RankService {
                     .map(bet -> new RankEngine.Bet(bet.id(), bet.betType(), bet.points(), bet.maxPoints(),
                             bet.won(), bet.settledAt()))
                     .toList();
-            String previousKey = calendar.previous(season).key();
-            Integer previousDivision = justReplayed.containsKey(previousKey)
-                    ? justReplayed.get(previousKey)
-                    : storedDivision(userId, sport, previousKey);
+            Integer previousDivision = season.opensTheYear()
+                    ? null
+                    : carriedDivision(userId, sport, calendar.previous(season).key(), justReplayed);
             RankEngine.Result result = engine.replay(bets, calendar.zone(), previousDivision);
             justReplayed.put(season.key(), result.division());
             persist(userId, sport, season.key(), result);
         }
+    }
+
+    private Integer carriedDivision(UUID userId, String sport, String previousKey, Map<String, Integer> justReplayed) {
+        return justReplayed.containsKey(previousKey)
+                ? justReplayed.get(previousKey)
+                : storedDivision(userId, sport, previousKey);
     }
 
     private Integer storedDivision(UUID userId, String sport, String seasonKey) {
