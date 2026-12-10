@@ -45,22 +45,4 @@ public class DeviceToken {
     @Column(name = "push_texts", nullable = false)
     private int pushTexts;
 
-    public static DeviceToken register(UUID userId, String token, DevicePlatform platform, int pushTexts,
-                                       OffsetDateTime now) {
-        DeviceToken device = new DeviceToken();
-        device.userId = userId;
-        device.token = token;
-        device.platform = platform;
-        device.pushTexts = pushTexts;
-        device.createdAt = now;
-        device.lastSeenAt = now;
-        return device;
-    }
-
-    public void seenBy(UUID userId, DevicePlatform platform, int pushTexts, OffsetDateTime now) {
-        this.userId = userId;
-        this.platform = platform;
-        this.pushTexts = pushTexts;
-        this.lastSeenAt = now;
-    }
 }
