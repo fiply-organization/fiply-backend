@@ -18,7 +18,8 @@ public record RankView(
         @Schema(description = "The bar, 0..100, the same number as progress.current once ranked; 0 while unranked")
         int rating,
         @Schema(description = "Ranked: the bar out of 100. Unranked: settled bets towards the first rank, "
-                + "out of firstRankThreshold") Progress progress,
+                + "out of firstRankThreshold; out of 1 in act 2 for a player who ended act 1 ranked, since their "
+                + "first settled bet brings that rank back, two divisions lower") Progress progress,
         @Schema(description = "Settled match bets in the season a player needs for the first rank, from the "
                 + "server's configuration; the same for everybody, ranked or not", example = "15")
         int firstRankThreshold,

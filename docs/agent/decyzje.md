@@ -27,7 +27,9 @@ Zastępuje „jesień/wiosna z lipcową przerwą” z 2026-09-29 (niżej) od rok
   Jesień 2026 idzie do aplikacji jako akt II roku 2026. Nazwę („Sezon 2027 · Akt I”) składa aplikacja.
   `nextSeasonStartsOn/At` to start następnego **aktu**.
 - **Resety:** akt II zaczyna się miękkim resetem (2 szczeble niżej od rangi z końca aktu I, od pierwszego typu,
-  pasek 50, dno Brąz 1, `carry-over-divisions` = 2). **Nowy sezon (akt I) to twardy reset** — wszyscy od zera,
+  pasek 50, dno Brąz 1, `carry-over-divisions` = 2). Zanim w akcie II rozliczy się pierwszy typ, gracz z rangą
+  z aktu I ma UNRANKED z `progress` 0/**1**, nie 0/15 (`RankPlacement`; także dni formy i jego wiersz w tabeli rangi),
+  żeby karta nie wyglądała jak twardy reset; `firstRankThreshold` zostaje 15. **Nowy sezon (akt I) to twardy reset** — wszyscy od zera,
   ranga po 15 typach, najwyżej Złoto 5 (zamyka K43). Także 1.01.2027 po jesieni 2026.
 - **Wydłużanie wiosny pod mundial usunięte** (`extending-league-ids`) — przerwa w środku sezonu i tak wypada latem.
 - **Typy z przerwy** liczą się w punktach i rankingach grup, nie w randze (bez zmian).

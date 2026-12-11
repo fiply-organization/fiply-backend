@@ -13,7 +13,8 @@ public record RankFormDay(
                 + "break. Every act starts with a reset, so a change of key is a reset, not a drop")
         @Nullable String seasonKey,
         @Schema(description = "Tier at the end of the day; null during a break") @Nullable RankTier tier,
-        @Schema(description = "The bar out of 100, or settled bets out of 15 while unranked; null during the "
+        @Schema(description = "The bar out of 100, or while unranked settled bets out of the first-rank target "
+                + "(15, or 1 in act 2 after a ranked act 1, as in RankView.progress); null during the "
                 + "break") RankView.@Nullable Progress progress
 ) {
 }
