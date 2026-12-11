@@ -28,6 +28,7 @@ class RankLadderService implements RankLadderApi {
     private final PlayerRankSeasonRepository playerSeasons;
     private final RankCalendar calendar;
     private final RankEngine engine;
+    private final RankPlacement placement;
 
     @Override
     @Transactional(readOnly = true)
@@ -36,7 +37,8 @@ class RankLadderService implements RankLadderApi {
         String stored = RankSport.require(sport);
         playerSeasons.planWithActualValues();
         LocalDate today = calendar.today();
-        String seasonKey = calendar.latestStarted(today).key();
+        RankSeason season = calendar.latestStarted(today);
+        String seasonKey = season.key();
         List<UUID> players = circle == null ? null : List.copyOf(circle);
         List<UUID> unlisted = unlisted(hidden, viewer);
         Bounds bounds = Bounds.of(family);
@@ -64,8 +66,8 @@ class RankLadderService implements RankLadderApi {
             entries.add(entry(row, position, position - ahead(tierSizes, row.getTierIndex())));
         }
         if (viewerMissing && from < total && from + size >= total) {
-            entries.add(new LadderEntry(viewer, RankTier.UNRANKED, 0, engine.minPredictions(), null, total,
-                    unranked + 1));
+            entries.add(new LadderEntry(viewer, RankTier.UNRANKED, 0, placement.betsToFirstRank(viewer, stored, season),
+                    null, total, unranked + 1));
         }
         return new LadderPage(seasonKey, total, from, entries);
     }

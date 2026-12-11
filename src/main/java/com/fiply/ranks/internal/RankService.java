@@ -49,6 +49,7 @@ public class RankService {
     private final CurrentUserPort currentUserPort;
     private final RankCalendar calendar;
     private final RankEngine engine;
+    private final RankPlacement placement;
     private final Clock clock;
 
     @Transactional
@@ -259,7 +260,8 @@ public class RankService {
         OffsetDateTime nextAt = next.atStartOfDay(calendar.zone()).toOffsetDateTime();
         if (row.isEmpty()) {
             return new RankView(RankSport.FOOTBALL, RankTier.UNRANKED, 0,
-                    new RankView.Progress(0, engine.minPredictions()), engine.minPredictions(), 0, 0,
+                    new RankView.Progress(0, placement.betsToFirstRank(userId, sport, season)),
+                    engine.minPredictions(), 0, 0,
                     engine.windowSize(), 0, null, 0, null, null, 0, seasonView, next, nextAt);
         }
         PlayerRankSeason rank = row.get();
@@ -293,6 +295,7 @@ public class RankService {
     private List<RankFormDay> formFor(UUID userId, String sport, int days) {
         LocalDate today = calendar.today();
         Map<String, List<RankDay>> daysBySeason = new HashMap<>();
+        Map<String, Integer> firstRankTargets = new HashMap<>();
         List<RankFormDay> form = new ArrayList<>(days);
         for (LocalDate date = today.minusDays(days - 1L); !date.isAfter(today); date = date.plusDays(1)) {
             Optional<RankSeason> season = calendar.seasonOn(date);
@@ -311,8 +314,9 @@ public class RankService {
                 last = day;
             }
             if (last == null) {
-                form.add(new RankFormDay(date, seasonKey, RankTier.UNRANKED,
-                        new RankView.Progress(0, engine.minPredictions())));
+                int target = firstRankTargets.computeIfAbsent(seasonKey,
+                        key -> placement.betsToFirstRank(userId, sport, season.get()));
+                form.add(new RankFormDay(date, seasonKey, RankTier.UNRANKED, new RankView.Progress(0, target)));
             } else {
                 form.add(new RankFormDay(date, seasonKey, last.getTier(),
                         progress(last.getTier(), last.getBar(), last.getSettledCount())));

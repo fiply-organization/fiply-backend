@@ -372,6 +372,31 @@ class RankIntegrationTest {
     }
 
     @Test
+    void aPlayerRankedInActOneWaitsForOneBetNotFifteenBeforeActTwoShowsTheirRank() {
+        jdbcTemplate.update("""
+                insert into player_rank_seasons (user_id, sport, season_key, settled_count, tier, tier_index, bar,
+                                                 shield_left, bets_since_placement, accuracy, updated_at)
+                values (?, 'FOOTBALL', ?, 40, 'SILVER_3', 7, 42.5, 0, 25, 0.28, now())
+                """, ROOKIE, SPRING);
+        signedInAs(ROOKIE);
+
+        RankView rank = rankService.myRank("football");
+
+        assertThat(rank.tier()).isEqualTo(RankTier.UNRANKED);
+        assertThat(rank.progress()).as("the first settled bet brings the act one rank back")
+                .isEqualTo(new RankView.Progress(0, 1));
+        assertThat(rank.firstRankThreshold()).isEqualTo(15);
+        assertThat(rankService.myForm("football", 1)).singleElement()
+                .satisfies(day -> assertThat(day.progress()).isEqualTo(new RankView.Progress(0, 1)));
+        assertThat(ladderService.ladder("football", LeaderboardScope.GLOBAL, null, LadderAround.ME, null, null)
+                .rows().getLast().progress()).isEqualTo(new RankLadder.Progress(0, 1));
+
+        signedInAs(NEWBIE);
+        assertThat(rankService.myRank("football").progress()).as("nothing to carry over")
+                .isEqualTo(new RankView.Progress(0, 15));
+    }
+
+    @Test
     void aSeasonPastItsGraceIsFrozenAndListedWithTheTierItEndedOn() {
         jdbcTemplate.update("""
                 insert into rank_seasons (sport, season_key, starts_on, ends_on)
