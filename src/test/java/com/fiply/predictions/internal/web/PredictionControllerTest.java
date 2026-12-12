@@ -143,7 +143,7 @@ class PredictionControllerTest {
     @Test
     void myPrediction_returnsPrediction() throws Exception {
         when(queryService.myPrediction(555L)).thenReturn(new MyPrediction(
-                555L, false, new MyPrediction.ExactScoreView(2, 1), 4003L, null, CardsBucket.ONE_TO_FOUR, List.of(),
+                555L, false, new MyPrediction.ExactScoreView(2, 1), 4003L, null, false, true, CardsBucket.TWO_TO_FOUR, List.of(),
                 new MyPrediction.PickedPlayer(4003L, "Robert Lewandowski", "https://img/4003.png", 9), null,
                 new CompetitionFixture.Summary(3, 4, "2:1", false, null, null)));
 

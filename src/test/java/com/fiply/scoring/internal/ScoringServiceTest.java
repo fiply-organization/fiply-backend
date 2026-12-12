@@ -66,7 +66,7 @@ class ScoringServiceTest {
     @Test
     void rescore_scoresFinishedFixtureAndAppliesOutcomes() {
         PredictionToScore prediction = exact(2, 1);
-        when(footballResultsPort.result(FIXTURE)).thenReturn(Optional.of(new MatchResult(true, 2, 1, Set.of(), Set.of(), 0)));
+        when(footballResultsPort.result(FIXTURE)).thenReturn(Optional.of(new MatchResult(true, 2, 1, Set.of(), Set.of(), false, false, 0)));
         when(predictionsPort.findMatchPredictions(FIXTURE)).thenReturn(List.of(prediction));
         when(rulesetPort.defaultRuleset()).thenReturn(new RulesetPoints(3, 1, 1, 1, 1, null));
 
@@ -91,7 +91,7 @@ class ScoringServiceTest {
 
     @Test
     void rescore_skipsWhenResultNotFinished() {
-        when(footballResultsPort.result(FIXTURE)).thenReturn(Optional.of(new MatchResult(false, 0, 0, Set.of(), Set.of(), 0)));
+        when(footballResultsPort.result(FIXTURE)).thenReturn(Optional.of(new MatchResult(false, 0, 0, Set.of(), Set.of(), false, false, 0)));
 
         service().rescore(FIXTURE);
 
@@ -104,7 +104,7 @@ class ScoringServiceTest {
         PredictionToScore goalless = exact(0, 0);
         PredictionToScore draw = exact(1, 1);
         when(footballResultsPort.result(FIXTURE))
-                .thenReturn(Optional.of(new MatchResult(true, null, null, Set.of(), Set.of(), 0)));
+                .thenReturn(Optional.of(new MatchResult(true, null, null, Set.of(), Set.of(), false, false, 0)));
         when(predictionsPort.findMatchPredictions(FIXTURE)).thenReturn(List.of(goalless, draw));
 
         service().rescore(FIXTURE);

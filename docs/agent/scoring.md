@@ -45,9 +45,23 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
   składa ceny sama z `decidedByFinal`, bo reguła gry ma jedną implementację (ta sama zasada co przy
   `livePoints`, §11).
 - **Kartki (bucket), na cały mecz — obie drużyny razem, każde zdarzenie kartkowe osobno** (decyzja
-  usera 2026-09-24, wdrożone 2026-09-28): `NONE` = 0, `ONE_TO_FOUR` = 1–4, `FIVE_OR_MORE` = ≥5
-  (dokładnie 5 → `FIVE_OR_MORE`). Wartości są w bazie jako napisy bez CHECK-a, więc zmiana progów
-  czy nazw nie ma migracji — **stara baza deweloperska z `UNDER_3`/`OVER_3` wymaga `docker compose down -v`**.
+  usera 2026-09-24, wdrożone 2026-09-28): od 2026-12-12 (prośba aplikacji) `ZERO_TO_ONE` = 0–1,
+  `TWO_TO_FOUR` = 2–4, `FIVE_OR_MORE` = ≥5 (dokładnie 5 → `FIVE_OR_MORE`). Stare `NONE` = 0
+  i `ONE_TO_FOUR` = 1–4 **zostają w enumie**: postawione typy rozliczają się po staremu, a zapis
+  przyjmuje je dalej, bo starsze wersje aplikacji wysyłają wszystkie typy naraz. Przedziały się nakładają,
+  więc rozliczenie pyta `CardsBucket.covers(kartki)`, a rozkład (`live`) zaznacza **każdy** pasujący
+  przedział — stary tylko wtedy, gdy ktoś go obstawił. Wartości są w bazie jako napisy bez CHECK-a,
+  więc zmiana progów czy nazw nie ma migracji — **stara baza deweloperska z `UNDER_3`/`OVER_3` wymaga
+  `docker compose down -v`**.
+- **„Brak strzelca” / „Brak asystenta”** (prośba aplikacji 2026-12-12): typ `SCORER`/`ASSIST` bez gracza
+  (`predicted_player_api_id` = `null`, V55 zdjęło wymóg z CHECK-a). Zapis `noScorer`/`noAssist: true`
+  zamiast id; razem z id to 400, a zmiana gracz ↔ brak nadpisuje ten sam typ. Trafiony, gdy nie padł
+  gol liczony strzelcom (`isScoringGoal`: dogrywka tak, seria i samobój nie — 1:0 po samobóju trafia),
+  a „brak asystenta”, gdy żaden taki gol nie miał asysty (id **albo** samo nazwisko). Gol lub asysta bez
+  rozpoznanego zawodnika liczy się dalej, więc pusty `scorerApiIds` nie wystarcza — liczy to
+  `FixtureResultSnapshot.anyScorerGoal/anyAssistedGoal`. **Gol na tablicy (90 min) bez zdarzenia**
+  (brak `events`, opóźnienie live) liczy się jak gol z asystą — brak danych nie może dać trafienia.
+  Punkty te same: 2 i 2.
 - **Strzelec/asysta:** karny **się liczy**; gol samobójczy i niestrzelony karny **NIE**.
   AET/PEN rozliczane po wyniku z 90 minut (`score.fulltime` → `fulltime_home/away`).
   ⚠️ **Karny z SERII rzutów karnych nie liczy się w ogóle** (2026-09-13). Karny w grze zmienia wynik,

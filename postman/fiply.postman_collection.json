@@ -1504,7 +1504,7 @@
             "description": "Places or changes the user's bets for the fixture. All four bets are independent, so a scorer without a score is a valid save. A bet left out of the body stays as it was: a bet can be changed until kickoff but never withdrawn. The two score fields travel together and at least one bet has to be present.\n\nResponses:\n- **200** OK\n- **400** Half a score, no bet at all, or a value out of range\n- **404** Fixture not found\n- **409** Fixture is locked, kickoff passed or it is not upcoming (reason PREDICTION_LOCKED), or two saves raced and this one should be retried (reason CONCURRENT_UPDATE), or the caller has not chosen a nickname yet (reason NICKNAME_REQUIRED)\n- **422** Scorer/assist player is not in either team's squad",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"homeGoals\": 2,\n  \"awayGoals\": 1,\n  \"scorerPlayerId\": 1,\n  \"assistPlayerId\": 1,\n  \"cardsBucket\": \"NONE\"\n}",
+              "raw": "{\n  \"homeGoals\": 2,\n  \"awayGoals\": 1,\n  \"scorerPlayerId\": 1,\n  \"noScorer\": false,\n  \"assistPlayerId\": 1,\n  \"noAssist\": false,\n  \"cardsBucket\": \"ZERO_TO_ONE\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

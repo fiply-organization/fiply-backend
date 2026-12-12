@@ -37,6 +37,8 @@ class FootballResultsAdapter implements FootballResultsPort {
                 snapshot.goalsAway(),
                 snapshot.scorerApiIds(),
                 snapshot.assistApiIds(),
+                snapshot.anyScorerGoal(),
+                snapshot.anyAssistedGoal(),
                 snapshot.totalCards()
         );
     }

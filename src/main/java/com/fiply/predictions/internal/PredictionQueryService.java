@@ -36,6 +36,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PredictionQueryService {
 
+    private static final String NOBODY_LABEL = "NOBODY";
+
     private static final Set<FixturePort.FixtureState> STARTED = EnumSet.of(FixturePort.FixtureState.LIVE,
             FixturePort.FixtureState.FINISHED, FixturePort.FixtureState.ABANDONED);
 
@@ -344,6 +346,7 @@ public class PredictionQueryService {
                 prediction.getBetType().name(),
                 predictedLabel(prediction, player),
                 player,
+                prediction.picksNobody(),
                 prediction.getOutcome(),
                 prediction.getResult(),
                 prediction.getResult() == PredictionResult.PENDING ? null : prediction.getGlobalPoints());
@@ -360,7 +363,8 @@ public class PredictionQueryService {
     private String predictedLabel(UserPrediction prediction, PredictionResultView.PlayerRef player) {
         return switch (prediction.getBetType()) {
             case EXACT_SCORE -> prediction.getPredictedHomeGoals() + ":" + prediction.getPredictedAwayGoals();
-            case SCORER, ASSIST -> player.name() == null ? String.valueOf(player.id()) : player.name();
+            case SCORER, ASSIST -> player == null ? NOBODY_LABEL
+                    : player.name() == null ? String.valueOf(player.id()) : player.name();
             case CARDS -> prediction.getPredictedCardsBucket().name();
         };
     }

@@ -6,7 +6,6 @@ import com.fiply.football.FootballApi;
 import com.fiply.football.PlayerCandidate;
 import com.fiply.football.TeamInfo;
 import com.fiply.predictions.internal.port.FixturePort;
-import com.fiply.shared.game.CardsBucket;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -71,7 +70,9 @@ class FootballFixtureAdapter implements FixturePort {
                         snapshot.goalsAway(),
                         snapshot.scorerApiIds(),
                         snapshot.assistApiIds(),
-                        CardsBucket.fromTotalCards(snapshot.totalCards())));
+                        snapshot.anyScorerGoal(),
+                        snapshot.anyAssistedGoal(),
+                        snapshot.totalCards()));
     }
 
     @Override

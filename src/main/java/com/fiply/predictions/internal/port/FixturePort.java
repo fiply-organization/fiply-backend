@@ -1,6 +1,5 @@
 package com.fiply.predictions.internal.port;
 
-import com.fiply.shared.game.CardsBucket;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -52,7 +51,9 @@ public interface FixturePort {
             Integer goalsAway,
             Set<Long> scorerApiIds,
             Set<Long> assistApiIds,
-            CardsBucket cardsBucket
+            boolean anyScorerGoal,
+            boolean anyAssistedGoal,
+            int totalCards
     ) {
     }
 

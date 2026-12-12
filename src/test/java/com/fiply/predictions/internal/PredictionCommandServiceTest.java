@@ -1,5 +1,6 @@
 package com.fiply.predictions.internal;
 
+import com.fiply.predictions.internal.SavePredictionCommand.PlayerPick;
 import com.fiply.predictions.internal.domain.PredictionResult;
 import com.fiply.predictions.internal.domain.UserPrediction;
 import com.fiply.predictions.internal.domain.UserPredictionRepository;
@@ -29,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.lenient;
@@ -131,7 +133,7 @@ class PredictionCommandServiceTest {
     void savePrediction_scorerOutsideSquad_throwsUnprocessable() {
         when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
         when(fixturePort.squadPlayerApiIds(FIXTURE)).thenReturn(Set.of(1L, 2L, 3L));
-        SavePredictionCommand command = new SavePredictionCommand(1, 0, 999L, null, null);
+        SavePredictionCommand command = new SavePredictionCommand(1, 0, new PlayerPick(999L), null, null);
 
         assertThatThrownBy(() -> service().savePrediction(FIXTURE, command))
                 .isInstanceOf(InvalidPredictionException.class);
@@ -145,7 +147,7 @@ class PredictionCommandServiceTest {
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
         when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of(scorer));
 
-        service().savePrediction(FIXTURE, new SavePredictionCommand(2, 1, 999L, null, null));
+        service().savePrediction(FIXTURE, new SavePredictionCommand(2, 1, new PlayerPick(999L), null, null));
 
         verify(fixturePort, never()).squadPlayerApiIds(FIXTURE);
         assertThat(scorer.getPredictedPlayerApiId()).isEqualTo(999L);
@@ -159,7 +161,7 @@ class PredictionCommandServiceTest {
         when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of(scorer));
         when(fixturePort.squadPlayerApiIds(FIXTURE)).thenReturn(Set.of(4001L));
 
-        assertThatThrownBy(() -> service().savePrediction(FIXTURE, new SavePredictionCommand(null, null, 998L, null,
+        assertThatThrownBy(() -> service().savePrediction(FIXTURE, new SavePredictionCommand(null, null, new PlayerPick(998L), null,
                 null)))
                 .isInstanceOf(InvalidPredictionException.class);
         assertThat(scorer.getPredictedPlayerApiId()).isEqualTo(999L);
@@ -172,7 +174,7 @@ class PredictionCommandServiceTest {
         when(currentUserPort.currentUserId()).thenReturn(USER_ID);
         when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of());
 
-        SavePredictionCommand command = new SavePredictionCommand(null, null, 4001L, null, null);
+        SavePredictionCommand command = new SavePredictionCommand(null, null, new PlayerPick(4001L), null, null);
         PredictionSummary summary = service().savePrediction(FIXTURE, command);
 
         ArgumentCaptor<UserPrediction> saved = ArgumentCaptor.forClass(UserPrediction.class);
@@ -181,6 +183,40 @@ class PredictionCommandServiceTest {
         assertThat(saved.getValue().getPredictedPlayerApiId()).isEqualTo(4001L);
         assertThat(summary.betsPlaced()).isEqualTo(1);
         assertThat(summary.exactScoreLabel()).isNull();
+    }
+
+    @Test
+    void savePrediction_noScorerIsStoredAsAScorerBetWithoutAPlayerAndSkipsTheSquadCheck() {
+        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of());
+
+        PredictionSummary summary = service().savePrediction(FIXTURE,
+                new SavePredictionCommand(null, null, PlayerPick.NOBODY, PlayerPick.NOBODY, null));
+
+        ArgumentCaptor<UserPrediction> saved = ArgumentCaptor.forClass(UserPrediction.class);
+        verify(repository, times(2)).save(saved.capture());
+        assertThat(saved.getAllValues()).extracting(UserPrediction::getBetType)
+                .containsExactly(BetType.SCORER, BetType.ASSIST);
+        assertThat(saved.getAllValues()).allSatisfy(bet -> assertThat(bet.picksNobody()).isTrue());
+        verify(fixturePort, never()).squadPlayerApiIds(FIXTURE);
+        assertThat(summary.betsPlaced()).isEqualTo(2);
+    }
+
+    @Test
+    void savePrediction_aPlayerAndNobodyReplaceEachOther() {
+        UserPrediction scorer = UserPrediction.scorer(USER_ID, FIXTURE, 4001L);
+        when(fixturePort.find(FIXTURE)).thenReturn(Optional.of(openFixture()));
+        when(currentUserPort.currentUserId()).thenReturn(USER_ID);
+        when(repository.findByUserIdAndFixtureApiId(USER_ID, FIXTURE)).thenReturn(List.of(scorer));
+        when(fixturePort.squadPlayerApiIds(FIXTURE)).thenReturn(Set.of(4001L, 4002L));
+
+        service().savePrediction(FIXTURE, new SavePredictionCommand(null, null, PlayerPick.NOBODY, null, null));
+        assertThat(scorer.picksNobody()).isTrue();
+
+        service().savePrediction(FIXTURE, new SavePredictionCommand(null, null, new PlayerPick(4002L), null, null));
+        assertThat(scorer.getPredictedPlayerApiId()).isEqualTo(4002L);
+        verify(repository, never()).save(any());
     }
 
     @Test

@@ -11,7 +11,6 @@ import com.fiply.predictions.internal.port.FixturePort;
 import com.fiply.predictions.internal.port.LiveMatchPort;
 import com.fiply.shared.events.FixtureKickedOffEvent;
 import com.fiply.shared.events.FixtureScoreChangedEvent;
-import com.fiply.shared.game.CardsBucket;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -73,7 +72,7 @@ class PredictionNotifierTest {
 
     private void scoreIs(int home, int away) {
         when(fixturePort.matchTruth(FIXTURE)).thenReturn(Optional.of(
-                new FixturePort.MatchTruth(home, away, Set.of(), Set.of(), CardsBucket.NONE)));
+                new FixturePort.MatchTruth(home, away, Set.of(), Set.of(), false, false, 0)));
     }
 
     @SuppressWarnings("unchecked")

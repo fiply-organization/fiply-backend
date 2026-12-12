@@ -148,7 +148,7 @@ class PredictionDistributionServiceTest {
         kickedOff();
         fourScorersAndNothingElse();
         when(fixturePort.matchTruth(FIXTURE)).thenReturn(Optional.of(new FixturePort.MatchTruth(
-                1, 0, Set.of(9999L), Set.of(), CardsBucket.NONE)));
+                1, 0, Set.of(9999L), Set.of(), true, false, 0)));
 
         PredictionDistribution.MarketDistribution scorers =
                 market(service().distribution(FIXTURE, null), BetType.SCORER);
@@ -194,7 +194,7 @@ class PredictionDistributionServiceTest {
         kickedOff();
         stubMarkets();
         when(fixturePort.matchTruth(FIXTURE)).thenReturn(Optional.of(new FixturePort.MatchTruth(
-                1, 0, Set.of(7002L), Set.of(), CardsBucket.NONE)));
+                1, 0, Set.of(7002L), Set.of(), true, false, 0)));
         when(fixturePort.playerNames(eq(FIXTURE), anyCollection()))
                 .thenReturn(Map.of(7001L, "R. Lewandowski", 7002L, "Lamine Yamal"));
 
@@ -207,8 +207,10 @@ class PredictionDistributionServiceTest {
                 .as("the second option is the player who has already scored")
                 .containsExactly(1);
         assertThat(liveOptions(market(distribution, BetType.CARDS)))
-                .as("no cards yet, so the NONE bucket is the one that is true")
-                .containsExactly(1);
+                .as("no cards yet, so the old NONE bucket and the new ZERO_TO_ONE are both true")
+                .containsExactly(1, 2);
+        assertThat(market(distribution, BetType.CARDS).options().get(2).cardsBucket())
+                .isEqualTo(CardsBucket.ZERO_TO_ONE);
     }
 
     @Test
@@ -216,7 +218,7 @@ class PredictionDistributionServiceTest {
         kickedOff();
         stubMarkets();
         when(fixturePort.matchTruth(FIXTURE)).thenReturn(Optional.of(new FixturePort.MatchTruth(
-                4, 4, Set.of(9999L), Set.of(), CardsBucket.FIVE_OR_MORE)));
+                4, 4, Set.of(9999L), Set.of(), true, false, 6)));
         when(fixturePort.playerNames(eq(FIXTURE), anyCollection()))
                 .thenReturn(Map.of(7001L, "R. Lewandowski", 7002L, "Lamine Yamal"));
 
@@ -242,6 +244,69 @@ class PredictionDistributionServiceTest {
         assertThat(market(distribution, BetType.EXACT_SCORE).totalCount())
                 .as("an appended option never inflates the denominator")
                 .isEqualTo(305L);
+    }
+
+    @Test
+    void noScorerIsAnOptionWithoutAPlayerAndIsLiveWhileNoCountedGoalHasFallen() {
+        kickedOff();
+        when(repository.countExactScorePicks(FIXTURE, List.of())).thenReturn(List.of());
+        when(repository.countPlayerPicks(FIXTURE, BetType.SCORER, List.of())).thenReturn(List.of(
+                new PickCounts.Player(7001L, 40L),
+                new PickCounts.Player(null, 10L)));
+        when(repository.countPlayerPicks(FIXTURE, BetType.ASSIST, List.of())).thenReturn(List.of(
+                new PickCounts.Player(8001L, 5L)));
+        when(repository.countCardsPicks(FIXTURE, List.of())).thenReturn(List.of());
+        when(fixturePort.playerNames(eq(FIXTURE), anyCollection())).thenReturn(Map.of());
+        when(fixturePort.matchTruth(FIXTURE)).thenReturn(Optional.of(new FixturePort.MatchTruth(
+                1, 0, Set.of(), Set.of(), false, false, 0)));
+        UUID me = UUID.randomUUID();
+        when(currentUserPort.currentUserId()).thenReturn(me);
+        when(repository.findByUserIdAndFixtureApiId(me, FIXTURE))
+                .thenReturn(List.of(UserPrediction.nobody(me, FIXTURE, BetType.SCORER)));
+
+        PredictionDistribution distribution = service().distribution(FIXTURE, null);
+
+        assertThat(market(distribution, BetType.SCORER).options())
+                .as("1:0 from an own goal: nobody has scored a goal that counts for scorers")
+                .filteredOn(PredictionDistribution.MarketOption::nobody)
+                .singleElement()
+                .satisfies(option -> {
+                    assertThat(option.player()).isNull();
+                    assertThat(option.count()).isEqualTo(10L);
+                    assertThat(option.live()).isTrue();
+                    assertThat(option.me()).isTrue();
+                });
+        assertThat(market(distribution, BetType.ASSIST).options())
+                .as("nobody backed no assist, yet it is what the match says, so it is listed")
+                .filteredOn(PredictionDistribution.MarketOption::nobody)
+                .singleElement()
+                .satisfies(option -> {
+                    assertThat(option.count()).isZero();
+                    assertThat(option.live()).isTrue();
+                    assertThat(option.me()).isFalse();
+                });
+    }
+
+    @Test
+    void anOldCardsBucketNobodyPickedIsNotListedEvenWhenItIsTrue() {
+        kickedOff();
+        when(repository.countExactScorePicks(FIXTURE, List.of())).thenReturn(List.of());
+        when(repository.countPlayerPicks(FIXTURE, BetType.SCORER, List.of())).thenReturn(List.of());
+        when(repository.countPlayerPicks(FIXTURE, BetType.ASSIST, List.of())).thenReturn(List.of());
+        when(repository.countCardsPicks(FIXTURE, List.of())).thenReturn(List.of(
+                new PickCounts.Cards(CardsBucket.TWO_TO_FOUR, 20L)));
+        when(fixturePort.matchTruth(FIXTURE)).thenReturn(Optional.of(new FixturePort.MatchTruth(
+                0, 0, Set.of(), Set.of(), false, false, 3)));
+        UUID me = UUID.randomUUID();
+        when(currentUserPort.currentUserId()).thenReturn(me);
+        when(repository.findByUserIdAndFixtureApiId(me, FIXTURE)).thenReturn(List.of());
+
+        PredictionDistribution.MarketDistribution cards = market(service().distribution(FIXTURE, null), BetType.CARDS);
+
+        assertThat(cards.options())
+                .extracting(PredictionDistribution.MarketOption::cardsBucket)
+                .containsExactly(CardsBucket.TWO_TO_FOUR);
+        assertThat(cards.options().getFirst().live()).isTrue();
     }
 
     @Test

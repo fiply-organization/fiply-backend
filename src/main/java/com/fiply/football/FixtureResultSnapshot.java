@@ -9,6 +9,8 @@ public record FixtureResultSnapshot(
         Integer goalsAway,
         Set<Long> scorerApiIds,
         Set<Long> assistApiIds,
+        boolean anyScorerGoal,
+        boolean anyAssistedGoal,
         int totalCards
 ) {
 }

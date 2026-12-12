@@ -31,19 +31,23 @@ public record PredictionDistribution(
     }
 
     @Schema(description = "One option of a market. Exactly one of the value groups is filled, "
-            + "depending on betType: homeGoals+awayGoals for EXACT_SCORE, player for SCORER and "
+            + "depending on betType: homeGoals+awayGoals for EXACT_SCORE, player or nobody for SCORER and "
             + "ASSIST, cardsBucket for CARDS. Display text is the client's job, so no labels here.")
     public record MarketOption(
             @Schema(description = "EXACT_SCORE only") @Nullable Integer homeGoals,
             @Schema(description = "EXACT_SCORE only") @Nullable Integer awayGoals,
-            @Schema(description = "SCORER and ASSIST only") @Nullable PlayerRef player,
+            @Schema(description = "SCORER and ASSIST only; null on the nobody option") @Nullable PlayerRef player,
+            @Schema(description = "True on the \"no scorer\" / \"no assist\" option of SCORER and ASSIST, which "
+                    + "has no player") boolean nobody,
             @Schema(description = "CARDS only") @Nullable CardsBucket cardsBucket,
             @Schema(description = "Predictions on this option") long count,
             @Schema(description = "Share of totalCount, rounded to a whole percent") int percent,
             @Schema(description = "True when this option is what the match currently says: the score "
-                    + "right now, a player who has already scored or assisted, the bucket the cards "
-                    + "are in. Every such option is listed, popular or not, so the card can always "
-                    + "show what actually happened")
+                    + "right now, a player who has already scored or assisted, nobody while no goal (or "
+                    + "no assisted goal) counted for scorers has fallen, every bucket the cards are in "
+                    + "(old and new buckets overlap, so 1 card is both ZERO_TO_ONE and ONE_TO_FOUR). "
+                    + "Every such option is listed, popular or not, so the card can always show what "
+                    + "actually happened; only an old bucket nobody picked is left out")
             boolean live,
             @Schema(description = "True on the option the caller bet on, which is listed even when nobody "
                     + "else picked it, so this bar and the card's footer can never disagree")

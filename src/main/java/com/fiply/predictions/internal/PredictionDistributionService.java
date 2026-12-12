@@ -46,9 +46,9 @@ public class PredictionDistributionService {
         List<PredictionDistribution.MarketDistribution> markets = new ArrayList<>();
         addMarket(markets, exactScoreMarket(tally.scores(), truth, mine.get(BetType.EXACT_SCORE)));
         addMarket(markets, playerMarket(fixtureApiId, BetType.SCORER, tally.scorers(), scorers(truth),
-                mine.get(BetType.SCORER)));
+                truth != null && !truth.anyScorerGoal(), mine.get(BetType.SCORER)));
         addMarket(markets, playerMarket(fixtureApiId, BetType.ASSIST, tally.assists(), assists(truth),
-                mine.get(BetType.ASSIST)));
+                truth != null && !truth.anyAssistedGoal(), mine.get(BetType.ASSIST)));
         addMarket(markets, cardsMarket(tally.cards(), truth, mine.get(BetType.CARDS)));
         return new PredictionDistribution(fixtureApiId, true, List.copyOf(markets));
     }
@@ -84,6 +84,7 @@ public class PredictionDistributionService {
                         count.homeGoals(),
                         count.awayGoals(),
                         null,
+                        false,
                         null,
                         count.total(),
                         percent(count.total(), total),
@@ -96,6 +97,7 @@ public class PredictionDistributionService {
     private Optional<PredictionDistribution.MarketDistribution> playerMarket(long fixtureApiId, BetType type,
                                                                             List<PickCounts.Player> counts,
                                                                             Set<Long> livePlayerApiIds,
+                                                                            boolean nobodyLive,
                                                                             UserPrediction mine) {
         long total = counts.stream().mapToLong(PickCounts.Player::total).sum();
         if (total == 0) {
@@ -103,6 +105,9 @@ public class PredictionDistributionService {
         }
         List<PickCounts.Player> listed = new ArrayList<>(counts.stream().limit(TOP_OPTIONS).toList());
         livePlayerApiIds.forEach(playerApiId -> appendPlayer(listed, counts, playerApiId));
+        if (nobodyLive) {
+            appendPlayer(listed, counts, null);
+        }
         if (mine != null) {
             appendPlayer(listed, counts, mine.getPredictedPlayerApiId());
         }
@@ -114,11 +119,14 @@ public class PredictionDistributionService {
                 .map(count -> new PredictionDistribution.MarketOption(
                         null,
                         null,
-                        new PredictionDistribution.PlayerRef(count.playerApiId(), names.get(count.playerApiId())),
+                        count.playerApiId() == null
+                                ? null
+                                : new PredictionDistribution.PlayerRef(count.playerApiId(), names.get(count.playerApiId())),
+                        count.playerApiId() == null,
                         null,
                         count.total(),
                         percent(count.total(), total),
-                        livePlayerApiIds.contains(count.playerApiId()),
+                        count.playerApiId() == null ? nobodyLive : livePlayerApiIds.contains(count.playerApiId()),
                         mine != null && Objects.equals(count.playerApiId(), mine.getPredictedPlayerApiId())))
                 .toList();
         return Optional.of(new PredictionDistribution.MarketDistribution(type, total, options));
@@ -132,9 +140,10 @@ public class PredictionDistributionService {
             return Optional.empty();
         }
         List<PickCounts.Cards> listed = new ArrayList<>(counts.stream().limit(TOP_OPTIONS).toList());
-        if (truth != null) {
-            appendBucket(listed, counts, truth.cardsBucket());
-        }
+        List<CardsBucket> liveBuckets = truth == null ? List.of() : CardsBucket.covering(truth.totalCards());
+        liveBuckets.stream()
+                .filter(bucket -> !bucket.isLegacy() || counts.stream().anyMatch(row -> row.bucket() == bucket))
+                .forEach(bucket -> appendBucket(listed, counts, bucket));
         if (mine != null) {
             appendBucket(listed, counts, mine.getPredictedCardsBucket());
         }
@@ -143,10 +152,11 @@ public class PredictionDistributionService {
                         null,
                         null,
                         null,
+                        false,
                         count.bucket(),
                         count.total(),
                         percent(count.total(), total),
-                        truth != null && count.bucket() == truth.cardsBucket(),
+                        liveBuckets.contains(count.bucket()),
                         mine != null && count.bucket() == mine.getPredictedCardsBucket()))
                 .toList();
         return Optional.of(new PredictionDistribution.MarketDistribution(BetType.CARDS, total, options));
@@ -166,8 +176,7 @@ public class PredictionDistributionService {
 
     private static void appendPlayer(List<PickCounts.Player> listed, List<PickCounts.Player> counts,
                                      Long playerApiId) {
-        if (playerApiId == null
-                || listed.stream().anyMatch(row -> Objects.equals(row.playerApiId(), playerApiId))) {
+        if (listed.stream().anyMatch(row -> Objects.equals(row.playerApiId(), playerApiId))) {
             return;
         }
         listed.add(counts.stream()

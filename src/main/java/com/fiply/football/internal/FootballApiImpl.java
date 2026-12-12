@@ -7,6 +7,7 @@ import com.fiply.football.CandidateRef;
 import com.fiply.football.CompetitionInfo;
 import com.fiply.football.CompetitionLeaders;
 import com.fiply.football.FixtureEventInfo;
+import com.fiply.football.MatchPeriod;
 import com.fiply.football.FixtureForm;
 import com.fiply.football.FixtureInfo;
 import com.fiply.football.FixtureLineups;
@@ -558,6 +559,10 @@ public class FootballApiImpl implements FootballApi {
             int totalCards = (int) events.stream().filter(FixtureEvent::isCard).count();
             Integer goalsHome = fixture.getFulltimeHome() != null ? fixture.getFulltimeHome() : fixture.getGoalsHome();
             Integer goalsAway = fixture.getFulltimeAway() != null ? fixture.getFulltimeAway() : fixture.getGoalsAway();
+            boolean goalWithoutEvent = goalsWithoutEvent(events, goalsHome, goalsAway);
+            boolean anyScorerGoal = goalWithoutEvent || events.stream().anyMatch(FixtureEvent::isScoringGoal);
+            boolean anyAssistedGoal = goalWithoutEvent || events.stream()
+                    .anyMatch(event -> event.isScoringGoal() && event.hasAssist());
             return new FixtureResultSnapshot(
                     fixture.getApiId(),
                     fixture.getStatus(),
@@ -565,9 +570,20 @@ public class FootballApiImpl implements FootballApi {
                     goalsAway,
                     scorers,
                     assists,
+                    anyScorerGoal,
+                    anyAssistedGoal,
                     totalCards
             );
         });
+    }
+
+    private static boolean goalsWithoutEvent(List<FixtureEvent> events, Integer goalsHome, Integer goalsAway) {
+        int onTheBoard = (goalsHome == null ? 0 : goalsHome) + (goalsAway == null ? 0 : goalsAway);
+        long inRegularTime = events.stream()
+                .filter(event -> event.isScoringGoal() || event.isOwnGoal())
+                .filter(event -> event.period() == MatchPeriod.FIRST_HALF || event.period() == MatchPeriod.SECOND_HALF)
+                .count();
+        return onTheBoard > inRegularTime;
     }
 
     private static OffsetDateTime dayStart(LocalDate date, ZoneId zone) {

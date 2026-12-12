@@ -16,8 +16,12 @@ public record MyPrediction(
         @Schema(description = "Fixture apiId") long fixtureId,
         @Schema(description = "True once predictions can no longer be changed (kickoff passed or not upcoming)") boolean locked,
         @Schema(description = "Predicted exact score, null if not placed") @Nullable ExactScoreView exactScore,
-        @Schema(description = "Predicted goalscorer apiId, null if not placed") @Nullable Long scorerPlayerId,
-        @Schema(description = "Predicted assist apiId, null if not placed") @Nullable Long assistPlayerId,
+        @Schema(description = "Predicted goalscorer apiId, null if not placed or when noScorer") @Nullable Long scorerPlayerId,
+        @Schema(description = "Predicted assist apiId, null if not placed or when noAssist") @Nullable Long assistPlayerId,
+        @Schema(description = "True when the scorer bet is \"no scorer\", which picks no player")
+        boolean noScorer,
+        @Schema(description = "True when the assist bet is \"no assist\", which picks no player")
+        boolean noAssist,
         @Schema(description = "Predicted cards bucket, null if not placed") @Nullable CardsBucket cardsBucket,
         @Schema(description = "Groups this prediction counts in") List<GroupContextPort.GroupRef> groups,
         @Schema(description = "The picked goalscorer to print, null if not placed. Resolved from the player "
@@ -59,6 +63,8 @@ public record MyPrediction(
                 exactScore,
                 playerId(byType.get(BetType.SCORER)),
                 playerId(byType.get(BetType.ASSIST)),
+                picksNobody(byType.get(BetType.SCORER)),
+                picksNobody(byType.get(BetType.ASSIST)),
                 cardsBucket(byType.get(BetType.CARDS)),
                 groups,
                 picked(playerId(byType.get(BetType.SCORER)), players),
@@ -79,6 +85,10 @@ public record MyPrediction(
 
     private static Long playerId(UserPrediction prediction) {
         return prediction == null ? null : prediction.getPredictedPlayerApiId();
+    }
+
+    private static boolean picksNobody(UserPrediction prediction) {
+        return prediction != null && prediction.picksNobody();
     }
 
     private static CardsBucket cardsBucket(UserPrediction prediction) {
