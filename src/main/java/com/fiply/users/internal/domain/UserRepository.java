@@ -27,6 +27,10 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     int markSeen(@Param("userId") UUID userId, @Param("now") OffsetDateTime now, @Param("client") String client,
                  @Param("signUpWindowStart") OffsetDateTime signUpWindowStart);
 
+    @Query("select u from User u where u.status = com.fiply.users.internal.domain.UserStatus.SUSPENDED "
+            + "and u.suspendedUntil <= :now")
+    List<User> findSuspensionsEndedBy(@Param("now") java.time.OffsetDateTime now);
+
     @Query("select u.id from User u where u.demo = true")
     List<UUID> findDemoIds();
 

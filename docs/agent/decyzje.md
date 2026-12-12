@@ -300,6 +300,24 @@ Sprawdzone, bez zmian w kodzie:
   stary zostaje członkiem), `POST /api/admin/groups/{id}/invite-code` (nowy kod), `PUT /api/admin/users/{id}/login`
   (zmiana nicku: te same reguły i unikalność, **bez** 30-dniowej karencji i bez jej startu; wygenerowany nick nadal
   liczy się jako niewybrany; nie na kontach ADMIN-ów ani własnym).
+- **Pełny panel admina (decyzje usera 2026-12-13):**
+  - **Korekta wyniku meczu** = nadpisanie + ponowne rozliczenie: `PUT/DELETE /api/admin/fixtures/{id}/result`
+    (V61). Nadpisanie wpada w `fulltime_*` (źródło rozliczenia) i w `goals_*`, gdy mecz skończył się w 90 min;
+    wartości od dostawcy trzymamy w `reported_*`, sync dalej je aktualizuje, ale nadpisania nie rusza. Zmiana
+    podpisu wyniku publikuje `FixtureResultCorrectedEvent`, więc `scoring` liczy jak przy korekcie z API.
+    Tylko mecz `FINISHED` po pierwszym rozliczeniu (inaczej 409). Strzelcy, asysty i kartki zostają z API.
+  - **Kary (K34)**: ostrzeżenie (`POST /api/admin/users/{id}/warnings`, gracz: `GET /api/me/warnings` +
+    potwierdzenie) i blokada czasowa (`until` w `PUT …/suspension`). Push ani mail o ostrzeżeniu nie idzie.
+  - **Zmiana e-maila gracza** (`PUT /api/admin/users/{id}/email`) potwierdzana kodem z `POST
+    /api/admin/role-changes/code` (ten sam kod co przy roli), mail na stary i nowy adres, wszystkie sesje
+    unieważnione; tylko konta z tożsamością EMAIL (adres Apple/Google należy do dostawcy).
+  - **Komunikat push** do wszystkich (`POST /api/admin/announcements`) albo jednej grupy (`POST
+    /api/admin/groups/{id}/announcement`): kategoria `ANNOUNCEMENT` bez przełącznika, klucze
+    `push_v2_announcement_title/_body` z jednym argumentem, tylko dla `pushTexts >= 4` — **aplikacja musi
+    dodać te klucze i wysyłać `pushTexts: 4`**, inaczej push nie dojdzie do nikogo.
+  - Wylogowanie wszędzie (`POST …/sign-out`), podgląd typów (`/api/admin/users/{id}/predictions`,
+    `…/season-markets`), znajomych i blokad (w obie strony), petycje (lista + CSV z ochroną przed formułami),
+    dziennik akcji (`GET /api/admin/audit`, moduł `audit`).
 
 ### Rozstrzygnięte 2026-10-19 (decyzja usera) — nie podważaj
 

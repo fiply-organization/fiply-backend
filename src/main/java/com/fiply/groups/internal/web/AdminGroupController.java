@@ -12,6 +12,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -168,6 +171,33 @@ class AdminGroupController {
     @PostMapping("/groups/{groupId}/invite-code")
     InviteCodeView rotateInviteCode(@Parameter(description = "Group id") @PathVariable UUID groupId) {
         return new InviteCodeView(commandService.adminRotateInviteCode(groupId));
+    }
+
+    @Schema(name = "AdminGroupAnnouncementRequest", description = "A push from the team to one group's members.")
+    record AnnouncementRequest(
+            @Schema(description = "Push title, 1-60 characters") @NotBlank(message = "title is required")
+            @Size(max = 60, message = "title is at most 60 characters") String title,
+            @Schema(description = "Push body, 1-240 characters") @NotBlank(message = "body is required")
+            @Size(max = 240, message = "body is at most 240 characters") String body
+    ) {
+    }
+
+    @Schema(name = "AdminGroupAnnouncementResult", description = "How many members the push was addressed to.")
+    record AnnouncementResult(@Schema(description = "Members of the group; only those whose app build knows "
+            + "announcement texts (pushTexts 4 or more) actually see it") int members) {
+    }
+
+    @Operation(summary = "Send a push to a group's members",
+            description = "Like POST /api/admin/announcements, but only to the members of this group.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "Missing or too long title or body"),
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin"),
+            @ApiResponse(responseCode = "404", description = "No such group")
+    })
+    @PostMapping("/groups/{groupId}/announcement")
+    AnnouncementResult announce(@Parameter(description = "Group id") @PathVariable UUID groupId,
+                                @Valid @RequestBody AnnouncementRequest request) {
+        return new AnnouncementResult(adminGroupService.announce(groupId, request.title(), request.body()));
     }
 
     @Operation(summary = "Groups in numbers")

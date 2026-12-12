@@ -35,6 +35,12 @@ public record PushMessage(
                 data == null ? Map.of() : Map.copyOf(data), richText, PushTexts.RICH);
     }
 
+    public static PushMessage announcement(UUID userId, String title, String body) {
+        return richOnly(userId, PushCategory.ANNOUNCEMENT,
+                PushText.of("push_v2_announcement_title", List.of(title), "push_v2_announcement_body", List.of(body)),
+                Map.of("type", "ANNOUNCEMENT")).requiringPushTexts(PushTexts.ANNOUNCEMENTS);
+    }
+
     public PushMessage withRichText(PushText richText) {
         return new PushMessage(userId, category, titleKey, bodyKey, bodyArgs, data, richText, richTextsFrom);
     }

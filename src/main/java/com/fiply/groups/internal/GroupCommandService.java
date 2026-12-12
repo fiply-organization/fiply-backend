@@ -16,6 +16,7 @@ import com.fiply.groups.internal.port.UserDirectoryPort;
 import com.fiply.shared.CompetitionCalendar;
 import com.fiply.shared.CompetitionCalendar.Phase;
 import com.fiply.shared.CompetitionCalendar.SeasonFacts;
+import com.fiply.shared.events.AdminActionEvent;
 import com.fiply.shared.game.CompetitionSeason;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -80,11 +81,13 @@ public class GroupCommandService {
         Group group = anyGroup(groupId);
         group.rename(requireName(name));
         retrackLeagues(group, leagueApiIds, false);
+        audit("UPDATE_GROUP", groupId, leagueApiIds == null ? "name" : "name, competitions " + leagueApiIds);
     }
 
     @Transactional
     public void adminDelete(UUID groupId) {
         discard(anyGroup(groupId));
+        audit("DELETE_GROUP", groupId, null);
     }
 
     @Transactional
@@ -101,6 +104,7 @@ public class GroupCommandService {
         memberRepository.save(GroupMember.join(group, userId, MemberRole.MEMBER, OffsetDateTime.now(clock)));
         invitationRepository.deleteReceived(group.getId(), userId);
         announceJoin(group, userId);
+        audit("ADD_MEMBER", groupId, "player " + userId);
     }
 
     @Transactional
@@ -109,6 +113,7 @@ public class GroupCommandService {
         GroupMember member = memberRepository.findByGroupAndUserId(group, memberId)
                 .orElseThrow(() -> new InvalidGroupException("Player " + memberId + " is not in this group"));
         groupSeasons.activeSeasonsAfterFreezing(group);
+        audit("REMOVE_MEMBER", groupId, "player " + memberId);
         if (memberRepository.countByGroup(group) == 1) {
             discard(group);
             return;
@@ -124,6 +129,8 @@ public class GroupCommandService {
     @Transactional
     public void adminSetLimits(UUID groupId, Integer memberLimit, Integer competitionLimit) {
         anyGroup(groupId).changeLimits(memberLimit, competitionLimit);
+        audit("SET_LIMITS", groupId, "members " + (memberLimit == null ? "standard" : memberLimit)
+                + ", competitions " + (competitionLimit == null ? "standard" : competitionLimit));
     }
 
     @Transactional
@@ -139,11 +146,19 @@ public class GroupCommandService {
                 .forEach(owner -> owner.changeRole(MemberRole.MEMBER));
         memberRepository.flush();
         successor.changeRole(MemberRole.OWNER);
+        audit("CHANGE_OWNER", groupId, "player " + newOwnerId);
     }
 
     @Transactional
     public String adminRotateInviteCode(UUID groupId) {
-        return anyGroup(groupId).rotateInviteCode();
+        String code = anyGroup(groupId).rotateInviteCode();
+        audit("ROTATE_INVITE_CODE", groupId, null);
+        return code;
+    }
+
+    private void audit(String action, UUID groupId, String detail) {
+        currentUserPort.signedInUserId().ifPresent(adminId -> eventPublisher.publishEvent(
+                AdminActionEvent.of(adminId, action, "GROUP", groupId, detail, OffsetDateTime.now(clock))));
     }
 
     @Transactional

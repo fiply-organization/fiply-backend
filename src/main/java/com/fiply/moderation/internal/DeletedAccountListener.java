@@ -12,10 +12,13 @@ import org.springframework.stereotype.Component;
 class DeletedAccountListener {
 
     private final ReportService reportService;
+    private final WarningService warningService;
 
     @ApplicationModuleListener
     void onUserDeleted(UserDeletedEvent event) {
         int removed = reportService.forget(event.userId());
-        log.info("Cleared {} reports made by or about deleted user {}", removed, event.userId());
+        int warnings = warningService.forget(event.userId());
+        log.info("Cleared {} reports made by or about and {} warnings of deleted user {}", removed, warnings,
+                event.userId());
     }
 }

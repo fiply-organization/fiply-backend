@@ -95,7 +95,7 @@ class AdminAccountIntegrationTest {
         AuthTokens tokens = tokenService.issueFor(userRepository.findById(TARGET).orElseThrow());
         signedInAs(BOSS);
 
-        adminAccountService.suspend(TARGET, "  spam in group names ");
+        adminAccountService.suspend(TARGET, "  spam in group names ", null);
 
         assertThat(userRepository.findById(TARGET).orElseThrow().getSuspensionReason()).isEqualTo("spam in group names");
         assertThatThrownBy(() -> tokenService.issueFor(userRepository.findById(TARGET).orElseThrow()))
@@ -162,7 +162,7 @@ class AdminAccountIntegrationTest {
                 values (?, 'adm_banned', 'adm_banned@example.com', 'USER', 'ACTIVE', 0, now(), now())
                 """, BANNED);
         signedInAs(BOSS);
-        adminAccountService.suspend(BANNED, "cheating");
+        adminAccountService.suspend(BANNED, "cheating", null);
         adminAccountService.delete(BANNED);
 
         MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(context)
@@ -180,13 +180,13 @@ class AdminAccountIntegrationTest {
     void anAdminCannotActOnTheirOwnOrAnotherAdminsAccount() {
         signedInAs(BOSS);
 
-        assertThatThrownBy(() -> adminAccountService.suspend(BOSS, null))
+        assertThatThrownBy(() -> adminAccountService.suspend(BOSS, null, null))
                 .isInstanceOfSatisfying(AdminActionRefusedException.class, e ->
                         assertThat(e.reason()).isEqualTo(AdminActionRefusedException.Reason.OWN_ACCOUNT));
         assertThatThrownBy(() -> adminAccountService.delete(PEER))
                 .isInstanceOfSatisfying(AdminActionRefusedException.class, e ->
                         assertThat(e.reason()).isEqualTo(AdminActionRefusedException.Reason.ADMIN_ACCOUNT));
-        assertThatThrownBy(() -> adminAccountService.suspend(UUID.randomUUID(), null))
+        assertThatThrownBy(() -> adminAccountService.suspend(UUID.randomUUID(), null, null))
                 .isInstanceOf(PlayerNotFoundException.class);
     }
 }

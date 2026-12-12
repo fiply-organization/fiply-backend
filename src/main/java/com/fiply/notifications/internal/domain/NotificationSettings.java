@@ -85,6 +85,7 @@ public class NotificationSettings {
             case GROUP_INVITED -> groupInvites;
             case MATCH_LINEUPS -> matchLineups;
             case RANKS -> ranks;
+            case ANNOUNCEMENT -> true;
         };
     }
 }

@@ -5,7 +5,9 @@ import com.fiply.moderation.internal.domain.PlayerReportRepository;
 import com.fiply.moderation.internal.domain.ReportCount;
 import com.fiply.moderation.internal.port.CurrentUserPort;
 import com.fiply.moderation.internal.port.UserDirectoryPort;
+import com.fiply.shared.events.AdminActionEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +36,7 @@ public class ReportService {
     private final UserDirectoryPort userDirectoryPort;
     private final ReportAlert reportAlert;
     private final Clock clock;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public void report(UUID reportedId, ReportReason reason) {
@@ -98,12 +101,17 @@ public class ReportService {
     @Transactional
     public void resolve(UUID reportId, String note) {
         String trimmed = note == null || note.isBlank() ? null : note.trim();
-        report(reportId).resolve(currentUserPort.currentUserId(), trimmed, OffsetDateTime.now(clock));
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        report(reportId).resolve(currentUserPort.currentUserId(), trimmed, now);
+        eventPublisher.publishEvent(AdminActionEvent.of(currentUserPort.currentUserId(), "RESOLVE_REPORT", "REPORT",
+                reportId, null, now));
     }
 
     @Transactional
     public void reopen(UUID reportId) {
         report(reportId).reopen();
+        eventPublisher.publishEvent(AdminActionEvent.of(currentUserPort.currentUserId(), "REOPEN_REPORT", "REPORT",
+                reportId, null, OffsetDateTime.now(clock)));
     }
 
     private PlayerReport report(UUID reportId) {

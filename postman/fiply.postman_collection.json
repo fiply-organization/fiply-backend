@@ -3685,7 +3685,7 @@
             "description": "Idempotent: sending the same token again only refreshes when it was last seen, and moves it to the caller if somebody else was signed in on that device before.\n\nResponses:\n- **204** No Content",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"token\": \"string\",\n  \"platform\": \"IOS\",\n  \"pushTexts\": 3\n}",
+              "raw": "{\n  \"token\": \"string\",\n  \"platform\": \"IOS\",\n  \"pushTexts\": 4\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3701,6 +3701,55 @@
       "name": "Moderation",
       "description": "Reporting players to moderation.",
       "item": [
+        {
+          "name": "My warnings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/warnings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "warnings"
+              ]
+            },
+            "description": "Warnings admins gave me, newest first. One with acknowledgedAt null has not been confirmed yet: show it until the player confirms, then POST its acknowledgement. A further breach can end in a suspension.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        },
+        {
+          "name": "Confirm I read a warning",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/warnings/:warningId/acknowledgement",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "warnings",
+                ":warningId",
+                "acknowledgement"
+              ],
+              "variable": [
+                {
+                  "key": "warningId",
+                  "value": "{{warningId}}",
+                  "description": "Warning id"
+                }
+              ]
+            },
+            "description": "Idempotent: confirming again keeps the first time.\n\nResponses:\n- **204** No Content\n- **404** No such warning for this player"
+          },
+          "response": []
+        },
         {
           "name": "Report a player",
           "request": {
@@ -3749,6 +3798,92 @@
       "name": "Admin",
       "description": "Back-office endpoints; ADMIN role only.",
       "item": [
+        {
+          "name": "Send a push to every player",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/announcements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "announcements"
+              ]
+            },
+            "description": "Goes to every player with a device whose app build knows announcement texts (pushTexts 4 or more); older builds get nothing rather than a raw key. No notification switch turns it off, so keep it for news that matters to everyone. It is sent in one go, before the answer comes back. For one group's members use POST /api/admin/groups/{groupId}/announcement.\n\nResponses:\n- **200** OK\n- **400** Missing or too long title or body\n- **403** The caller is not an admin",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Przerwa techniczna\",\n  \"body\": \"W nocy z soboty na niedzielę aplikacja będzie niedostępna przez godzinę.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "What admins did",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/audit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "audit"
+              ],
+              "query": [
+                {
+                  "key": "targetType",
+                  "value": "",
+                  "description": "Only actions on this kind of thing: USER, GROUP, FIXTURE, REPORT or SETTING",
+                  "disabled": true
+                },
+                {
+                  "key": "targetId",
+                  "value": "",
+                  "description": "Only actions on this account id, group id, fixture apiId or setting name",
+                  "disabled": true
+                },
+                {
+                  "key": "adminId",
+                  "value": "",
+                  "description": "Only actions of this admin",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "0",
+                  "description": "How many to skip",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "50",
+                  "description": "How many to return, 1..200",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Every change made in the back office, newest first: suspensions, renames, address changes, deletions, role changes, group limits and owners, result overrides, warnings, announcements and the season-picks unlock. Reads are not logged. An action shows up here a moment after it happened, once its transaction is committed.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
         {
           "name": "Remove the bracket path",
           "request": {
@@ -3862,6 +3997,107 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"round\": \"PLAY_OFF\",\n  \"ties\": [\n    {\n      \"firstTeamApiId\": 1,\n      \"secondTeamApiId\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Put a match back on the provider's result",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/fixtures/:fixtureId/result",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "fixtures",
+                ":fixtureId",
+                "result"
+              ],
+              "variable": [
+                {
+                  "key": "fixtureId",
+                  "value": "{{fixtureId}}",
+                  "description": "API-Football fixture id"
+                }
+              ]
+            },
+            "description": "Drops the admin's result and settles the bets again with the provider's. Changes nothing when no override stands.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin\n- **404** No such fixture"
+          },
+          "response": []
+        },
+        {
+          "name": "A match's settled result",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/fixtures/:fixtureId/result",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "fixtures",
+                ":fixtureId",
+                "result"
+              ],
+              "variable": [
+                {
+                  "key": "fixtureId",
+                  "value": "{{fixtureId}}",
+                  "description": "API-Football fixture id"
+                }
+              ]
+            },
+            "description": "The 90-minute score settlement uses, whether an admin's result stands in for the provider's, and what the provider reports.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin\n- **404** No such fixture"
+          },
+          "response": []
+        },
+        {
+          "name": "Override a finished match's result",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/fixtures/:fixtureId/result",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "fixtures",
+                ":fixtureId",
+                "result"
+              ],
+              "variable": [
+                {
+                  "key": "fixtureId",
+                  "value": "{{fixtureId}}",
+                  "description": "API-Football fixture id"
+                }
+              ]
+            },
+            "description": "For a score the provider got wrong and does not fix. The 90-minute score is replaced with this one, which the provider's later updates no longer change, and every bet on the match is settled again with it, points and ranks following. Players see it as the match's score too, unless the match went to extra time. Scorers, assists and cards still come from the provider. Only for a finished match that has been settled once.\n\nResponses:\n- **200** OK\n- **400** Missing or out-of-range goals\n- **403** The caller is not an admin\n- **404** No such fixture\n- **409** The match is not finished and settled yet",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"home\": 2,\n  \"away\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4056,6 +4292,49 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"string\",\n  \"leagueApiIds\": [\n    1\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Send a push to a group's members",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/groups/:groupId/announcement",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "groups",
+                ":groupId",
+                "announcement"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                }
+              ]
+            },
+            "description": "Like POST /api/admin/announcements, but only to the members of this group.\n\nResponses:\n- **200** OK\n- **400** Missing or too long title or body\n- **403** The caller is not an admin\n- **404** No such group",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"string\",\n  \"body\": \"string\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4291,6 +4570,98 @@
           "response": []
         },
         {
+          "name": "Petitions in numbers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/petitions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "petitions"
+              ]
+            },
+            "description": "Every petition, confirmed and waiting signatures.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
+          "name": "A petition's confirmed signatures",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/petitions/:slug/signatures",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "petitions",
+                ":slug",
+                "signatures"
+              ],
+              "query": [
+                {
+                  "key": "offset",
+                  "value": "0",
+                  "description": "How many to skip",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "100",
+                  "description": "How many to return, 1..500",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "slug",
+                  "value": "{{slug}}",
+                  "description": "Petition slug"
+                }
+              ]
+            },
+            "description": "Newest confirmation first. Unconfirmed signatures are left out: they are not counted and go after their confirmation window.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin\n- **404** No such petition"
+          },
+          "response": []
+        },
+        {
+          "name": "Download a petition's confirmed signatures as CSV",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/petitions/:slug/signatures.csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "petitions",
+                ":slug",
+                "signatures.csv"
+              ],
+              "variable": [
+                {
+                  "key": "slug",
+                  "value": "{{slug}}",
+                  "description": "Petition slug"
+                }
+              ]
+            },
+            "description": "UTF-8, comma-separated, every cell quoted, oldest confirmation first. A cell starting with =, +, - or @ gets a leading apostrophe so a spreadsheet does not run it as a formula. marketing_consent tells who may be written to.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin\n- **404** No such petition"
+          },
+          "response": []
+        },
+        {
           "name": "Latest player reports",
           "request": {
             "method": "GET",
@@ -4413,7 +4784,7 @@
                 "code"
               ]
             },
-            "description": "A 6-digit code goes to the calling admin's own address. Changing anybody's role needs it, so a stolen admin session alone cannot make or unmake an admin. A new code replaces the old one.\n\nResponses:\n- **204** No Content\n- **403** The caller is not an admin\n- **429** Too many codes asked for; see Retry-After"
+            "description": "A 6-digit code goes to the calling admin's own address. Changing anybody's role or sign-in address needs it, so a stolen admin session alone cannot make or unmake an admin. A new code replaces the old one.\n\nResponses:\n- **204** No Content\n- **403** The caller is not an admin\n- **429** Too many codes asked for; see Retry-After"
           },
           "response": []
         },
@@ -4761,6 +5132,107 @@
           "response": []
         },
         {
+          "name": "Blocks around a player",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/:userId/blocks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                ":userId",
+                "blocks"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Account id"
+                }
+              ]
+            },
+            "description": "Both directions, which no player can see: whom they blocked and who blocked them. An unknown account reads as two empty lists.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
+          "name": "Change a player's sign-in address",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/:userId/email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                ":userId",
+                "email"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Account id"
+                }
+              ]
+            },
+            "description": "For a player who lost their mailbox. Confirmed with the code from POST /api/admin/role-changes/code, sent to the calling admin's own address, so a stolen admin session alone cannot take an account over. The old and the new address both get an e-mail about it and every session of the player ends. Only for accounts that sign in with e-mail codes: an Apple or Google account's address belongs to its provider.\n\nResponses:\n- **204** No Content\n- **400** Missing or malformed address or code\n- **403** The caller is not an admin\n- **404** No such account\n- **409** Another account uses the address; \"reason\" PROVIDER_OWNS_EMAIL, INVALID_CODE, OWN_ACCOUNT, ADMIN_ACCOUNT or ACCOUNT_DELETED",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"player@example.com\",\n  \"code\": 123456\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A player's friends",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/:userId/friends",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                ":userId",
+                "friends"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Account id"
+                }
+              ]
+            },
+            "description": "The friends list as the player sees it in GET /api/me/friends. An unknown account reads as an empty list.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
           "name": "Change a player's nickname",
           "request": {
             "method": "PUT",
@@ -4804,6 +5276,67 @@
           "response": []
         },
         {
+          "name": "A player's match bets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/:userId/predictions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                ":userId",
+                "predictions"
+              ],
+              "query": [
+                {
+                  "key": "leagueApiId",
+                  "value": "{{competitionId}}",
+                  "description": "Only this competition's matches",
+                  "disabled": true
+                },
+                {
+                  "key": "season",
+                  "value": "{{season}}",
+                  "description": "Only matches of this season year",
+                  "disabled": true
+                },
+                {
+                  "key": "started",
+                  "value": "",
+                  "description": "true: only matches whose kickoff has passed",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Page size, 20 by default, 100 at most",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "description": "Cursor from the previous page",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Account id"
+                }
+              ]
+            },
+            "description": "The player's own prediction history, as GET /api/me/predictions shows it to them, bets still open included: for answering \"my points are wrong\". An unknown account reads as an empty history.\n\nResponses:\n- **200** OK\n- **400** Cursor is not one this endpoint issued\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
           "name": "Grant or take away the admin role",
           "request": {
             "method": "PUT",
@@ -4843,6 +5376,99 @@
                 }
               }
             }
+          },
+          "response": []
+        },
+        {
+          "name": "A player's season-long picks, per competition",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/:userId/season-markets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                ":userId",
+                "season-markets"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Account id"
+                }
+              ]
+            },
+            "description": "The rows of the player's season-long tab, as GET /api/me/season-markets shows them.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
+          "name": "A player's season-long picks in one competition",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/:userId/season-markets/:competitionId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                ":userId",
+                "season-markets",
+                ":competitionId"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Account id"
+                },
+                {
+                  "key": "competitionId",
+                  "value": "{{competitionId}}",
+                  "description": "Competition apiId"
+                }
+              ]
+            },
+            "description": "Every market with the player's pick, also while picks are still open, which other players never see.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin\n- **404** Unknown competition or no current season"
+          },
+          "response": []
+        },
+        {
+          "name": "Sign a player out everywhere",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/:userId/sign-out",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                ":userId",
+                "sign-out"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Account id"
+                }
+              ]
+            },
+            "description": "Ends every session without suspending the account, for a phone that was lost or an account that looks taken over: the next refresh gets 401 and the player signs in again. An access token already issued keeps working until it expires, at most its short lifetime.\n\nResponses:\n- **204** No Content\n- **403** The caller is not an admin\n- **404** No such account\n- **409** \"reason\" OWN_ACCOUNT, ADMIN_ACCOUNT or ACCOUNT_DELETED"
           },
           "response": []
         },
@@ -4905,10 +5531,82 @@
                 }
               ]
             },
-            "description": "Until an admin reinstates it. Every session ends at once: signing in and refreshing get 403 with \"reason\" ACCOUNT_SUSPENDED, and so does any call with an access token already issued. The player stays visible in groups and rankings and keeps their data. Suspending again only replaces the reason.\n\nResponses:\n- **204** No Content\n- **403** The caller is not an admin\n- **404** No such account\n- **409** \"reason\" OWN_ACCOUNT, ADMIN_ACCOUNT or ACCOUNT_DELETED",
+            "description": "Until an admin reinstates it, or until \"until\" when given, after which it is reinstated on its own within five minutes. Every session ends at once: signing in and refreshing get 403 with \"reason\" ACCOUNT_SUSPENDED, and so does any call with an access token already issued. The player stays visible in groups and rankings and keeps their data. Suspending again only replaces the reason.\n\nResponses:\n- **204** No Content\n- **403** The caller is not an admin\n- **404** No such account\n- **409** \"reason\" OWN_ACCOUNT, ADMIN_ACCOUNT or ACCOUNT_DELETED",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"reason\": \"string\"\n}",
+              "raw": "{\n  \"reason\": \"string\",\n  \"until\": \"2027-01-15T12:00:00+01:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A player's warnings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/:userId/warnings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                ":userId",
+                "warnings"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Account id"
+                }
+              ]
+            },
+            "description": "Newest first, with whether each was confirmed.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
+          "name": "Warn a player",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/:userId/warnings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                ":userId",
+                "warnings"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Account id"
+                }
+              ]
+            },
+            "description": "The player sees it in GET /api/me/warnings until they confirm it. No push and no e-mail go out. For a harder step, suspend the account, also for a set time.\n\nResponses:\n- **201** Warning given\n- **400** Missing or too long message\n- **403** The caller is not an admin\n- **404** No such active player",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Twój nick łamie regulamin. Kolejne naruszenie skończy się blokadą konta.\",\n  \"reportId\": \"00000000-0000-0000-0000-000000000000\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

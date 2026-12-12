@@ -89,7 +89,12 @@ public class PredictionQueryService {
     @Transactional(readOnly = true)
     public PredictionHistory history(Long leagueApiId, Integer seasonYear, Boolean started, Integer limit,
                                      String cursor) {
-        UUID userId = currentUserPort.currentUserId();
+        return historyOf(currentUserPort.currentUserId(), leagueApiId, seasonYear, started, limit, cursor);
+    }
+
+    @Transactional(readOnly = true)
+    public PredictionHistory historyOf(UUID userId, Long leagueApiId, Integer seasonYear, Boolean started,
+                                       Integer limit, String cursor) {
         int pageSize = Pagination.pageSize(limit);
         HistoryCursor position = HistoryCursor.parse(cursor);
         Limit page = Limit.of(pageSize + 1);

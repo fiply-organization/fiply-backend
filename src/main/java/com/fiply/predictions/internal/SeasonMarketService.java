@@ -126,6 +126,17 @@ public class SeasonMarketService {
         return competitionsOf(currentUserPort.currentUserId(), current, reopenedAmong(() -> current));
     }
 
+    @Transactional(readOnly = true)
+    public List<SeasonMarketRow> competitionsOf(UUID userId) {
+        List<CompetitionPort.CompetitionSeasonView> current = competitionPort.currentSeasons();
+        return competitionsOf(userId, current, reopenedAmong(() -> current));
+    }
+
+    @Transactional(readOnly = true)
+    public SeasonMarketView.Summary marketsOf(UUID userId, long leagueApiId) {
+        return marketsOf(userId, leagueApiId, currentSeasonOf(leagueApiId), true, true);
+    }
+
     private Map<String, SeasonMarketUnlock.Window> reopenedAmong(
             Supplier<List<CompetitionPort.CompetitionSeasonView>> current) {
         SeasonMarketUnlock.Window window = unlock.window();

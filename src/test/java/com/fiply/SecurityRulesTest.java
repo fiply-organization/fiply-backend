@@ -229,6 +229,26 @@ class SecurityRulesTest {
         mockMvc.perform(put("/api/admin/groups/00000000-0000-0000-0000-0000000000a1/owner")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/admin/groups/00000000-0000-0000-0000-0000000000a1/invite-code")).andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/admin/users/00000000-0000-0000-0000-0000000000a1/login")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/admin/users/00000000-0000-0000-0000-0000000000a1/email")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/admin/users/00000000-0000-0000-0000-0000000000a1/sign-out")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/audit")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/users/00000000-0000-0000-0000-0000000000a1/predictions")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/users/00000000-0000-0000-0000-0000000000a1/season-markets")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/users/00000000-0000-0000-0000-0000000000a1/season-markets/39")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/users/00000000-0000-0000-0000-0000000000a1/friends")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/users/00000000-0000-0000-0000-0000000000a1/blocks")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/users/00000000-0000-0000-0000-0000000000a1/warnings")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/admin/users/00000000-0000-0000-0000-0000000000a1/warnings")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/petitions")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/petitions/lewandowski-2020/signatures")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/petitions/lewandowski-2020/signatures.csv")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/admin/announcements")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/admin/groups/00000000-0000-0000-0000-0000000000a1/announcement")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/fixtures/555/result")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/admin/fixtures/555/result")).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/admin/fixtures/555/result")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/warnings")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/me/warnings/00000000-0000-0000-0000-0000000000a1/acknowledgement")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/admin/competitions/2/seasons/2025/bracket-path"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/admin/competitions/2/seasons/2025/bracket-path"))
@@ -340,6 +360,60 @@ class SecurityRulesTest {
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isForbidden());
         mockMvc.perform(put("/api/admin/users/00000000-0000-0000-0000-0000000000a1/login")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/admin/users/00000000-0000-0000-0000-0000000000a1/email")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/admin/users/00000000-0000-0000-0000-0000000000a1/sign-out")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/audit")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/users/00000000-0000-0000-0000-0000000000a1/predictions")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/users/00000000-0000-0000-0000-0000000000a1/season-markets")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/users/00000000-0000-0000-0000-0000000000a1/season-markets/39")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/users/00000000-0000-0000-0000-0000000000a1/friends")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/users/00000000-0000-0000-0000-0000000000a1/blocks")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/users/00000000-0000-0000-0000-0000000000a1/warnings")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/admin/users/00000000-0000-0000-0000-0000000000a1/warnings")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/petitions")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/petitions/lewandowski-2020/signatures")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/petitions/lewandowski-2020/signatures.csv")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/admin/announcements")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/admin/groups/00000000-0000-0000-0000-0000000000a1/announcement")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/fixtures/555/result")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/admin/fixtures/555/result")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/admin/fixtures/555/result")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isForbidden());
         mockMvc.perform(delete("/api/admin/competitions/2/seasons/2025/bracket-path")

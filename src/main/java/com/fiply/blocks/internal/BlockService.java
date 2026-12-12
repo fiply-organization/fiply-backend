@@ -15,6 +15,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 
 @Service
 @RequiredArgsConstructor
@@ -30,17 +31,28 @@ public class BlockService {
 
     @Transactional(readOnly = true)
     public List<BlockView> blocks() {
-        List<PlayerBlock> blocks = blockRepository.findByBlockerIdOrderByBlockedAtDescIdDesc(
-                currentUserPort.currentUserId());
+        return views(blockRepository.findByBlockerIdOrderByBlockedAtDescIdDesc(currentUserPort.currentUserId()),
+                PlayerBlock::getBlockedId);
+    }
+
+    @Transactional(readOnly = true)
+    public AdminBlocks blocksAround(UUID userId) {
+        return new AdminBlocks(
+                views(blockRepository.findByBlockerIdOrderByBlockedAtDescIdDesc(userId), PlayerBlock::getBlockedId),
+                views(blockRepository.findByBlockedIdOrderByBlockedAtDescIdDesc(userId), PlayerBlock::getBlockerId));
+    }
+
+    private List<BlockView> views(List<PlayerBlock> blocks, Function<PlayerBlock, UUID> other) {
         if (blocks.isEmpty()) {
             return List.of();
         }
         Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectory.profiles(
-                blocks.stream().map(PlayerBlock::getBlockedId).toList());
+                blocks.stream().map(other).toList());
         return blocks.stream()
                 .map(block -> {
-                    UserDirectoryPort.PlayerProfile profile = profiles.get(block.getBlockedId());
-                    return new BlockView(block.getBlockedId(), profile == null ? null : profile.login(),
+                    UUID otherId = other.apply(block);
+                    UserDirectoryPort.PlayerProfile profile = profiles.get(otherId);
+                    return new BlockView(otherId, profile == null ? null : profile.login(),
                             profile == null ? null : profile.avatar(), block.getBlockedAt());
                 })
                 .toList();

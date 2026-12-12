@@ -64,9 +64,10 @@ jedno — zmień oba (i tabelę w `docs/agent/architektura.md`).
 | `notifications` | `shared` | **wyłącznie dostarczanie** pushy i rejestr urządzeń |
 | `ranks` | `shared`, `predictions`, `notifications` | drabinka 27 progów, pasek dywizji, sezony rang, zdarzenia i pushe rang |
 | `achievements` | `shared`, `predictions` | odznaki, bez punktów i bez pusha |
-| `moderation` | `shared`, `users`, `config` | zgłoszenia graczy, ich podgląd dla ADMIN-a i mail o nowym zgłoszeniu (przez `config.mail`); kary (K34) jeszcze nie |
+| `moderation` | `shared`, `users`, `config` | zgłoszenia graczy, ich podgląd dla ADMIN-a i mail o nowym zgłoszeniu (przez `config.mail`); kary: ostrzeżenia (`/api/me/warnings`), blokada czasowa jest w `users` |
 | `blocks` | `shared`, `users` | blokowanie graczy (Apple 1.2): blokada działa w obie strony i zamyka zaproszenia do znajomych i do grup |
 | `petitions` | `shared`, `config` | petycje kibiców ze strony: licznik i podpis z double opt-in; podpisujący to nie konta |
+| `audit` | `shared`, `users` | dziennik akcji admina: zapisuje `AdminActionEvent` z każdego modułu, lista dla ADMIN-a |
 | `shared` | — | typy bazowe i zdarzeń, interfejsy odwracające zależności; **bez logiki domenowej** |
 
 `config` to konfiguracja aplikacji, nie moduł. Kto włada którymi URL-ami — `docs/agent/architektura.md`.
