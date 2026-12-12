@@ -30,6 +30,9 @@ public interface DeviceTokenRepository extends JpaRepository<DeviceToken, Long> 
 
     List<DeviceToken> findByUserIdIn(Collection<UUID> userIds);
 
+    @Query("select distinct device.userId from DeviceToken device where device.pushTexts >= :pushTexts")
+    List<UUID> findUserIdsWithPushTextsAtLeast(@Param("pushTexts") int pushTexts);
+
     @Modifying
     @Query("delete from DeviceToken device where device.token in :tokens")
     int deleteByTokenIn(@Param("tokens") Collection<String> tokens);

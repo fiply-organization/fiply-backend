@@ -8,5 +8,6 @@ public enum PushCategory {
     GROUP_JOINED,
     GROUP_INVITED,
     MATCH_LINEUPS,
-    RANKS
+    RANKS,
+    ANNOUNCEMENT
 }

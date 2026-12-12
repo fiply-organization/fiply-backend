@@ -32,6 +32,12 @@ public class Group {
     @Column(name = "created_by")
     private UUID createdBy;
 
+    @Column(name = "member_limit")
+    private Integer memberLimit;
+
+    @Column(name = "competition_limit")
+    private Integer competitionLimit;
+
     public static Group create(String name, UUID createdBy, OffsetDateTime createdAt) {
         Group group = new Group();
         group.id = UUID.randomUUID();
@@ -44,6 +50,11 @@ public class Group {
 
     public void rename(String name) {
         this.name = name;
+    }
+
+    public void changeLimits(Integer memberLimit, Integer competitionLimit) {
+        this.memberLimit = memberLimit;
+        this.competitionLimit = competitionLimit;
     }
 
     public String rotateInviteCode() {

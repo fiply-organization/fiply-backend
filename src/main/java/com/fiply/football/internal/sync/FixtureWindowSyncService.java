@@ -160,8 +160,8 @@ public class FixtureWindowSyncService {
         GoalsDto goals = dto.goals();
         GoalsDto fulltime = dto.score() != null ? dto.score().fulltime() : null;
         GoalsDto penalty = dto.score() != null ? dto.score().penalty() : null;
-        return differs(fixture.getGoalsHome(), fixture.getGoalsAway(), goals)
-                || differs(fixture.getFulltimeHome(), fixture.getFulltimeAway(), fulltime)
+        return differs(fixture.providerGoalsHome(), fixture.providerGoalsAway(), goals)
+                || differs(fixture.providerFulltimeHome(), fixture.providerFulltimeAway(), fulltime)
                 || differs(fixture.getPenaltyHome(), fixture.getPenaltyAway(), penalty);
     }
 

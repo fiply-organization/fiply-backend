@@ -41,6 +41,11 @@ public class FriendService {
     }
 
     @Transactional(readOnly = true)
+    public List<FriendshipView> friendsOf(UUID userId) {
+        return views(userId, friendshipRepository.findFriendshipsOf(userId));
+    }
+
+    @Transactional(readOnly = true)
     public FriendInvitations invitations() {
         UUID me = currentUserPort.currentUserId();
         return new FriendInvitations(

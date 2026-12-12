@@ -24,6 +24,8 @@ public record AdminUserView(
         OffsetDateTime createdAt,
         @Schema(description = "When the account was suspended, null when it is not") @Nullable OffsetDateTime suspendedAt,
         @Schema(description = "Why, as the admin wrote it; seen only in the back office") @Nullable String suspensionReason,
+        @Schema(description = "When a time-limited suspension ends on its own; null for one that lasts until "
+                + "reinstated, and when the account is not suspended") @Nullable OffsetDateTime suspendedUntil,
         @Schema(description = "How the account signs in; filled only on the single-account read")
         List<Provider> providers,
         @Schema(description = "What the player signed up from, told by the User-Agent; null for accounts older "

@@ -20,6 +20,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.OffsetDateTime;
+import java.util.Objects;
 
 @Entity
 @Table(name = "fixtures")
@@ -78,6 +79,24 @@ public class Fixture {
 
     @Column(name = "fulltime_away")
     private Integer fulltimeAway;
+
+    @Column(name = "result_override_home")
+    private Integer resultOverrideHome;
+
+    @Column(name = "result_override_away")
+    private Integer resultOverrideAway;
+
+    @Column(name = "reported_goals_home")
+    private Integer reportedGoalsHome;
+
+    @Column(name = "reported_goals_away")
+    private Integer reportedGoalsAway;
+
+    @Column(name = "reported_fulltime_home")
+    private Integer reportedFulltimeHome;
+
+    @Column(name = "reported_fulltime_away")
+    private Integer reportedFulltimeAway;
 
     @Column(name = "penalty_home")
     private Integer penaltyHome;
@@ -142,6 +161,74 @@ public class Fixture {
         this.penaltyHome = penaltyHome;
         this.penaltyAway = penaltyAway;
         this.winnerSide = winnerSide;
+        if (resultOverridden()) {
+            rememberReported();
+            applyOverride();
+        }
+    }
+
+    public boolean resultOverridden() {
+        return resultOverrideHome != null;
+    }
+
+    public void overrideResult(int home, int away) {
+        if (!resultOverridden()) {
+            rememberReported();
+        }
+        this.resultOverrideHome = home;
+        this.resultOverrideAway = away;
+        applyOverride();
+    }
+
+    public void clearResultOverride() {
+        if (!resultOverridden()) {
+            return;
+        }
+        this.goalsHome = reportedGoalsHome;
+        this.goalsAway = reportedGoalsAway;
+        this.fulltimeHome = reportedFulltimeHome;
+        this.fulltimeAway = reportedFulltimeAway;
+        this.resultOverrideHome = null;
+        this.resultOverrideAway = null;
+        this.reportedGoalsHome = null;
+        this.reportedGoalsAway = null;
+        this.reportedFulltimeHome = null;
+        this.reportedFulltimeAway = null;
+    }
+
+    public Integer providerGoalsHome() {
+        return resultOverridden() ? reportedGoalsHome : goalsHome;
+    }
+
+    public Integer providerGoalsAway() {
+        return resultOverridden() ? reportedGoalsAway : goalsAway;
+    }
+
+    public Integer providerFulltimeHome() {
+        return resultOverridden() ? reportedFulltimeHome : fulltimeHome;
+    }
+
+    public Integer providerFulltimeAway() {
+        return resultOverridden() ? reportedFulltimeAway : fulltimeAway;
+    }
+
+    private void rememberReported() {
+        this.reportedGoalsHome = goalsHome;
+        this.reportedGoalsAway = goalsAway;
+        this.reportedFulltimeHome = fulltimeHome;
+        this.reportedFulltimeAway = fulltimeAway;
+    }
+
+    private void applyOverride() {
+        boolean decidedInNinety = reportedFulltimeHome == null
+                || (Objects.equals(reportedGoalsHome, reportedFulltimeHome)
+                && Objects.equals(reportedGoalsAway, reportedFulltimeAway));
+        this.fulltimeHome = resultOverrideHome;
+        this.fulltimeAway = resultOverrideAway;
+        if (decidedInNinety) {
+            this.goalsHome = resultOverrideHome;
+            this.goalsAway = resultOverrideAway;
+        }
     }
 
     public Long winnerTeamApiId() {

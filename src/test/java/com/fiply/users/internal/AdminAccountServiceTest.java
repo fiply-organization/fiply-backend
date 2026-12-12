@@ -4,6 +4,11 @@ import com.fiply.users.internal.domain.Language;
 import com.fiply.users.internal.domain.RefreshTokenRepository;
 import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserRepository;
+import com.fiply.users.internal.domain.UserIdentityRepository;
+import com.fiply.users.internal.identity.EmailCodeService;
+import com.fiply.config.mail.MailQueue;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.MessageSource;
 import com.fiply.users.internal.domain.UserStatus;
 import com.fiply.users.internal.identity.SuspendedAccounts;
 import com.fiply.users.internal.port.CurrentUserPort;
@@ -34,9 +39,10 @@ class AdminAccountServiceTest {
     private final RefreshTokenRepository refreshTokenRepository = mock(RefreshTokenRepository.class);
     private final SuspendedAccounts suspendedAccounts = mock(SuspendedAccounts.class);
     private final CurrentUserPort currentUserPort = mock(CurrentUserPort.class);
-    private final AdminAccountService service = new AdminAccountService(userRepository, refreshTokenRepository,
-            mock(AccountDeletion.class), suspendedAccounts, currentUserPort,
-            Clock.fixed(Instant.parse("2026-11-10T12:00:00Z"), ZoneOffset.UTC));
+    private final AdminAccountService service = new AdminAccountService(userRepository,
+            mock(UserIdentityRepository.class), refreshTokenRepository, mock(AccountDeletion.class), suspendedAccounts,
+            currentUserPort, mock(EmailCodeService.class), mock(MailQueue.class), mock(MessageSource.class),
+            mock(ApplicationEventPublisher.class), Clock.fixed(Instant.parse("2026-11-10T12:00:00Z"), ZoneOffset.UTC));
 
     @BeforeEach
     void openTransaction() {
@@ -56,7 +62,7 @@ class AdminAccountServiceTest {
         when(refreshTokenRepository.findByUserIdAndRevokedAtIsNull(target.getId())).thenReturn(List.of());
         doThrow(new RedisConnectionFailureException("Redis is down")).when(suspendedAccounts).mark(any());
 
-        service.suspend(target.getId(), "spam");
+        service.suspend(target.getId(), "spam", null);
 
         assertThat(target.getStatus()).isEqualTo(UserStatus.SUSPENDED);
         assertThatCode(() -> TransactionSynchronizationManager.getSynchronizations()

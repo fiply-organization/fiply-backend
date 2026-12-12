@@ -22,6 +22,10 @@ public class SuspendedAccounts {
         redis.opsForValue().set(KEY_PREFIX + userId, "1");
     }
 
+    public void mark(UUID userId, Duration lasting) {
+        redis.opsForValue().set(KEY_PREFIX + userId, "1", lasting);
+    }
+
     public void markDeleted(UUID userId, Duration outlivingTokens) {
         redis.opsForValue().set(KEY_PREFIX + userId, DELETED, outlivingTokens);
     }

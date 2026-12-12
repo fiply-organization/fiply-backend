@@ -24,6 +24,8 @@ public interface PlayerBlockRepository extends JpaRepository<PlayerBlock, UUID> 
 
     List<PlayerBlock> findByBlockerIdOrderByBlockedAtDescIdDesc(UUID blockerId);
 
+    List<PlayerBlock> findByBlockedIdOrderByBlockedAtDescIdDesc(UUID blockedId);
+
     long countByBlockerId(UUID blockerId);
 
     boolean existsByBlockerIdAndBlockedId(UUID blockerId, UUID blockedId);

@@ -2,6 +2,7 @@ package com.fiply.users.internal;
 
 import com.fiply.config.mail.BrandedMail;
 import com.fiply.config.mail.MailQueue;
+import com.fiply.shared.events.AdminActionEvent;
 import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserGlobalRole;
 import com.fiply.users.internal.domain.UserRepository;
@@ -11,12 +12,15 @@ import com.fiply.users.internal.identity.exception.InvalidCredentialsException;
 import com.fiply.users.internal.port.CurrentUserPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -32,6 +36,8 @@ public class AdminRoleService {
     private final MailQueue mailQueue;
     private final MessageSource messages;
     private final ReviewAccountProperties reviewAccount;
+    private final ApplicationEventPublisher eventPublisher;
+    private final Clock clock;
 
     public void sendCode() {
         User admin = currentAdmin();
@@ -68,6 +74,8 @@ public class AdminRoleService {
             return;
         }
         user.changeRole(role);
+        eventPublisher.publishEvent(AdminActionEvent.of(admin.getId(), "CHANGE_ROLE", "USER", userId, role.name(),
+                OffsetDateTime.now(clock)));
         log.info("Admin {} changed the role of account {} to {}", admin.getId(), userId, role);
         String key = role == UserGlobalRole.ADMIN ? "mail.roleGranted" : "mail.roleRevoked";
         Locale locale = user.getLanguage().locale();

@@ -1,6 +1,8 @@
 package com.fiply.users.internal;
 
 import com.fiply.IntegrationTest;
+import com.fiply.users.internal.domain.User;
+import com.fiply.users.internal.identity.exception.IdentityConflictException;
 import com.fiply.users.internal.domain.UserRepository;
 import com.fiply.users.internal.domain.UserStatus;
 import com.fiply.users.internal.identity.AuthTokens;
@@ -74,6 +76,7 @@ class AdminAccountIntegrationTest {
         }
         SecurityContextHolder.clearContext();
         jdbcTemplate.update("delete from refresh_tokens where user_id = ?", TARGET);
+        jdbcTemplate.update("update users set login = 'adm_target', login_changed_at = null where id = ?", TARGET);
         jdbcTemplate.update("delete from users where id = ?", BANNED);
         suspendedAccounts.clear(BANNED);
     }
@@ -92,7 +95,7 @@ class AdminAccountIntegrationTest {
         AuthTokens tokens = tokenService.issueFor(userRepository.findById(TARGET).orElseThrow());
         signedInAs(BOSS);
 
-        adminAccountService.suspend(TARGET, "  spam in group names ");
+        adminAccountService.suspend(TARGET, "  spam in group names ", null);
 
         assertThat(userRepository.findById(TARGET).orElseThrow().getSuspensionReason()).isEqualTo("spam in group names");
         assertThatThrownBy(() -> tokenService.issueFor(userRepository.findById(TARGET).orElseThrow()))
@@ -123,6 +126,24 @@ class AdminAccountIntegrationTest {
     }
 
     @Test
+    void anAdminRenamesAPlayerWithoutStartingTheirWaitAndNeverOntoATakenName() {
+        signedInAs(BOSS);
+
+        adminAccountService.rename(TARGET, "Clean Name");
+
+        User renamed = userRepository.findById(TARGET).orElseThrow();
+        assertThat(renamed.getLogin()).isEqualTo("Clean Name");
+        assertThat(renamed.getLoginChangedAt())
+                .as("the player did not choose this name, so they may pick another one at once")
+                .isNull();
+        assertThatThrownBy(() -> adminAccountService.rename(TARGET, "ADM_BOSS"))
+                .isInstanceOf(IdentityConflictException.class);
+        assertThatThrownBy(() -> adminAccountService.rename(PEER, "Another Name"))
+                .isInstanceOfSatisfying(AdminActionRefusedException.class, e ->
+                        assertThat(e.reason()).isEqualTo(AdminActionRefusedException.Reason.ADMIN_ACCOUNT));
+    }
+
+    @Test
     void anAdminDeletesAnAccountTheWayItsOwnerWould() {
         signedInAs(BOSS);
 
@@ -141,7 +162,7 @@ class AdminAccountIntegrationTest {
                 values (?, 'adm_banned', 'adm_banned@example.com', 'USER', 'ACTIVE', 0, now(), now())
                 """, BANNED);
         signedInAs(BOSS);
-        adminAccountService.suspend(BANNED, "cheating");
+        adminAccountService.suspend(BANNED, "cheating", null);
         adminAccountService.delete(BANNED);
 
         MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(context)
@@ -159,13 +180,13 @@ class AdminAccountIntegrationTest {
     void anAdminCannotActOnTheirOwnOrAnotherAdminsAccount() {
         signedInAs(BOSS);
 
-        assertThatThrownBy(() -> adminAccountService.suspend(BOSS, null))
+        assertThatThrownBy(() -> adminAccountService.suspend(BOSS, null, null))
                 .isInstanceOfSatisfying(AdminActionRefusedException.class, e ->
                         assertThat(e.reason()).isEqualTo(AdminActionRefusedException.Reason.OWN_ACCOUNT));
         assertThatThrownBy(() -> adminAccountService.delete(PEER))
                 .isInstanceOfSatisfying(AdminActionRefusedException.class, e ->
                         assertThat(e.reason()).isEqualTo(AdminActionRefusedException.Reason.ADMIN_ACCOUNT));
-        assertThatThrownBy(() -> adminAccountService.suspend(UUID.randomUUID(), null))
+        assertThatThrownBy(() -> adminAccountService.suspend(UUID.randomUUID(), null, null))
                 .isInstanceOf(PlayerNotFoundException.class);
     }
 }

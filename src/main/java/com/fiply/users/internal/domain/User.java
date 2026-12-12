@@ -74,6 +74,9 @@ public class User {
     @Column(name = "suspended_at")
     private OffsetDateTime suspendedAt;
 
+    @Column(name = "suspended_until")
+    private OffsetDateTime suspendedUntil;
+
     @Column(name = "suspension_reason")
     private String suspensionReason;
 
@@ -112,6 +115,10 @@ public class User {
         }
         this.login = login;
         this.loginGenerated = false;
+    }
+
+    public void renameByAdmin(String login) {
+        this.login = login;
     }
 
     public OffsetDateTime loginChangeableFrom(Duration interval, OffsetDateTime now) {
@@ -162,17 +169,19 @@ public class User {
         return status == UserStatus.SUSPENDED;
     }
 
-    public void suspend(String reason, OffsetDateTime now) {
+    public void suspend(String reason, OffsetDateTime now, OffsetDateTime until) {
         if (!isSuspended()) {
             this.suspendedAt = now;
         }
         this.status = UserStatus.SUSPENDED;
         this.suspensionReason = reason;
+        this.suspendedUntil = until;
     }
 
     public void reinstate() {
         this.status = UserStatus.ACTIVE;
         this.suspendedAt = null;
         this.suspensionReason = null;
+        this.suspendedUntil = null;
     }
 }

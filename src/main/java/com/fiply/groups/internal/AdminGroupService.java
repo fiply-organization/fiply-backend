@@ -1,15 +1,22 @@
 package com.fiply.groups.internal;
 
+import com.fiply.groups.internal.port.CurrentUserPort;
 import com.fiply.groups.internal.port.UserDirectoryPort;
+import com.fiply.notifications.NotificationsApi;
+import com.fiply.notifications.PushMessage;
+import com.fiply.shared.events.AdminActionEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.math.BigDecimal;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -28,6 +35,27 @@ public class AdminGroupService {
 
     private final JdbcTemplate jdbcTemplate;
     private final UserDirectoryPort userDirectoryPort;
+    private final NotificationsApi notifications;
+    private final CurrentUserPort currentUserPort;
+    private final ApplicationEventPublisher eventPublisher;
+    private final TransactionOperations transactions;
+    private final Clock clock;
+
+    public int announce(UUID groupId, String title, String body) {
+        UUID adminId = currentUserPort.currentUserId();
+        List<UUID> members = jdbcTemplate.queryForList(
+                "select user_id from group_members where group_id = ?", UUID.class, groupId);
+        if (members.isEmpty()) {
+            throw new GroupNotFoundException(groupId);
+        }
+        notifications.send(members.stream()
+                .map(userId -> PushMessage.announcement(userId, title.trim(), body.trim()))
+                .toList());
+        transactions.executeWithoutResult(status -> eventPublisher.publishEvent(AdminActionEvent.of(adminId,
+                "ANNOUNCE", "GROUP", groupId, members.size() + " members: " + title.trim(),
+                OffsetDateTime.now(clock))));
+        return members.size();
+    }
 
     @Transactional(readOnly = true)
     public AdminGroupPage search(String query, UUID memberId, int offset, int limit) {
@@ -79,7 +107,7 @@ public class AdminGroupService {
     public AdminGroupStats stats() {
         AdminGroupStats counts = jdbcTemplate.queryForObject("""
                         with sizes as (
-                            select g.id, g.created_at,
+                            select g.id, g.created_at, coalesce(g.member_limit, ?) as member_limit,
                                    (select count(*) from group_members m where m.group_id = g.id) as members,
                                    exists (select 1 from group_leagues gl
                                             where gl.group_id = g.id and gl.finished_at is null) as playing
@@ -89,7 +117,7 @@ public class AdminGroupService {
                                count(*) filter (where created_at >= now() - interval '7 days') as last_7,
                                count(*) filter (where created_at >= now() - interval '30 days') as last_30,
                                coalesce(round(avg(members), 2), 0) as average_members,
-                               count(*) filter (where members >= ?) as full_groups,
+                               count(*) filter (where members >= member_limit) as full_groups,
                                count(*) filter (where members = 1) as solo,
                                count(*) filter (where not playing) as without_competition,
                                (select count(distinct user_id) from group_members) as players

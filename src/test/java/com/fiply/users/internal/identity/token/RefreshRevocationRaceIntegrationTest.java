@@ -105,7 +105,7 @@ class RefreshRevocationRaceIntegrationTest {
                 .build();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
         try {
-            adminAccountService.suspend(PLAYER, "race");
+            adminAccountService.suspend(PLAYER, "race", null);
         } finally {
             SecurityContextHolder.clearContext();
         }
