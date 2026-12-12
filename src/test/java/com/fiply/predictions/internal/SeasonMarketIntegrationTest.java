@@ -12,6 +12,8 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.test.context.jdbc.Sql;
 
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 
@@ -51,7 +53,7 @@ class SeasonMarketIntegrationTest {
         jdbcTemplate.update("update seasons set start_date = (now() + interval '10 days')::date where id = 910001");
         jdbcTemplate.update("delete from player_statistics where season_id = 910091");
         jdbcTemplate.update("delete from seasons where id = 910091");
-        unlock.set(false);
+        unlock.set(false, null);
     }
 
     private void signedIn() {
@@ -133,7 +135,7 @@ class SeasonMarketIntegrationTest {
         assertThat(marketService.markets(LEAGUE).markets()).extracting(SeasonMarketView::status)
                 .containsOnly(SeasonMarketView.Status.CLOSED);
 
-        unlock.set(true);
+        unlock.set(true, null);
         SeasonMarketView.Summary reopened = marketService.markets(LEAGUE);
         commandService.savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
                 team(SeasonMarketType.COMPETITION_WINNER, CHAMPION))));
@@ -145,7 +147,7 @@ class SeasonMarketIntegrationTest {
                 .containsOnlyNulls();
         assertThat(reopened.deadline()).isNull();
 
-        unlock.set(false);
+        unlock.set(false, null);
         SeasonMarketView.Summary closedAgain = marketService.markets(LEAGUE);
         assertThat(closedAgain.markets()).extracting(SeasonMarketView::status)
                 .containsOnly(SeasonMarketView.Status.CLOSED);
@@ -153,6 +155,38 @@ class SeasonMarketIntegrationTest {
                 .as("closing again keeps the pick placed while the markets were open")
                 .isEqualTo(1);
     }
+    @Test
+    void reopenedMarketsCountDownToTheUnlocksClosingDateAndCloseOnTheirOwnPastIt() {
+        signedIn();
+        jdbcTemplate.update("update seasons set start_date = (now() - interval '3 days')::date where id = 910001");
+        OffsetDateTime closesAt = OffsetDateTime.now().plusDays(5).truncatedTo(ChronoUnit.SECONDS);
+
+        unlock.set(true, closesAt);
+        SeasonMarketView.Summary reopened = marketService.markets(LEAGUE);
+        SeasonMarketRow row = marketService.myCompetitions().stream()
+                .filter(candidate -> candidate.leagueApiId() == LEAGUE)
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(reopened.markets()).extracting(SeasonMarketView::status)
+                .containsOnly(SeasonMarketView.Status.OPEN);
+        assertThat(reopened.markets()).extracting(SeasonMarketView::deadline)
+                .as("a reopened market closes when the unlock does, so that is the date players count down to")
+                .allSatisfy(deadline -> assertThat(deadline).isEqualTo(closesAt));
+        assertThat(reopened.deadline()).isEqualTo(closesAt);
+        assertThat(row.deadline()).isEqualTo(closesAt);
+        assertThat(row.deadlineUnknown()).isFalse();
+
+        unlock.set(true, OffsetDateTime.now().minusMinutes(1));
+
+        assertThat(marketService.markets(LEAGUE).markets()).extracting(SeasonMarketView::status)
+                .as("past its closing date the unlock is over without anyone turning it off")
+                .containsOnly(SeasonMarketView.Status.CLOSED);
+        assertThatThrownBy(() -> commandService.savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
+                team(SeasonMarketType.COMPETITION_WINNER, CHAMPION)))))
+                .isInstanceOf(SeasonMarketClosedException.class);
+    }
+
     @Test
     void picksSurviveTheSchemaAndComeBackWithResolvedNames() {
         signedIn();

@@ -1,6 +1,7 @@
 package com.fiply.predictions.internal;
 
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,25 +16,39 @@ public class SeasonMarketUnlock {
     private final JdbcTemplate jdbcTemplate;
     private final Clock clock;
 
-    public record State(boolean unlocked, OffsetDateTime changedAt) {
+    public record State(boolean unlocked, @Nullable OffsetDateTime closesAt, OffsetDateTime changedAt) {
+    }
+
+    public record Window(@Nullable OffsetDateTime closesAt) {
     }
 
     public boolean isOn() {
-        return state().unlocked();
+        return window() != null;
+    }
+
+    public @Nullable Window window() {
+        State state = state();
+        if (!state.unlocked()
+                || state.closesAt() != null && !OffsetDateTime.now(clock).isBefore(state.closesAt())) {
+            return null;
+        }
+        return new Window(state.closesAt());
     }
 
     @Transactional(readOnly = true)
     public State state() {
         return jdbcTemplate.queryForObject(
-                "select unlocked, changed_at from season_market_unlock where id = 1",
+                "select unlocked, closes_at, changed_at from season_market_unlock where id = 1",
                 (row, index) -> new State(row.getBoolean("unlocked"),
+                        row.getObject("closes_at", OffsetDateTime.class),
                         row.getObject("changed_at", OffsetDateTime.class)));
     }
 
     @Transactional
-    public State set(boolean unlocked) {
-        jdbcTemplate.update("update season_market_unlock set unlocked = ?, changed_at = ? where id = 1",
-                unlocked, OffsetDateTime.now(clock));
+    public State set(boolean unlocked, @Nullable OffsetDateTime closesAt) {
+        jdbcTemplate.update(
+                "update season_market_unlock set unlocked = ?, closes_at = ?, changed_at = ? where id = 1",
+                unlocked, closesAt, OffsetDateTime.now(clock));
         return state();
     }
 }
