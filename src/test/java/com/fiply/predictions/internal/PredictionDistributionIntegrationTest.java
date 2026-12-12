@@ -79,11 +79,10 @@ class PredictionDistributionIntegrationTest {
                 .as("940002 has already scored and is listed second")
                 .isEqualTo(940002L);
         assertThat(market(distribution, BetType.CARDS).options())
-                .as("no cards have been shown, so the NONE bucket is the true one")
+                .as("no cards have been shown, so the old NONE and the new ZERO_TO_ONE are both true")
                 .filteredOn(PredictionDistribution.MarketOption::live)
-                .singleElement()
                 .extracting(PredictionDistribution.MarketOption::cardsBucket)
-                .isEqualTo(CardsBucket.NONE);
+                .containsExactly(CardsBucket.NONE, CardsBucket.ZERO_TO_ONE);
     }
 
     @Test

@@ -95,6 +95,14 @@ public class FixtureEvent {
                 && (detail == null || !NON_SCORING_GOAL_DETAILS.contains(detail));
     }
 
+    public boolean isOwnGoal() {
+        return TYPE_GOAL.equals(type) && !isShootout() && DETAIL_OWN_GOAL.equals(detail);
+    }
+
+    public boolean hasAssist() {
+        return assistPlayerApiId != null || (assistName != null && !assistName.isBlank());
+    }
+
     public boolean isShootout() {
         return comments != null && comments.contains(SHOOTOUT_COMMENT);
     }

@@ -31,8 +31,12 @@ public record PredictionResultView(
     @Schema(description = "Outcome of a single bet.")
     public record BetResult(
             @Schema(description = "Bet type: EXACT_SCORE/SCORER/ASSIST/CARDS") String type,
-            @Schema(description = "The user's pick, ready to display", example = "3:1") String predicted,
-            @Schema(description = "Picked player for SCORER/ASSIST bets, null for the other types") @Nullable PlayerRef player,
+            @Schema(description = "The user's pick, ready to display; NOBODY for a \"no scorer\" or \"no assist\" bet",
+                    example = "3:1") String predicted,
+            @Schema(description = "Picked player for SCORER/ASSIST bets, null for the other types and when nobody is true")
+            @Nullable PlayerRef player,
+            @Schema(description = "True on a SCORER bet on \"no scorer\" and an ASSIST bet on \"no assist\", which "
+                    + "pick no player") boolean nobody,
             @Schema(description = "Granular outcome: EXACT_HIT/WINNER_HIT/HIT/MISS/VOID, null until settled")
             @Nullable PredictionOutcome outcome,
             @Schema(description = "WON / LOST / VOID (match cancelled) / PENDING") PredictionResult result,

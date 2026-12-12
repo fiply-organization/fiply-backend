@@ -142,6 +142,13 @@ public class UserPrediction {
         return prediction;
     }
 
+    public static UserPrediction nobody(UUID userId, long fixtureApiId, BetType type) {
+        if (type != BetType.SCORER && type != BetType.ASSIST) {
+            throw new IllegalArgumentException("Only scorer and assist bets can pick nobody, not " + type);
+        }
+        return matchBet(userId, fixtureApiId, type);
+    }
+
     public static UserPrediction cards(UUID userId, long fixtureApiId, CardsBucket cardsBucket) {
         UserPrediction prediction = matchBet(userId, fixtureApiId, BetType.CARDS);
         prediction.predictedCardsBucket = cardsBucket;
@@ -197,6 +204,14 @@ public class UserPrediction {
 
     public void updatePlayer(long playerApiId) {
         this.predictedPlayerApiId = playerApiId;
+    }
+
+    public void pickNobody() {
+        this.predictedPlayerApiId = null;
+    }
+
+    public boolean picksNobody() {
+        return (betType == BetType.SCORER || betType == BetType.ASSIST) && predictedPlayerApiId == null;
     }
 
     public void updateCards(CardsBucket cardsBucket) {

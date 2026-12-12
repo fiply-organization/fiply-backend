@@ -46,8 +46,8 @@ public class PredictionCommandService {
         validatePlayers(fixtureApiId, command, existing);
 
         upsertExactScore(existing, userId, fixture, command);
-        upsertPlayer(existing, BetType.SCORER, userId, fixture, command.scorerPlayerId());
-        upsertPlayer(existing, BetType.ASSIST, userId, fixture, command.assistPlayerId());
+        upsertPlayer(existing, BetType.SCORER, userId, fixture, command.scorer());
+        upsertPlayer(existing, BetType.ASSIST, userId, fixture, command.assist());
         upsertCards(existing, userId, fixture, command);
 
         return PredictionSummary.of(fixtureApiId, existing);
@@ -64,8 +64,8 @@ public class PredictionCommandService {
 
     private void validatePlayers(long fixtureApiId, SavePredictionCommand command,
                                  Map<BetType, UserPrediction> existing) {
-        Long scorer = changedPick(existing.get(BetType.SCORER), command.scorerPlayerId());
-        Long assist = changedPick(existing.get(BetType.ASSIST), command.assistPlayerId());
+        Long scorer = changedPlayer(existing.get(BetType.SCORER), command.scorer());
+        Long assist = changedPlayer(existing.get(BetType.ASSIST), command.assist());
         if (scorer == null && assist == null) {
             return;
         }
@@ -74,11 +74,14 @@ public class PredictionCommandService {
         requireInSquad(squad, assist);
     }
 
-    private static Long changedPick(UserPrediction current, Long playerApiId) {
-        if (current != null && playerApiId != null && playerApiId.equals(current.getPredictedPlayerApiId())) {
+    private static Long changedPlayer(UserPrediction current, SavePredictionCommand.PlayerPick pick) {
+        if (pick == null || pick.isNobody()) {
             return null;
         }
-        return playerApiId;
+        if (current != null && pick.playerApiId().equals(current.getPredictedPlayerApiId())) {
+            return null;
+        }
+        return pick.playerApiId();
     }
 
     private void requireInSquad(Set<Long> squad, Long playerApiId) {
@@ -102,18 +105,28 @@ public class PredictionCommandService {
     }
 
     private void upsertPlayer(Map<BetType, UserPrediction> existing, BetType type, UUID userId,
-                              FixturePort.FixtureView fixture, Long playerApiId) {
-        if (playerApiId == null) {
+                              FixturePort.FixtureView fixture, SavePredictionCommand.PlayerPick pick) {
+        if (pick == null) {
             return;
         }
         UserPrediction current = existing.get(type);
         if (current == null) {
-            existing.put(type, save(type == BetType.SCORER
-                    ? UserPrediction.scorer(userId, fixture.apiId(), playerApiId)
-                    : UserPrediction.assist(userId, fixture.apiId(), playerApiId), fixture));
+            existing.put(type, save(placedPick(type, userId, fixture.apiId(), pick), fixture));
+        } else if (pick.isNobody()) {
+            current.pickNobody();
         } else {
-            current.updatePlayer(playerApiId);
+            current.updatePlayer(pick.playerApiId());
         }
+    }
+
+    private static UserPrediction placedPick(BetType type, UUID userId, long fixtureApiId,
+                                             SavePredictionCommand.PlayerPick pick) {
+        if (pick.isNobody()) {
+            return UserPrediction.nobody(userId, fixtureApiId, type);
+        }
+        return type == BetType.SCORER
+                ? UserPrediction.scorer(userId, fixtureApiId, pick.playerApiId())
+                : UserPrediction.assist(userId, fixtureApiId, pick.playerApiId());
     }
 
     private void upsertCards(Map<BetType, UserPrediction> existing, UUID userId,

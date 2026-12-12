@@ -34,7 +34,11 @@ class SavePredictionRequestTest {
 
     private static List<String> complaintsAbout(Integer homeGoals, Integer awayGoals, Long scorer,
                                                 Long assist, CardsBucket cards) {
-        return validator.validate(new SavePredictionRequest(homeGoals, awayGoals, scorer, assist, cards))
+        return complaintsAbout(new SavePredictionRequest(homeGoals, awayGoals, scorer, null, assist, null, cards));
+    }
+
+    private static List<String> complaintsAbout(SavePredictionRequest request) {
+        return validator.validate(request)
                 .stream()
                 .map(ConstraintViolation::getMessage)
                 .collect(Collectors.toList());
@@ -72,8 +76,36 @@ class SavePredictionRequestTest {
     }
 
     @Test
+    void noScorerOnItsOwnIsAValidBet() {
+        assertThat(complaintsAbout(new SavePredictionRequest(null, null, null, true, null, null, null))).isEmpty();
+    }
+
+    @Test
+    void noAssistOnItsOwnIsAValidBet() {
+        assertThat(complaintsAbout(new SavePredictionRequest(null, null, null, null, null, true, null))).isEmpty();
+    }
+
+    @Test
+    void falseNobodyFlagsAreNoBetAtAll() {
+        assertThat(complaintsAbout(new SavePredictionRequest(null, null, null, false, null, false, null)))
+                .containsExactly("at least one bet is required");
+    }
+
+    @Test
+    void aScorerAndNoScorerTogetherAreRefused() {
+        assertThat(complaintsAbout(new SavePredictionRequest(null, null, 4003L, true, null, null, null)))
+                .containsExactly("scorerPlayerId and noScorer must not be sent together");
+    }
+
+    @Test
+    void anAssistAndNoAssistTogetherAreRefused() {
+        assertThat(complaintsAbout(new SavePredictionRequest(null, null, null, null, 4001L, true, null)))
+                .containsExactly("assistPlayerId and noAssist must not be sent together");
+    }
+
+    @Test
     void aCardsBucketOnItsOwnIsAValidBet() {
-        assertThat(complaintsAbout(null, null, null, null, CardsBucket.NONE)).isEmpty();
+        assertThat(complaintsAbout(null, null, null, null, CardsBucket.TWO_TO_FOUR)).isEmpty();
     }
 
     @Test
