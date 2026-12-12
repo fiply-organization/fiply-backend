@@ -606,6 +606,10 @@ bo przed rozliczeniem o 05:30 zwycięzca jest już znany). Wyłączenie zamyka r
 tabeli `season_market_unlock` (V51), nie w konfiguracji — obie instancje blue/green muszą go widzieć tak samo.
 Rynku rozstrzygniętego **de facto** w trakcie sezonu (np. faza ligowa LM po ostatniej kolejce) przełącznik nie
 rozpozna — kiedy go wyłączyć, decyduje admin.
+**Odblokowanie ma datę końca** (decyzja usera 2026-12-12): `closesAt` w PUT (kolumna `closes_at`, V56). Otwarty
+ręcznie rynek wysyła ją jako `deadline`, więc front ma do czego odliczać. Po tej dacie rynki są `CLOSED` bez
+wyłączania przełącznika, a zapis je odrzuca. `closesAt: null` zostawia stare zachowanie (`deadline` `null` do
+wyłączenia). V56 ustawiła 2027-01-01 00:00 czasu warszawskiego. PUT bez `closesAt` ją czyści.
 
 **`betsTotal` liczy każdy rynek, który się otworzył — otwarty, zamknięty i rozstrzygnięty** (decyzja
 aplikacji 87, przyjęta 2026-10-05; zastępuje „tylko to, co gracz może jeszcze zrobić”). Rynek zamknięty bez

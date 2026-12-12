@@ -4319,7 +4319,7 @@
                 "unlock"
               ]
             },
-            "description": "Whether season-long markets closed by their deadline are open again.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+            "description": "Whether season-long markets closed by their deadline are open again, and until when.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
           },
           "response": []
         },
@@ -4345,10 +4345,10 @@
                 "unlock"
               ]
             },
-            "description": "On: every market of a current season that its deadline closed is OPEN again, with a null deadline, and players can place or change their picks; other players' picks and the distribution hide again while it lasts. Markets already resolved, markets still waiting to open and seasons whose last fixture is played stay as they are. Off: those markets close again with every pick placed meanwhile kept.\n\nResponses:\n- **200** OK\n- **400** unlocked is missing\n- **403** The caller is not an admin",
+            "description": "On: every market of a current season that its deadline closed is OPEN again, with closesAt as its deadline (null when closesAt is not set), and players can place or change their picks; other players' picks and the distribution hide again while it lasts. Markets already resolved, markets still waiting to open and seasons whose last fixture is played stay as they are. Off: those markets close again with every pick placed meanwhile kept.\n\nResponses:\n- **200** OK\n- **400** unlocked is missing\n- **403** The caller is not an admin",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"unlocked\": false,\n  \"changedAt\": \"2026-10-13T18:00:00Z\"\n}",
+              "raw": "{\n  \"unlocked\": false,\n  \"closesAt\": \"2027-01-01T00:00:00+01:00\",\n  \"changedAt\": \"2026-10-13T18:00:00Z\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

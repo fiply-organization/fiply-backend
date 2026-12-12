@@ -13,6 +13,7 @@ import com.fiply.predictions.internal.port.GroupContextPort;
 import com.fiply.shared.game.CompetitionSeason;
 import com.fiply.shared.game.SeasonMarketType;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -80,7 +81,7 @@ public class SeasonMarketService {
     private SeasonMarketView.Summary marketsOf(UUID userId, long leagueApiId, CompetitionPort.SeasonView season,
                                                boolean own, boolean current) {
 
-        boolean reopened = current && unlock.isOn();
+        SeasonMarketUnlock.Window reopened = current ? unlock.window() : null;
         List<SeasonMarketType> offered = SeasonMarketAvailability.offeredFor(season);
         Map<SeasonMarketType, UserPrediction> picks = picksOf(userId, leagueApiId, season.year());
         Map<SeasonMarketType, List<Long>> results = resultsOf(leagueApiId, season.year());
@@ -125,13 +126,15 @@ public class SeasonMarketService {
         return competitionsOf(currentUserPort.currentUserId(), current, reopenedAmong(() -> current));
     }
 
-    private Set<String> reopenedAmong(Supplier<List<CompetitionPort.CompetitionSeasonView>> current) {
-        if (!unlock.isOn()) {
-            return Set.of();
+    private Map<String, SeasonMarketUnlock.Window> reopenedAmong(
+            Supplier<List<CompetitionPort.CompetitionSeasonView>> current) {
+        SeasonMarketUnlock.Window window = unlock.window();
+        if (window == null) {
+            return Map.of();
         }
         return current.get().stream()
-                .map(entry -> key(entry.leagueApiId(), entry.season().year()))
-                .collect(Collectors.toSet());
+                .collect(Collectors.toMap(entry -> key(entry.leagueApiId(), entry.season().year()),
+                        entry -> window, (first, second) -> first));
     }
 
     @Transactional(readOnly = true)
@@ -144,7 +147,7 @@ public class SeasonMarketService {
             return competitionsOf(memberId, current, reopenedAmong(() -> current));
         }
         Set<CompetitionSeason> shared = sharedGroupSeasons(memberId, groupId);
-        Set<String> reopened = reopenedAmong(competitionPort::currentSeasons);
+        Map<String, SeasonMarketUnlock.Window> reopened = reopenedAmong(competitionPort::currentSeasons);
         return competitionsOf(memberId, shared.stream()
                 .filter(tracked -> tracked.seasonYear() == seasonYear)
                 .sorted(Comparator.comparingLong(CompetitionSeason::leagueApiId))
@@ -175,7 +178,7 @@ public class SeasonMarketService {
 
     private List<SeasonMarketRow> competitionsOf(UUID userId,
                                                  List<CompetitionPort.CompetitionSeasonView> competitions,
-                                                 Set<String> reopenedCompetitions) {
+                                                 Map<String, SeasonMarketUnlock.Window> reopenedCompetitions) {
         Map<String, Map<SeasonMarketType, UserPrediction>> placed = new HashMap<>();
         predictionRepository.findSeasonPicksByUser(userId).forEach(prediction -> placed
                 .computeIfAbsent(key(prediction.getLeagueApiId(), prediction.getSeasonYear()),
@@ -186,7 +189,7 @@ public class SeasonMarketService {
                 .map(entry -> {
                     CompetitionPort.SeasonView season = entry.season();
                     String competition = key(entry.leagueApiId(), season.year());
-                    boolean reopened = reopenedCompetitions.contains(competition);
+                    SeasonMarketUnlock.Window reopened = reopenedCompetitions.get(competition);
                     List<SeasonMarketType> offered = SeasonMarketAvailability.offeredFor(season);
                     Map<SeasonMarketType, UserPrediction> picks = placed.getOrDefault(competition, Map.of());
                     Set<SeasonMarketType> settled = resolved.getOrDefault(competition, Set.of());
@@ -239,7 +242,7 @@ public class SeasonMarketService {
     }
 
     private boolean nextDeadlineUnknown(List<SeasonMarketType> offered, CompetitionPort.SeasonView season,
-                                        Set<SeasonMarketType> resolved, boolean reopened) {
+                                        Set<SeasonMarketType> resolved, SeasonMarketUnlock.@Nullable Window reopened) {
         return offered.stream()
                 .anyMatch(type -> statusOf(type, season, resolved, reopened) == SeasonMarketView.Status.OPEN
                         && deadlineOf(type, season, reopened) == null);
@@ -250,7 +253,7 @@ public class SeasonMarketService {
     }
 
     private OffsetDateTime nearestOpenDeadline(List<SeasonMarketType> offered, CompetitionPort.SeasonView season,
-                                               Set<SeasonMarketType> resolved, boolean reopened) {
+                                               Set<SeasonMarketType> resolved, SeasonMarketUnlock.@Nullable Window reopened) {
         return offered.stream()
                 .filter(type -> statusOf(type, season, resolved, reopened) == SeasonMarketView.Status.OPEN)
                 .map(type -> deadlineOf(type, season, reopened))
@@ -260,7 +263,7 @@ public class SeasonMarketService {
     }
 
     private SeasonMarketView.Status statusOf(SeasonMarketType type, CompetitionPort.SeasonView season,
-                                             Set<SeasonMarketType> resolved, boolean reopened) {
+                                             Set<SeasonMarketType> resolved, SeasonMarketUnlock.@Nullable Window reopened) {
         if (resolved.contains(type)) {
             return SeasonMarketView.Status.RESOLVED;
         }
@@ -270,10 +273,11 @@ public class SeasonMarketService {
         return statusFor(deadlineOf(type, season, reopened));
     }
 
-    private OffsetDateTime deadlineOf(SeasonMarketType type, CompetitionPort.SeasonView season, boolean reopened) {
+    private OffsetDateTime deadlineOf(SeasonMarketType type, CompetitionPort.SeasonView season,
+                                      SeasonMarketUnlock.@Nullable Window reopened) {
         OffsetDateTime deadline = SeasonMarketAvailability.deadlineFor(type, season);
-        if (reopened && deadline != null && !OffsetDateTime.now(clock).isBefore(deadline)) {
-            return null;
+        if (reopened != null && deadline != null && !OffsetDateTime.now(clock).isBefore(deadline)) {
+            return reopened.closesAt();
         }
         return deadline;
     }
