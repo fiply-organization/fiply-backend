@@ -114,6 +114,10 @@ public class User {
         this.loginGenerated = false;
     }
 
+    public void renameByAdmin(String login) {
+        this.login = login;
+    }
+
     public OffsetDateTime loginChangeableFrom(Duration interval, OffsetDateTime now) {
         if (loginChangedAt == null) {
             return null;

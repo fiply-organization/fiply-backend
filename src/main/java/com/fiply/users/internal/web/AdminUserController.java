@@ -8,6 +8,7 @@ import com.fiply.users.internal.AdminUserStats;
 import com.fiply.users.internal.AdminUserView;
 import com.fiply.users.internal.domain.UserGlobalRole;
 import com.fiply.users.internal.port.CurrentUserPort;
+import com.fiply.users.internal.web.dto.ChangeLoginRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -100,6 +101,25 @@ class AdminUserController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void reinstate(@Parameter(description = "Account id") @PathVariable UUID userId) {
         adminAccountService.reinstate(userId);
+    }
+
+    @Operation(summary = "Change a player's nickname",
+            description = "For a nickname that breaks the rules. The same characters and the same uniqueness, "
+                    + "capitals aside, as the player's own change, but without the 30-day wait, and it does not "
+                    + "start one: the player can pick another name at once. A still generated nickname stays "
+                    + "counted as not chosen, so the player is asked to choose one as before.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "Validation failed"),
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin"),
+            @ApiResponse(responseCode = "404", description = "No such account"),
+            @ApiResponse(responseCode = "409", description = "The nickname is taken, or \"reason\" OWN_ACCOUNT, "
+                    + "ADMIN_ACCOUNT or ACCOUNT_DELETED")
+    })
+    @PutMapping("/users/{userId}/login")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void rename(@Parameter(description = "Account id") @PathVariable UUID userId,
+                @Valid @RequestBody ChangeLoginRequest request) {
+        adminAccountService.rename(userId, request.login());
     }
 
     @Operation(summary = "Delete an account",

@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -123,6 +124,50 @@ class AdminGroupController {
     void removeMember(@Parameter(description = "Group id") @PathVariable UUID groupId,
                       @Parameter(description = "Account id") @PathVariable UUID userId) {
         commandService.adminRemoveMember(groupId, userId);
+    }
+
+    @Operation(summary = "Set a group's own limits",
+            description = "Overrides the standard member and competition limits for this group alone; a null "
+                    + "field puts the standard one back. A limit below what the group already has removes "
+                    + "nobody and drops nothing: it only stops the group from growing, as the standard limits do. "
+                    + "Every player-facing view of the group reports the limit in force.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "A limit below 1 or above its ceiling"),
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin"),
+            @ApiResponse(responseCode = "404", description = "No such group")
+    })
+    @PutMapping("/groups/{groupId}/limits")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void setLimits(@Parameter(description = "Group id") @PathVariable UUID groupId,
+                   @Valid @RequestBody AdminGroupLimitsRequest request) {
+        commandService.adminSetLimits(groupId, request.memberLimit(), request.competitionLimit());
+    }
+
+    @Operation(summary = "Make a member the group's owner",
+            description = "The owner's hand-over without the owner: the current owner stays in the group as a "
+                    + "member. Naming the current owner changes nothing.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "userId is missing"),
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin"),
+            @ApiResponse(responseCode = "404", description = "No such group"),
+            @ApiResponse(responseCode = "422", description = "The player is not in this group")
+    })
+    @PutMapping("/groups/{groupId}/owner")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void handOver(@Parameter(description = "Group id") @PathVariable UUID groupId,
+                  @Valid @RequestBody HandOverRequest request) {
+        commandService.adminHandOver(groupId, request.userId());
+    }
+
+    @Operation(summary = "Give a group a new invite code",
+            description = "The old code stops working at once; members stay. For a code that leaked.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin"),
+            @ApiResponse(responseCode = "404", description = "No such group")
+    })
+    @PostMapping("/groups/{groupId}/invite-code")
+    InviteCodeView rotateInviteCode(@Parameter(description = "Group id") @PathVariable UUID groupId) {
+        return new InviteCodeView(commandService.adminRotateInviteCode(groupId));
     }
 
     @Operation(summary = "Groups in numbers")

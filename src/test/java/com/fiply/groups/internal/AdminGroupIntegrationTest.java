@@ -1,6 +1,7 @@
 package com.fiply.groups.internal;
 
 import com.fiply.IntegrationTest;
+import com.fiply.groups.internal.domain.MemberRole;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +17,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 @IntegrationTest
 @Sql({"/db/group-crud-seed.sql", "/db/group-limits-seed.sql"})
@@ -99,6 +101,80 @@ class AdminGroupIntegrationTest {
         assertThat(view.memberLimit()).isEqualTo(GroupLimits.MEMBERS);
         assertThatThrownBy(() -> queryService.adminDetail(UUID.randomUUID()))
                 .isInstanceOf(GroupNotFoundException.class);
+    }
+
+    @Test
+    void aGroupsOwnMemberLimitIsTheOneEveryViewReportsAndJoiningObeys() {
+        UUID groupId = groupWithAFriend("ADM Limity");
+        String code = jdbcTemplate.queryForObject("select invite_code from groups where id = ?", String.class, groupId);
+
+        commandService.adminSetLimits(groupId, 2, 7);
+
+        AdminGroupView admin = queryService.adminDetail(groupId);
+        assertThat(admin.memberLimit()).isEqualTo(2);
+        assertThat(admin.competitionLimit()).isEqualTo(7);
+        assertThat(admin.memberLimitOverride()).isEqualTo(2);
+        signedInAs(OWNER);
+        assertThat(queryService.detail(groupId).memberLimit())
+                .as("the owner's own view of the group reports the limit in force, not the standard one")
+                .isEqualTo(2);
+        signedInAs(OUTSIDER);
+        assertThat(queryService.invitation(code, null).full()).isTrue();
+        assertThatThrownBy(() -> commandService.joinByCode(code))
+                .isInstanceOfSatisfying(GroupLimitException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(GroupLimitException.Reason.GROUP_FULL);
+                    assertThat(e.limit()).isEqualTo(2);
+                });
+
+        commandService.adminSetLimits(groupId, null, null);
+
+        AdminGroupView reset = queryService.adminDetail(groupId);
+        assertThat(reset.memberLimit()).isEqualTo(GroupLimits.MEMBERS);
+        assertThat(reset.memberLimitOverride()).isNull();
+        signedInAs(OUTSIDER);
+        commandService.joinByCode(code);
+        assertThat(queryService.adminDetail(groupId).members()).hasSize(3);
+    }
+
+    @Test
+    void aLimitBelowWhatTheGroupHasRemovesNobody() {
+        UUID groupId = groupWithAFriend("ADM Ponad limitem");
+
+        commandService.adminSetLimits(groupId, 1, 1);
+
+        assertThat(queryService.adminDetail(groupId).members())
+                .as("a lower limit only stops growth, the same rule the standard limits follow")
+                .hasSize(2);
+        assertThat(queryService.adminDetail(groupId).leagueApiIds()).containsExactly(LEAGUE);
+    }
+
+    @Test
+    void anAdminMakesAMemberTheOwnerAndTheOldOwnerStays() {
+        UUID groupId = groupWithAFriend("ADM Przekazanie");
+
+        commandService.adminHandOver(groupId, FRIEND);
+        commandService.adminHandOver(groupId, FRIEND);
+
+        assertThat(queryService.adminDetail(groupId).members())
+                .extracting(GroupDetail.Member::userId, GroupDetail.Member::role)
+                .containsExactlyInAnyOrder(
+                        tuple(FRIEND, MemberRole.OWNER),
+                        tuple(OWNER, MemberRole.MEMBER));
+        assertThatThrownBy(() -> commandService.adminHandOver(groupId, OUTSIDER))
+                .isInstanceOf(InvalidGroupException.class);
+    }
+
+    @Test
+    void anAdminGivesAGroupANewInviteCodeAndTheOldOneStopsWorking() {
+        UUID groupId = groupWithAFriend("ADM Nowy kod");
+        String old = jdbcTemplate.queryForObject("select invite_code from groups where id = ?", String.class, groupId);
+
+        String fresh = commandService.adminRotateInviteCode(groupId);
+
+        assertThat(fresh).isNotEqualTo(old);
+        assertThat(queryService.adminDetail(groupId).inviteCode()).isEqualTo(fresh);
+        signedInAs(OUTSIDER);
+        assertThatThrownBy(() -> commandService.joinByCode(old)).isInstanceOf(InvalidInviteCodeException.class);
     }
 
     @Test

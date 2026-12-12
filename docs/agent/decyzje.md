@@ -291,6 +291,15 @@ Sprawdzone, bez zmian w kodzie:
   kod zeruje licznik; w trakcie blokady nawet dobry kod dostaje 429 `TOO_MANY_WRONG_CODES` z `Retry-After`.
   To hamulec, nie zabezpieczenie — kod (8 znaków z 31) i tak jest nie do zgadnięcia.
 - **Wartości limitów dla aplikacji: `GET /api/me/groups/limits`** (per gracz, bo płatne limity będą per gracz).
+- **Admin nadaje grupie własne limity** (decyzja usera 2026-12-13): `PUT /api/admin/groups/{id}/limits`, kolumny
+  `groups.member_limit` / `competition_limit` (V57, `null` = standard z `GroupLimits`). Efektywny limit liczy
+  `GroupLimits.membersOf/competitionsOf(group)` i to on jest w `GroupDetail`, zaproszeniach, `by-code` i odmowach 409.
+  Obniżenie poniżej stanu działa jak wyżej: nikogo nie usuwa, blokuje wzrost. `/api/me/groups/limits` zostaje
+  standardowe (to limity nowej grupy).
+- **Narzędzia admina obok limitów (2026-12-13):** `PUT /api/admin/groups/{id}/owner` (przekazanie bez właściciela,
+  stary zostaje członkiem), `POST /api/admin/groups/{id}/invite-code` (nowy kod), `PUT /api/admin/users/{id}/login`
+  (zmiana nicku: te same reguły i unikalność, **bez** 30-dniowej karencji i bez jej startu; wygenerowany nick nadal
+  liczy się jako niewybrany; nie na kontach ADMIN-ów ani własnym).
 
 ### Rozstrzygnięte 2026-10-19 (decyzja usera) — nie podważaj
 

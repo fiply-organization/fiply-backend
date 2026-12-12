@@ -4066,6 +4066,78 @@
           "response": []
         },
         {
+          "name": "Give a group a new invite code",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/groups/:groupId/invite-code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "groups",
+                ":groupId",
+                "invite-code"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                }
+              ]
+            },
+            "description": "The old code stops working at once; members stay. For a code that leaked.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin\n- **404** No such group"
+          },
+          "response": []
+        },
+        {
+          "name": "Set a group's own limits",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/groups/:groupId/limits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "groups",
+                ":groupId",
+                "limits"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                }
+              ]
+            },
+            "description": "Overrides the standard member and competition limits for this group alone; a null field puts the standard one back. A limit below what the group already has removes nobody and drops nothing: it only stops the group from growing, as the standard limits do. Every player-facing view of the group reports the limit in force.\n\nResponses:\n- **204** No Content\n- **400** A limit below 1 or above its ceiling\n- **403** The caller is not an admin\n- **404** No such group",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberLimit\": 25,\n  \"competitionLimit\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Take a player out of a group",
           "request": {
             "method": "DELETE",
@@ -4132,6 +4204,49 @@
               ]
             },
             "description": "As if they joined with the code, the member limit aside: the owner gets the usual push, the player gets nothing. Adding somebody already in the group changes nothing.\n\nResponses:\n- **204** No Content\n- **403** The caller is not an admin\n- **404** No such group\n- **409** The player has not chosen a nickname yet; \"reason\" is NICKNAME_REQUIRED\n- **422** No such player"
+          },
+          "response": []
+        },
+        {
+          "name": "Make a member the group's owner",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/groups/:groupId/owner",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "groups",
+                ":groupId",
+                "owner"
+              ],
+              "variable": [
+                {
+                  "key": "groupId",
+                  "value": "{{groupId}}",
+                  "description": "Group id"
+                }
+              ]
+            },
+            "description": "The owner's hand-over without the owner: the current owner stays in the group as a member. Naming the current owner changes nothing.\n\nResponses:\n- **204** No Content\n- **400** userId is missing\n- **403** The caller is not an admin\n- **404** No such group\n- **422** The player is not in this group",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"00000000-0000-0000-0000-000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "response": []
         },
@@ -4642,6 +4757,49 @@
               ]
             },
             "description": "Deleted accounts too, anonymised. Every read is logged with who looked at whom.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin\n- **404** No such account"
+          },
+          "response": []
+        },
+        {
+          "name": "Change a player's nickname",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/:userId/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                ":userId",
+                "login"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "Account id"
+                }
+              ]
+            },
+            "description": "For a nickname that breaks the rules. The same characters and the same uniqueness, capitals aside, as the player's own change, but without the 30-day wait, and it does not start one: the player can pick another name at once. A still generated nickname stays counted as not chosen, so the player is asked to choose one as before.\n\nResponses:\n- **204** No Content\n- **400** Validation failed\n- **403** The caller is not an admin\n- **404** No such account\n- **409** The nickname is taken, or \"reason\" OWN_ACCOUNT, ADMIN_ACCOUNT or ACCOUNT_DELETED",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"Anna-Maria\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "response": []
         },

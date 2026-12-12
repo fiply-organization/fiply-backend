@@ -225,6 +225,10 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/admin/health")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/admin/season-markets/unlock")).andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/admin/season-markets/unlock")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/admin/groups/00000000-0000-0000-0000-0000000000a1/limits")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/admin/groups/00000000-0000-0000-0000-0000000000a1/owner")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/admin/groups/00000000-0000-0000-0000-0000000000a1/invite-code")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/admin/users/00000000-0000-0000-0000-0000000000a1/login")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/admin/competitions/2/seasons/2025/bracket-path"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/admin/competitions/2/seasons/2025/bracket-path"))
@@ -324,6 +328,18 @@ class SecurityRulesTest {
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isForbidden());
         mockMvc.perform(put("/api/admin/season-markets/unlock")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/admin/groups/00000000-0000-0000-0000-0000000000a1/limits")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/admin/groups/00000000-0000-0000-0000-0000000000a1/owner")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/admin/groups/00000000-0000-0000-0000-0000000000a1/invite-code")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/admin/users/00000000-0000-0000-0000-0000000000a1/login")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isForbidden());
         mockMvc.perform(delete("/api/admin/competitions/2/seasons/2025/bracket-path")

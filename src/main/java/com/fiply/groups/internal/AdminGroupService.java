@@ -79,7 +79,7 @@ public class AdminGroupService {
     public AdminGroupStats stats() {
         AdminGroupStats counts = jdbcTemplate.queryForObject("""
                         with sizes as (
-                            select g.id, g.created_at,
+                            select g.id, g.created_at, coalesce(g.member_limit, ?) as member_limit,
                                    (select count(*) from group_members m where m.group_id = g.id) as members,
                                    exists (select 1 from group_leagues gl
                                             where gl.group_id = g.id and gl.finished_at is null) as playing
@@ -89,7 +89,7 @@ public class AdminGroupService {
                                count(*) filter (where created_at >= now() - interval '7 days') as last_7,
                                count(*) filter (where created_at >= now() - interval '30 days') as last_30,
                                coalesce(round(avg(members), 2), 0) as average_members,
-                               count(*) filter (where members >= ?) as full_groups,
+                               count(*) filter (where members >= member_limit) as full_groups,
                                count(*) filter (where members = 1) as solo,
                                count(*) filter (where not playing) as without_competition,
                                (select count(distinct user_id) from group_members) as players

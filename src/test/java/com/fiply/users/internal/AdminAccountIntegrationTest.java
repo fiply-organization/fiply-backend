@@ -1,6 +1,8 @@
 package com.fiply.users.internal;
 
 import com.fiply.IntegrationTest;
+import com.fiply.users.internal.domain.User;
+import com.fiply.users.internal.identity.exception.IdentityConflictException;
 import com.fiply.users.internal.domain.UserRepository;
 import com.fiply.users.internal.domain.UserStatus;
 import com.fiply.users.internal.identity.AuthTokens;
@@ -74,6 +76,7 @@ class AdminAccountIntegrationTest {
         }
         SecurityContextHolder.clearContext();
         jdbcTemplate.update("delete from refresh_tokens where user_id = ?", TARGET);
+        jdbcTemplate.update("update users set login = 'adm_target', login_changed_at = null where id = ?", TARGET);
         jdbcTemplate.update("delete from users where id = ?", BANNED);
         suspendedAccounts.clear(BANNED);
     }
@@ -120,6 +123,24 @@ class AdminAccountIntegrationTest {
                         .with(jwt().jwt(token -> token.subject(TARGET.toString()))
                                 .authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void anAdminRenamesAPlayerWithoutStartingTheirWaitAndNeverOntoATakenName() {
+        signedInAs(BOSS);
+
+        adminAccountService.rename(TARGET, "Clean Name");
+
+        User renamed = userRepository.findById(TARGET).orElseThrow();
+        assertThat(renamed.getLogin()).isEqualTo("Clean Name");
+        assertThat(renamed.getLoginChangedAt())
+                .as("the player did not choose this name, so they may pick another one at once")
+                .isNull();
+        assertThatThrownBy(() -> adminAccountService.rename(TARGET, "ADM_BOSS"))
+                .isInstanceOf(IdentityConflictException.class);
+        assertThatThrownBy(() -> adminAccountService.rename(PEER, "Another Name"))
+                .isInstanceOfSatisfying(AdminActionRefusedException.class, e ->
+                        assertThat(e.reason()).isEqualTo(AdminActionRefusedException.Reason.ADMIN_ACCOUNT));
     }
 
     @Test

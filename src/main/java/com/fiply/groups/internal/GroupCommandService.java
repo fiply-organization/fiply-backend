@@ -55,7 +55,7 @@ public class GroupCommandService {
     public UUID createGroup(String name, List<Long> leagueApiIds) {
         String trimmed = requireName(name);
         Set<Long> leagues = leagueApiIds == null ? Set.of() : new LinkedHashSet<>(leagueApiIds);
-        requireCompetitionRoom(leagues.size(), 0);
+        requireCompetitionRoom(GroupLimits.COMPETITIONS, leagues.size(), 0);
         UUID userId = currentUserPort.currentUserId();
         requireNickname(userId);
         requireCreationRoom(userId);
@@ -119,6 +119,31 @@ public class GroupCommandService {
             memberRepository.delete(member);
         }
         group.rotateInviteCode();
+    }
+
+    @Transactional
+    public void adminSetLimits(UUID groupId, Integer memberLimit, Integer competitionLimit) {
+        anyGroup(groupId).changeLimits(memberLimit, competitionLimit);
+    }
+
+    @Transactional
+    public void adminHandOver(UUID groupId, UUID newOwnerId) {
+        Group group = anyGroup(groupId);
+        GroupMember successor = memberRepository.findByGroupAndUserId(group, newOwnerId)
+                .orElseThrow(() -> new InvalidGroupException("Player " + newOwnerId + " is not in this group"));
+        if (successor.isOwner()) {
+            return;
+        }
+        memberRepository.findByGroup(group).stream()
+                .filter(GroupMember::isOwner)
+                .forEach(owner -> owner.changeRole(MemberRole.MEMBER));
+        memberRepository.flush();
+        successor.changeRole(MemberRole.OWNER);
+    }
+
+    @Transactional
+    public String adminRotateInviteCode(UUID groupId) {
+        return anyGroup(groupId).rotateInviteCode();
     }
 
     @Transactional
@@ -213,9 +238,10 @@ public class GroupCommandService {
     }
 
     private void requireRoomFor(Group group) {
-        if (memberRepository.countByGroup(group) >= GroupLimits.MEMBERS) {
-            throw new GroupLimitException(GroupLimitException.Reason.GROUP_FULL, GroupLimits.MEMBERS,
-                    "The group already has " + GroupLimits.MEMBERS + " players");
+        int limit = GroupLimits.membersOf(group);
+        if (memberRepository.countByGroup(group) >= limit) {
+            throw new GroupLimitException(GroupLimitException.Reason.GROUP_FULL, limit,
+                    "The group already has " + limit + " players");
         }
     }
 
@@ -372,7 +398,7 @@ public class GroupCommandService {
         Set<Long> wanted = new LinkedHashSet<>(leagueApiIds);
         List<GroupLeague> active = groupSeasons.activeSeasonsAfterFreezing(group);
         if (guarded) {
-            requireCompetitionRoom(wanted.size(), active.size());
+            requireCompetitionRoom(GroupLimits.competitionsOf(group), wanted.size(), active.size());
         }
         List<GroupLeague> dropped = active.stream()
                 .filter(season -> !wanted.contains(season.getLeagueApiId()))
@@ -395,11 +421,10 @@ public class GroupCommandService {
                 .forEach(leagueApiId -> trackCurrentSeason(group, leagueApiId));
     }
 
-    private static void requireCompetitionRoom(int wanted, int tracked) {
-        if (wanted > GroupLimits.COMPETITIONS && wanted > tracked) {
-            throw new GroupLimitException(GroupLimitException.Reason.COMPETITION_LIMIT_REACHED,
-                    GroupLimits.COMPETITIONS,
-                    "A group plays at most " + GroupLimits.COMPETITIONS + " competitions at a time");
+    private static void requireCompetitionRoom(int limit, int wanted, int tracked) {
+        if (wanted > limit && wanted > tracked) {
+            throw new GroupLimitException(GroupLimitException.Reason.COMPETITION_LIMIT_REACHED, limit,
+                    "This group plays at most " + limit + " competitions at a time");
         }
     }
 

@@ -4,10 +4,12 @@ import com.fiply.users.internal.domain.RefreshTokenRepository;
 import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserGlobalRole;
 import com.fiply.users.internal.domain.UserRepository;
+import com.fiply.users.internal.identity.exception.IdentityConflictException;
 import com.fiply.users.internal.identity.SuspendedAccounts;
 import com.fiply.users.internal.port.CurrentUserPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +46,24 @@ public class AdminAccountService {
         user.reinstate();
         AfterCommit.updateAccountMarker(() -> suspendedAccounts.clear(userId));
         log.info("Admin {} reinstated account {}", currentUserPort.currentUserId(), userId);
+    }
+
+    @Transactional
+    public void rename(UUID userId, String login) {
+        User user = actionableAccount(userId);
+        if (user.getLogin().equals(login)) {
+            return;
+        }
+        if (!user.getLogin().equalsIgnoreCase(login) && userRepository.existsByLogin(login)) {
+            throw new IdentityConflictException("Nickname is already taken");
+        }
+        user.renameByAdmin(login);
+        try {
+            userRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw new IdentityConflictException("Nickname is already taken");
+        }
+        log.info("Admin {} renamed account {}", currentUserPort.currentUserId(), userId);
     }
 
     @Transactional

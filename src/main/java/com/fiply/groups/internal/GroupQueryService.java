@@ -63,8 +63,8 @@ public class GroupQueryService {
                 inPlay,
                 inPlay.isEmpty(),
                 seasons,
-                GroupLimits.MEMBERS,
-                GroupLimits.COMPETITIONS);
+                GroupLimits.membersOf(group),
+                GroupLimits.competitionsOf(group));
     }
 
     @Transactional(readOnly = true)
@@ -81,7 +81,8 @@ public class GroupQueryService {
         List<GroupDetail.TrackedSeason> seasons = seasonsOf(groupId);
         return new AdminGroupView(group.getId(), group.getName(), group.getInviteCode(), group.getCreatedAt(),
                 membersOf(group), activeLeagues(seasons), inPlay(seasons), seasons,
-                GroupLimits.MEMBERS, GroupLimits.COMPETITIONS);
+                GroupLimits.membersOf(group), GroupLimits.competitionsOf(group),
+                group.getMemberLimit(), group.getCompetitionLimit());
     }
 
     private List<GroupDetail.Member> membersOf(Group group) {
@@ -129,7 +130,7 @@ public class GroupQueryService {
                 preview.stream().map(member -> memberPreview(member, profiles)).toList(),
                 inviter == null ? null : memberPreview(inviter, profiles),
                 activeLeagues(seasonsOf(group.getId())), alreadyMember,
-                !alreadyMember && memberCount >= GroupLimits.MEMBERS);
+                !alreadyMember && memberCount >= GroupLimits.membersOf(group));
     }
 
     @Transactional(readOnly = true)
@@ -153,7 +154,7 @@ public class GroupQueryService {
                             : invited.contains(group.getId()) ? GroupInviteOption.State.INVITED
                             : GroupInviteOption.State.INVITABLE;
                     return new GroupInviteOption(group.getId(), group.getName(), inGroup.size(),
-                            GroupLimits.MEMBERS, inGroup.size() >= GroupLimits.MEMBERS, state);
+                            GroupLimits.membersOf(group), inGroup.size() >= GroupLimits.membersOf(group), state);
                 })
                 .toList();
     }
@@ -176,7 +177,7 @@ public class GroupQueryService {
                     Group group = invitation.getGroup();
                     List<UUID> inGroup = members.getOrDefault(group.getId(), List.of());
                     return new WaitingGroupInvitation(group.getId(), group.getName(), inGroup.size(),
-                            GroupLimits.MEMBERS, inGroup.size() >= GroupLimits.MEMBERS,
+                            GroupLimits.membersOf(group), inGroup.size() >= GroupLimits.membersOf(group),
                             inGroup.stream().limit(PREVIEW_SIZE).map(member -> memberPreview(member, profiles))
                                     .toList(),
                             memberPreview(invitation.getInviterId(), profiles),
