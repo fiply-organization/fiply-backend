@@ -119,7 +119,11 @@ class AdminGroupIntegrationTest {
                 .as("the owner's own view of the group reports the limit in force, not the standard one")
                 .isEqualTo(2);
         signedInAs(OUTSIDER);
-        assertThat(queryService.invitation(code, null).full()).isTrue();
+        GroupInvitation invitation = queryService.invitation(code, null);
+        assertThat(invitation.full()).isTrue();
+        assertThat(invitation.memberLimit())
+                .as("the invite link shows the group's own limit, so the app can draw x/limit")
+                .isEqualTo(2);
         assertThatThrownBy(() -> commandService.joinByCode(code))
                 .isInstanceOfSatisfying(GroupLimitException.class, e -> {
                     assertThat(e.reason()).isEqualTo(GroupLimitException.Reason.GROUP_FULL);

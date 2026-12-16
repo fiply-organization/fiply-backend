@@ -222,7 +222,10 @@ class GroupLimitsIntegrationTest {
         String code = inviteCode(groupId);
 
         signedInAs(player(11));
-        assertThat(queryService.invitation(code, null).full()).isTrue();
+        GroupInvitation invitation = queryService.invitation(code, null);
+        assertThat(invitation.full()).isTrue();
+        assertThat(invitation.memberCount()).isEqualTo(10);
+        assertThat(invitation.memberLimit()).isEqualTo(10);
         assertThatThrownBy(() -> commandService.joinByCode(code))
                 .satisfies(e -> refusedFor(e, GroupLimitException.Reason.GROUP_FULL, 10));
 

@@ -108,6 +108,9 @@ class RankEventsIntegrationTest {
     @Autowired
     JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    AdminRankTestPushService testPushService;
+
     @BeforeEach
     void reset() {
         notifications.sent.clear();
@@ -267,5 +270,29 @@ class RankEventsIntegrationTest {
                     assertThat(event.nextStartsOn()).hasToString("2027-07-17");
                     assertThat(ended.getFirst().data()).containsEntry("eventId", String.valueOf(event.id()));
                 });
+    }
+
+    @Test
+    void anAdminCanSendAPlayerOneSamplePushOfEveryRankKindWithoutTouchingTheirRank() {
+        signedInAs(QUIET);
+
+        List<String> types = testPushService.sendEveryKind(PLAYER);
+
+        assertThat(types).containsExactly("RANK_FIRST", "RANK_UP", "RANK_DOWN", "ACT_STARTED", "ACT_ENDING",
+                "ACT_ENDED", "SEASON_ENDED");
+        assertThat(notifications.sent).hasSize(7)
+                .allSatisfy(push -> {
+                    assertThat(push.userId()).isEqualTo(PLAYER);
+                    assertThat(push.category()).isEqualTo(PushCategory.RANKS);
+                    assertThat(push.data()).doesNotContainKey("eventId");
+                });
+        assertThat(sentOfType("RANK_UP").getFirst().richText().bodyArgs()).containsExactly("Diament V", "Fiply Elite");
+        assertThat(sentOfType("ACT_STARTED").getFirst().richText().bodyArgs()).containsExactly("2027", "I", "13.06");
+        assertThat(jdbcTemplate.queryForObject("select count(*) from rank_events where user_id = ?", Long.class, PLAYER))
+                .as("a test push is not rank news").isZero();
+        await().atMost(Duration.ofSeconds(5)).until(() -> jdbcTemplate.queryForObject(
+                "select count(*) from admin_actions where action = 'TEST_RANK_PUSHES' and target_id = ?",
+                Long.class, PLAYER.toString()) == 1);
+        jdbcTemplate.update("delete from admin_actions where action = 'TEST_RANK_PUSHES'");
     }
 }

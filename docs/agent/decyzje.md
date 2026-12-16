@@ -57,10 +57,13 @@ Zastępuje „jesień/wiosna z lipcową przerwą” z 2026-09-29 (niżej) od rok
   poprzedniego aktu (`RANK_ACT_START_AUDIENCE_DAYS`; 1.01.2027 to grudzień 2026); przypomnienie
   (`RANK_ACT_REMINDER_DAYS` = 3 dni przed końcem) i koniec dostają gracze z typem w tym akcie.
 - **Teksty składa aplikacja** (pushTexts v2, `push_v2_rank_*`, `push_v2_act_*`, `push_v2_season_ended`,
-  tabela w `docs/agent/bezpieczenstwo.md`). Ranga w argumencie to gotowa polska nazwa („Srebro 3”, „Mistrz”,
-  „Bez rangi”), akt to „I”/„II”, data „dd.MM”. Przy wersji EN wracamy do tematu.
+  tabela w `docs/agent/bezpieczenstwo.md`). Ranga w argumencie to gotowa polska nazwa, dokładnie taka jak w aplikacji („Srebro III”, „Fiply Elite”,
+  „Bez rangi”; dywizje cyframi rzymskimi od 2026-12-16, prośba Patryka przed buildem 1.0.1), akt to „I”/„II”, data „dd.MM”. Przy wersji EN wracamy do tematu.
 - **Pushe rang tylko na `pushTexts >= 3`.** Teksty są natywnie w buildzie; obecne buildy (iOS 4, Android 9) pokazałyby
   surowy klucz, więc nie dostają nic (ani starych kluczy). Nowy build wysyła `pushTexts: 3`. Modal (`/rank/events`) działa wszędzie.
+- **Testowe pushe rang** (2026-12-16): `POST /api/admin/users/{userId}/test-pushes/ranks` wysyła graczowi po jednym
+  pushu każdego rodzaju (pierwsza ranga, awans, spadek, start, przypomnienie, koniec aktu, koniec sezonu) ze zmyślonymi
+  rangami; niczego nie zapisuje w rangach, więc pushe nie mają `eventId`. Ślad zostaje w dzienniku admina.
 
 ### Rozstrzygnięte: blokowanie (2026-12-06, wymóg Apple 1.2, decyzja usera) — nie podważaj
 

@@ -5545,6 +5545,36 @@
           "response": []
         },
         {
+          "name": "Send a player one sample push of every rank and act kind",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/:userId/test-pushes/ranks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "users",
+                ":userId",
+                "test-pushes",
+                "ranks"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "For checking the texts on a phone: first rank, promotion, demotion, act started, act ending, act ended and season ended, with made-up ranks and the dates of the next season with acts. Nothing about the player's rank changes and no rank news is stored, so the pushes carry no eventId. They reach only the player's devices whose build knows the rank texts (pushTexts 3 or more) and only with rank notifications switched on.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
           "name": "A player's warnings",
           "request": {
             "method": "GET",
