@@ -13,6 +13,8 @@ public record GroupInvitation(
         UUID groupId,
         String name,
         @Schema(description = "How many players are in the group, owner included") long memberCount,
+        @Schema(description = "The most players the group may have, its own limit when it has one; "
+                + "null would mean no limit") @Nullable Integer memberLimit,
         @Schema(description = "The first few members by join date, oldest first, the same as "
                 + "GroupInfo.memberPreview. Never more than three; memberCount is the whole group")
         List<GroupMemberPreview> memberPreview,

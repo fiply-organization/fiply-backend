@@ -256,7 +256,7 @@ class NotificationDeliveryIntegrationTest {
         registrationService.register(OLD_BUILD_TOKEN, DevicePlatform.IOS, PushTexts.RICH);
 
         notifications.send(List.of(PushMessage.richOnly(PLAYER, PushCategory.RANKS, PushText.of(
-                "push_v2_rank_first_title", List.of("Srebro 3"), "push_v2_rank_first_body", List.of("Srebro 3")),
+                "push_v2_rank_first_title", List.of("Srebro III"), "push_v2_rank_first_body", List.of("Srebro III")),
                 Map.of()).requiringPushTexts(PushTexts.RANKS)));
 
         assertThat(pushSender.sent)

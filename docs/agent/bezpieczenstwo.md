@@ -399,7 +399,7 @@ tytułu jako `title_loc_args` (Android) i `title-loc-args` (iOS). Klucze `push_v
 | `push_v2_lineups_title` / `_body` | gospodarze, goście |
 | `push_v2_corrected_title` | — |
 | `push_v2_corrected_body` | gospodarze, gole gospodarzy, gole gości, goście, punkty |
-| `push_v2_rank_first_title` / `_body` | ranga („Srebro 3”) |
+| `push_v2_rank_first_title` / `_body` | ranga („Srebro III”, najwyższa „Fiply Elite”) |
 | `push_v2_rank_up_title` / `_body`, `push_v2_rank_down_title` / `_body` | ranga poprzednia, ranga nowa |
 | `push_v2_act_started_title` / `_body` | rok, akt („I”/„II”), ostatni dzień aktu („13.06”) |
 | `push_v2_act_ending_title` / `_body` | rok, akt, liczba dni do końca, ostatni dzień aktu |

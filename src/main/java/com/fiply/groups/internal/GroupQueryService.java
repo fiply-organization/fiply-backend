@@ -126,11 +126,12 @@ public class GroupQueryService {
         Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(
                 inviter == null ? preview : Stream.concat(preview.stream(), Stream.of(inviter)).distinct().toList());
         long memberCount = memberRepository.countByGroup(group);
-        return new GroupInvitation(group.getId(), group.getName(), memberCount,
+        int memberLimit = GroupLimits.membersOf(group);
+        return new GroupInvitation(group.getId(), group.getName(), memberCount, memberLimit,
                 preview.stream().map(member -> memberPreview(member, profiles)).toList(),
                 inviter == null ? null : memberPreview(inviter, profiles),
                 activeLeagues(seasonsOf(group.getId())), alreadyMember,
-                !alreadyMember && memberCount >= GroupLimits.membersOf(group));
+                !alreadyMember && memberCount >= memberLimit);
     }
 
     @Transactional(readOnly = true)
