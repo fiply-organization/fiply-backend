@@ -120,6 +120,8 @@ z powrotem na `/assets` — pętla.
 **Usunięte strony to 410, nie 301 na stronę główną** (2026-12-09, SEO): strony o Złotej Piłce (`@gone`) dostają
 stronę 404 z kodem 410, bo masowe 301 na `/` Google traktuje jak miękkie 404 i długo trzyma te adresy w indeksie.
 Kolejna usunięta strona bez tematycznego odpowiednika trafia do tego samego matchera.
+`/lewandowski-zlota-pilka-2020` wyszła z `@gone` (2026-12-16): petycja wraca jako artykuł fiply-web pod tym samym
+adresem. Zmianę Caddyfile wdrażaj dopiero, gdy strona jest już na fiply-web.
 
 **Health z zewnątrz (2026-10-19): `GET|HEAD /api/health`.** `/actuator` nie wychodzi przez Caddy (proxy tylko
 `/api/*`), więc monitory spoza serwera (UptimeRobot, darmowy plan wysyła wyłącznie HEAD) pytają

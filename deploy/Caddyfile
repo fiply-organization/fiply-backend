@@ -34,7 +34,7 @@
 
 	redir /sitemap.xml /sitemap-index.xml 301
 
-	@gone path /zlota-pilka-2027 /lewandowski-zlota-pilka-2020 /en/ballon-dor-2027 /en/lewandowski-ballon-dor-2020
+	@gone path /zlota-pilka-2027 /en/ballon-dor-2027 /en/lewandowski-ballon-dor-2020
 	handle @gone {
 		root * /srv/web
 		@goneEn path /en/*
