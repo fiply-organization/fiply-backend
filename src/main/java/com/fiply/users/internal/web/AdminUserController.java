@@ -3,6 +3,7 @@ package com.fiply.users.internal.web;
 import com.fiply.users.internal.AdminAccountService;
 import com.fiply.users.internal.AdminRoleService;
 import com.fiply.users.internal.AdminUserPage;
+import com.fiply.users.internal.AdminUserSeries;
 import com.fiply.users.internal.AdminUserService;
 import com.fiply.users.internal.AdminUserStats;
 import com.fiply.users.internal.AdminUserView;
@@ -24,6 +25,7 @@ import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,6 +38,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -218,6 +221,23 @@ class AdminUserController {
     @GetMapping("/stats/users")
     AdminUserStats stats() {
         return adminUserService.stats();
+    }
+
+    @Operation(summary = "Accounts over a range of days",
+            description = "Sign-ups per day between from and to, both included, counted in the site's display zone, "
+                    + "and how the accounts split today. Without from the range is the last 30 days; to never lies "
+                    + "past today, and a range longer than 731 days keeps its last 731.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "A date is not YYYY-MM-DD"),
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin")
+    })
+    @GetMapping("/stats/users/series")
+    AdminUserSeries series(
+            @Parameter(description = "First day", example = "2026-11-01")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @Parameter(description = "Last day", example = "2026-11-30")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return adminUserService.series(from, to);
     }
 
     @Schema(description = "The role to set, confirmed with the calling admin's code.")

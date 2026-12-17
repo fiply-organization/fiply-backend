@@ -85,6 +85,11 @@ składa je u siebie, więc żaden moduł nie dostaje nowej zależności: `users`
 `/api/admin/stats/users`; `groups` → `/api/admin/groups/**` i `/api/admin/stats/groups`; `predictions` →
 `/api/admin/stats/predictions`; `notifications` → `/api/admin/stats/push`; `config` → `/api/admin/jobs`
 (wszystkie joby z tabeli `shedlock`, bo ta jest infrastrukturą, nie danymi modułu).
+Analityka panelu (2026-12-17) to `/api/admin/stats/{users,groups,predictions}/series?from&to` — każdy moduł liczy
+swoje dni w `app.display-zone` z żywych tabel (nic nie jest przycinane, więc historia sięga pierwszego konta), a zakres
+normalizuje wspólny `shared.StatsRange` (domyślnie 30 dni, `to` najdalej dziś, najwyżej 731 dni). Wszystkie typy gracza:
+`GET /api/admin/users/{id}/bets` (`predictions`). Dziennik `admin_actions` nie ma retencji; `GET /api/admin/audit` filtruje
+też po `action`, `since`, `until`.
 
 **Reguła kierunku, gdy endpoint katalogowy zaczyna znać usera:** `football` zależy wyłącznie
 od `shared`, więc nie odfiltruje niczego po typach ani grupach. Taki endpoint **przenosi się

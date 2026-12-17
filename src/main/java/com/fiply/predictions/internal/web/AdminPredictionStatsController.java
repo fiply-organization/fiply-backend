@@ -1,13 +1,21 @@
 package com.fiply.predictions.internal.web;
 
+import com.fiply.predictions.internal.AdminPredictionSeries;
+import com.fiply.predictions.internal.AdminPredictionSeriesService;
 import com.fiply.predictions.internal.AdminPredictionStats;
 import com.fiply.predictions.internal.AdminPredictionStatsService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
 
 @Tag(name = "Admin", description = "Back-office endpoints; ADMIN role only.")
 @RestController
@@ -15,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 class AdminPredictionStatsController {
 
     private final AdminPredictionStatsService statsService;
+    private final AdminPredictionSeriesService seriesService;
 
     @Operation(summary = "Predictions and settlement in numbers",
             description = "Bets still unsettled three hours after kickoff point at a sync or settlement problem.")
@@ -22,5 +31,24 @@ class AdminPredictionStatsController {
     @GetMapping("/api/admin/stats/predictions")
     AdminPredictionStats stats() {
         return statsService.stats();
+    }
+
+    @Operation(summary = "Predictions over a range of days",
+            description = "Bets placed, players, newcomers, settlements and points per day between from and to, "
+                    + "both included, counted in the site's display zone, with the range split by bet type, "
+                    + "outcome, competition, hour, weekday and time before kickoff, and its top players and "
+                    + "matches. Without from the range is the last 30 days; to never lies past today, and a range "
+                    + "longer than 731 days keeps its last 731.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "A date is not YYYY-MM-DD"),
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin")
+    })
+    @GetMapping("/api/admin/stats/predictions/series")
+    AdminPredictionSeries series(
+            @Parameter(description = "First day", example = "2026-11-01")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @Parameter(description = "Last day", example = "2026-11-30")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return seriesService.series(from, to);
     }
 }

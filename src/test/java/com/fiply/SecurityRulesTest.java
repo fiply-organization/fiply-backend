@@ -446,7 +446,10 @@ class SecurityRulesTest {
     void adminPanelEndpoints_areForAdminsOnly() throws Exception {
         List<String> reads = List.of("/api/admin/users", "/api/admin/stats/users", "/api/admin/groups",
                 "/api/admin/stats/groups", "/api/admin/stats/predictions", "/api/admin/stats/push",
-                "/api/admin/jobs");
+                "/api/admin/jobs", "/api/admin/stats/users/series", "/api/admin/stats/groups/series",
+                "/api/admin/stats/predictions/series?from=2026-11-01&to=2026-11-30",
+                "/api/admin/users/" + UUID.randomUUID() + "/bets",
+                "/api/admin/audit?action=SUSPEND&since=2026-12-01T00:00:00Z&until=2027-01-01T00:00:00Z");
         for (String path : reads) {
             mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
             mockMvc.perform(get(path).with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
