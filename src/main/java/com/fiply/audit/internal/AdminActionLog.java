@@ -43,6 +43,12 @@ public class AdminActionLog {
 
     @Transactional(readOnly = true)
     public Page search(String targetType, String targetId, UUID adminId, int offset, int limit) {
+        return search(targetType, targetId, adminId, null, null, null, offset, limit);
+    }
+
+    @Transactional(readOnly = true)
+    public Page search(String targetType, String targetId, UUID adminId, String action, OffsetDateTime since,
+                       OffsetDateTime until, int offset, int limit) {
         StringBuilder where = new StringBuilder(" where true");
         List<Object> params = new ArrayList<>();
         if (targetType != null && !targetType.isBlank()) {
@@ -56,6 +62,18 @@ public class AdminActionLog {
         if (adminId != null) {
             where.append(" and admin_id = ?");
             params.add(adminId);
+        }
+        if (action != null && !action.isBlank()) {
+            where.append(" and action = ?");
+            params.add(action.trim());
+        }
+        if (since != null) {
+            where.append(" and acted_at >= ?");
+            params.add(since);
+        }
+        if (until != null) {
+            where.append(" and acted_at < ?");
+            params.add(until);
         }
         long total = Objects.requireNonNull(jdbcTemplate.queryForObject(
                 "select count(*) from admin_actions" + where, Long.class, params.toArray()));

@@ -1,5 +1,7 @@
 package com.fiply.predictions.internal.web;
 
+import com.fiply.predictions.internal.AdminPlayerBet;
+import com.fiply.predictions.internal.AdminPlayerBetService;
 import com.fiply.predictions.internal.PredictionHistory;
 import com.fiply.predictions.internal.PredictionQueryService;
 import com.fiply.predictions.internal.SeasonMarketRow;
@@ -27,6 +29,7 @@ import java.util.UUID;
 class AdminPlayerPredictionsController {
 
     private final PredictionQueryService queryService;
+    private final AdminPlayerBetService betService;
     private final SeasonMarketService seasonMarketService;
 
     @Operation(summary = "A player's match bets",
@@ -50,6 +53,16 @@ class AdminPlayerPredictionsController {
                               @Parameter(description = "Cursor from the previous page")
                               @RequestParam(required = false) String cursor) {
         return queryService.historyOf(userId, leagueApiId, season, started, limit, cursor);
+    }
+
+    @Operation(summary = "Every bet of a player",
+            description = "All the player's match bets and season-long picks, one row per bet as stored, newest "
+                    + "match first, open bets included, with the match, the pick named for reading and the "
+                    + "settlement. A pick of nobody reads NOBODY. An unknown account reads as an empty list.")
+    @ApiResponse(responseCode = "403", description = "The caller is not an admin")
+    @GetMapping("/bets")
+    List<AdminPlayerBet> bets(@Parameter(description = "Account id") @PathVariable UUID userId) {
+        return betService.betsOf(userId);
     }
 
     @Operation(summary = "A player's season-long picks, per competition",

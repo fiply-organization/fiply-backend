@@ -1,6 +1,8 @@
 package com.fiply.groups.internal.web;
 
 import com.fiply.groups.internal.AdminGroupPage;
+import com.fiply.groups.internal.AdminGroupSeries;
+import com.fiply.groups.internal.AdminGroupSeriesService;
 import com.fiply.groups.internal.AdminGroupService;
 import com.fiply.groups.internal.AdminGroupStats;
 import com.fiply.groups.internal.AdminGroupView;
@@ -16,6 +18,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,6 +31,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Tag(name = "Admin", description = "Back-office endpoints; ADMIN role only.")
@@ -37,6 +41,7 @@ import java.util.UUID;
 class AdminGroupController {
 
     private final AdminGroupService adminGroupService;
+    private final AdminGroupSeriesService adminGroupSeriesService;
     private final GroupQueryService queryService;
     private final GroupCommandService commandService;
 
@@ -205,5 +210,22 @@ class AdminGroupController {
     @GetMapping("/stats/groups")
     AdminGroupStats stats() {
         return adminGroupService.stats();
+    }
+
+    @Operation(summary = "Groups over a range of days",
+            description = "Groups created and players joining per day between from and to, both included, counted "
+                    + "in the site's display zone, and how big the groups are today. Without from the range is the "
+                    + "last 30 days; to never lies past today, and a range longer than 731 days keeps its last 731.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "A date is not YYYY-MM-DD"),
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin")
+    })
+    @GetMapping("/stats/groups/series")
+    AdminGroupSeries series(
+            @Parameter(description = "First day", example = "2026-11-01")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @Parameter(description = "Last day", example = "2026-11-30")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return adminGroupSeriesService.series(from, to);
     }
 }

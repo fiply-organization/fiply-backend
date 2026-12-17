@@ -1,5 +1,6 @@
 package com.fiply.users.internal;
 
+import com.fiply.shared.StatsRange;
 import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserIdentity;
 import com.fiply.users.internal.domain.UserIdentityRepository;
@@ -18,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -90,6 +92,76 @@ public class AdminUserService {
         return new AdminUserStats(counts.get("accounts"), counts.get("withoutNickname"), counts.get("suspended"),
                 counts.get("deleted"), counts.get("admins"),
                 sinceDay(days, today), sinceDay(days, today.minusDays(6)), sinceDay(days, first), days);
+    }
+
+    @Transactional(readOnly = true)
+    public AdminUserSeries series(LocalDate from, LocalDate to) {
+        StatsRange range = StatsRange.of(from, to, LocalDate.now(clock.withZone(ZoneId.of(displayZone))));
+        Map<LocalDate, AdminUserSeries.Day> perDay = new HashMap<>();
+        jdbcTemplate.query("""
+                        select (created_at at time zone ?)::date as day,
+                               count(*) as sign_ups,
+                               count(*) filter (where signup_client = 'ANDROID') as android,
+                               count(*) filter (where signup_client = 'IOS') as ios,
+                               count(*) filter (where signup_client = 'WEB') as web
+                        from users
+                        where created_at >= (?::date)::timestamp at time zone ?
+                          and created_at < (?::date)::timestamp at time zone ?
+                        group by 1
+                        """,
+                row -> {
+                    LocalDate day = row.getObject("day", LocalDate.class);
+                    long signUps = row.getLong("sign_ups");
+                    long android = row.getLong("android");
+                    long ios = row.getLong("ios");
+                    long web = row.getLong("web");
+                    perDay.put(day, new AdminUserSeries.Day(day, signUps, android, ios, web,
+                            signUps - android - ios - web));
+                }, displayZone, range.from(), displayZone, range.endExclusive(), displayZone);
+        long before = Objects.requireNonNull(jdbcTemplate.queryForObject(
+                "select count(*) from users where created_at < (?::date)::timestamp at time zone ?",
+                Long.class, range.from(), displayZone));
+        AdminUserSeries.LastSeen lastSeen = jdbcTemplate.queryForObject("""
+                        select count(*) filter (where last_seen_at >= now() - interval '1 day') as day,
+                               count(*) filter (where last_seen_at < now() - interval '1 day'
+                                   and last_seen_at >= now() - interval '7 days') as week,
+                               count(*) filter (where last_seen_at < now() - interval '7 days'
+                                   and last_seen_at >= now() - interval '30 days') as month,
+                               count(*) filter (where last_seen_at < now() - interval '30 days'
+                                   and last_seen_at >= now() - interval '90 days') as quarter,
+                               count(*) filter (where last_seen_at < now() - interval '90 days') as older,
+                               count(*) filter (where last_seen_at is null) as never
+                        from users
+                        where status <> 'DELETED'
+                        """,
+                (row, rowNum) -> new AdminUserSeries.LastSeen(row.getLong("day"), row.getLong("week"),
+                        row.getLong("month"), row.getLong("quarter"), row.getLong("older"), row.getLong("never")));
+        return new AdminUserSeries(range.from(), range.to(), before,
+                range.days().stream()
+                        .map(day -> perDay.getOrDefault(day, new AdminUserSeries.Day(day, 0, 0, 0, 0, 0)))
+                        .toList(),
+                segments("""
+                        select i.provider as key, count(distinct u.id) as accounts
+                        from users u join user_identities i on i.user_id = u.id
+                        where u.status <> 'DELETED'
+                        group by 1 order by 2 desc
+                        """),
+                segments("""
+                        select language as key, count(*) as accounts
+                        from users where status <> 'DELETED'
+                        group by 1 order by 2 desc
+                        """),
+                segments("""
+                        select coalesce(last_seen_client, 'NONE') as key, count(*) as accounts
+                        from users where status <> 'DELETED'
+                        group by 1 order by 2 desc
+                        """),
+                lastSeen);
+    }
+
+    private List<AdminUserSeries.Segment> segments(String sql) {
+        return jdbcTemplate.query(sql,
+                (row, rowNum) -> new AdminUserSeries.Segment(row.getString("key"), row.getLong("accounts")));
     }
 
     private static long sinceDay(List<AdminUserStats.SignUpDay> days, LocalDate from) {
