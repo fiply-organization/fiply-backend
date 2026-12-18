@@ -65,6 +65,7 @@ public class RankLadderQueryService {
                 profile == null ? null : profile.avatar(),
                 spot.tier(),
                 new RankLadder.Progress(spot.progress(), spot.progressTarget()),
+                spot.eliteScore(),
                 spot.accuracy(),
                 spot.position(),
                 spot.placeInTier(),

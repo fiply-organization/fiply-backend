@@ -13,6 +13,32 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
 **zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
 
+### Rozstrzygnięte: Fiply Elite jako pula z dziennym top 100 (2026-12-18, K172, decyzja usera i Patryka) — nie podważaj
+
+Zastępuje „`MASTER` to sufit z paskiem najwyżej 100” z 2026-09-29 (niżej). Model jak Master/Challenger w LoL-u.
+
+- **Pula.** Kto zapełni pasek Diamentu V, nie awansuje od razu: wchodzi do puli (`player_rank_seasons.elite_points`,
+  V64; `null` = poza pulą). Pasek stoi na 100, a te same kroki co dotąd idą na **wynik Elite bez limitu**, od 0.
+  Krok w puli liczy się z oczekiwaną formą `MASTER` (`w_25`), także przed wejściem do Elite, żeby cała pula
+  ścigała się po tych samych zasadach. Wejście do puli daje tarczę 8 typów.
+- **Codziennie o 10:00 czasu Warszawy** (`app.rank.elite-cron`, job `ranks.elite-cut`) najlepsze `elite-size` (100)
+  osób z puli jednego sportu to `MASTER`, reszta puli to Diament V. Kolejność: wynik (zaokrąglony w dół), skuteczność,
+  `user_id`. W przerwie między aktami cięcia nie ma. Każde przejście przez granicę to wiersz `rank_elite_cuts`
+  (decyzja + chwila), a przeliczenie od zera odtwarza go w kolejności z typami (`RankEngine.EliteCut`), więc stan
+  dalej jest wynikiem replayu. Cięcie, które trafia gracza poza pulą (np. po korekcie typu), jest ignorowane.
+- **Wypadnięcie z setki** (ktoś przegonił) = `DEMOTED` + push `rank_down`, ale wynik zostaje i gracz zostaje w puli;
+  wraca, gdy przy następnym cięciu znowu jest w setce. Wejście = `PROMOTED` + `rank_up` („Diament V” → „Fiply Elite”).
+  Wejście do Elite też daje tarczę 8 typów.
+- **Wynik poniżej 0** (słabe typy) wyrzuca z puli od razu, nie czekając na 10:00: Diament V z paskiem 75, a z Elite
+  dodatkowo `DEMOTED`. Tarcza trzyma wynik na 0.
+- **Akty:** pula i wynik **nie przechodzą** z aktu I do aktu II. Nowy akt zaczyna się bez puli, a ranga spada
+  o dwa szczeble jak każda inna (z `MASTER` do Diamentu IV), więc każdy akt to nowy wyścig o top 100.
+- **Kontrakt:** `RankView` dostał `position` (miejsce w swojej dywizji wśród wszystkich graczy sportu, jak `placeInTier`;
+  w `MASTER` miejsce w Elite), `eliteScore` (w puli i w `MASTER`), `aboveScore` (`MASTER`: wynik osoby o miejsce wyżej,
+  `null` dla 1.), `leadOverSecond` (1. miejsce: przewaga nad 2.) i `eliteCutScore` (Diament V w puli: wynik ostatniego
+  w pełnej Elite, `null`, gdy jest wolne miejsce). Wiersz drabinki dostał `eliteScore`. W drabince i w `position`
+  wynik Elite porządkuje `MASTER` i Diament V z pełnym paskiem. `legend-bar-cap` usunięty.
+
 ### Rozstrzygnięte: sezon rang w dwóch aktach (2026-12-10, decyzja usera i Patryka) — nie podważaj
 
 Zastępuje „jesień/wiosna z lipcową przerwą” z 2026-09-29 (niżej) od roku 2027; jesień 2026 kończy się po staremu 31.12.
@@ -967,7 +993,7 @@ w `ranks` (`RankEngine`, `RankCalendar`, `RankService`), a każda liczba jest w 
 - **Awans przy 100** → wyższa dywizja z paskiem 0 i **tarczą na 8 typów** (w tym czasie pasek poniżej zera
   zatrzymuje się na 0). **Spadek poniżej 0** → niższa dywizja z paskiem 75, żeby jeden słabszy dzień nie
   odbijał gracza w tę i z powrotem. Brąz 1 to dno (pasek stoi na 0), `MASTER` (u analityka „Legenda”) to
-  sufit z paskiem najwyżej 100.
+  sufit z paskiem najwyżej 100 (od 2026-12-18 pula z dziennym top 100, „Rozstrzygnięte: Fiply Elite” wyżej).
 - **Sezony rang** (do 2026; od 2027 akty — „Rozstrzygnięte 2026-12-10” wyżej): jesień 1.08–31.12, wiosna 1.01–30.06, **lipiec to przerwa** (karta pokazuje zakończoną
   wiosnę z `season.running = false`). Wiosna wydłuża się do dnia finału turnieju z `extending-league-ids`
   (1, 4, 9: mundial, Euro, Copa América), najdalej do 31.07 — inaczej mundial grałby się w przerwie. Każdy

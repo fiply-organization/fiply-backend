@@ -12,7 +12,7 @@ public interface RankLadderApi {
     record LadderPage(String seasonKey, int total, int start, List<LadderEntry> entries) {
     }
 
-    record LadderEntry(UUID userId, RankTier tier, int progress, int progressTarget, Double accuracy, int position,
-                       int placeInTier) {
+    record LadderEntry(UUID userId, RankTier tier, int progress, int progressTarget, Integer eliteScore,
+                       Double accuracy, int position, int placeInTier) {
     }
 }

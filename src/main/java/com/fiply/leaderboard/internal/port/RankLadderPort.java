@@ -15,7 +15,7 @@ public interface RankLadderPort {
     record Slice(String seasonKey, int total, int start, List<Spot> spots) {
     }
 
-    record Spot(UUID userId, RankTier tier, int progress, int progressTarget, Double accuracy, int position,
-                int placeInTier) {
+    record Spot(UUID userId, RankTier tier, int progress, int progressTarget, Integer eliteScore, Double accuracy,
+                int position, int placeInTier) {
     }
 }

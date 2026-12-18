@@ -31,6 +31,9 @@ public record RankLadder(
             RankTier tier,
             @Schema(description = "The bar the player's rank card shows: out of 100 when ranked, settled bets "
                     + "out of 15 while unranked (out of 1 in act 2 after a ranked act 1)") Progress progress,
+            @Schema(description = "Uncapped Fiply Elite score, the same number as RankView.eliteScore: set on MASTER "
+                    + "rows and on Diamond V rows of players in the Fiply Elite pool, null otherwise. It orders "
+                    + "both tiers", example = "312") @Nullable Integer eliteScore,
             @Schema(description = "Accuracy over the rank window (the latest settled match bets of the season, as many "
                     + "as the rank card's windowSize), 0..1, the one the rank card shows; null before the first one", example = "0.31") @Nullable Double accuracy,
             @Schema(description = "Place on the whole ladder in this scope, 1-based", example = "42") int position,

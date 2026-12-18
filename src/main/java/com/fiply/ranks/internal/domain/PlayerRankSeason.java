@@ -48,6 +48,9 @@ public class PlayerRankSeason {
     @Column(nullable = false)
     private double bar;
 
+    @Column(name = "elite_points")
+    private Double elitePoints;
+
     @Column(name = "shield_left", nullable = false)
     private int shieldLeft;
 
@@ -90,6 +93,7 @@ public class PlayerRankSeason {
         this.tier = snapshot.tier();
         this.tierIndex = snapshot.tierIndex();
         this.bar = snapshot.bar();
+        this.elitePoints = snapshot.elitePoints();
         this.shieldLeft = snapshot.shieldLeft();
         this.betsSincePlacement = snapshot.betsSincePlacement();
         this.accuracy = snapshot.accuracy();
@@ -101,8 +105,8 @@ public class PlayerRankSeason {
         this.updatedAt = now;
     }
 
-    public record Snapshot(int settledCount, RankTier tier, int tierIndex, double bar, int shieldLeft,
-                           int betsSincePlacement, Double accuracy, Double formZ, RankTier peakTier,
+    public record Snapshot(int settledCount, RankTier tier, int tierIndex, double bar, Double elitePoints,
+                           int shieldLeft, int betsSincePlacement, Double accuracy, Double formZ, RankTier peakTier,
                            OffsetDateTime changedAt, OffsetDateTime lastSettledAt, UUID lastBetId) {
     }
 }

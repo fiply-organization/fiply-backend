@@ -26,9 +26,13 @@ class RankEngineTest {
     }
 
     static RankProperties properties(double targetMin) {
+        return properties(targetMin, 100);
+    }
+
+    static RankProperties properties(double targetMin, int eliteSize) {
         return new RankProperties(50, 15,
                 Map.of(BetType.EXACT_SCORE, 2900, BetType.SCORER, 3200, BetType.ASSIST, 1800, BetType.CARDS, 5400),
-                targetMin, 0.9, 4.0, 0.5, 1.0, 100, 0.5, RankTier.GOLD_5, 50, 75, 8, 100, 2,
+                targetMin, 0.9, 4.0, 0.5, 1.0, 100, 0.5, RankTier.GOLD_5, 50, 75, 8, eliteSize, 2,
                 new RankProperties.Season("Europe/Warsaw", Duration.ofDays(4), "0 30 5 * * *", "06-13", 106L, "07-17",
                         "12-20"));
     }
@@ -47,11 +51,20 @@ class RankEngineTest {
     }
 
     private RankEngine.Result replay(RankProperties properties) {
-        return new RankEngine(properties).replay(List.copyOf(bets), WARSAW, null);
+        return new RankEngine(properties).replay(List.copyOf(bets), WARSAW, null, List.of());
+    }
+
+    private RankEngine.Result replay(RankProperties properties, RankEngine.EliteCut... cuts) {
+        return new RankEngine(properties).replay(List.copyOf(bets), WARSAW, null, List.of(cuts));
+    }
+
+    private RankEngine.EliteCut cutAfterBet(int bet, boolean elite) {
+        return new RankEngine.EliteCut(elite, bets.get(bet - 1).settledAt().plusMinutes(30));
     }
 
     private RankEngine.Result replayFirst(int count, Integer previousSeasonDivision) {
-        return new RankEngine(defaults()).replay(List.copyOf(bets.subList(0, count)), WARSAW, previousSeasonDivision);
+        return new RankEngine(defaults()).replay(List.copyOf(bets.subList(0, count)), WARSAW, previousSeasonDivision,
+                List.of());
     }
 
     private void theAnalystsFifteenBets(int scorer1, int assist3, int cards1, int cards2) {
@@ -186,17 +199,101 @@ class RankEngineTest {
     }
 
     @Test
-    void legendIsTheTopAndItsBarNeverPassesTheCap() {
+    void aFullDiamondFiveBarJoinsTheElitePoolWithAnUncappedScoreButNotFiplyElite() {
         for (int i = 0; i < 400; i++) {
             bet(BetType.EXACT_SCORE, 4, 4);
         }
 
         RankEngine.Result result = replay(properties(-100.0));
 
+        assertThat(result.tier()).isEqualTo(RankTier.DIAMOND_5);
+        assertThat(result.bar()).isEqualTo(100.0);
+        assertThat(result.elitePoints()).isGreaterThan(400.0);
+        assertThat(result.changes()).noneMatch(change -> change.to() == RankEngine.LEGEND);
+    }
+
+    @Test
+    void theDailyCheckMakesAPoolPlayerFiplyEliteWithoutTouchingTheScore() {
+        climbIntoThePool();
+        RankEngine.Result before = replay(defaults());
+        RankEngine.EliteCut cut = cutAfterBet(bets.size(), true);
+
+        RankEngine.Result result = replay(defaults(), cut);
+
         assertThat(result.tier()).isEqualTo(RankTier.MASTER);
-        assertThat(result.bar()).isLessThanOrEqualTo(100.0);
-        assertThat(result.changes()).noneMatch(change -> change.from() != null
-                && change.from() == RankEngine.LEGEND && change.direction() == RankDirection.UP);
+        assertThat(result.peak()).isEqualTo(RankEngine.LEGEND);
+        assertThat(result.elitePoints()).isEqualTo(before.elitePoints());
+        assertThat(result.changedAt()).isEqualTo(cut.at());
+        assertThat(result.changes().getLast()).isEqualTo(new RankEngine.Change(RankEngine.LEGEND - 1,
+                RankEngine.LEGEND, RankDirection.UP, 100.0, 100.0, bets.getLast().id(), cut.at()));
+    }
+
+    @Test
+    void aCheckBeforeThePlayerReachedThePoolIsIgnored() {
+        climbIntoThePool();
+
+        RankEngine.Result result = replay(defaults(), cutAfterBet(16, true));
+
+        assertThat(result.tier()).isEqualTo(RankTier.DIAMOND_5);
+        assertThat(result.changes()).noneMatch(change -> change.to() == RankEngine.LEGEND);
+    }
+
+    @Test
+    void droppingOutOfTheTopKeepsTheScoreAndThePlaceInThePool() {
+        climbIntoThePool();
+        RankEngine.EliteCut in = cutAfterBet(bets.size(), true);
+        bet(BetType.EXACT_SCORE, 4, 4);
+        RankEngine.EliteCut out = cutAfterBet(bets.size(), false);
+        double score = replay(defaults()).elitePoints();
+
+        RankEngine.Result result = replay(defaults(), in, out);
+
+        assertThat(result.tier()).isEqualTo(RankTier.DIAMOND_5);
+        assertThat(result.bar()).isEqualTo(100.0);
+        assertThat(result.elitePoints()).isEqualTo(score);
+        assertThat(result.changes().getLast().direction()).isEqualTo(RankDirection.DOWN);
+        assertThat(result.changes().getLast().at()).isEqualTo(out.at());
+    }
+
+    @Test
+    void aScoreBelowZeroDropsFiplyEliteToDiamondFiveAtSeventyFiveAtOnce() {
+        climbIntoThePool();
+        RankEngine.EliteCut in = cutAfterBet(bets.size(), true);
+        while (replay(defaults(), in).elitePoints() != null) {
+            bet(BetType.EXACT_SCORE, 0, 4);
+        }
+
+        RankEngine.Result result = replay(defaults(), in);
+
+        RankEngine.Change drop = result.changes().getLast();
+        assertThat(drop.from()).isEqualTo(RankEngine.LEGEND);
+        assertThat(drop.to()).isEqualTo(RankEngine.LEGEND - 1);
+        assertThat(drop.barAfter()).isEqualTo(75.0);
+        assertThat(drop.at()).isEqualTo(bets.getLast().settledAt());
+        assertThat(result.tier()).isEqualTo(RankTier.DIAMOND_5);
+        assertThat(result.bar()).isEqualTo(75.0);
+    }
+
+    @Test
+    void thePromotionShieldHoldsTheEliteScoreAtZero() {
+        climbIntoThePool();
+        RankEngine.EliteCut in = cutAfterBet(bets.size(), true);
+        bet(BetType.EXACT_SCORE, 0, 4);
+
+        RankEngine.Result result = replay(defaults(), in);
+
+        assertThat(result.tier()).isEqualTo(RankTier.MASTER);
+        assertThat(result.elitePoints()).isGreaterThanOrEqualTo(0.0);
+        assertThat(result.shieldLeft()).isEqualTo(7);
+    }
+
+    private void climbIntoThePool() {
+        for (int i = 0; i < 15; i++) {
+            bet(BetType.EXACT_SCORE, 4, 4);
+        }
+        while (replay(defaults()).elitePoints() == null) {
+            bet(BetType.EXACT_SCORE, 4, 4);
+        }
     }
 
     @Test

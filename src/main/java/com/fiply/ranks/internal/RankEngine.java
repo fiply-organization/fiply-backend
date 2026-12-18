@@ -47,8 +47,9 @@ class RankEngine {
         return p.windowSize();
     }
 
-    Result replay(List<Bet> bets, ZoneId zone, Integer previousSeasonDivision) {
+    Result replay(List<Bet> bets, ZoneId zone, Integer previousSeasonDivision, List<EliteCut> cuts) {
         Deque<Bet> window = new ArrayDeque<>();
+        Deque<EliteCut> pendingCuts = new ArrayDeque<>(cuts);
         long points = 0;
         long max = 0;
         long expected = 0;
@@ -62,13 +63,34 @@ class RankEngine {
         OffsetDateTime changedAt = null;
         Double accuracy = null;
         Double form = null;
+        Double elitePoints = null;
+        UUID lastBetId = null;
         List<Change> changes = new ArrayList<>();
         Map<LocalDate, Day> days = new LinkedHashMap<>();
         int placementCap = indexOf(p.placementMaxTier());
         boolean carriedOver = previousSeasonDivision != null;
         int placementAt = carriedOver ? 1 : p.minPredictions();
 
-        for (Bet bet : bets) {
+        for (int next = 0; next <= bets.size(); next++) {
+            Bet bet = next < bets.size() ? bets.get(next) : null;
+            while (!pendingCuts.isEmpty() && (bet == null || !pendingCuts.peekFirst().at().isAfter(bet.settledAt()))) {
+                EliteCut cut = pendingCuts.removeFirst();
+                if (elitePoints == null || cut.elite() == (division == LEGEND)) {
+                    continue;
+                }
+                int from = division;
+                division = cut.elite() ? LEGEND : LEGEND - 1;
+                shield = cut.elite() ? p.promotionShieldBets() : shield;
+                changes.add(new Change(from, division, cut.elite() ? RankDirection.UP : RankDirection.DOWN, bar, bar,
+                        lastBetId, cut.at()));
+                changedAt = cut.at();
+                peak = Math.max(peak, division);
+                LocalDate cutDay = cut.at().atZoneSameInstant(zone).toLocalDate();
+                days.put(cutDay, new Day(cutDay, count, division, bar, accuracy));
+            }
+            if (bet == null) {
+                break;
+            }
             count++;
             window.addLast(bet);
             points += bet.points();
@@ -97,37 +119,57 @@ class RankEngine {
             } else if (count > placementAt) {
                 sincePlacement++;
                 double boost = 1 + p.driftBoost() * Math.max(0, 1 - sincePlacement / (double) p.driftBoostBets());
-                double expectedForm = p.targetMin() + p.targetStep() * division;
+                double expectedForm = p.targetMin() + p.targetStep() * (elitePoints == null ? division : LEGEND);
                 double step = p.trackingGain() * (entering - previousForm) + p.driftGain() * boost * (z - expectedForm);
+                double gained = bet.won() ? Math.max(0, step) : step;
                 double barBefore = bar;
-                bar += bet.won() ? Math.max(0, step) : step;
                 boolean guarded = shield > 0;
                 shield = Math.max(0, shield - 1);
-                if (bar >= 100) {
-                    if (division < LEGEND) {
-                        changes.add(new Change(division, division + 1, RankDirection.UP, barBefore, 0.0, bet.id(),
-                                bet.settledAt()));
-                        division++;
-                        bar = 0;
-                        shield = p.promotionShieldBets();
-                        changedAt = bet.settledAt();
-                    } else {
-                        bar = p.legendBarCap();
-                    }
-                } else if (bar < 0) {
-                    if (guarded || division == 0) {
-                        bar = 0;
-                    } else {
-                        changes.add(new Change(division, division - 1, RankDirection.DOWN, barBefore, p.demotionBar(),
-                                bet.id(), bet.settledAt()));
-                        division--;
+                if (elitePoints != null) {
+                    elitePoints += gained;
+                    if (elitePoints < 0 && guarded) {
+                        elitePoints = 0.0;
+                    } else if (elitePoints < 0) {
+                        elitePoints = null;
                         bar = p.demotionBar();
                         shield = 0;
-                        changedAt = bet.settledAt();
+                        if (division == LEGEND) {
+                            changes.add(new Change(division, division - 1, RankDirection.DOWN, barBefore,
+                                    p.demotionBar(), bet.id(), bet.settledAt()));
+                            division--;
+                            changedAt = bet.settledAt();
+                        }
+                    }
+                } else {
+                    bar += gained;
+                    if (bar >= 100) {
+                        if (division < LEGEND - 1) {
+                            changes.add(new Change(division, division + 1, RankDirection.UP, barBefore, 0.0,
+                                    bet.id(), bet.settledAt()));
+                            division++;
+                            bar = 0;
+                            changedAt = bet.settledAt();
+                        } else {
+                            bar = 100;
+                            elitePoints = 0.0;
+                        }
+                        shield = p.promotionShieldBets();
+                    } else if (bar < 0) {
+                        if (guarded || division == 0) {
+                            bar = 0;
+                        } else {
+                            changes.add(new Change(division, division - 1, RankDirection.DOWN, barBefore,
+                                    p.demotionBar(), bet.id(), bet.settledAt()));
+                            division--;
+                            bar = p.demotionBar();
+                            shield = 0;
+                            changedAt = bet.settledAt();
+                        }
                     }
                 }
             }
             previousForm = z;
+            lastBetId = bet.id();
             accuracy = acc;
             form = z;
             if (division != null) {
@@ -137,13 +179,16 @@ class RankEngine {
                     new Day(bet.settledAt().atZoneSameInstant(zone).toLocalDate(), count, division, bar, acc));
         }
         Bet last = bets.isEmpty() ? null : bets.getLast();
-        return new Result(count, division, bar, shield, sincePlacement, accuracy, form, peak, changedAt,
+        return new Result(count, division, bar, elitePoints, shield, sincePlacement, accuracy, form, peak, changedAt,
                 last == null ? null : last.id(), last == null ? null : last.settledAt(),
                 List.copyOf(changes), List.copyOf(days.values()));
     }
 
     private static int clamp(int value, int low, int high) {
         return Math.max(low, Math.min(high, value));
+    }
+
+    record EliteCut(boolean elite, OffsetDateTime at) {
     }
 
     record Bet(UUID id, BetType type, int points, int max, boolean won, OffsetDateTime settledAt) {
@@ -156,7 +201,7 @@ class RankEngine {
     record Day(LocalDate day, int settledCount, Integer division, double bar, Double accuracy) {
     }
 
-    record Result(int settledCount, Integer division, double bar, int shieldLeft, int betsSincePlacement,
+    record Result(int settledCount, Integer division, double bar, Double elitePoints, int shieldLeft, int betsSincePlacement,
                   Double accuracy, Double form, Integer peak, OffsetDateTime changedAt, UUID lastBetId,
                   OffsetDateTime lastSettledAt, List<Change> changes, List<Day> days) {
 
