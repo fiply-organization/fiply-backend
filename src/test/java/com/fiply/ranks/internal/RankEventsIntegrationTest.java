@@ -4,6 +4,9 @@ import com.fiply.IntegrationTest;
 import com.fiply.notifications.NotificationsApi;
 import com.fiply.notifications.PushCategory;
 import com.fiply.notifications.PushMessage;
+import com.fiply.ranks.RankFamily;
+import com.fiply.ranks.RankLadderApi;
+import com.fiply.ranks.RankTier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -111,6 +115,12 @@ class RankEventsIntegrationTest {
     @Autowired
     AdminRankTestPushService testPushService;
 
+    @Autowired
+    RankElite elite;
+
+    @Autowired
+    RankLadderApi ladder;
+
     @BeforeEach
     void reset() {
         notifications.sent.clear();
@@ -122,6 +132,7 @@ class RankEventsIntegrationTest {
         for (UUID player : List.of(PLAYER, QUIET)) {
             jdbcTemplate.update("delete from user_predictions where user_id = ?", player);
             jdbcTemplate.update("delete from rank_events where user_id = ?", player);
+            jdbcTemplate.update("delete from rank_elite_cuts where user_id = ?", player);
             jdbcTemplate.update("delete from rank_changes where user_id = ?", player);
             jdbcTemplate.update("delete from rank_days where user_id = ?", player);
             jdbcTemplate.update("delete from player_rank_seasons where user_id = ?", player);
@@ -274,6 +285,53 @@ class RankEventsIntegrationTest {
                     assertThat(event.nextStartsOn()).hasToString("2027-07-17");
                     assertThat(ended.getFirst().data()).containsEntry("eventId", String.valueOf(event.id()));
                 });
+    }
+
+    @Test
+    void theDailyCheckMakesThePoolFiplyEliteOrderedByTheUncappedScore() {
+        matchBets(PLAYER, 160, OffsetDateTime.parse("2027-02-20T15:00:00Z"), Duration.ofMinutes(10));
+        matchBets(QUIET, 130, OffsetDateTime.parse("2027-02-20T15:00:00Z"), Duration.ofMinutes(10));
+        rankService.recalculate(PLAYER);
+        rankService.recalculate(QUIET);
+        signedInAs(QUIET);
+        RankView waiting = rankService.myRank(RankSport.FOOTBALL);
+
+        assertThat(waiting.tier()).isEqualTo(RankTier.DIAMOND_5);
+        assertThat(waiting.rating()).isEqualTo(100);
+        assertThat(waiting.eliteScore()).isNotNull();
+        assertThat(waiting.position()).isEqualTo(2);
+        assertThat(waiting.eliteCutScore()).as("Fiply Elite still has free places").isNull();
+
+        clock.set("2027-03-01T09:00:00Z");
+        assertThat(elite.cut()).isEqualTo(2);
+        assertThat(elite.cut()).as("a second check the same day moves nobody").isZero();
+        rankService.recalculate(PLAYER);
+
+        RankView second = rankService.myRank(RankSport.FOOTBALL);
+        signedInAs(PLAYER);
+        RankView first = rankService.myRank(RankSport.FOOTBALL);
+        assertThat(first.tier()).isEqualTo(RankTier.MASTER);
+        assertThat(first.position()).isEqualTo(1);
+        assertThat(first.eliteScore()).isGreaterThan(second.eliteScore());
+        assertThat(first.aboveScore()).isNull();
+        assertThat(first.leadOverSecond()).isEqualTo(first.eliteScore() - second.eliteScore());
+        assertThat(second.tier()).isEqualTo(RankTier.MASTER);
+        assertThat(second.position()).isEqualTo(2);
+        assertThat(second.aboveScore()).isEqualTo(first.eliteScore());
+        assertThat(second.leadOverSecond()).isNull();
+        assertThat(eventService.myUnseen(RankSport.FOOTBALL)).filteredOn(e -> e.type() == RankEventType.PROMOTED)
+                .singleElement().satisfies(event -> {
+                    assertThat(event.previousTier()).isEqualTo(RankTier.DIAMOND_5);
+                    assertThat(event.tier()).isEqualTo(RankTier.MASTER);
+                    assertThat(event.progress()).isEqualTo(100);
+                });
+        await().atMost(Duration.ofSeconds(5)).until(() -> sentOfType("RANK_UP").size() == 2);
+        assertThat(sentOfType("RANK_UP")).allSatisfy(push -> assertThat(push.richText().bodyArgs())
+                .containsExactly("Diament V", "Fiply Elite"));
+        assertThat(ladder.ladder(RankSport.FOOTBALL, null, Set.of(), RankFamily.MASTER, PLAYER, 0, 10).entries())
+                .extracting(RankLadderApi.LadderEntry::userId, RankLadderApi.LadderEntry::eliteScore)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(PLAYER, first.eliteScore()),
+                        org.assertj.core.groups.Tuple.tuple(QUIET, second.eliteScore()));
     }
 
     @Test

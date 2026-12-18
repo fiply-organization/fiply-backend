@@ -67,7 +67,7 @@ class RankLadderService implements RankLadderApi {
         }
         if (viewerMissing && from < total && from + size >= total) {
             entries.add(new LadderEntry(viewer, RankTier.UNRANKED, 0, placement.betsToFirstRank(viewer, stored, season),
-                    null, total, unranked + 1));
+                    null, null, total, unranked + 1));
         }
         return new LadderPage(seasonKey, total, from, entries);
     }
@@ -87,11 +87,12 @@ class RankLadderService implements RankLadderApi {
     private LadderEntry entry(PlayerRankSeasonRepository.LadderRow row, int position, int placeInTier) {
         RankTier tier = RankTier.valueOf(row.getTier());
         UUID userId = UUID.fromString(row.getUserId());
+        Integer eliteScore = row.getElitePoints() == null ? null : (int) Math.floor(row.getElitePoints());
         return tier.isRanked()
-                ? new LadderEntry(userId, tier, (int) Math.floor(row.getBar()), BAR_TARGET, row.getAccuracy(),
-                position, placeInTier)
-                : new LadderEntry(userId, tier, row.getSettledCount(), engine.minPredictions(), row.getAccuracy(),
-                position, placeInTier);
+                ? new LadderEntry(userId, tier, (int) Math.floor(row.getBar()), BAR_TARGET, eliteScore,
+                row.getAccuracy(), position, placeInTier)
+                : new LadderEntry(userId, tier, row.getSettledCount(), engine.minPredictions(), null,
+                row.getAccuracy(), position, placeInTier);
     }
 
     static int aroundViewer(int viewerPosition, int total, int size) {

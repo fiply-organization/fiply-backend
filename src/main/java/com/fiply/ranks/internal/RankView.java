@@ -11,7 +11,12 @@ import java.time.OffsetDateTime;
         + "ended, during the break). The bar is progress inside the division and moves with the player's own "
         + "accuracy over the rank window, the latest windowSize settled match bets: it climbs while their form beats what the division "
         + "expects and falls while it does not. Past 100 the player moves up a division and starts at 0; below 0 "
-        + "they move down one and start at 75.")
+        + "they move down one and start at 75. Past 100 in Diamond V the player joins the Fiply Elite pool: the bar "
+        + "stays at 100 and the same steps go to an uncapped Fiply Elite score that starts at 0. Every day at 10:00 "
+        + "Warsaw time the best eliteSize players of the pool (score, then accuracy, then id) are MASTER, the rest of "
+        + "the pool is Diamond V; a player who drops out of that top keeps the score. A score below 0 leaves the "
+        + "pool at once, back to Diamond V with the bar at 75, unless the promotion shield still holds it at 0. "
+        + "The pool and the score start again in every act.")
 public record RankView(
         @Schema(description = "Sport the rank belongs to; only football today", example = "football") String sport,
         RankTier tier,
@@ -42,6 +47,18 @@ public record RankView(
         @Schema(description = "When the tier last changed in this season, null before the first rank")
         @Nullable OffsetDateTime changedAt,
         @Schema(description = "Highest tier reached this season, null before the first rank") @Nullable RankTier peakTier,
+        @Schema(description = "Place within the tier among every player of the sport, the ladder's placeInTier: in "
+                + "MASTER the place in Fiply Elite. Null while unranked", example = "5") @Nullable Integer position,
+        @Schema(description = "Uncapped Fiply Elite score, rounded down, the key that orders the pool and Fiply "
+                + "Elite. Set in MASTER and for a Diamond V player in the pool, null otherwise", example = "312")
+        @Nullable Integer eliteScore,
+        @Schema(description = "MASTER only: eliteScore of the player one place higher in Fiply Elite. Null in "
+                + "1st place and outside MASTER", example = "330") @Nullable Integer aboveScore,
+        @Schema(description = "MASTER in 1st place only: eliteScore minus that of the 2nd place. Null otherwise and "
+                + "when Fiply Elite has nobody else", example = "12") @Nullable Integer leadOverSecond,
+        @Schema(description = "Diamond V in the pool only: eliteScore of the last place in Fiply Elite while it is "
+                + "full, the score to pass by the next daily check. Null otherwise and while Fiply Elite has a free "
+                + "place", example = "140") @Nullable Integer eliteCutScore,
         @Schema(description = "The longest run of settled matches in a row, by kickoff, among the matches that "
                 + "kicked off in this rank season, in which the player's bets on the match earned at least one point "
                 + "between them. Counted the same way as the lifetime longestPointsStreak in /api/me/stats; 0 until "

@@ -15,11 +15,11 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
 
     String STANDING_KEY_OF_S = """
             -s.tier_index, -(case when s.tier_index >= 0 then floor(s.bar) else s.settled_count end),
-            -coalesce(s.accuracy, cast('-Infinity' as double precision)), s.user_id""";
+            -coalesce(floor(s.elite_points), -1), -coalesce(s.accuracy, cast('-Infinity' as double precision)), s.user_id""";
 
     String STANDING_KEY_OF_V = """
             -v.tier_index, -(case when v.tier_index >= 0 then floor(v.bar) else v.settled_count end),
-            -coalesce(v.accuracy, cast('-Infinity' as double precision)), v.user_id""";
+            -coalesce(floor(v.elite_points), -1), -coalesce(v.accuracy, cast('-Infinity' as double precision)), v.user_id""";
 
     String SEASON = " where s.sport = :sport and s.season_key = :seasonKey"
             + " and -s.tier_index between -:maxTier and -:minTier ";
@@ -30,7 +30,7 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
 
     String LADDER_SELECT = """
             select cast(s.user_id as varchar) as "userId", s.tier as tier, s.tier_index as "tierIndex", s.bar as bar,
-                   s.settled_count as "settledCount", s.accuracy as accuracy
+                   s.elite_points as "elitePoints", s.settled_count as "settledCount", s.accuracy as accuracy
             from player_rank_seasons s""";
 
     String LADDER_PAGE = " order by " + STANDING_KEY_OF_S + " offset :skip limit :take";
@@ -61,6 +61,8 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
 
         Double getBar();
 
+        Double getElitePoints();
+
         Integer getSettledCount();
 
         Double getAccuracy();
@@ -83,6 +85,8 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
 
     List<PlayerRankSeason> findByUserIdAndSport(UUID userId, String sport);
 
+    long countBySportAndSeasonKeyAndTierIndex(String sport, String seasonKey, int tierIndex);
+
     @Query("select s.userId from PlayerRankSeason s where s.sport = :sport and s.seasonKey = :seasonKey")
     List<UUID> playersOf(@Param("sport") String sport, @Param("seasonKey") String seasonKey);
 
@@ -92,6 +96,13 @@ public interface PlayerRankSeasonRepository extends JpaRepository<PlayerRankSeas
             """)
     List<UUID> playersActiveSince(@Param("sport") String sport, @Param("seasonKey") String seasonKey,
                                   @Param("since") OffsetDateTime since);
+
+    @Query("""
+            select s from PlayerRankSeason s
+            where s.sport = :sport and s.seasonKey = :seasonKey and s.elitePoints is not null
+            order by floor(s.elitePoints) desc, s.accuracy desc, s.userId
+            """)
+    List<PlayerRankSeason> elitePool(@Param("sport") String sport, @Param("seasonKey") String seasonKey);
 
     @Modifying
     @Query("delete from PlayerRankSeason s where s.userId = :userId")

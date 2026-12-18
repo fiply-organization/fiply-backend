@@ -217,7 +217,8 @@ app:
     placement-bar: ${RANK_PLACEMENT_BAR:50}
     demotion-bar: ${RANK_DEMOTION_BAR:75}
     promotion-shield-bets: ${RANK_PROMOTION_SHIELD_BETS:8}
-    legend-bar-cap: ${RANK_LEGEND_BAR_CAP:100}
+    elite-size: ${RANK_ELITE_SIZE:100}
+    elite-cron: ${RANK_ELITE_CRON:0 0 10 * * *}
     carry-over-divisions: ${RANK_CARRY_OVER_DIVISIONS:2}
     season:
       zone: ${APP_DISPLAY_ZONE:Europe/Warsaw}

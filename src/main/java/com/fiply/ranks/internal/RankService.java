@@ -7,6 +7,7 @@ import com.fiply.ranks.internal.domain.RankChange;
 import com.fiply.ranks.internal.domain.RankChangeRepository;
 import com.fiply.ranks.internal.domain.RankDay;
 import com.fiply.ranks.internal.domain.RankDayRepository;
+import com.fiply.ranks.internal.domain.RankEliteCutRepository;
 import com.fiply.ranks.internal.domain.RankEventRepository;
 import com.fiply.ranks.internal.domain.RankSeasonRecord;
 import com.fiply.ranks.internal.domain.RankSeasonRecordRepository;
@@ -36,6 +37,7 @@ import java.util.stream.Collectors;
 public class RankService {
 
     private static final int HISTORY_LIMIT = 50;
+    private static final List<UUID> NOBODY_HIDDEN = List.of(new UUID(0, 0));
     static final int UNRANKED_INDEX = -1;
 
     private final PlayerRankSeasonRepository playerSeasons;
@@ -43,6 +45,7 @@ public class RankService {
     private final RankDayRepository dayRepository;
     private final RankSeasonRecordRepository seasonRecords;
     private final RankEventRepository eventRepository;
+    private final RankEliteCutRepository eliteCuts;
     private final RankMilestones milestones;
     private final RankEventService eventService;
     private final PlayerFormPort playerFormPort;
@@ -50,6 +53,7 @@ public class RankService {
     private final RankCalendar calendar;
     private final RankEngine engine;
     private final RankPlacement placement;
+    private final RankProperties properties;
     private final Clock clock;
 
     @Transactional
@@ -77,7 +81,11 @@ public class RankService {
             Integer previousDivision = season.opensTheYear()
                     ? null
                     : carriedDivision(userId, sport, calendar.previous(season).key(), justReplayed);
-            RankEngine.Result result = engine.replay(bets, calendar.zone(), previousDivision);
+            List<RankEngine.EliteCut> cuts = eliteCuts.findByUserIdAndSportAndSeasonKeyOrderByDecidedAtAscIdAsc(userId,
+                            sport, season.key()).stream()
+                    .map(cut -> new RankEngine.EliteCut(cut.isElite(), cut.getDecidedAt()))
+                    .toList();
+            RankEngine.Result result = engine.replay(bets, calendar.zone(), previousDivision, cuts);
             justReplayed.put(season.key(), result.division());
             persist(userId, sport, season, previousDivision != null, result);
         }
@@ -165,6 +173,7 @@ public class RankService {
 
     private void deleteAllOf(UUID userId) {
         eventRepository.deleteAllOf(userId);
+        eliteCuts.deleteAllOf(userId);
         changeRepository.deleteAllOf(userId);
         dayRepository.deleteAllOf(userId);
         playerSeasons.deleteAllOf(userId);
@@ -190,6 +199,7 @@ public class RankService {
         Optional<PlayerRankSeason> existing = playerSeasons.findByUserIdAndSportAndSeasonKey(userId, sport, seasonKey);
         if (result.settledCount() == 0) {
             eventRepository.deleteSeason(userId, sport, seasonKey);
+            eliteCuts.deleteSeason(userId, sport, seasonKey);
             changeRepository.deleteSeason(userId, sport, seasonKey);
             dayRepository.deleteSeason(userId, sport, seasonKey);
             existing.ifPresent(playerSeasons::delete);
@@ -197,7 +207,8 @@ public class RankService {
         }
         PlayerRankSeason row = existing.orElseGet(() -> PlayerRankSeason.of(userId, sport, seasonKey));
         row.apply(new PlayerRankSeason.Snapshot(result.settledCount(), result.tier(),
-                        result.division() == null ? UNRANKED_INDEX : result.division(), result.bar(), result.shieldLeft(),
+                        result.division() == null ? UNRANKED_INDEX : result.division(), result.bar(),
+                        result.elitePoints(), result.shieldLeft(),
                         result.betsSincePlacement(), result.accuracy(), result.form(),
                         result.peak() == null ? null : RankEngine.tierOf(result.peak()), result.changedAt(),
                         result.lastSettledAt(), result.lastBetId()),
@@ -262,20 +273,53 @@ public class RankService {
             return new RankView(RankSport.FOOTBALL, RankTier.UNRANKED, 0,
                     new RankView.Progress(0, placement.betsToFirstRank(userId, sport, season)),
                     engine.minPredictions(), 0, 0,
-                    engine.windowSize(), 0, null, 0, null, null, 0, seasonView, next, nextAt);
+                    engine.windowSize(), 0, null, 0, null, null, null, null, null, null, null, 0, seasonView, next,
+                    nextAt);
         }
         PlayerRankSeason rank = row.get();
         List<PlayerFormPort.SettledBet> bets = playerFormPort.settledMatchBets(userId, calendar.startOf(season),
                 calendar.endOf(season));
+        Standing standing = standingOf(rank);
         return new RankView(RankSport.FOOTBALL, rank.getTier(), rank.getTier().isRanked() ? displayed(rank.getBar()) : 0,
                 progress(rank.getTier(), rank.getBar(), rank.getSettledCount()), engine.minPredictions(),
                 rank.getSettledCount(),
                 Math.min(rank.getSettledCount(), engine.windowSize()), engine.windowSize(),
                 windowPoints(bets), rank.getAccuracy(),
                 (int) bets.stream().filter(PlayerFormPort.SettledBet::won).count(), rank.getChangedAt(),
-                rank.getPeakTier(),
+                rank.getPeakTier(), standing.position(), standing.eliteScore(), standing.aboveScore(),
+                standing.leadOverSecond(), standing.eliteCutScore(),
                 playerFormPort.longestPointsStreak(userId, calendar.startOf(season), calendar.endOf(season)),
                 seasonView, next, nextAt);
+    }
+
+    private Standing standingOf(PlayerRankSeason rank) {
+        if (!rank.getTier().isRanked()) {
+            return new Standing(null, null, null, null, null);
+        }
+        String sport = rank.getSport();
+        String seasonKey = rank.getSeasonKey();
+        Integer position = playerSeasons.positionAmongEveryone(sport, seasonKey, NOBODY_HIDDEN, rank.getTierIndex(),
+                rank.getTierIndex(), rank.getUserId()).map(Long::intValue).orElse(null);
+        if (rank.getElitePoints() == null || position == null) {
+            return new Standing(position, null, null, null, null);
+        }
+        int score = displayed(rank.getElitePoints());
+        if (rank.getTier() == RankTier.MASTER) {
+            Integer second = position == 1 ? eliteScoreAt(sport, seasonKey, 1) : null;
+            return new Standing(position, score, position > 1 ? eliteScoreAt(sport, seasonKey, position - 2) : null,
+                    second == null ? null : score - second, null);
+        }
+        long elite = playerSeasons.countBySportAndSeasonKeyAndTierIndex(sport, seasonKey, RankEngine.LEGEND);
+        return new Standing(position, score, null, null,
+                elite >= properties.eliteSize() ? eliteScoreAt(sport, seasonKey, elite - 1) : null);
+    }
+
+    private Integer eliteScoreAt(String sport, String seasonKey, long skip) {
+        return playerSeasons.ladderOfEveryone(sport, seasonKey, NOBODY_HIDDEN, RankEngine.LEGEND, RankEngine.LEGEND,
+                        skip, 1).stream()
+                .findFirst()
+                .map(row -> displayed(row.getElitePoints()))
+                .orElse(null);
     }
 
     private int windowPoints(List<PlayerFormPort.SettledBet> bets) {
@@ -363,6 +407,10 @@ public class RankService {
         return change.getTier().ordinal() > change.getPreviousTier().ordinal()
                 ? RankDirection.UP
                 : RankDirection.DOWN;
+    }
+
+    private record Standing(Integer position, Integer eliteScore, Integer aboveScore, Integer leadOverSecond,
+                            Integer eliteCutScore) {
     }
 
     public record PersonalRecord(RankView current, List<RankHistoryEntry> history, List<RankSeasonResult> seasons,
