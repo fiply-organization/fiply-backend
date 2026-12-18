@@ -38,13 +38,16 @@ class RefreshTokenServiceTest {
     @Mock
     RefreshTokenRepository repository;
 
+    @Mock
+    SuccessorCache successorCache;
+
     private final AuthProperties properties = new AuthProperties("iss", Duration.ofMinutes(15),
             Duration.ofDays(30), Duration.ofSeconds(30), Duration.ofMinutes(10), Duration.ofMinutes(30), "from", null,
             new AuthProperties.CodeSends(5, Duration.ofHours(1), Duration.ofSeconds(60)), new AuthProperties.Cookie(true, "Strict"));
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
     private RefreshTokenService service() {
-        return new RefreshTokenService(repository, properties, clock);
+        return new RefreshTokenService(repository, properties, successorCache, clock);
     }
 
     @Test
@@ -107,6 +110,41 @@ class RefreshTokenServiceTest {
         assertThat(unusedSuccessor.isRevoked()).isTrue();
         assertThat(previous.getRotatedTo()).isEqualTo(rotation.sessionId());
         verify(repository, never()).findByUserIdAndRevokedAtIsNull(any());
+    }
+
+    @Test
+    void rotate_retriedWithinGraceWithTheSuccessorStillCached_answersWithTheSameSuccessor() {
+        String raw = "burst";
+        RefreshToken previous = active(raw);
+        RefreshToken unusedSuccessor = active("cached-successor");
+        previous.rotateTo(unusedSuccessor.getId(), now().minusSeconds(1));
+        when(repository.findByTokenHash(Tokens.sha256Hex(raw))).thenReturn(Optional.of(previous));
+        when(repository.findLockedById(unusedSuccessor.getId())).thenReturn(Optional.of(unusedSuccessor));
+        when(successorCache.recall(previous.getId(), raw)).thenReturn(Optional.of("cached-successor"));
+
+        RefreshTokenService.Rotation rotation = service().rotate(raw);
+
+        assertThat(rotation.refreshToken()).isEqualTo("cached-successor");
+        assertThat(rotation.sessionId()).isEqualTo(unusedSuccessor.getId());
+        assertThat(unusedSuccessor.isActive(now())).isTrue();
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void rotate_retriedWithinGraceWithACachedTokenThatIsNotTheSuccessor_replacesTheSuccessor() {
+        String raw = "stale-cache";
+        RefreshToken previous = active(raw);
+        RefreshToken unusedSuccessor = active("real-successor");
+        previous.rotateTo(unusedSuccessor.getId(), now().minusSeconds(1));
+        when(repository.findByTokenHash(Tokens.sha256Hex(raw))).thenReturn(Optional.of(previous));
+        when(repository.findLockedById(unusedSuccessor.getId())).thenReturn(Optional.of(unusedSuccessor));
+        when(successorCache.recall(previous.getId(), raw)).thenReturn(Optional.of("something-else"));
+        when(repository.save(any(RefreshToken.class))).thenAnswer(i -> i.getArgument(0));
+
+        RefreshTokenService.Rotation rotation = service().rotate(raw);
+
+        assertThat(rotation.sessionId()).isNotEqualTo(unusedSuccessor.getId());
+        assertThat(unusedSuccessor.isRevoked()).isTrue();
     }
 
     @Test

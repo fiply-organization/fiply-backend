@@ -6,6 +6,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.UUID;
@@ -23,6 +24,9 @@ class RefreshTokenReuseIntegrationTest {
 
     @Autowired
     JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    StringRedisTemplate redis;
 
     @BeforeEach
     void givenAPlayer() {
@@ -63,9 +67,25 @@ class RefreshTokenReuseIntegrationTest {
     }
 
     @Test
-    void retryingARotationWhoseAnswerWasLostKeepsTheSessionAlive() {
+    void aBurstOfRefreshesWithOneTokenAllGetTheSameSuccessor() {
+        String first = refreshTokenService.issue(PLAYER).raw();
+        RefreshTokenService.Rotation answered = refreshTokenService.rotate(first);
+
+        RefreshTokenService.Rotation retried = refreshTokenService.rotate(first);
+        RefreshTokenService.Rotation retriedAgain = refreshTokenService.rotate(first);
+
+        assertThat(retried.refreshToken()).isEqualTo(answered.refreshToken());
+        assertThat(retriedAgain.sessionId()).isEqualTo(answered.sessionId());
+        assertThat(activeTokens()).as("whichever answer the app stored still works").isEqualTo(1);
+        assertThat(refreshTokenService.rotate(answered.refreshToken()).userId()).isEqualTo(PLAYER);
+    }
+
+    @Test
+    void retryingARotationWhoseCachedAnswerIsGoneStillKeepsTheSessionAlive() {
         String first = refreshTokenService.issue(PLAYER).raw();
         RefreshTokenService.Rotation lost = refreshTokenService.rotate(first);
+        redis.delete("auth:refresh-successor:" + jdbcTemplate.queryForObject(
+                "select id from refresh_tokens where rotated_to = ?", UUID.class, lost.sessionId()));
 
         RefreshTokenService.Rotation retried = refreshTokenService.rotate(first);
 
