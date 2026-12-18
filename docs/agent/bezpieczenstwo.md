@@ -131,8 +131,12 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
    (`RefreshRevocationRaceIntegrationTest`). Kolejność blokad jest zawsze ta sama: najpierw gracz, potem tokeny.
    **Okno łaski (K88, 2026-10-13):** zużyty token pokazany ponownie w ciągu `auth.refresh-reuse-grace`
    (30 s) od swojej rotacji, gdy jego następca **nie był jeszcze użyty**, nie jest kradzieżą, tylko
-   powtórką klienta, który zginął przed zapisaniem odpowiedzi: następca jest unieważniany i wydajemy
-   nową parę (tej samej oddać się nie da — trzymamy tylko hash). Okno liczy się od pierwszej rotacji,
+   powtórką klienta, który zginął przed zapisaniem odpowiedzi. **Od 2026-12-18 dostaje tego samego następcę**
+   (`SuccessorCache`): przy rotacji surowy następca trafia na czas okna do Redisa, zaszyfrowany AES-GCM kluczem
+   z surowego starego tokenu, więc odczyta go tylko posiadacz starego tokenu; zwracamy go po sprawdzeniu hasha.
+   Powód: aplikacja odświeżała 6–7 zapytaniami naraz, każde wycofywało poprzedniego następcę, a zapisanie
+   nie-ostatniego kończyło się detekcją i wylogowaniem wszędzie (konto Karola, 2026-12-18). Gdy w Redisie nic nie ma
+   (awaria, wygasło), jak dawniej: następca jest unieważniany i wydajemy nową parę. Okno liczy się od pierwszej rotacji,
    więc powtórki go nie przedłużają. Następca już użyty → rewokacja całej rodziny jak dotąd. Koszt: złodziej, który zdąży w 30 s przed klientem, dostaje
    sesję, ale następne odświeżenie klienta tym wycofanym następcą odpala detekcję i zamyka obie
    (tak robią Auth0/Okta).

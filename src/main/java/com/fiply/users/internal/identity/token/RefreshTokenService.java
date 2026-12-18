@@ -26,6 +26,7 @@ class RefreshTokenService {
 
     private final RefreshTokenRepository repository;
     private final AuthProperties properties;
+    private final SuccessorCache successorCache;
     private final Clock clock;
 
     @Transactional
@@ -54,7 +55,17 @@ class RefreshTokenService {
                     ? Optional.empty()
                     : repository.findLockedById(current.getRotatedTo());
             if (successor.filter(next -> next.isActive(now)).isPresent()) {
-                successor.get().revoke(now, RefreshToken.RevokeReason.WITHDRAWN);
+                RefreshToken next = successor.get();
+                if (withinGrace(current, now)) {
+                    Optional<String> same = successorCache.recall(current.getId(), rawToken)
+                            .filter(raw -> Tokens.sha256Hex(raw).equals(next.getTokenHash()));
+                    if (same.isPresent()) {
+                        log.info("Refresh replay within the grace window answered with the same successor: user={} "
+                                + "token={} successor={}", current.getUserId(), current.getId(), next.getId());
+                        return new Rotation(current.getUserId(), same.get(), next.getId());
+                    }
+                }
+                next.revoke(now, RefreshToken.RevokeReason.WITHDRAWN);
                 if (!withinGrace(current, now)) {
                     log.info("Refresh refused: late replay of a token whose successor was never used, only that "
                                     + "session ended: user={} token={} rotatedAt={} sessionEnded={}",
@@ -86,6 +97,7 @@ class RefreshTokenService {
         RefreshToken successor = RefreshToken.issue(current.getUserId(), Tokens.sha256Hex(newRaw), now, now.plus(properties.refreshTtl()));
         repository.save(successor);
         current.rotateTo(successor.getId(), now);
+        successorCache.remember(current.getId(), rawToken, newRaw, properties.refreshReuseGrace());
         return new Rotation(current.getUserId(), newRaw, successor.getId());
     }
 
