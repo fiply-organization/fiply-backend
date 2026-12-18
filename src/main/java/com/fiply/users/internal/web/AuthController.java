@@ -21,6 +21,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,6 +31,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.regex.Pattern;
+
 @SecurityRequirements
 @Tag(name = "Auth", description = "Passwordless authentication. The backend issues its own tokens; social "
         + "identity is verified from the provider id_token, magic links are sent by email. Send "
@@ -38,7 +41,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
+@Slf4j
 class AuthController {
+
+    static final String REFRESH_TRACE_HEADER = "X-Fiply-Refresh";
+    private static final Pattern TRACE = Pattern.compile("[A-Za-z0-9._:-]{1,100}");
+    private static final Pattern UNPRINTABLE = Pattern.compile("[^\\x20-\\x7E]");
+    private static final int AGENT_LIMIT = 160;
 
     static final String MAIL_UNAVAILABLE = "The mail provider refused or timed out; the code was not sent, "
             + "so asking again is safe";
@@ -129,10 +138,16 @@ class AuthController {
             @ApiResponse(responseCode = "403", description = "\"reason\" is ACCOUNT_SUSPENDED when the token "
                     + "belongs to a suspended account")
     })
+    @Parameter(in = ParameterIn.HEADER, name = REFRESH_TRACE_HEADER,
+            description = "Optional trace of the refresh, \"<launch id>.<refresh id>.<attempt>\", logged with the "
+                    + "User-Agent so a retry by the network stack can be told from a second refresh of the app")
     @PostMapping("/refresh")
     TokenResponse refresh(@RequestBody(required = false) RefreshRequest body,
+                          @RequestHeader(value = REFRESH_TRACE_HEADER, required = false) String trace,
+                          @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String agent,
                           HttpServletRequest request,
                           HttpServletResponse response) {
+        log.info("Refresh requested: trace={} agent={}", traceOf(trace), agentOf(agent));
         return issue(new LoginResult(authService.refresh(presentedToken(body, request)), false), request, response);
     }
 
@@ -148,6 +163,21 @@ class AuthController {
         if (refreshCookie.present(request)) {
             response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie.clear().toString());
         }
+    }
+
+    private static String traceOf(String trace) {
+        if (trace == null) {
+            return "-";
+        }
+        return TRACE.matcher(trace).matches() ? trace : "invalid";
+    }
+
+    private static String agentOf(String agent) {
+        if (agent == null) {
+            return "-";
+        }
+        String printable = UNPRINTABLE.matcher(agent).replaceAll("?");
+        return printable.length() > AGENT_LIMIT ? printable.substring(0, AGENT_LIMIT) : printable;
     }
 
     private TokenResponse issue(LoginResult login, HttpServletRequest request, HttpServletResponse response) {

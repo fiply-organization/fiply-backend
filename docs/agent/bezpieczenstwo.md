@@ -135,7 +135,12 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
    (`SuccessorCache`): przy rotacji surowy następca trafia na czas okna do Redisa, zaszyfrowany AES-GCM kluczem
    z surowego starego tokenu, więc odczyta go tylko posiadacz starego tokenu; zwracamy go po sprawdzeniu hasha.
    Powód: aplikacja odświeżała 6–7 zapytaniami naraz, każde wycofywało poprzedniego następcę, a zapisanie
-   nie-ostatniego kończyło się detekcją i wylogowaniem wszędzie (konto Karola, 2026-12-18). Gdy w Redisie nic nie ma
+   nie-ostatniego kończyło się detekcją i wylogowaniem wszędzie (konto Karola, 2026-12-18). Access log Caddy'ego
+   pokazał, że serie (po 8 POST-ów, każdy z własnym preflightem, w 60–170 ms) szły wyłącznie z wersji webowej
+   na `https://fiply.app` (Safari na iPhonie, Chrome na Windows); aplikacje natywne (`okhttp`, `CFNetwork`) ani razu.
+   Caddy ponawia POST tylko przy błędzie połączenia z backendem, więc to nie proxy. Każde odświeżenie loguje
+   `Refresh requested: trace=… agent=…` z nagłówka `X-Fiply-Refresh` aplikacji
+   (`<id uruchomienia>.<id odświeżenia>.<próba>`) i User-Agenta. Gdy w Redisie nic nie ma
    (awaria, wygasło), jak dawniej: następca jest unieważniany i wydajemy nową parę. Okno liczy się od pierwszej rotacji,
    więc powtórki go nie przedłużają. Następca już użyty → rewokacja całej rodziny jak dotąd. Koszt: złodziej, który zdąży w 30 s przed klientem, dostaje
    sesję, ale następne odświeżenie klienta tym wycofanym następcą odpala detekcję i zamyka obie
