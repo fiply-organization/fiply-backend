@@ -88,6 +88,7 @@ final class RankPushes {
                                        List<String> args) {
         Map<String, String> data = new HashMap<>();
         data.put("type", type);
+        data.put("sport", RankSport.FOOTBALL);
         data.put("seasonKey", seasonKey);
         if (eventId != null) {
             data.put("eventId", String.valueOf(eventId));

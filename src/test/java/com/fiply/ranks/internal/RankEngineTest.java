@@ -148,6 +148,7 @@ class RankEngineTest {
                 .filter(change -> change.direction() == RankDirection.UP)
                 .findFirst().orElseThrow();
         assertThat(promotion.barAfter()).isZero();
+        assertThat(promotion.barBefore()).isBetween(0.0, 100.0);
         assertThat(promotion.to()).isEqualTo(promotion.from() + 1);
         assertThat(result.changes()).noneMatch(change -> change.direction() == RankDirection.DOWN);
         assertThat(result.peak()).isGreaterThan(0);
@@ -168,6 +169,7 @@ class RankEngineTest {
         assertThat(demotion.from()).isEqualTo(RankEngine.indexOf(RankTier.GOLD_5));
         assertThat(demotion.to()).isEqualTo(RankEngine.indexOf(RankTier.GOLD_4));
         assertThat(demotion.barAfter()).isEqualTo(75.0);
+        assertThat(demotion.barBefore()).isBetween(0.0, 100.0);
     }
 
     @Test
