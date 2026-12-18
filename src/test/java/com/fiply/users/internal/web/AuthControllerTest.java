@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
@@ -21,6 +23,7 @@ import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 import java.time.Duration;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -29,7 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class AuthControllerTest {
 
     @Mock
@@ -196,6 +199,26 @@ class AuthControllerTest {
                         .content("{\"refreshToken\":\"refresh\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.refreshToken").value("refresh-new"));
+    }
+
+    @Test
+    void refresh_logsTheAppsTraceWithTheUserAgent(CapturedOutput output) throws Exception {
+        when(authService.refresh("refresh")).thenReturn(tokens());
+
+        mockMvc.perform(post("/api/auth/refresh")
+                        .header("X-Fiply-Refresh", "k3f9.12.2")
+                        .header(HttpHeaders.USER_AGENT, "okhttp/4.9.2forged line")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"refresh\"}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/auth/refresh")
+                        .header("X-Fiply-Refresh", "bad value; drop")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"refresh\"}"))
+                .andExpect(status().isOk());
+
+        assertThat(output).contains("Refresh requested: trace=k3f9.12.2 agent=okhttp/4.9.2?forged line")
+                .contains("Refresh requested: trace=invalid agent=-");
     }
 
     @Test
