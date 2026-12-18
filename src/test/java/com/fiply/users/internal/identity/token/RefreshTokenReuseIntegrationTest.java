@@ -99,6 +99,53 @@ class RefreshTokenReuseIntegrationTest {
     }
 
     @Test
+    void aDeviceSignedOutByTheftDetectionDoesNotSignThePlayerOutAgainWithItsDeadToken() {
+        String tablet = refreshTokenService.issue(PLAYER).raw();
+        String stolen = refreshTokenService.issue(PLAYER).raw();
+        RefreshTokenService.Rotation successor = refreshTokenService.rotate(stolen);
+        refreshTokenService.rotate(successor.refreshToken());
+        assertThatThrownBy(() -> refreshTokenService.rotate(stolen))
+                .isInstanceOf(InvalidCredentialsException.class);
+        String signedInAgain = refreshTokenService.issue(PLAYER).raw();
+
+        assertThatThrownBy(() -> refreshTokenService.rotate(tablet))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        assertThat(activeTokens()).as("the tablet's token was ended on purpose, so it ends nothing else").isEqualTo(1);
+        assertThat(refreshTokenService.rotate(signedInAgain).userId()).isEqualTo(PLAYER);
+    }
+
+    @Test
+    void aTokenShownAfterSignOutIsRefusedWithoutTouchingOtherDevices() {
+        String otherDevice = refreshTokenService.issue(PLAYER).raw();
+        String signedOut = refreshTokenService.issue(PLAYER).raw();
+        refreshTokenService.revoke(signedOut);
+
+        assertThatThrownBy(() -> refreshTokenService.rotate(signedOut))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        assertThat(activeTokens()).isEqualTo(1);
+        assertThat(refreshTokenService.rotate(otherDevice).userId()).isEqualTo(PLAYER);
+    }
+
+    @Test
+    void aLostAnswerShownUpAgainAfterItsSessionEndedTouchesNoOtherDevice() {
+        String otherDevice = refreshTokenService.issue(PLAYER).raw();
+        String first = refreshTokenService.issue(PLAYER).raw();
+        RefreshTokenService.Rotation lost = refreshTokenService.rotate(first);
+        jdbcTemplate.update("update refresh_tokens set revoked_at = now() - interval '20 hours' "
+                + "where user_id = ? and rotated_to = ?", PLAYER, lost.sessionId());
+        assertThatThrownBy(() -> refreshTokenService.rotate(first))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        assertThatThrownBy(() -> refreshTokenService.rotate(first))
+                .isInstanceOf(InvalidCredentialsException.class);
+
+        assertThat(activeTokens()).isEqualTo(1);
+        assertThat(refreshTokenService.rotate(otherDevice).userId()).isEqualTo(PLAYER);
+    }
+
+    @Test
     void anHonestRotationStillLeavesTheSuccessorUsable() {
         String first = refreshTokenService.issue(PLAYER).raw();
 

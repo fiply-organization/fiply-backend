@@ -133,7 +133,7 @@ public class AccountUpdateService {
         refreshTokenRepository.lockOwner(userId);
         refreshTokenRepository.findByUserIdAndRevokedAtIsNull(userId).stream()
                 .filter(token -> !token.getId().equals(keep))
-                .forEach(token -> token.revoke(now));
+                .forEach(token -> token.revoke(now, RefreshToken.RevokeReason.ENDED));
     }
 
     private void requireOwnEmailIdentity(UUID userId) {
