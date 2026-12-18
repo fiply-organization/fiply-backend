@@ -50,8 +50,9 @@ public class RankEventService {
             case SEASON_ENDED -> LocalDate.of(year + 1, Month.JANUARY, 1);
             case FIRST_RANK, PROMOTED, DEMOTED -> null;
         };
-        return new RankEventView(event.getId(), event.getKind(), event.getSeasonKey(), year,
-                kind == RankSeason.Kind.SPRING ? 1 : 2, event.getPreviousTier(), event.getTier(),
-                event.getOccurredAt(), nextStartsOn);
+        return new RankEventView(event.getId(), event.getKind(), RankSport.idOf(event.getSport()),
+                event.getSeasonKey(), year, kind == RankSeason.Kind.SPRING ? 1 : 2, event.getPreviousTier(),
+                event.getTier(), event.getPreviousProgress(), event.getProgress(), event.getOccurredAt(),
+                nextStartsOn);
     }
 }

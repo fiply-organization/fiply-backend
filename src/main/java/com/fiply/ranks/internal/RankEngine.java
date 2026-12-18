@@ -92,19 +92,20 @@ class RankEngine {
                 bar = p.placementBar();
                 shield = 0;
                 sincePlacement = 0;
-                changes.add(new Change(null, division, RankDirection.FIRST, bar, bet.id(), bet.settledAt()));
+                changes.add(new Change(null, division, RankDirection.FIRST, null, bar, bet.id(), bet.settledAt()));
                 changedAt = bet.settledAt();
             } else if (count > placementAt) {
                 sincePlacement++;
                 double boost = 1 + p.driftBoost() * Math.max(0, 1 - sincePlacement / (double) p.driftBoostBets());
                 double expectedForm = p.targetMin() + p.targetStep() * division;
                 double step = p.trackingGain() * (entering - previousForm) + p.driftGain() * boost * (z - expectedForm);
+                double barBefore = bar;
                 bar += bet.won() ? Math.max(0, step) : step;
                 boolean guarded = shield > 0;
                 shield = Math.max(0, shield - 1);
                 if (bar >= 100) {
                     if (division < LEGEND) {
-                        changes.add(new Change(division, division + 1, RankDirection.UP, 0.0, bet.id(),
+                        changes.add(new Change(division, division + 1, RankDirection.UP, barBefore, 0.0, bet.id(),
                                 bet.settledAt()));
                         division++;
                         bar = 0;
@@ -117,7 +118,7 @@ class RankEngine {
                     if (guarded || division == 0) {
                         bar = 0;
                     } else {
-                        changes.add(new Change(division, division - 1, RankDirection.DOWN, p.demotionBar(),
+                        changes.add(new Change(division, division - 1, RankDirection.DOWN, barBefore, p.demotionBar(),
                                 bet.id(), bet.settledAt()));
                         division--;
                         bar = p.demotionBar();
@@ -148,7 +149,7 @@ class RankEngine {
     record Bet(UUID id, BetType type, int points, int max, boolean won, OffsetDateTime settledAt) {
     }
 
-    record Change(Integer from, int to, RankDirection direction, double barAfter, UUID betId,
+    record Change(Integer from, int to, RankDirection direction, Double barBefore, double barAfter, UUID betId,
                   OffsetDateTime at) {
     }
 

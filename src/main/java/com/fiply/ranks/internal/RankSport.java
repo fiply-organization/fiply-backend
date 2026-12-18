@@ -16,4 +16,8 @@ public final class RankSport {
         }
         return STORED_FOOTBALL;
     }
+
+    static String idOf(String stored) {
+        return stored.toLowerCase(Locale.ROOT);
+    }
 }

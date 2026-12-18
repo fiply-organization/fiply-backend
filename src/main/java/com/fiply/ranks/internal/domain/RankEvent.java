@@ -48,6 +48,11 @@ public class RankEvent {
     @Column(nullable = false)
     private RankTier tier;
 
+    @Column(name = "previous_progress")
+    private Integer previousProgress;
+
+    private Integer progress;
+
     @Column(name = "occurred_at", nullable = false)
     private OffsetDateTime occurredAt;
 
@@ -55,7 +60,8 @@ public class RankEvent {
     private OffsetDateTime seenAt;
 
     public static RankEvent of(UUID userId, String sport, String seasonKey, RankEventType kind, RankTier previousTier,
-                               RankTier tier, OffsetDateTime occurredAt) {
+                               RankTier tier, Integer previousProgress, Integer progress,
+                               OffsetDateTime occurredAt) {
         RankEvent event = new RankEvent();
         event.userId = userId;
         event.sport = sport;
@@ -63,6 +69,8 @@ public class RankEvent {
         event.kind = kind;
         event.previousTier = previousTier;
         event.tier = tier;
+        event.previousProgress = previousProgress;
+        event.progress = progress;
         event.occurredAt = occurredAt;
         return event;
     }
@@ -70,6 +78,8 @@ public class RankEvent {
     public void follow(RankEvent replayed) {
         this.previousTier = replayed.previousTier;
         this.tier = replayed.tier;
+        this.previousProgress = replayed.previousProgress;
+        this.progress = replayed.progress;
         this.occurredAt = replayed.occurredAt;
     }
 

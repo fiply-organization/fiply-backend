@@ -64,17 +64,22 @@ class RankMilestones {
             if (change.from() == null) {
                 if (!carried) {
                     milestones.add(RankEvent.of(userId, sport, season.key(), RankEventType.FIRST_RANK, null, tier,
-                            change.at()));
+                            null, shown(change.barAfter()), change.at()));
                 }
                 continue;
             }
             RankTier previous = RankEngine.tierOf(change.from());
             if (familyOf(previous) != familyOf(tier)) {
                 RankEventType kind = tier.ordinal() > previous.ordinal() ? RankEventType.PROMOTED : RankEventType.DEMOTED;
-                milestones.add(RankEvent.of(userId, sport, season.key(), kind, previous, tier, change.at()));
+                milestones.add(RankEvent.of(userId, sport, season.key(), kind, previous, tier,
+                        shown(change.barBefore()), shown(change.barAfter()), change.at()));
             }
         }
         return milestones;
+    }
+
+    private static int shown(double bar) {
+        return (int) Math.floor(bar);
     }
 
     private static boolean sameMilestone(RankEvent stored, RankEvent replayed) {

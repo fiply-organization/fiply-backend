@@ -184,10 +184,14 @@ class RankEventsIntegrationTest {
         assertThat(first.seasonKey()).isEqualTo("2027-SPRING");
         assertThat(first.act()).isEqualTo(1);
         assertThat(first.tier().isRanked()).isTrue();
+        assertThat(first.sport()).isEqualTo(RankSport.FOOTBALL);
+        assertThat(first.previousProgress()).isNull();
+        assertThat(first.progress()).as("the first rank starts at the placement bar").isEqualTo(50);
         await().atMost(Duration.ofSeconds(5)).until(() -> !sentOfType("RANK_FIRST").isEmpty());
         PushMessage push = sentOfType("RANK_FIRST").getFirst();
         assertThat(push.category()).isEqualTo(PushCategory.RANKS);
-        assertThat(push.data()).containsEntry("eventId", String.valueOf(first.id()));
+        assertThat(push.data()).containsEntry("eventId", String.valueOf(first.id()))
+                .containsEntry("sport", RankSport.FOOTBALL);
         assertThat(push.richText().titleKey()).isEqualTo("push_v2_rank_first_title");
         assertThat(push.textFor(2)).as("not for a build that knows only the v2 match texts").isEmpty();
         assertThat(push.richText().bodyArgs()).containsExactly(RankPushes.name(first.tier()));
