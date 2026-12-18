@@ -133,8 +133,7 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
    (30 s) od swojej rotacji, gdy jego następca **nie był jeszcze użyty**, nie jest kradzieżą, tylko
    powtórką klienta, który zginął przed zapisaniem odpowiedzi: następca jest unieważniany i wydajemy
    nową parę (tej samej oddać się nie da — trzymamy tylko hash). Okno liczy się od pierwszej rotacji,
-   więc powtórki go nie przedłużają. Następca już użyty (albo brak następcy, np. po `/logout`) →
-   rewokacja całej rodziny jak dotąd. Koszt: złodziej, który zdąży w 30 s przed klientem, dostaje
+   więc powtórki go nie przedłużają. Następca już użyty → rewokacja całej rodziny jak dotąd. Koszt: złodziej, który zdąży w 30 s przed klientem, dostaje
    sesję, ale następne odświeżenie klienta tym wycofanym następcą odpala detekcję i zamyka obie
    (tak robią Auth0/Okta).
    **Po oknie, z wciąż nieużytym następcą (decyzja usera 2026-10-19, #68):** kończymy **tylko tę jedną
@@ -145,6 +144,13 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
    detekcja byłaby wyłączona prawie zawsze, a powrót następnego dnia i tak by z okna wypadł.
    Złodziej ze starym tokenem po oknie nic nie dostaje (401); jeśli ofiara pokaże potem wycofanego
    następcę, detekcja zamyka wszystko jak wyżej.
+   **Token zamknięty celowo nie odpala detekcji (decyzja usera 2026-12-18, wylogowania Patryka):** `refresh_tokens.revoke_reason`
+   (`ROTATED`, `WITHDRAWN`, `SIGNED_OUT`, `ENDED`) mówi, czemu token umarł. Token unieważniony bez rotacji (`/logout`,
+   masowe unieważnienie: detekcja, admin, zmiana adresu, usunięcie konta; także stare wiersze bez powodu) albo
+   zrotowany, którego następca umarł nieużyty, daje **samo 401**, reszta urządzeń żyje. Powód: na prodzie detekcja
+   wylogowała wszystkie urządzenia, a potem każde z nich budziło się ze swoim zabitym tokenem i jako „kradzież”
+   kończyło świeżo zalogowaną sesję na drugim telefonie (19 razy w dobę na jednym koncie). Detekcja zostaje dla
+   tokenu zrotowanego, którego następca był użyty, i dla wycofanego następcy z okna łaski (`WITHDRAWN`, ochrona z K88).
    **Każde odrzucenie refresha i każde wylogowanie zostawia linię w logu** (2026-10-13): `WARN` przy
    reuse (z liczbą odwołanych sesji, kiedy zużyty token zrotował i w co), `INFO` przy nieznanym albo
    wygasłym tokenie, przy powtórce wybaczonej w oknie łaski i przy `/logout`. Logujemy `userId` i `id`

@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Slf4j
@@ -49,20 +50,31 @@ class RefreshTokenService {
         refuseUnusableOwner(current, ownerStatus);
 
         if (current.isRevoked()) {
-            boolean successorWithdrawn = withdrawUnusedSuccessor(current, now);
-            if (successorWithdrawn && withinGrace(current, now)) {
+            Optional<RefreshToken> successor = current.getRotatedTo() == null
+                    ? Optional.empty()
+                    : repository.findLockedById(current.getRotatedTo());
+            if (successor.filter(next -> next.isActive(now)).isPresent()) {
+                successor.get().revoke(now, RefreshToken.RevokeReason.WITHDRAWN);
+                if (!withinGrace(current, now)) {
+                    log.info("Refresh refused: late replay of a token whose successor was never used, only that "
+                                    + "session ended: user={} token={} rotatedAt={} sessionEnded={}",
+                            current.getUserId(), current.getId(), current.getRevokedAt(), current.getRotatedTo());
+                    throw new InvalidCredentialsException("Refresh token already rotated");
+                }
                 log.info("Refresh replay forgiven within the grace window: user={} token={} rotatedAt={}",
                         current.getUserId(), current.getId(), current.getRevokedAt());
-            } else if (successorWithdrawn) {
-                log.info("Refresh refused: late replay of a token whose successor was never used, only that "
-                                + "session ended: user={} token={} rotatedAt={} sessionEnded={}",
-                        current.getUserId(), current.getId(), current.getRevokedAt(), current.getRotatedTo());
-                throw new InvalidCredentialsException("Refresh token already rotated");
+            } else if (sessionAlreadyEnded(current, successor)) {
+                log.info("Refresh refused: the session had already ended, no other session touched: user={} "
+                                + "token={} revokedAt={} reason={} rotatedTo={}",
+                        current.getUserId(), current.getId(), current.getRevokedAt(), current.getRevokeReason(),
+                        current.getRotatedTo());
+                throw new InvalidCredentialsException("Refresh token revoked");
             } else {
                 int revoked = revokeAllActive(current.getUserId(), now);
                 log.warn("Refresh refused: reuse of a spent token, every session revoked: user={} token={} "
-                                + "spentAt={} rotatedTo={} sessionsRevoked={}",
-                        current.getUserId(), current.getId(), current.getRevokedAt(), current.getRotatedTo(), revoked);
+                                + "spentAt={} reason={} rotatedTo={} sessionsRevoked={}",
+                        current.getUserId(), current.getId(), current.getRevokedAt(), current.getRevokeReason(),
+                        current.getRotatedTo(), revoked);
                 throw new InvalidCredentialsException("Refresh token reuse detected");
             }
         } else if (!current.isActive(now)) {
@@ -83,7 +95,7 @@ class RefreshTokenService {
                 .ifPresent(token -> {
                     log.info("Signed out: user={} token={} alreadyRevoked={}", token.getUserId(), token.getId(),
                             token.isRevoked());
-                    token.revoke(OffsetDateTime.now(clock));
+                    token.revoke(OffsetDateTime.now(clock), RefreshToken.RevokeReason.SIGNED_OUT);
                 });
     }
 
@@ -103,22 +115,16 @@ class RefreshTokenService {
         return current.getRevokedAt().isAfter(now.minus(properties.refreshReuseGrace()));
     }
 
-    private boolean withdrawUnusedSuccessor(RefreshToken current, OffsetDateTime now) {
+    private static boolean sessionAlreadyEnded(RefreshToken current, Optional<RefreshToken> successor) {
         if (current.getRotatedTo() == null) {
-            return false;
+            return !current.wasWithdrawn();
         }
-        return repository.findLockedById(current.getRotatedTo())
-                .filter(successor -> successor.isActive(now))
-                .map(successor -> {
-                    successor.revoke(now);
-                    return true;
-                })
-                .orElse(false);
+        return successor.filter(next -> next.getRotatedTo() == null).isPresent();
     }
 
     private int revokeAllActive(UUID userId, OffsetDateTime now) {
         List<RefreshToken> active = repository.findByUserIdAndRevokedAtIsNull(userId);
-        active.forEach(token -> token.revoke(now));
+        active.forEach(token -> token.revoke(now, RefreshToken.RevokeReason.ENDED));
         return active.size();
     }
 

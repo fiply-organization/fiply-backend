@@ -2,6 +2,8 @@ package com.fiply.users.internal.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
@@ -39,6 +41,10 @@ public class RefreshToken {
     @Column(name = "rotated_to")
     private UUID rotatedTo;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "revoke_reason")
+    private RevokeReason revokeReason;
+
     private RefreshToken(UUID id, UUID userId, String tokenHash, OffsetDateTime issuedAt, OffsetDateTime expiresAt) {
         this.id = id;
         this.userId = userId;
@@ -59,14 +65,26 @@ public class RefreshToken {
         return revokedAt == null && expiresAt.isAfter(now);
     }
 
-    public void revoke(OffsetDateTime at) {
+    public void revoke(OffsetDateTime at, RevokeReason reason) {
         if (revokedAt == null) {
             this.revokedAt = at;
+            this.revokeReason = reason;
         }
     }
 
     public void rotateTo(UUID successorId, OffsetDateTime at) {
         this.rotatedTo = successorId;
-        revoke(at);
+        revoke(at, RevokeReason.ROTATED);
+    }
+
+    public boolean wasWithdrawn() {
+        return revokeReason == RevokeReason.WITHDRAWN;
+    }
+
+    public enum RevokeReason {
+        ROTATED,
+        WITHDRAWN,
+        SIGNED_OUT,
+        ENDED
     }
 }

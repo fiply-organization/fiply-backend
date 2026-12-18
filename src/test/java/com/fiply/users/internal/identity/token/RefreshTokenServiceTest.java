@@ -77,10 +77,10 @@ class RefreshTokenServiceTest {
     }
 
     @Test
-    void rotate_onReuseOfRevokedToken_revokesWholeFamily() {
+    void rotate_onReuseOfAWithdrawnToken_revokesWholeFamily() {
         String raw = "reused";
         RefreshToken revoked = active(raw);
-        revoked.revoke(OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC).minusHours(1));
+        revoked.revoke(now().minusHours(1), RefreshToken.RevokeReason.WITHDRAWN);
         when(repository.findByTokenHash(Tokens.sha256Hex(raw))).thenReturn(Optional.of(revoked));
         RefreshToken sibling = active("sibling");
         when(repository.findByUserIdAndRevokedAtIsNull(USER_ID)).thenReturn(List.of(sibling));
@@ -163,7 +163,7 @@ class RefreshTokenServiceTest {
     void rotate_ofATokenOfADeletedAccount_saysSoInsteadOfReportingReuse() {
         String raw = "revoked-by-deletion";
         RefreshToken revoked = active(raw);
-        revoked.revoke(now().minusMinutes(5));
+        revoked.revoke(now().minusMinutes(5), RefreshToken.RevokeReason.ENDED);
         when(repository.lockOwnerOfToken(Tokens.sha256Hex(raw))).thenReturn(List.of("DELETED"));
         when(repository.findByTokenHash(Tokens.sha256Hex(raw))).thenReturn(Optional.of(revoked));
 
@@ -177,11 +177,43 @@ class RefreshTokenServiceTest {
     void rotate_ofATokenOfASuspendedAccount_saysSoInsteadOfReportingReuse() {
         String raw = "revoked-by-suspension";
         RefreshToken revoked = active(raw);
-        revoked.revoke(now().minusMinutes(5));
+        revoked.revoke(now().minusMinutes(5), RefreshToken.RevokeReason.ENDED);
         when(repository.lockOwnerOfToken(Tokens.sha256Hex(raw))).thenReturn(List.of("SUSPENDED"));
         when(repository.findByTokenHash(Tokens.sha256Hex(raw))).thenReturn(Optional.of(revoked));
 
         assertThatThrownBy(() -> service().rotate(raw)).isInstanceOf(AccountSuspendedException.class);
+
+        verify(repository, never()).findByUserIdAndRevokedAtIsNull(any());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void rotate_ofATokenWhoseSessionWasEnded_refusesOnlyThatToken() {
+        for (RefreshToken.RevokeReason reason : List.of(RefreshToken.RevokeReason.SIGNED_OUT,
+                RefreshToken.RevokeReason.ENDED)) {
+            String raw = "ended-" + reason;
+            RefreshToken ended = active(raw);
+            ended.revoke(now().minusHours(3), reason);
+            when(repository.findByTokenHash(Tokens.sha256Hex(raw))).thenReturn(Optional.of(ended));
+
+            assertThatThrownBy(() -> service().rotate(raw)).isInstanceOf(InvalidCredentialsException.class);
+        }
+
+        verify(repository, never()).findByUserIdAndRevokedAtIsNull(any());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void rotate_ofARotatedTokenWhoseUnusedSuccessorWasEnded_refusesOnlyThatToken() {
+        String raw = "rotated-then-ended";
+        RefreshToken previous = active(raw);
+        RefreshToken endedSuccessor = active("ended-successor");
+        previous.rotateTo(endedSuccessor.getId(), now().minusHours(5));
+        endedSuccessor.revoke(now().minusHours(1), RefreshToken.RevokeReason.ENDED);
+        when(repository.findByTokenHash(Tokens.sha256Hex(raw))).thenReturn(Optional.of(previous));
+        when(repository.findLockedById(endedSuccessor.getId())).thenReturn(Optional.of(endedSuccessor));
+
+        assertThatThrownBy(() -> service().rotate(raw)).isInstanceOf(InvalidCredentialsException.class);
 
         verify(repository, never()).findByUserIdAndRevokedAtIsNull(any());
         verify(repository, never()).save(any());

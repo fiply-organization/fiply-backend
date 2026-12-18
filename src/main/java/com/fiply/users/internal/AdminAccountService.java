@@ -3,6 +3,7 @@ package com.fiply.users.internal;
 import com.fiply.config.mail.BrandedMail;
 import com.fiply.config.mail.MailQueue;
 import com.fiply.shared.events.AdminActionEvent;
+import com.fiply.users.internal.domain.RefreshToken;
 import com.fiply.users.internal.domain.RefreshTokenRepository;
 import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserGlobalRole;
@@ -178,7 +179,7 @@ public class AdminAccountService {
 
     private void revokeSessions(UUID userId, OffsetDateTime now) {
         refreshTokenRepository.lockOwner(userId);
-        refreshTokenRepository.findByUserIdAndRevokedAtIsNull(userId).forEach(token -> token.revoke(now));
+        refreshTokenRepository.findByUserIdAndRevokedAtIsNull(userId).forEach(token -> token.revoke(now, RefreshToken.RevokeReason.ENDED));
     }
 
     private void audit(String action, UUID userId, String detail, OffsetDateTime at) {
