@@ -1,6 +1,7 @@
 package com.fiply.predictions.internal;
 
 import com.fiply.IntegrationTest;
+import com.fiply.shared.StatsGrain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,7 +43,7 @@ class AdminPredictionSeriesIntegrationTest {
         insertMatchBet("EXACT_SCORE", 2, 1, null, null, "WON", "EXACT_HIT", 4);
         insertMatchBet("SCORER", null, null, null, null, "LOST", "MISS", 0);
 
-        AdminPredictionSeries series = seriesService.series(DAY, DAY.plusDays(1));
+        AdminPredictionSeries series = seriesService.series(DAY, DAY.plusDays(1), StatsGrain.DAY);
 
         assertThat(series.players()).isEqualTo(1);
         assertThat(series.days()).hasSize(2);
@@ -64,6 +65,28 @@ class AdminPredictionSeriesIntegrationTest {
         assertThat(series.topPlayers()).extracting(AdminPredictionSeries.PlayerRow::userId).containsExactly(PLAYER);
         assertThat(series.topFixtures()).singleElement()
                 .satisfies(fixture -> assertThat(fixture.players()).isEqualTo(1));
+    }
+
+    @Test
+    void perHour_betsCountInTheHourPlaced_andSettlementsInTheHourSettled() {
+        insertMatchBet("EXACT_SCORE", 2, 1, null, null, "WON", "EXACT_HIT", 4);
+
+        AdminPredictionSeries series = seriesService.series(DAY, DAY.plusDays(1), StatsGrain.HOUR);
+
+        assertThat(series.grain()).isEqualTo(StatsGrain.HOUR);
+        assertThat(series.days()).hasSize(48);
+        assertThat(series.days().get(12).matchBets()).isEqualTo(1);
+        assertThat(series.days().get(12).newPlayers()).isEqualTo(1);
+        assertThat(series.days().get(24 + 22).settled()).isEqualTo(1);
+        assertThat(series.days().stream().mapToLong(AdminPredictionSeries.Day::matchBets).sum()).isEqualTo(1);
+    }
+
+    @Test
+    void perHour_aRangeLongerThanAWeek_fallsBackToDays() {
+        AdminPredictionSeries series = seriesService.series(DAY, DAY.plusDays(7), StatsGrain.HOUR);
+
+        assertThat(series.grain()).isEqualTo(StatsGrain.DAY);
+        assertThat(series.days()).hasSize(8);
     }
 
     @Test

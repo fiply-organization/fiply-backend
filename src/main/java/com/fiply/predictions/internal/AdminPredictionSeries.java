@@ -1,9 +1,11 @@
 package com.fiply.predictions.internal;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import com.fiply.shared.StatsGrain;
 import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -13,9 +15,11 @@ import java.util.UUID;
 public record AdminPredictionSeries(
         @Schema(description = "First day of the range") LocalDate from,
         @Schema(description = "Last day of the range, today at the latest") LocalDate to,
+        @Schema(description = "How days are split; HOUR falls back to DAY past seven days") StatsGrain grain,
         @Schema(description = "Players who placed at least one new prediction in the range, each counted once")
         long players,
-        @Schema(description = "One entry per day of the range, oldest first, quiet days included") List<Day> days,
+        @Schema(description = "One entry per day or per hour of the range, oldest first, quiet ones included; "
+                + "with HOUR it stops at the current hour") List<Day> days,
         @Schema(description = "Bets placed in the range per bet type; SEASON stands for every season-long pick")
         List<BetTypeRow> betTypes,
         @Schema(description = "Bets settled in the range per outcome") List<OutcomeRow> outcomes,
@@ -35,7 +39,8 @@ public record AdminPredictionSeries(
     @Schema(name = "AdminPredictionSeriesDay")
     public record Day(
             LocalDate day,
-            @Schema(description = "Match bets first placed that day") long matchBets,
+            @Schema(description = "Start of the day or hour in the display zone") LocalDateTime start,
+            @Schema(description = "Match bets first placed that day or hour") long matchBets,
             @Schema(description = "Season-long picks first placed that day") long seasonPicks,
             @Schema(description = "Players who placed at least one new prediction that day") long players,
             @Schema(description = "Players whose very first prediction fell on that day") long newPlayers,
