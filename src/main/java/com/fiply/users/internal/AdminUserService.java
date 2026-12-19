@@ -1,5 +1,6 @@
 package com.fiply.users.internal;
 
+import com.fiply.shared.StatsGrain;
 import com.fiply.shared.StatsRange;
 import com.fiply.users.internal.domain.User;
 import com.fiply.users.internal.domain.UserIdentity;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
@@ -95,32 +97,38 @@ public class AdminUserService {
     }
 
     @Transactional(readOnly = true)
-    public AdminUserSeries series(LocalDate from, LocalDate to) {
-        StatsRange range = StatsRange.of(from, to, LocalDate.now(clock.withZone(ZoneId.of(displayZone))));
-        Map<LocalDate, AdminUserSeries.Day> perDay = new HashMap<>();
+    public AdminUserSeries series(LocalDate from, LocalDate to, StatsGrain grain) {
+        ZoneId zone = ZoneId.of(displayZone);
+        StatsRange range = StatsRange.of(from, to, LocalDate.now(clock.withZone(zone)));
+        StatsGrain used = grain.within(range);
+        Map<LocalDateTime, AdminUserSeries.Day> perSlot = new HashMap<>();
         jdbcTemplate.query("""
-                        select (created_at at time zone ?)::date as day,
+                        select date_trunc(?, created_at at time zone ?) as slot,
                                count(*) as sign_ups,
                                count(*) filter (where signup_client = 'ANDROID') as android,
                                count(*) filter (where signup_client = 'IOS') as ios,
-                               count(*) filter (where signup_client = 'WEB') as web
+                               count(*) filter (where signup_client = 'WEB') as web,
+                               count(*) filter (where status = 'DELETED') as deleted
                         from users
                         where created_at >= (?::date)::timestamp at time zone ?
                           and created_at < (?::date)::timestamp at time zone ?
                         group by 1
                         """,
                 row -> {
-                    LocalDate day = row.getObject("day", LocalDate.class);
+                    LocalDateTime slot = row.getObject("slot", LocalDateTime.class);
                     long signUps = row.getLong("sign_ups");
                     long android = row.getLong("android");
                     long ios = row.getLong("ios");
                     long web = row.getLong("web");
-                    perDay.put(day, new AdminUserSeries.Day(day, signUps, android, ios, web,
-                            signUps - android - ios - web));
-                }, displayZone, range.from(), displayZone, range.endExclusive(), displayZone);
-        long before = Objects.requireNonNull(jdbcTemplate.queryForObject(
-                "select count(*) from users where created_at < (?::date)::timestamp at time zone ?",
-                Long.class, range.from(), displayZone));
+                    perSlot.put(slot, new AdminUserSeries.Day(slot.toLocalDate(), slot, signUps, android, ios, web,
+                            signUps - android - ios - web, row.getLong("deleted")));
+                }, used.unit(), displayZone, range.from(), displayZone, range.endExclusive(), displayZone);
+        AdminUserSeries.Before before = Objects.requireNonNull(jdbcTemplate.queryForObject("""
+                        select count(*) as accounts, count(*) filter (where status <> 'DELETED') as active
+                        from users where created_at < (?::date)::timestamp at time zone ?
+                        """,
+                (row, rowNum) -> new AdminUserSeries.Before(row.getLong("accounts"), row.getLong("active")),
+                range.from(), displayZone));
         AdminUserSeries.LastSeen lastSeen = jdbcTemplate.queryForObject("""
                         select count(*) filter (where last_seen_at >= now() - interval '1 day') as day,
                                count(*) filter (where last_seen_at < now() - interval '1 day'
@@ -136,9 +144,10 @@ public class AdminUserService {
                         """,
                 (row, rowNum) -> new AdminUserSeries.LastSeen(row.getLong("day"), row.getLong("week"),
                         row.getLong("month"), row.getLong("quarter"), row.getLong("older"), row.getLong("never")));
-        return new AdminUserSeries(range.from(), range.to(), before,
-                range.days().stream()
-                        .map(day -> perDay.getOrDefault(day, new AdminUserSeries.Day(day, 0, 0, 0, 0, 0)))
+        return new AdminUserSeries(range.from(), range.to(), used, before.accounts(), before.active(),
+                used.slots(range, zone, clock.instant()).stream()
+                        .map(slot -> perSlot.getOrDefault(slot,
+                                new AdminUserSeries.Day(slot.toLocalDate(), slot, 0, 0, 0, 0, 0, 0)))
                         .toList(),
                 segments("""
                         select i.provider as key, count(distinct u.id) as accounts

@@ -1,6 +1,7 @@
 package com.fiply.users.internal;
 
 import com.fiply.IntegrationTest;
+import com.fiply.shared.StatsGrain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,11 +33,11 @@ class AdminUserSeriesIntegrationTest {
 
     @Test
     void signUpsCountOnTheirDayInTheDisplayZone_perClient() {
-        long before = adminUserService.series(DAY, DAY).accountsBefore();
+        long before = adminUserService.series(DAY, DAY, StatsGrain.DAY).accountsBefore();
         insert(ANDROID, "series-android", "ANDROID", OffsetDateTime.parse("2020-03-10T00:30:00+01:00"));
         insert(UNKNOWN, "series-unknown", null, OffsetDateTime.parse("2020-03-09T23:30:00+01:00"));
 
-        AdminUserSeries series = adminUserService.series(DAY, DAY);
+        AdminUserSeries series = adminUserService.series(DAY, DAY, StatsGrain.DAY);
 
         assertThat(series.days()).singleElement().satisfies(day -> {
             assertThat(day.signUps()).isEqualTo(1);
@@ -45,6 +46,23 @@ class AdminUserSeriesIntegrationTest {
         });
         assertThat(series.accountsBefore()).as("the account from the evening before").isEqualTo(before + 1);
         assertThat(series.lastSeen().never()).isPositive();
+    }
+
+    @Test
+    void perHour_signUpsFallInTheirHour_andDeletedAccountsAreCountedApart() {
+        AdminUserSeries empty = adminUserService.series(DAY, DAY, StatsGrain.HOUR);
+        insert(ANDROID, "series-android", "ANDROID", OffsetDateTime.parse("2020-03-10T14:20:00+01:00"));
+        insert(UNKNOWN, "series-unknown", null, OffsetDateTime.parse("2020-03-09T23:30:00+01:00"));
+        jdbcTemplate.update("update users set status = 'DELETED' where id in (?, ?)", ANDROID, UNKNOWN);
+
+        AdminUserSeries series = adminUserService.series(DAY, DAY, StatsGrain.HOUR);
+
+        assertThat(series.grain()).isEqualTo(StatsGrain.HOUR);
+        assertThat(series.days()).hasSize(24);
+        assertThat(series.days().get(14).signUps()).isEqualTo(1);
+        assertThat(series.days().get(14).deleted()).isEqualTo(1);
+        assertThat(series.accountsBefore()).isEqualTo(empty.accountsBefore() + 1);
+        assertThat(series.activeBefore()).as("the deleted account from the evening before").isEqualTo(empty.activeBefore());
     }
 
     private void insert(UUID id, String login, String client, OffsetDateTime createdAt) {

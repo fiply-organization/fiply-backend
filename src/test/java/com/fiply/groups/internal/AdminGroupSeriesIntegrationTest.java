@@ -1,12 +1,14 @@
 package com.fiply.groups.internal;
 
 import com.fiply.IntegrationTest;
+import com.fiply.shared.StatsGrain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -39,11 +41,27 @@ class AdminGroupSeriesIntegrationTest {
         member(UUID.randomUUID(), "MEMBER", CREATED.plusHours(2));
         member(UUID.randomUUID(), "MEMBER", CREATED.plusDays(1));
 
-        AdminGroupSeries series = seriesService.series(DAY, DAY.plusDays(1));
+        AdminGroupSeries series = seriesService.series(DAY, DAY.plusDays(1), StatsGrain.DAY);
 
         assertThat(series.days()).extracting(AdminGroupSeries.Day::created).containsExactly(1L, 0L);
         assertThat(series.days()).extracting(AdminGroupSeries.Day::joins).containsExactly(1L, 1L);
         assertThat(series.sizes()).extracting(AdminGroupSeries.Size::members).contains("2-3");
+    }
+
+    @Test
+    void perHour_theGroupAndItsJoinsFallInTheirHours() {
+        jdbcTemplate.update("insert into groups (id, name, invite_code, created_at) values (?, 'Series', 'SERIES05D1', ?)",
+                GROUP, CREATED);
+        member(UUID.randomUUID(), "OWNER", CREATED);
+        member(UUID.randomUUID(), "MEMBER", CREATED.plusHours(2));
+
+        AdminGroupSeries series = seriesService.series(DAY, DAY, StatsGrain.HOUR);
+
+        assertThat(series.grain()).isEqualTo(StatsGrain.HOUR);
+        assertThat(series.days()).hasSize(24);
+        assertThat(series.days().get(10).start()).isEqualTo(LocalDateTime.of(2020, 3, 10, 10, 0));
+        assertThat(series.days().get(10).created()).isEqualTo(1);
+        assertThat(series.days().get(12).joins()).isEqualTo(1);
     }
 
     private void member(UUID userId, String role, OffsetDateTime joinedAt) {

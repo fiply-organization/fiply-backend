@@ -1,5 +1,6 @@
 package com.fiply.users.internal.web;
 
+import com.fiply.shared.StatsGrain;
 import com.fiply.users.internal.AdminAccountService;
 import com.fiply.users.internal.AdminRoleService;
 import com.fiply.users.internal.AdminUserPage;
@@ -228,7 +229,7 @@ class AdminUserController {
                     + "and how the accounts split today. Without from the range is the last 30 days; to never lies "
                     + "past today, and a range longer than 731 days keeps its last 731.")
     @ApiResponses({
-            @ApiResponse(responseCode = "400", description = "A date is not YYYY-MM-DD"),
+            @ApiResponse(responseCode = "400", description = "A date is not YYYY-MM-DD or grain is not DAY or HOUR"),
             @ApiResponse(responseCode = "403", description = "The caller is not an admin")
     })
     @GetMapping("/stats/users/series")
@@ -236,8 +237,11 @@ class AdminUserController {
             @Parameter(description = "First day", example = "2026-11-01")
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @Parameter(description = "Last day", example = "2026-11-30")
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return adminUserService.series(from, to);
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @Parameter(description = "DAY or HOUR; HOUR splits a range of up to seven days into hours and "
+                    + "falls back to DAY for a longer one", example = "HOUR")
+            @RequestParam(defaultValue = "DAY") StatsGrain grain) {
+        return adminUserService.series(from, to, grain);
     }
 
     @Schema(description = "The role to set, confirmed with the calling admin's code.")

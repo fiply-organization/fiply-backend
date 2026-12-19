@@ -1,5 +1,6 @@
 package com.fiply.predictions.internal.web;
 
+import com.fiply.shared.StatsGrain;
 import com.fiply.predictions.internal.AdminPredictionSeries;
 import com.fiply.predictions.internal.AdminPredictionSeriesService;
 import com.fiply.predictions.internal.AdminPredictionStats;
@@ -40,7 +41,7 @@ class AdminPredictionStatsController {
                     + "matches. Without from the range is the last 30 days; to never lies past today, and a range "
                     + "longer than 731 days keeps its last 731.")
     @ApiResponses({
-            @ApiResponse(responseCode = "400", description = "A date is not YYYY-MM-DD"),
+            @ApiResponse(responseCode = "400", description = "A date is not YYYY-MM-DD or grain is not DAY or HOUR"),
             @ApiResponse(responseCode = "403", description = "The caller is not an admin")
     })
     @GetMapping("/api/admin/stats/predictions/series")
@@ -48,7 +49,10 @@ class AdminPredictionStatsController {
             @Parameter(description = "First day", example = "2026-11-01")
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @Parameter(description = "Last day", example = "2026-11-30")
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return seriesService.series(from, to);
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @Parameter(description = "DAY or HOUR; HOUR splits a range of up to seven days into hours and "
+                    + "falls back to DAY for a longer one", example = "HOUR")
+            @RequestParam(defaultValue = "DAY") StatsGrain grain) {
+        return seriesService.series(from, to, grain);
     }
 }

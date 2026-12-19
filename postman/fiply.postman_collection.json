@@ -4912,10 +4912,16 @@
                   "value": "2026-11-30",
                   "description": "Last day",
                   "disabled": true
+                },
+                {
+                  "key": "grain",
+                  "value": "HOUR",
+                  "description": "DAY or HOUR; HOUR splits a range of up to seven days into hours and falls back to DAY for a longer one One of: DAY, HOUR",
+                  "disabled": true
                 }
               ]
             },
-            "description": "Groups created and players joining per day between from and to, both included, counted in the site's display zone, and how big the groups are today. Without from the range is the last 30 days; to never lies past today, and a range longer than 731 days keeps its last 731.\n\nResponses:\n- **200** OK\n- **400** A date is not YYYY-MM-DD\n- **403** The caller is not an admin"
+            "description": "Groups created and players joining per day between from and to, both included, counted in the site's display zone, and how big the groups are today. Without from the range is the last 30 days; to never lies past today, and a range longer than 731 days keeps its last 731.\n\nResponses:\n- **200** OK\n- **400** A date is not YYYY-MM-DD or grain is not DAY or HOUR\n- **403** The caller is not an admin"
           },
           "response": []
         },
@@ -4969,10 +4975,16 @@
                   "value": "2026-11-30",
                   "description": "Last day",
                   "disabled": true
+                },
+                {
+                  "key": "grain",
+                  "value": "HOUR",
+                  "description": "DAY or HOUR; HOUR splits a range of up to seven days into hours and falls back to DAY for a longer one One of: DAY, HOUR",
+                  "disabled": true
                 }
               ]
             },
-            "description": "Bets placed, players, newcomers, settlements and points per day between from and to, both included, counted in the site's display zone, with the range split by bet type, outcome, competition, hour, weekday and time before kickoff, and its top players and matches. Without from the range is the last 30 days; to never lies past today, and a range longer than 731 days keeps its last 731.\n\nResponses:\n- **200** OK\n- **400** A date is not YYYY-MM-DD\n- **403** The caller is not an admin"
+            "description": "Bets placed, players, newcomers, settlements and points per day between from and to, both included, counted in the site's display zone, with the range split by bet type, outcome, competition, hour, weekday and time before kickoff, and its top players and matches. Without from the range is the last 30 days; to never lies past today, and a range longer than 731 days keeps its last 731.\n\nResponses:\n- **200** OK\n- **400** A date is not YYYY-MM-DD or grain is not DAY or HOUR\n- **403** The caller is not an admin"
           },
           "response": []
         },
@@ -5047,10 +5059,16 @@
                   "value": "2026-11-30",
                   "description": "Last day",
                   "disabled": true
+                },
+                {
+                  "key": "grain",
+                  "value": "HOUR",
+                  "description": "DAY or HOUR; HOUR splits a range of up to seven days into hours and falls back to DAY for a longer one One of: DAY, HOUR",
+                  "disabled": true
                 }
               ]
             },
-            "description": "Sign-ups per day between from and to, both included, counted in the site's display zone, and how the accounts split today. Without from the range is the last 30 days; to never lies past today, and a range longer than 731 days keeps its last 731.\n\nResponses:\n- **200** OK\n- **400** A date is not YYYY-MM-DD\n- **403** The caller is not an admin"
+            "description": "Sign-ups per day between from and to, both included, counted in the site's display zone, and how the accounts split today. Without from the range is the last 30 days; to never lies past today, and a range longer than 731 days keeps its last 731.\n\nResponses:\n- **200** OK\n- **400** A date is not YYYY-MM-DD or grain is not DAY or HOUR\n- **403** The caller is not an admin"
           },
           "response": []
         },

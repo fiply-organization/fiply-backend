@@ -2,6 +2,7 @@ package com.fiply.predictions.internal;
 
 import com.fiply.predictions.internal.port.FixturePort;
 import com.fiply.predictions.internal.port.UserDirectoryPort;
+import com.fiply.shared.StatsGrain;
 import com.fiply.shared.StatsRange;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -45,60 +47,63 @@ public class AdminPredictionSeriesService {
     private String displayZone;
 
     @Transactional(readOnly = true)
-    public AdminPredictionSeries series(LocalDate from, LocalDate to) {
-        StatsRange range = StatsRange.of(from, to, LocalDate.now(clock.withZone(ZoneId.of(displayZone))));
+    public AdminPredictionSeries series(LocalDate from, LocalDate to, StatsGrain grain) {
+        ZoneId zone = ZoneId.of(displayZone);
+        StatsRange range = StatsRange.of(from, to, LocalDate.now(clock.withZone(zone)));
+        StatsGrain used = grain.within(range);
         long players = Objects.requireNonNull(jdbcTemplate.queryForObject(
                 "select count(distinct user_id) from user_predictions where" + CREATED_IN_RANGE, Long.class,
                 params(range, false)));
-        return new AdminPredictionSeries(range.from(), range.to(), players, days(range), betTypes(range), outcomes(range),
+        return new AdminPredictionSeries(range.from(), range.to(), used, players, days(range, used, zone),
+                betTypes(range), outcomes(range),
                 competitions(range), topPlayers(range), topFixtures(range),
                 buckets("extract(hour from created_at at time zone ?)::int", 24, 0, range),
                 buckets("extract(isodow from created_at at time zone ?)::int", 7, 1, range),
                 leadTimes(range));
     }
 
-    private List<AdminPredictionSeries.Day> days(StatsRange range) {
-        Map<LocalDate, long[]> placed = new HashMap<>();
+    private List<AdminPredictionSeries.Day> days(StatsRange range, StatsGrain grain, ZoneId zone) {
+        Map<LocalDateTime, long[]> placed = new HashMap<>();
         jdbcTemplate.query("""
-                        select (created_at at time zone ?)::date as day,
+                        select date_trunc(?, created_at at time zone ?) as slot,
                                count(*) filter (where scope = 'MATCH') as match_bets,
                                count(*) filter (where scope = 'SEASON') as season_picks,
                                count(distinct user_id) as players
                         from user_predictions
                         where""" + CREATED_IN_RANGE + " group by 1",
                 row -> {
-                    placed.put(row.getObject("day", LocalDate.class), new long[]{
+                    placed.put(row.getObject("slot", LocalDateTime.class), new long[]{
                             row.getLong("match_bets"), row.getLong("season_picks"), row.getLong("players")});
-                }, params(range, true));
-        Map<LocalDate, Long> newcomers = new HashMap<>();
+                }, slotParams(range, grain));
+        Map<LocalDateTime, Long> newcomers = new HashMap<>();
         jdbcTemplate.query("""
-                        select (first_at at time zone ?)::date as day, count(*) as players
+                        select date_trunc(?, first_at at time zone ?) as slot, count(*) as players
                         from (select user_id, min(created_at) as first_at from user_predictions group by user_id) firsts
                         where first_at >= (?::date)::timestamp at time zone ?
                           and first_at < (?::date)::timestamp at time zone ?
                         group by 1
                         """,
                 row -> {
-                    newcomers.put(row.getObject("day", LocalDate.class), row.getLong("players"));
-                }, params(range, true));
-        Map<LocalDate, long[]> settled = new HashMap<>();
+                    newcomers.put(row.getObject("slot", LocalDateTime.class), row.getLong("players"));
+                }, slotParams(range, grain));
+        Map<LocalDateTime, long[]> settled = new HashMap<>();
         jdbcTemplate.query("""
-                        select (settled_at at time zone ?)::date as day,
+                        select date_trunc(?, settled_at at time zone ?) as slot,
                                count(*) filter (where result in ('WON', 'LOST')) as settled,
                                count(*) filter (where result = 'WON') as won,
                                coalesce(sum(global_points), 0) as points
                         from user_predictions
                         where""" + SETTLED_IN_RANGE + " group by 1",
                 row -> {
-                    settled.put(row.getObject("day", LocalDate.class), new long[]{
+                    settled.put(row.getObject("slot", LocalDateTime.class), new long[]{
                             row.getLong("settled"), row.getLong("won"), row.getLong("points")});
-                }, params(range, true));
+                }, slotParams(range, grain));
         long[] none = new long[3];
-        return range.days().stream().map(day -> {
-            long[] p = placed.getOrDefault(day, none);
-            long[] s = settled.getOrDefault(day, none);
-            return new AdminPredictionSeries.Day(day, p[0], p[1], p[2], newcomers.getOrDefault(day, 0L),
-                    s[0], s[1], s[2]);
+        return grain.slots(range, zone, clock.instant()).stream().map(slot -> {
+            long[] p = placed.getOrDefault(slot, none);
+            long[] s = settled.getOrDefault(slot, none);
+            return new AdminPredictionSeries.Day(slot.toLocalDate(), slot, p[0], p[1], p[2],
+                    newcomers.getOrDefault(slot, 0L), s[0], s[1], s[2]);
         }).toList();
     }
 
@@ -210,6 +215,13 @@ public class AdminPredictionSeriesService {
         return LEAD_TIMES.stream()
                 .map(bucket -> new AdminPredictionSeries.LeadTimeRow(bucket, counts.getOrDefault(bucket, 0L)))
                 .toList();
+    }
+
+    private Object[] slotParams(StatsRange range, StatsGrain grain) {
+        List<Object> values = new ArrayList<>();
+        values.add(grain.unit());
+        values.addAll(Arrays.asList(params(range, true)));
+        return values.toArray();
     }
 
     private Object[] params(StatsRange range, boolean zoneFirst) {
