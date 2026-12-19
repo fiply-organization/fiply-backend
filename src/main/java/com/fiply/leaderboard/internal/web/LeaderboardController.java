@@ -67,7 +67,9 @@ class LeaderboardController {
 
     @Operation(summary = "Players by rank",
             description = "The rank ladder of the current rank season, the Ranking tab's list cut into tiers: "
-                    + "best tier first, inside a tier by the bar the rank card shows, then by accuracy, then by "
+                    + "best tier first, inside a tier by the bar the rank card shows, then by the Fiply Elite score "
+                    + "(so in Diamond V the pool of full bars comes first, ordered by that score, and the rest "
+                    + "follows by the bar; in MASTER the order is Fiply Elite), then by accuracy, then by "
                     + "the player's id, which never changes, so a tie never reorders on a rename. Players "
                     + "with fewer than 15 settled match bets in the season come last as UNRANKED, ordered by how "
                     + "many they have. \"scope=friends\" narrows it to your accepted friends and you, positions "
