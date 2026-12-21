@@ -251,6 +251,15 @@ które przez to opustoszały (tylko nadrzędne katalogi skasowanych plików, nic
 po wgraniu bramki tylko zapisuje listę. Zmieniając bramkę, wgraj ją ręcznie:
 `ssh.exe deploy@62.238.4.89 "install -m 755 /dev/stdin ~/ci-gate.sh" < deploy/ci-gate.sh`.
 Blok `dev-api` w Caddym żyje w `/srv/fiply-prod/deploy/Caddyfile.edge`, więc jego zmiana wchodzi dopiero z wdrożeniem **prod**.
+**`dev-api` za kluczem** (2026-12-21, audyt): gdy w `/srv/fiply-prod/.env` jest `DEV_API_KEY`, Caddy przepuszcza na
+`dev-api.fiply.app` tylko żądania z nagłówkiem `X-Fiply-Dev-Key: <klucz>` (poza `/api/health`), resztę zbywa 404.
+Pusty klucz = brama otwarta, jak dotąd. Basic auth odpadł, bo aplikacja wysyła w `Authorization` swój JWT. Klucz
+tylko z `[A-Za-z0-9]` (trafia do wyrażenia CEL w cudzysłowie), np. `openssl rand -hex 24`. Zmienna środowiska Caddy
+wymaga **odtworzenia** kontenera (`docker compose up -d proxy`), `caddy reload` jej nie widzi. Kolejność: najpierw
+dev/preview buildy aplikacji i środowisko Postmana `fiply-dev` wysyłają nagłówek, dopiero potem klucz na serwerze.
+`dev-api` ma też `X-Robots-Tag: noindex`. Strona `fiply.app` dostaje z `(site_headers)` HSTS (bez `includeSubDomains`),
+`nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy` i `Permissions-Policy`, także na 404; CSP celowo nie ma
+(Astro wstawia skrypty inline, a Turnstile ładuje się z Cloudflare).
 
 **Bezpieczniki wdrożenia** (2026-10-13). Trzy, każdy na inną awarię:
 - **Kopia bazy przed każdym `deploy prod`** — robi ją bramka (`deploy/backup-postgres.sh`, ten sam co nocny z crona,

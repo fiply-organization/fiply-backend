@@ -67,6 +67,7 @@ services:
     depends_on: !reset {}
     environment:
       DEV_API_ADDRESS: ${DEV_API_ADDRESS:-dev-api.localhost}
+      DEV_API_KEY: ${DEV_API_KEY:-}
       METRICS_ADDRESS: ${METRICS_ADDRESS:-metrics.localhost}
       API_BACKEND_NAME: ${COMPOSE_PROJECT_NAME}-backend
     networks:
