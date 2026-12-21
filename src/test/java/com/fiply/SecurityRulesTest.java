@@ -47,6 +47,7 @@ class SecurityRulesTest {
     @Test
     void publicCatalogEndpoints_areReachableWithoutToken() throws Exception {
         mockMvc.perform(get("/api/scoring-rules")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/app-version").param("platform", "IOS")).andExpect(status().isOk());
         mockMvc.perform(get("/api/account-export/not-a-token-we-issued")).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/sports")).andExpect(status().isOk());
         mockMvc.perform(get("/api/sports/football/competitions")).andExpect(status().isOk());
@@ -233,6 +234,8 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/admin/health")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/admin/season-markets/unlock")).andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/admin/season-markets/unlock")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/app-versions")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/admin/app-versions/IOS")).andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/admin/groups/00000000-0000-0000-0000-0000000000a1/limits")).andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/admin/groups/00000000-0000-0000-0000-0000000000a1/owner")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/admin/groups/00000000-0000-0000-0000-0000000000a1/invite-code")).andExpect(status().isUnauthorized());
@@ -358,6 +361,12 @@ class SecurityRulesTest {
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isForbidden());
         mockMvc.perform(put("/api/admin/season-markets/unlock")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/app-versions")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/admin/app-versions/IOS")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isForbidden());
         mockMvc.perform(put("/api/admin/groups/00000000-0000-0000-0000-0000000000a1/limits")
