@@ -43,6 +43,40 @@ class FixtureResultOverrideTest {
         assertThat(fixture.getGoalsAway()).isEqualTo(1);
     }
 
+    private static Fixture finishedFinal(int home, int away, Integer penaltyHome, Integer penaltyAway,
+                                         int fulltimeHome, int fulltimeAway, FixtureSide winner) {
+        Fixture fixture = Fixture.fromApi(1L, null, Team.fromApi(11L, "Home", "HOM", null, null),
+                Team.fromApi(22L, "Away", "AWA", null, null), OffsetDateTime.parse("2026-12-01T20:00:00Z"), "Final");
+        fixture.updateFromApi(fixture.getKickoffAt(), "Final", "FT", FixtureStatus.FINISHED, 90,
+                home, away, fulltimeHome, fulltimeAway, penaltyHome, penaltyAway, winner);
+        return fixture;
+    }
+
+    @Test
+    void anOverriddenResultDecidedInNinetyMinutesAlsoDecidesTheWinner() {
+        Fixture fixture = finishedFinal(2, 1, null, null, 2, 1, FixtureSide.HOME);
+
+        fixture.overrideResult(1, 2);
+
+        assertThat(fixture.winnerTeamApiId())
+                .as("the final and the season market must not crown the side the corrected score has losing")
+                .isEqualTo(22L);
+        assertThat(fixture.loserTeamApiId()).isEqualTo(11L);
+
+        fixture.clearResultOverride();
+
+        assertThat(fixture.winnerTeamApiId()).isEqualTo(11L);
+    }
+
+    @Test
+    void aWinnerDecidedAfterTheNinetyMinutesStaysTheProviders() {
+        Fixture fixture = finishedFinal(1, 1, 4, 3, 1, 1, FixtureSide.HOME);
+
+        fixture.overrideResult(0, 0);
+
+        assertThat(fixture.winnerTeamApiId()).isEqualTo(11L);
+    }
+
     @Test
     void aMatchDecidedInExtraTimeKeepsItsFinalScoreAndOnlyTheNinetyMinutesChange() {
         Fixture fixture = finished(2, 1, 1, 1);
