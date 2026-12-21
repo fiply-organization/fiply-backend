@@ -112,6 +112,14 @@ class SecurityRulesTest {
     }
 
     @Test
+    void theRefusalWithoutATokenIsAProblemDetailInUtf8() throws Exception {
+        mockMvc.perform(get("/api/me/groups"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("Content-Type", "application/problem+json;charset=UTF-8"))
+                .andExpect(jsonPath("$.status").value(401));
+    }
+
+    @Test
     void userEndpoints_return401WithoutToken() throws Exception {
         mockMvc.perform(get("/api/me/groups")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/groups/limits")).andExpect(status().isUnauthorized());
@@ -322,7 +330,8 @@ class SecurityRulesTest {
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isForbidden());
         mockMvc.perform(post("/api/admin/sync/squads")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                        .with(jwt().jwt(token -> token.subject(UUID.randomUUID().toString()))
+                                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isAccepted());
         mockMvc.perform(get("/api/admin/sync/quota")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))

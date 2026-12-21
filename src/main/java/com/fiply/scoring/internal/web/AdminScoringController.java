@@ -23,6 +23,7 @@ import java.util.List;
 class AdminScoringController {
 
     private final ScoringService scoringService;
+    private final AdminActions adminActions;
 
     @Operation(summary = "Matches with bets still waiting for their points",
             description = "Matches that kicked off more than three hours ago and still have open bets, postponed "
@@ -47,5 +48,6 @@ class AdminScoringController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void settle(@Parameter(description = "API-Football fixture id", example = "1208021") @PathVariable long fixtureId) {
         scoringService.rescore(fixtureId);
+        adminActions.record("SETTLE_FIXTURE", "FIXTURE", fixtureId, null);
     }
 }

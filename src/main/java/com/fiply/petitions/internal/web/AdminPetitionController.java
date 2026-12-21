@@ -25,6 +25,7 @@ import java.util.List;
 class AdminPetitionController {
 
     private final AdminPetitionService petitionService;
+    private final AdminActions adminActions;
 
     @Operation(summary = "Petitions in numbers", description = "Every petition, confirmed and waiting signatures.")
     @ApiResponse(responseCode = "403", description = "The caller is not an admin")
@@ -60,6 +61,7 @@ class AdminPetitionController {
     ResponseEntity<String> csv(
             @Parameter(description = "Petition slug", example = "lewandowski-2020") @PathVariable String slug) {
         String body = petitionService.csv(slug);
+        adminActions.record("EXPORT_PETITION_SIGNATURES", "PETITION", slug, null);
         return ResponseEntity.ok()
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()

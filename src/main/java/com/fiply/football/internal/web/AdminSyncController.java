@@ -42,6 +42,7 @@ class AdminSyncController {
     private final SyncJobRunner syncJobRunner;
     private final SyncJobLocks syncJobLocks;
     private final ApiFootballQuota quota;
+    private final AdminActions adminActions;
 
     @Operation(summary = "Refresh every squad now",
             description = "Starts the nightly reference sync straight away: competitions, teams and the squad of "
@@ -56,6 +57,7 @@ class AdminSyncController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     void refreshSquads() {
         referenceSyncService.refreshSquadsNow();
+        adminActions.record("RUN_SYNC_JOB", "SYNC_JOB", "squads", null);
     }
 
     @Operation(summary = "API-Football request quota",
@@ -116,6 +118,8 @@ class AdminSyncController {
             throw new SyncJobTakesNoLimitsException(syncJob);
         }
         BackfillLimits limits = syncJobRunner.start(syncJob, batch, reserve);
+        adminActions.record("RUN_SYNC_JOB", "SYNC_JOB", syncJob.key(),
+                limits == null ? null : "batch " + limits.batch() + ", reserve " + limits.reserve());
         return new SyncRunView(syncJob.key(), limits == null ? null : LimitsView.of(limits));
     }
 

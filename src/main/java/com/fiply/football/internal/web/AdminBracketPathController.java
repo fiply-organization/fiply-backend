@@ -33,6 +33,7 @@ class AdminBracketPathController {
 
     private final BracketPaths bracketPaths;
     private final FootballApi footballApi;
+    private final AdminActions adminActions;
 
     @Schema(name = "BracketPathTie", description = "One tie of the round the path starts at, by its two teams in "
             + "either order")
@@ -83,9 +84,13 @@ class AdminBracketPathController {
                             @Parameter(description = "Season year") @PathVariable int season,
                             @Valid @RequestBody BracketPathView request) {
         requireSeason(id, season);
-        return toView(bracketPaths.replace(id, season, new BracketPaths.Path(request.round(), request.ties().stream()
-                .map(tie -> new BracketPaths.Pair(tie.firstTeamApiId(), tie.secondTeamApiId()))
-                .toList())));
+        BracketPathView saved = toView(bracketPaths.replace(id, season, new BracketPaths.Path(request.round(),
+                request.ties().stream()
+                        .map(tie -> new BracketPaths.Pair(tie.firstTeamApiId(), tie.secondTeamApiId()))
+                        .toList())));
+        adminActions.record("REPLACE_BRACKET_PATH", "SEASON", id + ":" + season,
+                "round " + request.round() + ", " + request.ties().size() + " ties");
+        return saved;
     }
 
     @Operation(summary = "Remove the bracket path",
@@ -102,6 +107,7 @@ class AdminBracketPathController {
                @Parameter(description = "Season year") @PathVariable int season) {
         requireSeason(id, season);
         bracketPaths.clear(id, season);
+        adminActions.record("CLEAR_BRACKET_PATH", "SEASON", id + ":" + season, null);
     }
 
     private void requireSeason(long id, int season) {
