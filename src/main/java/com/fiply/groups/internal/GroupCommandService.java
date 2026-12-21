@@ -123,6 +123,7 @@ public class GroupCommandService {
         } else {
             memberRepository.delete(member);
         }
+        invitationRepository.deleteSentFrom(groupId, memberId);
         group.rotateInviteCode();
     }
 
@@ -303,6 +304,7 @@ public class GroupCommandService {
         if (!member.isOwner()) {
             groupSeasons.activeSeasonsAfterFreezing(group);
             memberRepository.delete(member);
+            invitationRepository.deleteSentFrom(groupId, userId);
             return;
         }
         if (memberRepository.countByGroup(group) > 1) {
@@ -325,6 +327,7 @@ public class GroupCommandService {
         GroupMember member = memberRepository.findByGroupAndUserId(group, memberId)
                 .orElseThrow(() -> new InvalidGroupException("Player " + memberId + " is not in this group"));
         memberRepository.delete(member);
+        invitationRepository.deleteSentFrom(groupId, memberId);
         group.rotateInviteCode();
     }
 

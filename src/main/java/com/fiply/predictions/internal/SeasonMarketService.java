@@ -81,7 +81,9 @@ public class SeasonMarketService {
     private SeasonMarketView.Summary marketsOf(UUID userId, long leagueApiId, CompetitionPort.SeasonView season,
                                                boolean own, boolean current) {
 
-        SeasonMarketUnlock.Window reopened = current ? unlock.window() : null;
+        SeasonMarketUnlock.Window window = current ? unlock.window() : null;
+        SeasonMarketUnlock.Window reopened = window != null
+                && !competitionPort.seasonPlayedOut(leagueApiId, season.year()) ? window : null;
         List<SeasonMarketType> offered = SeasonMarketAvailability.offeredFor(season);
         Map<SeasonMarketType, UserPrediction> picks = picksOf(userId, leagueApiId, season.year());
         Map<SeasonMarketType, List<Long>> results = resultsOf(leagueApiId, season.year());

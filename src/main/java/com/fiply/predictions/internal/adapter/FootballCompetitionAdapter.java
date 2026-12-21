@@ -107,6 +107,11 @@ class FootballCompetitionAdapter implements CompetitionPort {
                 .map(FootballCompetitionAdapter::toOutcomeView);
     }
 
+    @Override
+    public boolean seasonPlayedOut(long leagueApiId, int seasonYear) {
+        return footballApi.seasonPlayedOut(leagueApiId, seasonYear);
+    }
+
     private static SeasonOutcomeView toOutcomeView(SeasonOutcome outcome) {
         Map<SeasonMarketType, Set<Long>> winners = new EnumMap<>(SeasonMarketType.class);
         putIfPresent(winners, SeasonMarketType.COMPETITION_WINNER, outcome.winnerTeamApiId());

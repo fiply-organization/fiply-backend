@@ -147,7 +147,9 @@ Zastępuje „jesień/wiosna z lipcową przerwą” z 2026-09-29 (niżej) od rok
   działa obok, bez zmian.
 - **Jedno zaproszenie na parę (grupa, gracz), bez względu na to, kto je wysłał** (`group_invitations`, V48,
   unikalne `(group_id, invitee_id)`). Drugi członek dostaje 409 `ALREADY_INVITED`. Wejście do grupy inną drogą
-  (kod, admin) kasuje zaproszenie, zniknięcie grupy też (`ON DELETE CASCADE`).
+  (kod, admin) kasuje zaproszenie, zniknięcie grupy też (`ON DELETE CASCADE`). Wyjście, usunięcie przez właściciela
+  i przez admina kasują też zaproszenia, które ten członek **wysłał** do tej grupy (audyt 2026-12, N3), bo inaczej
+  wyrzucony wracał przez nie z drugiego konta, a właściciel nie mógł ich cofnąć.
 - **Czekające zaproszenie nie trzyma miejsca.** Limit 10 graczy sprawdzamy przy zaproszeniu i jeszcze raz przy
   przyjęciu. Pełna grupa przy przyjęciu daje 409 `GROUP_FULL`, a zaproszenie zostaje, więc da się je przyjąć,
   gdy ktoś wyjdzie. Limit 20 grup zaproszonego: przy zaproszeniu `INVITEE_GROUP_LIMIT_REACHED` (inny powód niż
@@ -657,8 +659,10 @@ nie mamy, i wtedy „najstarszy znany mecz" otworzyłby rynki sezonu, który ju�
 **Przełącznik admina odblokowuje typy sezonowe po terminie** (decyzja usera 2026-11-28): `PUT /api/admin/season-markets/unlock`
 (panel admina, karta „Typy i rozliczenia”). Włączony otwiera każdy rynek **bieżącego** sezonu, który zamknął termin:
 status `OPEN`, `deadline` `null` (więc `deadlineUnknown`), cudze wybory i rozkład znowu ukryte. Nie rusza rynków
-rozstrzygniętych (wynik albo VOID), `UPCOMING` ani sezonu po ostatnim meczu (zapis sprawdza `finishedSeasonOutcome`,
-bo przed rozliczeniem o 05:30 zwycięzca jest już znany). Wyłączenie zamyka rynki, typy zostają. Stan w jednowierszowej
+rozstrzygniętych (wynik albo VOID), `UPCOMING` ani sezonu po ostatnim meczu: zapis i widok sprawdzają
+`FootballApi.seasonPlayedOut` (są mecze, żaden nie czeka na rozegranie, a rozgrywki z finałem mają rozegrany finał),
+czyli od ostatniego gwizdka, a nie dopiero dzień po `end_date` jak rozliczenie (audyt 2026-12, N2: między finałem
+a północą dało się wpisać znanego zwycięzcę). Wyłączenie zamyka rynki, typy zostają. Stan w jednowierszowej
 tabeli `season_market_unlock` (V51), nie w konfiguracji — obie instancje blue/green muszą go widzieć tak samo.
 Rynku rozstrzygniętego **de facto** w trakcie sezonu (np. faza ligowa LM po ostatniej kolejce) przełącznik nie
 rozpozna — kiedy go wyłączyć, decyduje admin.
