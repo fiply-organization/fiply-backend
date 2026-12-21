@@ -44,11 +44,14 @@ class AdminBracketPathControllerTest {
     @Mock
     FootballApi footballApi;
 
+    @Mock
+    AdminActions adminActions;
+
     MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new AdminBracketPathController(bracketPaths, footballApi))
+        mockMvc = MockMvcBuilders.standaloneSetup(new AdminBracketPathController(bracketPaths, footballApi, adminActions))
                 .setControllerAdvice(new FootballExceptionHandler())
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())
                 .build();
@@ -111,5 +114,6 @@ class AdminBracketPathControllerTest {
 
         mockMvc.perform(delete(URL)).andExpect(status().isNoContent());
         verify(bracketPaths).clear(2L, 2025);
+        verify(adminActions).record("CLEAR_BRACKET_PATH", "SEASON", "2:2025", null);
     }
 }

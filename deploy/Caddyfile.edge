@@ -4,6 +4,16 @@
 	log_skip /api/health
 	encode zstd gzip
 
+	header X-Robots-Tag "noindex, nofollow"
+
+	@withoutDevKey {
+		not path /api/health
+		expression `"{$DEV_API_KEY}" != "" && {http.request.header.X-Fiply-Dev-Key} != "{$DEV_API_KEY}"`
+	}
+	handle @withoutDevKey {
+		respond 404
+	}
+
 	handle /api/* {
 		reverse_proxy {
 			header_up X-Request-Id {http.request.uuid}

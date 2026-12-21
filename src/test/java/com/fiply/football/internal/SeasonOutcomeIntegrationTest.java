@@ -50,6 +50,43 @@ class SeasonOutcomeIntegrationTest {
     }
 
     @Test
+    void aSeasonIsPlayedOutAtTheLastFinalWhistleEvenBeforeItsEndDate() {
+        jdbcTemplate.update("update seasons set end_date = date '2099-06-30' where id = 910012");
+        try {
+            assertThat(footballApi.finishedSeasonOutcome(CUP, 2025))
+                    .as("the outcome still waits for the provider's end date")
+                    .isEmpty();
+            assertThat(footballApi.seasonPlayedOut(CUP, 2025))
+                    .as("but the final is played, so a late pick would already know the answer")
+                    .isTrue();
+        } finally {
+            jdbcTemplate.update("update seasons set end_date = date '2025-06-30' where id = 910012");
+        }
+    }
+
+    @Test
+    void aSeasonWithAMatchStillToPlayIsNotPlayedOut() {
+        jdbcTemplate.update("""
+                insert into fixtures (id, api_id, season_id, home_team_id, away_team_id, kickoff_at, round, api_status,
+                                      status, created_at, updated_at)
+                overriding system value values (910092, 900092, 910012, 910011, 910012,
+                                                timestamptz '2025-05-20 18:00:00+00', 'Regular Season - 30', 'NS',
+                                                'UPCOMING', now(), now())
+                on conflict (id) do nothing
+                """);
+        try {
+            assertThat(footballApi.seasonPlayedOut(CUP, 2025)).isFalse();
+        } finally {
+            jdbcTemplate.update("delete from fixtures where id = 910092");
+        }
+    }
+
+    @Test
+    void anUnknownSeasonIsNotPlayedOut() {
+        assertThat(footballApi.seasonPlayedOut(910099L, 2025)).isFalse();
+    }
+
+    @Test
     void aLeagueIsWonAtTheTopOfItsTableAndLostAtTheBottom() {
         SeasonOutcome outcome = footballApi.finishedSeasonOutcome(LEAGUE, 2025).orElseThrow();
 

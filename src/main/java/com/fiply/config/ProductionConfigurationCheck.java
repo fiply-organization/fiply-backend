@@ -13,6 +13,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Stream;
 
 @Slf4j
 @Component
@@ -46,6 +47,15 @@ class ProductionConfigurationCheck implements InitializingBean {
         }
         if (LOCAL_HOSTS.contains(value("spring.mail.host").toLowerCase(Locale.ROOT))) {
             problems.add("MAIL_HOST points at a development mail catcher, so sign-in codes would never arrive");
+        }
+        if (!enabled("spring.mail.properties.mail.smtp.starttls.enable", false)) {
+            problems.add("MAIL_SMTP_STARTTLS must be true, or sign-in codes would cross the network in the clear");
+        }
+        if (value("app.auth.mail-from").isEmpty() || value("app.auth.mail-from").contains(".local")) {
+            problems.add("AUTH_MAIL_FROM is still the development sender, which the mail provider rejects");
+        }
+        if (corsOrigins().anyMatch(origin -> !origin.startsWith("https://") || LOCAL_HOSTS.contains(host(origin)))) {
+            problems.add("CORS_ALLOWED_ORIGINS must list only public https origins");
         }
         if (blank("apifootball.key")) {
             problems.add("API_FOOTBALL_KEY is empty");
@@ -95,6 +105,12 @@ class ProductionConfigurationCheck implements InitializingBean {
 
     private boolean enabled(String property, boolean whenMissing) {
         return environment.getProperty(property, Boolean.class, whenMissing);
+    }
+
+    private Stream<String> corsOrigins() {
+        return Arrays.stream(value("app.cors.allowed-origins").split(","))
+                .map(String::strip)
+                .filter(origin -> !origin.isEmpty());
     }
 
     private List<String> leagueIds() {

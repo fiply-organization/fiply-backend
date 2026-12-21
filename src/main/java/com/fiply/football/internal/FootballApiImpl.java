@@ -333,6 +333,11 @@ public class FootballApiImpl implements FootballApi {
         return seasonOutcomes.finished(leagueApiId, seasonYear);
     }
 
+    @Override
+    public boolean seasonPlayedOut(long leagueApiId, int seasonYear) {
+        return seasonOutcomes.playedOut(leagueApiId, seasonYear);
+    }
+
     private Map<Long, SeasonTableShape> tableShapes(Collection<Season> seasons) {
         return standingRepository.findTableShapes(seasons).stream()
                 .collect(Collectors.toMap(SeasonTableShape::seasonId, shape -> shape));

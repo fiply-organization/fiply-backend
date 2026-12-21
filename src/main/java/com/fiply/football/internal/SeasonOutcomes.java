@@ -144,9 +144,19 @@ class SeasonOutcomes {
                 .orElse(endDate);
     }
 
+    boolean playedOut(long leagueApiId, int seasonYear) {
+        return seasonRepository.findByLeague_ApiIdAndYear(leagueApiId, seasonYear)
+                .filter(season -> fixtureRepository.existsBySeason(season) && allPlayed(season))
+                .isPresent();
+    }
+
     private boolean hasEnded(Season season) {
         return season.getEndDate() != null && season.getEndDate().isBefore(LocalDate.now(clock))
-                && (!CompetitionFormat.isDecidedByFinal(season.getLeague(), knockoutLeagueApiIds) || finalOf(season) != null)
+                && allPlayed(season);
+    }
+
+    private boolean allPlayed(Season season) {
+        return (!CompetitionFormat.isDecidedByFinal(season.getLeague(), knockoutLeagueApiIds) || finalOf(season) != null)
                 && !fixtureRepository.existsBySeasonAndStatusIn(season, SeasonProgress.STILL_TO_PLAY);
     }
 }

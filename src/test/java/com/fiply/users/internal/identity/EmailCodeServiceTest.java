@@ -32,6 +32,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -86,6 +87,7 @@ class EmailCodeServiceTest {
     private EmailCodeService service(TransactionOperations transactions) {
         lenient().when(attempts.claim(any(), anyInt(), any())).thenReturn(true);
         lenient().when(repository.markConsumed(any(), any())).thenReturn(1);
+        lenient().when(sendBudget.spendOne(any(), any(), anyBoolean())).thenReturn(true);
         return new EmailCodeService(repository, attempts, budget, sendBudget, properties, reviewAccount,
                 reviewAccountLock, mailQueue,
                 userRepository, messages(), clock, transactions);
@@ -329,10 +331,22 @@ class EmailCodeServiceTest {
     @Test
     void start_asksTheSendBudgetBeforeIssuingAnything() {
         doThrow(new TooManyCodeRequestsException(Duration.ofMinutes(12)))
-                .when(sendBudget).spendOne(EMAIL, EmailCodePurpose.LOGIN);
+                .when(sendBudget).spendOne(any(), any(), anyBoolean());
 
         assertThatThrownBy(() -> service().start(EMAIL, Language.EN))
                 .isInstanceOf(TooManyCodeRequestsException.class);
+
+        verify(repository, never()).save(any(EmailLoginCode.class));
+        verifyNoInteractions(mailQueue);
+        verify(budget, never()).refill(EMAIL, EmailCodePurpose.LOGIN);
+    }
+
+    @Test
+    void start_withheldByTheNewcomerBudgetIssuesNothingAndStillAnswers() {
+        EmailCodeService service = service();
+        when(sendBudget.spendOne(EMAIL, EmailCodePurpose.LOGIN, true)).thenReturn(false);
+
+        service.start(EMAIL, Language.EN);
 
         verify(repository, never()).save(any(EmailLoginCode.class));
         verifyNoInteractions(mailQueue);

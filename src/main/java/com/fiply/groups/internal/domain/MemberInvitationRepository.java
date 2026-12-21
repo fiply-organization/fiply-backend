@@ -40,6 +40,10 @@ public interface MemberInvitationRepository extends JpaRepository<MemberInvitati
                    @Param("inviterId") UUID inviterId);
 
     @Modifying
+    @Query("delete from MemberInvitation i where i.group.id = :groupId and i.inviterId = :inviterId")
+    int deleteSentFrom(@Param("groupId") UUID groupId, @Param("inviterId") UUID inviterId);
+
+    @Modifying
     @Query("delete from MemberInvitation i where i.group.id = :groupId and i.inviteeId = :inviteeId")
     int deleteReceived(@Param("groupId") UUID groupId, @Param("inviteeId") UUID inviteeId);
 

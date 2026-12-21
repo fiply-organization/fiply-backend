@@ -49,6 +49,8 @@ public interface FootballApi {
 
     Optional<SeasonOutcome> finishedSeasonOutcome(long leagueApiId, int seasonYear);
 
+    boolean seasonPlayedOut(long leagueApiId, int seasonYear);
+
     List<StandingRow> standings(long leagueApiId, Integer seasonYear);
 
     BracketView bracket(long leagueApiId, Integer seasonYear);

@@ -119,8 +119,7 @@ public class SeasonPredictionCommandService {
 
         boolean allowed() {
             if (allowed == null) {
-                allowed = unlock.isOn()
-                        && competitionPort.finishedSeasonOutcome(leagueApiId, season.year()).isEmpty();
+                allowed = unlock.isOn() && !competitionPort.seasonPlayedOut(leagueApiId, season.year());
             }
             return allowed;
         }

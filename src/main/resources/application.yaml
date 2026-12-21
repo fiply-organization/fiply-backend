@@ -190,6 +190,7 @@ app:
       window: ${AUTH_CODE_SENDS_WINDOW:1h}
       spacing: ${AUTH_CODE_SENDS_SPACING:60s}
       global-per-hour: ${AUTH_CODE_SENDS_GLOBAL_PER_HOUR:1000}
+      newcomers-per-hour: ${AUTH_CODE_SENDS_NEWCOMERS_PER_HOUR:400}
     review:
       email: ${AUTH_REVIEW_EMAIL:}
       code: ${AUTH_REVIEW_CODE:}

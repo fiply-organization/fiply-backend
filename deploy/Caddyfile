@@ -22,10 +22,23 @@
 	log_append request_id {http.request.uuid}
 }
 
+(site_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+}
+
 {$SITE_ADDRESS:localhost} {
 
 	import access_log web
 	encode zstd gzip
+
+	import site_headers
 
 	@trailingSlash path_regexp trailingSlash ^(.+)/$
 	redir @trailingSlash {re.trailingSlash.1}{?query} 308
@@ -99,6 +112,7 @@
 	}
 
 	handle_errors 404 {
+		import site_headers
 		root * /srv/web
 		@en path /en /en/*
 		rewrite @en /en/404.html

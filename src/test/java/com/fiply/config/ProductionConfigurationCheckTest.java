@@ -17,6 +17,9 @@ class ProductionConfigurationCheckTest {
                 .withProperty("app.auth.rsa-private-key", "-----BEGIN PRIVATE KEY-----")
                 .withProperty("app.auth.issuer", "https://fiply.app")
                 .withProperty("spring.mail.host", "email-smtp.eu-central-1.amazonaws.com")
+                .withProperty("spring.mail.properties.mail.smtp.starttls.enable", "true")
+                .withProperty("app.auth.mail-from", "noreply@fiply.app")
+                .withProperty("app.cors.allowed-origins", "https://fiply.app")
                 .withProperty("apifootball.key", "live-key")
                 .withProperty("apifootball.base-url", "https://v3.football.api-sports.io")
                 .withProperty("football.sync.league-api-ids", "39, 106")
@@ -41,6 +44,10 @@ class ProductionConfigurationCheckTest {
             "app.auth.issuer|https://api.fiply.local|AUTH_ISSUER",
             "spring.mail.host|mailpit|MAIL_HOST",
             "spring.mail.host|localhost|MAIL_HOST",
+            "spring.mail.properties.mail.smtp.starttls.enable|false|MAIL_SMTP_STARTTLS",
+            "app.auth.mail-from|noreply@fiply.local|AUTH_MAIL_FROM",
+            "app.cors.allowed-origins|http://localhost:3000|CORS_ALLOWED_ORIGINS",
+            "app.cors.allowed-origins|'https://fiply.app, http://fiply.app'|CORS_ALLOWED_ORIGINS",
             "apifootball.key|'  '|API_FOOTBALL_KEY",
             "apifootball.base-url|http://football-mock:8080|API_FOOTBALL_BASE_URL",
             "football.sync.league-api-ids|39,1001|FOOTBALL_SYNC_LEAGUES",

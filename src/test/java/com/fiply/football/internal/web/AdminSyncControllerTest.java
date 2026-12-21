@@ -50,12 +50,15 @@ class AdminSyncControllerTest {
     @Mock
     ApiFootballQuota quota;
 
+    @Mock
+    AdminActions adminActions;
+
     MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(
-                        new AdminSyncController(referenceSyncService, syncJobRunner, syncJobLocks, quota))
+                        new AdminSyncController(referenceSyncService, syncJobRunner, syncJobLocks, quota, adminActions))
                 .setControllerAdvice(new FootballExceptionHandler())
                 .setMessageConverters(new JacksonJsonHttpMessageConverter())
                 .build();
@@ -125,6 +128,7 @@ class AdminSyncControllerTest {
                 .andExpect(jsonPath("$.limits").value(nullValue()));
 
         verify(syncJobRunner).start(SyncJob.STANDINGS, null, null);
+        verify(adminActions).record("RUN_SYNC_JOB", "SYNC_JOB", "standings", null);
     }
 
     @Test

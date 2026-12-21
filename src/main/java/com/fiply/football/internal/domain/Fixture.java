@@ -232,17 +232,39 @@ public class Fixture {
     }
 
     public Long winnerTeamApiId() {
-        if (winnerSide == null) {
+        FixtureSide winner = effectiveWinnerSide();
+        if (winner == null) {
             return null;
         }
-        return winnerSide == FixtureSide.HOME ? homeTeam.getApiId() : awayTeam.getApiId();
+        return winner == FixtureSide.HOME ? homeTeam.getApiId() : awayTeam.getApiId();
     }
 
     public Long loserTeamApiId() {
-        if (winnerSide == null) {
+        FixtureSide winner = effectiveWinnerSide();
+        if (winner == null) {
             return null;
         }
-        return winnerSide == FixtureSide.HOME ? awayTeam.getApiId() : homeTeam.getApiId();
+        return winner == FixtureSide.HOME ? awayTeam.getApiId() : homeTeam.getApiId();
+    }
+
+    private FixtureSide effectiveWinnerSide() {
+        if (!resultOverridden()) {
+            return winnerSide;
+        }
+        Integer reportedHome = reportedFulltimeHome != null ? reportedFulltimeHome : reportedGoalsHome;
+        Integer reportedAway = reportedFulltimeAway != null ? reportedFulltimeAway : reportedGoalsAway;
+        FixtureSide reportedLeader = sideAhead(reportedHome, reportedAway);
+        if (reportedLeader == null || reportedLeader != winnerSide) {
+            return winnerSide;
+        }
+        return sideAhead(resultOverrideHome, resultOverrideAway);
+    }
+
+    private static FixtureSide sideAhead(Integer home, Integer away) {
+        if (home == null || away == null || home.equals(away)) {
+            return null;
+        }
+        return home > away ? FixtureSide.HOME : FixtureSide.AWAY;
     }
 
     public void announceFinished(String resultSignature, OffsetDateTime announcedAt) {

@@ -178,7 +178,14 @@ Trzy rzeczy, które trzeba wiedzieć, zanim ruszysz ten moduł:
    `mailExecutor`), a `/email/start` odpowiada od razu po zapisie kodu.
    **Globalny budżet kodów** (2026-11-22, audyt): ponad limit na adres i na IP cały serwis wysyła najwyżej
    `AUTH_CODE_SENDS_GLOBAL_PER_HOUR` (1000) kodów na godzinę; dalej 429 z `Retry-After`, jak przy limicie adresu.
-   Chroni nadawcę SES przed kodami rozsyłanymi na tysiące różnych adresów. Fail-open jak reszta limitów. Powód: test obciążenia
+   Chroni nadawcę SES przed kodami rozsyłanymi na tysiące różnych adresów. Fail-open jak reszta limitów.
+   **Pula dla adresów bez konta** (2026-12-21, audyt N1, decyzja usera): limit per IP (20/min = 1200/h) był wyższy
+   niż globalny budżet, więc z jednego IP dało się losowymi adresami zablokować logowanie mailem wszystkim graczom.
+   Kod logowania na adres **bez konta** najpierw bierze z osobnej puli `AUTH_CODE_SENDS_NEWCOMERS_PER_HOUR` (400/h).
+   Po jej wyczerpaniu kod **po cichu nie wychodzi** (odpowiedź bez zmian, kod nie powstaje, globalny budżet nietknięty),
+   więc istniejący gracze logują się dalej, a odpowiedź nie zdradza, czy konto istnieje. Limit na adres liczy się
+   przed pulą, żeby zachowanie przy 6. prośbie było takie samo dla obu rodzajów adresów. Koszt: w trakcie ataku nowi
+   gracze nie dostają kodu. Powód: test obciążenia
    (S3a) — przy ~40 kodach/s synchroniczny SMTP dawał p95 5,2 s i 503, choć backend i baza stały bezczynne.
    Chwilowy błąd dostawcy (np. limit SES na sekundę) kolejka ponawia w tle (`attempts` 3, przerwa
    `retry-delay` × numer próby); mail, którego nie da się zbudować, nie jest ponawiany. Nieudana wysyłka

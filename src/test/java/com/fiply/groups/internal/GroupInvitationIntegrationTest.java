@@ -122,6 +122,45 @@ class GroupInvitationIntegrationTest {
     }
 
     @Test
+    void aRemovedMembersInvitationsGoWithThem() {
+        UUID groupId = groupWithOwnerAndMember();
+        signedInAs(MEMBER);
+        commandService.invite(groupId, INVITEE);
+
+        signedInAs(OWNER);
+        commandService.removeMember(groupId, MEMBER);
+
+        assertThat(waitingCount(groupId, INVITEE))
+                .as("a player the owner removed must not walk back in through invitations they sent")
+                .isZero();
+        signedInAs(INVITEE);
+        assertThatThrownBy(() -> commandService.acceptInvitation(groupId))
+                .isInstanceOf(InvitationNotFoundException.class);
+    }
+
+    @Test
+    void aMemberWhoLeavesTakesTheirInvitationsAlong() {
+        UUID groupId = groupWithOwnerAndMember();
+        signedInAs(MEMBER);
+        commandService.invite(groupId, INVITEE);
+
+        commandService.leave(groupId);
+
+        assertThat(waitingCount(groupId, INVITEE)).isZero();
+    }
+
+    @Test
+    void anAdminRemovingAMemberAlsoDropsTheirInvitations() {
+        UUID groupId = groupWithOwnerAndMember();
+        signedInAs(MEMBER);
+        commandService.invite(groupId, INVITEE);
+
+        commandService.adminRemoveMember(groupId, MEMBER);
+
+        assertThat(waitingCount(groupId, INVITEE)).isZero();
+    }
+
+    @Test
     void anyMemberInvitesAndTheInviteeJoinsByAccepting() {
         UUID groupId = groupWithOwnerAndMember();
 

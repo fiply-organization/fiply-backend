@@ -40,7 +40,10 @@ public class EmailCodeService {
     private final TransactionOperations transactions;
 
     public void start(String email, Language languageOfNewcomer) {
-        sendBudget.spendOne(email, EmailCodePurpose.LOGIN);
+        Optional<User> account = userRepository.findByEmail(email);
+        if (!sendBudget.spendOne(email, EmailCodePurpose.LOGIN, account.isEmpty())) {
+            return;
+        }
         budget.refill(email, EmailCodePurpose.LOGIN);
         OffsetDateTime now = OffsetDateTime.now(clock);
         Optional<String> reviewCode = reviewAccount.codeFor(email);
@@ -48,7 +51,7 @@ public class EmailCodeService {
                 reviewCode.orElseGet(Tokens::sixDigitCode),
                 (hash, expiresAt) -> EmailLoginCode.issueForLogin(email, hash, now, expiresAt));
         if (reviewCode.isEmpty()) {
-            send(email, "mail.login", code, languageOfAddress(email, languageOfNewcomer));
+            send(email, "mail.login", code, account.map(User::getLanguage).orElse(languageOfNewcomer));
         }
     }
 
@@ -137,10 +140,6 @@ public class EmailCodeService {
     private InvalidCredentialsException rejected(String email, EmailCodePurpose purpose, boolean expired) {
         return new InvalidCredentialsException("Invalid or expired code",
                 budget.spendOne(email, purpose, MAX_ATTEMPTS), expired);
-    }
-
-    private Language languageOfAddress(String email, Language languageOfNewcomer) {
-        return userRepository.findByEmail(email).map(User::getLanguage).orElse(languageOfNewcomer);
     }
 
     private Language languageOfPlayer(UUID userId) {

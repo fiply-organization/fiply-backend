@@ -13,6 +13,12 @@ wynikają z ostatnich zmian (plan API-Football, SES, kopie zapasowe, monitoring,
 
 ## 0. Następne kroki (stan na 2026-10-11)
 
+- [ ] **Zamknięcie `dev-api` kluczem (audyt 2026-12-21)** — dopiero gdy dev i preview buildy aplikacji wysyłają
+      nagłówek `X-Fiply-Dev-Key` (Patryk) i środowisko Postmana `fiply-dev` też go ma: wygeneruj klucz
+      (`openssl rand -hex 24`, do menedżera haseł), dopisz `DEV_API_KEY=<klucz>` do `/srv/fiply-prod/.env`, potem
+      `cd /srv/fiply-prod && docker compose up -d proxy`. Sprawdzenie: `curl -s -o /dev/null -w '%{http_code}'
+      https://dev-api.fiply.app/api/scoring-rules` → 404, z nagłówkiem → 200. Szczegóły: `docs/agent/infra.md`.
+
 Zrobione 2026-10-10/11: domena `fiply.app` (OVH, skrzynka `contact@` + aliasy `support@`, `privacy@`, `noreply@`,
 `kontakt@`), SES w produkcji (O-2), serwer `fiply-prod` (§2), landing z `/privacy` i `/delete-account` pod
 https://fiply.app, repo przeniesione do organizacji `fiply-organization` (`fiply-backend`, `fiply-web`, `fiply-app`).

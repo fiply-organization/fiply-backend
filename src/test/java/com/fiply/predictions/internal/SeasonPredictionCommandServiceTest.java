@@ -20,7 +20,6 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -328,7 +327,7 @@ class SeasonPredictionCommandServiceTest {
         league(true);
         teamsExist();
         when(unlock.isOn()).thenReturn(true);
-        when(competitionPort.finishedSeasonOutcome(LEAGUE, 2026)).thenReturn(Optional.empty());
+        when(competitionPort.seasonPlayedOut(LEAGUE, 2026)).thenReturn(false);
         when(currentUserPort.currentUserId()).thenReturn(USER);
         when(repository.findByUserIdAndLeagueApiIdAndSeasonYear(USER, LEAGUE, 2026)).thenReturn(List.of());
         when(repository.save(any(UserPrediction.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -343,8 +342,7 @@ class SeasonPredictionCommandServiceTest {
     void theUnlockDoesNotReopenASeasonWhoseLastFixtureIsPlayed() {
         league(true);
         when(unlock.isOn()).thenReturn(true);
-        when(competitionPort.finishedSeasonOutcome(LEAGUE, 2026)).thenReturn(Optional.of(
-                new CompetitionPort.SeasonOutcomeView(Map.of(), false, NOW.toLocalDate())));
+        when(competitionPort.seasonPlayedOut(LEAGUE, 2026)).thenReturn(true);
 
         assertThatThrownBy(() -> service().savePicks(LEAGUE, new SaveSeasonPicksCommand(List.of(
                 team(SeasonMarketType.COMPETITION_WINNER, 2001L)))))
