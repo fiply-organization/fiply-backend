@@ -17,6 +17,7 @@ class EmailCodeSendBudget {
     private static final String KEY_PREFIX = "auth:codesends:";
     private static final String SPACING_KEY_PREFIX = "auth:codespacing:";
     private static final String GLOBAL_KEY = "auth:codesends:all";
+    private static final String NEWCOMERS_KEY = "auth:codesends:newcomers";
     private static final Duration GLOBAL_WINDOW = Duration.ofHours(1);
 
     private static final RedisScript<Long> SPEND_GLOBAL = new DefaultRedisScript<>("""
@@ -51,25 +52,55 @@ class EmailCodeSendBudget {
     private final StringRedisTemplate redis;
     private final AuthProperties properties;
     private final int globalPerHour;
+    private final int newcomersPerHour;
 
     EmailCodeSendBudget(StringRedisTemplate redis, AuthProperties properties,
-                        @Value("${app.auth.code-sends.global-per-hour:1000}") int globalPerHour) {
+                        @Value("${app.auth.code-sends.global-per-hour:1000}") int globalPerHour,
+                        @Value("${app.auth.code-sends.newcomers-per-hour:400}") int newcomersPerHour) {
         this.redis = redis;
         this.properties = properties;
         this.globalPerHour = globalPerHour;
+        this.newcomersPerHour = newcomersPerHour;
     }
 
     void spendOne(String email, EmailCodePurpose purpose) {
+        spendOne(email, purpose, false);
+    }
+
+    boolean spendOne(String email, EmailCodePurpose purpose, boolean newcomer) {
         AuthProperties.CodeSends limit = properties.codeSends();
         if (limit == null || limit.max() <= 0) {
-            return;
+            return true;
         }
         long blockedForMillis = blockedForMillis(email, purpose, limit);
+        if (blockedForMillis <= 0 && newcomer && newcomersPoolSpent()) {
+            return false;
+        }
         if (blockedForMillis <= 0) {
             blockedForMillis = globallyBlockedForMillis();
         }
         if (blockedForMillis > 0) {
             throw new TooManyCodeRequestsException(Duration.ofMillis(blockedForMillis));
+        }
+        return true;
+    }
+
+    private boolean newcomersPoolSpent() {
+        if (newcomersPerHour <= 0) {
+            return false;
+        }
+        try {
+            Long blocked = redis.execute(SPEND_GLOBAL, List.of(NEWCOMERS_KEY),
+                    String.valueOf(GLOBAL_WINDOW.toMillis()), String.valueOf(newcomersPerHour));
+            if (blocked != null && blocked > 0) {
+                log.warn("Hourly budget of {} codes to addresses without an account spent, withholding them for {} ms",
+                        newcomersPerHour, blocked);
+                return true;
+            }
+            return false;
+        } catch (RuntimeException e) {
+            log.warn("Newcomer email code budget check failed, allowing request (fail-open): {}", e.getMessage());
+            return false;
         }
     }
 
