@@ -67,6 +67,7 @@ jedno — zmień oba (i tabelę w `docs/agent/architektura.md`).
 | `moderation` | `shared`, `users`, `config` | zgłoszenia graczy, ich podgląd dla ADMIN-a i mail o nowym zgłoszeniu (przez `config.mail`); kary: ostrzeżenia (`/api/me/warnings`), blokada czasowa jest w `users` |
 | `blocks` | `shared`, `users` | blokowanie graczy (Apple 1.2): blokada działa w obie strony i zamyka zaproszenia do znajomych i do grup |
 | `petitions` | `shared`, `config` | petycje kibiców ze strony: licznik i podpis z double opt-in; podpisujący to nie konta |
+| `appversion` | `shared` | wersja aplikacji w sklepach per platforma (`GET /api/app-version`, publiczne), zmieniana z panelu bez wdrożenia |
 | `audit` | `shared`, `users` | dziennik akcji admina: zapisuje `AdminActionEvent` z każdego modułu, lista dla ADMIN-a |
 | `shared` | — | typy bazowe i zdarzeń, interfejsy odwracające zależności; **bez logiki domenowej** |
 

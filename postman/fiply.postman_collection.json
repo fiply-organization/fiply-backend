@@ -3833,6 +3833,68 @@
           "response": []
         },
         {
+          "name": "App versions of both platforms",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/app-versions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "app-versions"
+              ]
+            },
+            "description": "Responses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
+          "name": "Set the app version of one platform",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/app-versions/:platform",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "app-versions",
+                ":platform"
+              ],
+              "variable": [
+                {
+                  "key": "platform",
+                  "value": "{{platform}}",
+                  "description": ""
+                }
+              ]
+            },
+            "description": "Replaces all three values at once and works right away. Raise latestVersion only once the store really offers that version.\n\nResponses:\n- **200** OK\n- **400** A version is not in the 1.2.3 form, whatsNew is missing, too long or has more than 3 points, or minSupportedVersion is higher than latestVersion\n- **403** The caller is not an admin",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latestVersion\": \"1.0.1\",\n  \"minSupportedVersion\": \"1.0.0\",\n  \"whatsNew\": [\n    \"string\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
           "name": "What admins did",
           "request": {
             "method": "GET",
@@ -5815,6 +5877,42 @@
                   "language": "json"
                 }
               }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "App version",
+      "description": "Which version of the mobile app the stores have.",
+      "item": [
+        {
+          "name": "Newest and oldest supported app version",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/app-version?platform=IOS",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "app-version"
+              ],
+              "query": [
+                {
+                  "key": "platform",
+                  "value": "IOS",
+                  "description": "One of: IOS, ANDROID",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Set separately for each store, because they release at different times. Public: asked before sign-in too. Compare versions number by number, not as text: 1.0.10 is newer than 1.0.9.\n\nResponses:\n- **200** OK\n- **400** platform is missing or is neither IOS nor ANDROID",
+            "auth": {
+              "type": "noauth"
             }
           },
           "response": []
