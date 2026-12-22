@@ -4,7 +4,7 @@ Ten plik mówi **jak** budujemy. Zapisane tu i w `docs/agent/` decyzje są **ju�
 nie podważaj ich bez wyraźnej prośby użytkownika. Decyzje **otwarte** są na początku
 `docs/agent/decyzje.md` — dopytaj, zanim zaimplementujesz.
 
-**Ten plik jest celowo krótki** (odchudzony 2026-12-22): niżej jest streszczenie reguł,
+**Ten plik jest celowo krótki**: niżej jest streszczenie reguł,
 których nie wolno złamać, a pełne uzasadnienia leżą w `docs/agent/`. **Zanim ruszysz obszar,
 przeczytaj jego plik** — „dlaczego" stoi tam, a bez niego łatwo „naprawić" coś, co jest celowe.
 Nie dopisuj tu kroniki ani inwentarza klas i endpointów — to wyczytasz z kodu. Nowe ustalenie
@@ -157,10 +157,10 @@ Streszczenie — uzasadnienia i wyjątki w plikach z mapy.
 - **CI/CD: testy lokalnie, GitHub tylko wdraża** (szczegóły i bramka SSH w `docs/agent/infra.md`). Hook `pre-push`
   testuje wypychany commit i ustawia status `tests`; bez niego `deploy.yml` nie wdroży. Push na `master` = **dev**,
   **prod tylko ręcznie** („Run workflow” → `prod`). Push bez hooka: ręcznie `ci.yml`. Push samej dokumentacji
-  (`*.md`, `docs/`, `http/`, `postman/`) nic nie odpala.
+  (`*.md`, `docs/`, `postman/`) nic nie odpala.
 - **Hook `pre-push` leży w `.githooks/` i każdy klon musi go włączyć raz:**
   `git config core.hooksPath .githooks` (Git nie wersjonuje `.git/hooks`). Potrzebuje zalogowanego `gh`.
-  ⚠️ **Gdy Docker nie działa, hook blokuje push** — bez Dockera wywala się ~76 testów integracyjnych (§13),
+  ⚠️ **Gdy Docker nie działa, hook blokuje push** — bez Dockera padają wszystkie testy z `@IntegrationTest` (§13),
   a CI już tego za hook nie łapie.
 - ⚠️ **Pliki mają CRLF, więc skryptowana podmiana z `\n` cicho nie trafia**, a build zostaje zielony. Używaj
   `\r?\n` i **asercji na liczbę podmian**.
@@ -189,7 +189,7 @@ Streszczenie — uzasadnienia i wyjątki w plikach z mapy.
 - Nowy `@ControllerAdvice` → jawny `@Order(HIGHEST_PRECEDENCE)`, inaczej catch-all robi z 404 → 500.
 - `application.yaml`: drugi blok o tym samym kluczu nie pozwala wstać kontekstowi.
 - Bliźniacze `@Component` w różnych modułach → jawne nazwy beanów.
-- `contextLoads` i ~76 testów integracyjnych wymagają **Dockera**; bez niego padają i to nie błąd w kodzie.
+- `contextLoads` i wszystkie testy z `@IntegrationTest` (kilkaset) wymagają **Dockera**; bez niego padają i to nie błąd w kodzie.
 - Czas przez bean `Clock`, nie `Instant.now()`.
 - Dane, które pojawiają się z czasem: **200 z pustą treścią + `available`/`availableFrom`**, nie 404.
 - Dzień liczy się w strefie z `zone`, domyślnie `app.display-zone`, nigdy w UTC; koniec dnia to początek następnego, nie `+24 h`.
