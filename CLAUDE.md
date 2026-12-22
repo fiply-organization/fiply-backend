@@ -75,12 +75,7 @@ jedno — zmień oba (i tabelę w `docs/agent/architektura.md`).
 
 ## 3. Stack
 
-- Spring Boot 4.1.0 (Spring Framework 7) + Spring Modulith, **Java 25**, **Gradle**
-- PostgreSQL 16, Flyway, `ddl-auto: validate`
-- Redis 7 — rate-limit, cache
 - **Auth passwordless** — backend **sam wystawia i waliduje JWT** (§7a), brak zewnętrznego IdP
-- Mail: dev Mailpit, prod Amazon SES SMTP
-- Docker Compose (cała infra lokalnie), springdoc-openapi 2.8.6
 
 ---
 
@@ -155,11 +150,8 @@ Streszczenie — uzasadnienia i wyjątki w plikach z mapy.
   → **po angielsku**. Proza, dokumentacja, ten plik → **po polsku**.
 - Dokumentacja API = **adnotacje springdoc**, nie Javadoc.
 - Trzymaj kod w odpowiednim module; nie przeciekaj logiki do `shared`.
-- Zmiana schematu → **nowy plik migracji na końcu** (§6), nigdy edycja wdrożonego.
-- Każda zmiana w modelu pieniędzy/kursów → sprawdź, czy to `BigDecimal`/`NUMERIC`.
-- **Nowy endpoint = adnotacje springdoc + reguła w `SecurityConfig` + wpis
-  w `SecurityRulesTest`.** Request ręczny daje generowana kolekcja Postmana.
-- Po zmianach `./gradlew test` — pilnuje też granic modułów. Liczbę przejść czytaj
+- Pełny `./gradlew test` (pilnuje też granic modułów) puszcza hook `pre-push`, więc **nie uruchamiaj go osobno przed pushem**.
+  Sam puść go raz, gdy zmieniasz kontrakt API (eksportuje `build/openapi.json`) albo kończysz bez pushu. Liczbę przejść czytaj
   z `build/test-results/test/*.xml`: Gradle drukuje podsumowanie **tylko przy porażce**, więc
   „BUILD SUCCESSFUL" nie mówi, ile testów faktycznie się wykonało.
 - **CI/CD: testy lokalnie, GitHub tylko wdraża** (szczegóły i bramka SSH w `docs/agent/infra.md`). Hook `pre-push`
@@ -185,7 +177,7 @@ Streszczenie — uzasadnienia i wyjątki w plikach z mapy.
 - **Najprostsze rozwiązanie, najmniejszy diff**: bez funkcji, abstrakcji i konfiguracji, o które nikt nie prosił.
   Sprzątaj tylko po swojej zmianie; cudzy martwy kod zgłoś, nie kasuj. Widzisz prostszą drogę, powiedz.
 - **Błąd zaczynaj od testu, który go odtwarza.** W trakcie puszczaj testy swojej klasy lub modułu
-  (`./gradlew test --tests '...'`), pełny zestaw raz na końcu.
+  (`./gradlew test --tests '...'`), pełny zestaw raz, zwykle w hooku `pre-push`.
 - Status z dokumentu sprawdź w kodzie, zanim oprzesz na nim plan.
 
 ---
