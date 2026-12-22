@@ -51,6 +51,7 @@ public class GroupCommandService {
     private final MemberInvitationRepository invitationRepository;
     private final GroupInviteBudget inviteBudget;
     private final InvitationBlockGuard blockGuard;
+    private final NoGroupPushes noGroupPushes;
 
     @Transactional
     public UUID createGroup(String name, List<Long> leagueApiIds) {
@@ -359,6 +360,7 @@ public class GroupCommandService {
             }
         });
         groupRepository.forgetCreator(userId);
+        noGroupPushes.forget(userId);
     }
 
     private void passOnOrDiscard(GroupMember owner) {

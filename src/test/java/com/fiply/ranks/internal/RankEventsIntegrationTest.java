@@ -92,6 +92,11 @@ class RankEventsIntegrationTest {
         public void send(Collection<PushMessage> messages) {
             sent.addAll(messages);
         }
+
+        @Override
+        public Set<UUID> reachable(PushCategory category, int pushTexts) {
+            return Set.of();
+        }
     }
 
     @Autowired

@@ -34,6 +34,17 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("select u.id from User u where u.demo = true")
     List<UUID> findDemoIds();
 
+    @Query("""
+            select u.id from User u
+            where u.id in :among
+              and u.status = com.fiply.users.internal.domain.UserStatus.ACTIVE
+              and u.loginGenerated = false
+              and u.demo = false
+              and u.createdAt < :createdBefore
+            """)
+    List<UUID> findPlayerIdsCreatedBefore(@Param("createdBefore") java.time.OffsetDateTime createdBefore,
+                                          @Param("among") java.util.Collection<UUID> among);
+
     @Modifying
     @Query("""
             update User u
