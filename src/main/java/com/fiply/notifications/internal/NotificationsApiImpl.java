@@ -1,6 +1,7 @@
 package com.fiply.notifications.internal;
 
 import com.fiply.notifications.NotificationsApi;
+import com.fiply.notifications.PushCategory;
 import com.fiply.notifications.PushMessage;
 import com.fiply.notifications.internal.domain.DeviceToken;
 import com.fiply.notifications.internal.domain.DeviceTokenRepository;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -66,6 +68,17 @@ class NotificationsApiImpl implements NotificationsApi {
         if (retired > 0) {
             log.info("Dropped {} device tokens the provider rejected as unknown", retired);
         }
+    }
+
+    @Override
+    public Set<UUID> reachable(PushCategory category, int pushTexts) {
+        Set<UUID> reachable = new HashSet<>(repository.findUserIdsWithPushTextsAtLeast(pushTexts));
+        settingsRepository.findByUserIdIn(reachable).stream()
+                .filter(settings -> !settings.allows(category))
+                .map(NotificationSettings::getUserId)
+                .toList()
+                .forEach(reachable::remove);
+        return reachable;
     }
 
     private static boolean allows(NotificationSettings settings, PushMessage message) {

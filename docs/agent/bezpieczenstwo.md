@@ -427,6 +427,7 @@ tytułu jako `title_loc_args` (Android) i `title-loc-args` (iOS). Klucze `push_v
 | `push_v2_act_ending_title` / `_body` | rok, akt, liczba dni do końca, ostatni dzień aktu |
 | `push_v2_act_ended_title` / `_body` | rok, akt, ranga końcowa, pierwszy dzień aktu II |
 | `push_v2_season_ended_title` / `_body` | rok, ranga końcowa, pierwszy dzień nowego sezonu |
+| `push_v2_no_group_title` / `_body` | — |
 
 Pushe rang (kategoria `RANKS`) mają tytuł i treść z **tymi samymi argumentami** i idą **wyłącznie na urządzenia
 z `pushTexts >= 3`** (`PushTexts.RANKS`, `PushMessage.requiringPushTexts`; buildy iOS 4 / Android 9 tych kluczy nie
@@ -476,7 +477,12 @@ typy są otwarte — **wyłącznie na urządzenia z `pushTexts >= 2`** (`push_v2
 w tytule i treści; starsze buildy nie mają tych tekstów, więc nie dostają nic — `PushMessage.richOnly`), `data.type = LINEUPS_ANNOUNCED`
 z `fixtureId`; kategoria `MATCH_LINEUPS`, przełącznik `matchLineups`, w `PUT` opcjonalny; `LineupNotifier`
 w `predictions`). Od 2026-12-10 są **pushe rang i sezonów** (kategoria `RANKS`, przełącznik `ranks`, w `PUT`
-opcjonalny, tylko `pushTexts >= 2`; `RankNotifier` i `RankAnnouncementJob` w `ranks`, §11 2026-12-10). **Pusha o odznace nie ma** (decyzja aplikacji 71, przyjęta 2026-10-05 — jego
+opcjonalny, tylko `pushTexts >= 2`; `RankNotifier` i `RankAnnouncementJob` w `ranks`, §11 2026-12-10). Od 2026-12-22 jest **push do gracza bez grupy**
+(kategoria `NO_GROUP`, `data.type = NO_GROUP`, `NoGroupPushJob` w `groups`): raz na osobę, najwcześniej 24 h po
+założeniu konta, tylko między 10:15 a 19:15 czasu Warszawy, dla aktywnych z wybraną nazwą, którzy nadal nie są
+w żadnej grupie. Idzie wyłącznie na `pushTexts >= 5` (`PushTexts.NO_GROUP`), a `NotificationsApi.reachable` pomija
+resztę **przed** zapisem do `no_group_pushes`, żeby stary build nie zużył jedynej szansy. Zapis idzie przed wysyłką
+(najwyżej raz, nie co najmniej raz). Osobnego przełącznika nie ma: wyłącza go `groupInvites`. **Pusha o odznace nie ma** (decyzja aplikacji 71, przyjęta 2026-10-05 — jego
 przełącznik `achievements` zastąpił `groups`), a pusha o otwarciu rynku **nie będzie**. Dokładając kategorię, dokładasz **wartość enuma, kolumnę, pole w `PushSwitches`
 i w kontrakcie ustawień naraz** — `allows(...)` jest `switch`em bez `default`, więc kompilator przypomni
 o reszcie. Pola w `PUT` są wymagane wszystkie poza `groupInvites`, `matchLineups` i `ranks`: nowy przełącznik dokładaj jako

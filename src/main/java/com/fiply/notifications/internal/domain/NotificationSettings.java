@@ -82,7 +82,7 @@ public class NotificationSettings {
             case MATCH_RESULT -> matchResults;
             case FRIENDS -> friends;
             case GROUP_JOINED -> groups;
-            case GROUP_INVITED -> groupInvites;
+            case GROUP_INVITED, NO_GROUP -> groupInvites;
             case MATCH_LINEUPS -> matchLineups;
             case RANKS -> ranks;
             case ANNOUNCEMENT -> true;

@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -53,6 +54,14 @@ class UsersApiImpl implements UsersApi {
     @Override
     public Set<UUID> demoPlayerIds() {
         return Set.copyOf(userRepository.findDemoIds());
+    }
+
+    @Override
+    public Set<UUID> findPlayersCreatedBefore(OffsetDateTime createdBefore, Collection<UUID> among) {
+        if (among.isEmpty()) {
+            return Set.of();
+        }
+        return Set.copyOf(userRepository.findPlayerIdsCreatedBefore(createdBefore, among));
     }
 
     private static UserRef toRef(User user) {
