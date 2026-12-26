@@ -85,7 +85,15 @@ co przy `notifications`).
 składa je u siebie, więc żaden moduł nie dostaje nowej zależności: `users` → `/api/admin/users/**` i
 `/api/admin/stats/users`; `groups` → `/api/admin/groups/**` i `/api/admin/stats/groups`; `predictions` →
 `/api/admin/stats/predictions`; `notifications` → `/api/admin/stats/push`; `appversion` → `/api/admin/app-versions/**`; `config` → `/api/admin/jobs`
-(wszystkie joby z tabeli `shedlock`, bo ta jest infrastrukturą, nie danymi modułu).
+(wszystkie joby z tabeli `shedlock`, bo ta jest infrastrukturą, nie danymi modułu). Wynik przebiegu (czas, błąd)
+zapisuje w `job_runs` (`V68`, jeden wiersz na job, więc bez retencji) advisor w `SchedulingConfig` wokół każdego
+`@SchedulerLock`: **wewnątrz** blokady, żeby pominięty przebieg nie nadpisał prawdziwego, i **na zewnątrz** transakcji,
+żeby rollback nie skasował wpisu o błędzie (stąd jawne `order`). Ręczny start z panelu idzie przez `shared.JobRuns`.
+Błąd, który job sam łapie (np. jedna pominięta liga), zostaje tylko w logach. `nextStartAt` to harmonogram tej instancji.
+**Zaproszenia i wejścia do grup** (`/api/admin/stats/invitations/series`, 2026-12-26): `group_invitations` kasuje wiersz
+po odpowiedzi, więc liczby pochodzą z `group_entry_events` (`V67`) — sam rodzaj i czas, **bez id gracza i grupy**, dlatego
+bez kontrybutora RODO. Kto miał zaproszenie, a wszedł kodem, liczy się jako przyjęte. Kod i link są nierozróżnialne.
+**Powroty** (`/api/admin/stats/users/returns`): „wrócił po N dniach **lub później**”, bo znamy tylko `last_seen_at`.
 Analityka panelu (2026-12-17) to `/api/admin/stats/{users,groups,predictions}/series?from&to` — każdy moduł liczy
 swoje dni w `app.display-zone` z żywych tabel (nic nie jest przycinane, więc historia sięga pierwszego konta), a zakres
 normalizuje wspólny `shared.StatsRange` (domyślnie 30 dni, `to` najdalej dziś, najwyżej 731 dni). Wszystkie typy gracza:

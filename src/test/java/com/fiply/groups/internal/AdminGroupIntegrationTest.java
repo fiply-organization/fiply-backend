@@ -5,6 +5,7 @@ import com.fiply.groups.internal.domain.MemberRole;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -72,7 +73,7 @@ class AdminGroupIntegrationTest {
         UUID groupId = groupWithAFriend("ADM Biuro Zielone");
         String code = jdbcTemplate.queryForObject("select invite_code from groups where id = ?", String.class, groupId);
 
-        AdminGroupPage byName = adminGroupService.search("biuro ziel", null, 0, 50);
+        AdminGroupPage byName = adminGroupService.search(AdminGroupFilter.matching("biuro ziel", null), 0, 50);
         assertThat(byName.total()).isEqualTo(1);
         AdminGroupPage.Row row = byName.groups().getFirst();
         assertThat(row.id()).isEqualTo(groupId);
@@ -81,12 +82,37 @@ class AdminGroupIntegrationTest {
         assertThat(row.ownerLogin()).isEqualTo("owner");
         assertThat(row.leagueApiIds()).containsExactly(LEAGUE);
 
-        assertThat(adminGroupService.search(code.toLowerCase(), null, 0, 50).groups())
+        assertThat(adminGroupService.search(AdminGroupFilter.matching(code.toLowerCase(), null), 0, 50).groups())
                 .extracting(AdminGroupPage.Row::id).containsExactly(groupId);
-        assertThat(adminGroupService.search(null, FRIEND, 0, 50).groups())
+        assertThat(adminGroupService.search(AdminGroupFilter.matching(null, FRIEND), 0, 50).groups())
                 .extracting(AdminGroupPage.Row::id).contains(groupId);
-        assertThat(adminGroupService.search(null, OUTSIDER, 0, 50).groups())
+        assertThat(adminGroupService.search(AdminGroupFilter.matching(null, OUTSIDER), 0, 50).groups())
                 .extracting(AdminGroupPage.Row::id).doesNotContain(groupId);
+    }
+
+    @Test
+    void groupsAreSortedAndFilteredByMembersAndCompetition() {
+        UUID pair = groupWithAFriend("ADM Lista b");
+        UUID solo = UUID.randomUUID();
+        jdbcTemplate.update("insert into groups (id, name, invite_code, created_at) values (?, 'ADM Lista A', ?, now())",
+                solo, solo.toString().substring(0, 16));
+        jdbcTemplate.update("insert into group_members (group_id, user_id, role, joined_at) values (?, ?, 'OWNER', now())",
+                solo, OUTSIDER);
+
+        assertThat(found(null, null, null, null, AdminGroupSort.NAME, null)).containsExactly(solo, pair);
+        assertThat(found(null, null, null, null, AdminGroupSort.NAME, Sort.Direction.DESC)).containsExactly(pair, solo);
+        assertThat(found(null, null, null, null, AdminGroupSort.MEMBERS, null)).containsExactly(pair, solo);
+        assertThat(found(null, 2, null, null, AdminGroupSort.CREATED, null)).containsExactly(pair);
+        assertThat(found(null, null, 1, null, AdminGroupSort.CREATED, null)).containsExactly(solo);
+        assertThat(found(null, null, null, false, AdminGroupSort.CREATED, null)).containsExactly(solo);
+        assertThat(found(null, null, null, true, AdminGroupSort.CREATED, null)).containsExactly(pair);
+        assertThat(found(LEAGUE, null, null, null, AdminGroupSort.CREATED, null)).containsExactly(pair);
+    }
+
+    private List<UUID> found(Long league, Integer min, Integer max, Boolean playing, AdminGroupSort sort,
+                             Sort.Direction direction) {
+        return adminGroupService.search(new AdminGroupFilter("ADM Lista", null, league, min, max, playing, sort,
+                direction), 0, 50).groups().stream().map(AdminGroupPage.Row::id).toList();
     }
 
     @Test

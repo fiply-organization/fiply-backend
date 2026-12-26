@@ -52,6 +52,7 @@ public class GroupCommandService {
     private final GroupInviteBudget inviteBudget;
     private final InvitationBlockGuard blockGuard;
     private final NoGroupPushes noGroupPushes;
+    private final GroupEntries entries;
 
     @Transactional
     public UUID createGroup(String name, List<Long> leagueApiIds) {
@@ -103,7 +104,7 @@ public class GroupCommandService {
         requireNickname(userId);
         groupSeasons.activeSeasonsAfterFreezing(group);
         memberRepository.save(GroupMember.join(group, userId, MemberRole.MEMBER, OffsetDateTime.now(clock)));
-        invitationRepository.deleteReceived(group.getId(), userId);
+        entries.record(GroupEntries.Kind.INVITATION_WITHDRAWN, invitationRepository.deleteReceived(group.getId(), userId));
         announceJoin(group, userId);
         audit("ADD_MEMBER", groupId, "player " + userId);
     }
@@ -124,7 +125,7 @@ public class GroupCommandService {
         } else {
             memberRepository.delete(member);
         }
-        invitationRepository.deleteSentFrom(groupId, memberId);
+        entries.record(GroupEntries.Kind.INVITATION_WITHDRAWN, invitationRepository.deleteSentFrom(groupId, memberId));
         group.rotateInviteCode();
     }
 
@@ -182,7 +183,8 @@ public class GroupCommandService {
         requireMembershipRoom(userId);
         groupSeasons.activeSeasonsAfterFreezing(group);
         memberRepository.save(GroupMember.join(group, userId, MemberRole.MEMBER, OffsetDateTime.now(clock)));
-        invitationRepository.deleteReceived(group.getId(), userId);
+        boolean invited = invitationRepository.deleteReceived(group.getId(), userId) > 0;
+        entries.record(invited ? GroupEntries.Kind.INVITATION_ACCEPTED : GroupEntries.Kind.JOINED_BY_CODE);
         announceJoin(group, userId);
         return new JoinOutcome(group.getId(), false);
     }
@@ -215,13 +217,16 @@ public class GroupCommandService {
         }
         inviteBudget.spendOne(me);
         invitationRepository.save(MemberInvitation.of(group, inviteeId, me, OffsetDateTime.now(clock)));
+        entries.record(GroupEntries.Kind.INVITATION_SENT);
         eventPublisher.publishEvent(new MemberInvited(group.getId(), group.getName(), inviteeId, me));
     }
 
     @Transactional
     public void cancelInvitation(UUID groupId, UUID inviteeId) {
         UUID me = currentUserPort.currentUserId();
-        if (invitationRepository.deleteSent(groupId, inviteeId, me) == 0
+        int withdrawn = invitationRepository.deleteSent(groupId, inviteeId, me);
+        entries.record(GroupEntries.Kind.INVITATION_WITHDRAWN, withdrawn);
+        if (withdrawn == 0
                 && groupRepository.isMember(groupId, inviteeId)) {
             throw new InvitationConflictException(InvitationConflictException.Reason.ALREADY_MEMBER,
                     "Player " + inviteeId + " has already accepted the invitation");
@@ -230,7 +235,9 @@ public class GroupCommandService {
 
     @Transactional
     public int dropInvitationsBetween(UUID one, UUID other) {
-        return invitationRepository.deleteBetween(one, other);
+        int dropped = invitationRepository.deleteBetween(one, other);
+        entries.record(GroupEntries.Kind.INVITATION_WITHDRAWN, dropped);
+        return dropped;
     }
 
     @Transactional
@@ -244,6 +251,7 @@ public class GroupCommandService {
         requireMembershipRoom(me);
         groupSeasons.activeSeasonsAfterFreezing(group);
         invitationRepository.delete(invitation);
+        entries.record(GroupEntries.Kind.INVITATION_ACCEPTED);
         memberRepository.save(GroupMember.join(group, me, MemberRole.MEMBER, OffsetDateTime.now(clock)));
         announceJoin(group, me);
         return new JoinOutcome(group.getId(), false);
@@ -251,7 +259,8 @@ public class GroupCommandService {
 
     @Transactional
     public void declineInvitation(UUID groupId) {
-        invitationRepository.deleteReceived(groupId, currentUserPort.currentUserId());
+        entries.record(GroupEntries.Kind.INVITATION_DECLINED,
+                invitationRepository.deleteReceived(groupId, currentUserPort.currentUserId()));
     }
 
     private void requireRoomFor(Group group) {
@@ -305,7 +314,7 @@ public class GroupCommandService {
         if (!member.isOwner()) {
             groupSeasons.activeSeasonsAfterFreezing(group);
             memberRepository.delete(member);
-            invitationRepository.deleteSentFrom(groupId, userId);
+            entries.record(GroupEntries.Kind.INVITATION_WITHDRAWN, invitationRepository.deleteSentFrom(groupId, userId));
             return;
         }
         if (memberRepository.countByGroup(group) > 1) {
@@ -328,7 +337,7 @@ public class GroupCommandService {
         GroupMember member = memberRepository.findByGroupAndUserId(group, memberId)
                 .orElseThrow(() -> new InvalidGroupException("Player " + memberId + " is not in this group"));
         memberRepository.delete(member);
-        invitationRepository.deleteSentFrom(groupId, memberId);
+        entries.record(GroupEntries.Kind.INVITATION_WITHDRAWN, invitationRepository.deleteSentFrom(groupId, memberId));
         group.rotateInviteCode();
     }
 

@@ -1,5 +1,6 @@
 package com.fiply.football.internal.sync;
 
+import com.fiply.shared.JobRuns;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.core.DefaultLockingTaskExecutor;
 import net.javacrumbs.shedlock.core.LockConfiguration;
@@ -41,6 +42,7 @@ public class SyncJobRunner {
     private final MediaMirrorService mediaMirror;
     private final LockingTaskExecutor lockingTaskExecutor;
     private final Clock clock;
+    private final JobRuns jobRuns;
     private final SimpleAsyncTaskExecutor executor;
 
     public SyncJobRunner(ReferenceSyncService referenceSync,
@@ -61,7 +63,8 @@ public class SyncJobRunner {
                          CleanSheetBackfillService cleanSheetBackfill,
                          MediaMirrorService mediaMirror,
                          LockProvider lockProvider,
-                         Clock clock) {
+                         Clock clock,
+                         JobRuns jobRuns) {
         this.referenceSync = referenceSync;
         this.seasonScheduleSync = seasonScheduleSync;
         this.playerStatisticsSync = playerStatisticsSync;
@@ -81,6 +84,7 @@ public class SyncJobRunner {
         this.mediaMirror = mediaMirror;
         this.lockingTaskExecutor = new DefaultLockingTaskExecutor(lockProvider);
         this.clock = clock;
+        this.jobRuns = jobRuns;
         this.executor = new SimpleAsyncTaskExecutor("football-admin-sync-");
         this.executor.setVirtualThreads(true);
     }
@@ -136,7 +140,7 @@ public class SyncJobRunner {
             LockingTaskExecutor.TaskResult<Boolean> result = lockingTaskExecutor.executeWithLock(() -> {
                 started.complete(true);
                 log.info("Sync job {} started by an admin", job.key());
-                task.run();
+                jobRuns.record(job.lockName(), task);
                 return true;
             }, lock);
             if (result.wasExecuted()) {
