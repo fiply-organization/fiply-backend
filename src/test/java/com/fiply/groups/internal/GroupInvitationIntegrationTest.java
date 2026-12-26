@@ -1,6 +1,7 @@
 package com.fiply.groups.internal;
 
 import com.fiply.IntegrationTest;
+import com.fiply.shared.StatsGrain;
 import com.fiply.shared.events.PlayerBlockedEvent;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterEach;
@@ -18,6 +19,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
@@ -42,6 +44,9 @@ class GroupInvitationIntegrationTest {
 
     @Autowired
     GroupQueryService queryService;
+
+    @Autowired
+    AdminInvitationSeriesService invitationSeriesService;
 
     @Autowired
     JdbcTemplate jdbcTemplate;
@@ -118,6 +123,40 @@ class GroupInvitationIntegrationTest {
         assertThat(thrown).isInstanceOfSatisfying(GroupLimitException.class, e -> {
             assertThat(e.reason()).isEqualTo(reason);
             assertThat(e.limit()).isEqualTo(limit);
+        });
+    }
+
+    @Test
+    void everyWayAnInvitationEndsIsCounted() {
+        LocalDate today = LocalDate.now(clock.withZone(ZoneId.of("Europe/Warsaw")));
+        jdbcTemplate.update("delete from group_entry_events");
+        UUID groupId = groupWithOwnerAndMember();
+        signedInAs(OWNER);
+        commandService.invite(groupId, INVITEE);
+        commandService.cancelInvitation(groupId, INVITEE);
+        commandService.cancelInvitation(groupId, INVITEE);
+        commandService.invite(groupId, INVITEE);
+        signedInAs(INVITEE);
+        commandService.declineInvitation(groupId);
+        commandService.declineInvitation(groupId);
+        signedInAs(OWNER);
+        commandService.invite(groupId, INVITEE);
+        commandService.invite(groupId, OUTSIDER);
+        signedInAs(INVITEE);
+        commandService.acceptInvitation(groupId);
+        signedInAs(OUTSIDER);
+        commandService.joinByCode(jdbcTemplate.queryForObject(
+                "select invite_code from groups where id = ?", String.class, groupId));
+
+        AdminInvitationSeries series = invitationSeriesService.series(today, today, StatsGrain.DAY);
+
+        assertThat(series.countedFrom()).isNotNull();
+        assertThat(series.days()).singleElement().satisfies(day -> {
+            assertThat(day.sent()).isEqualTo(4);
+            assertThat(day.withdrawn()).isEqualTo(1);
+            assertThat(day.declined()).isEqualTo(1);
+            assertThat(day.accepted()).as("an invited player who used the code still came from the invitation").isEqualTo(2);
+            assertThat(day.joinedByCode()).as("the member who had no invitation").isEqualTo(1);
         });
     }
 

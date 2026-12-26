@@ -1,12 +1,16 @@
 package com.fiply.groups.internal.web;
 
 import com.fiply.shared.StatsGrain;
+import com.fiply.groups.internal.AdminGroupFilter;
 import com.fiply.groups.internal.AdminGroupPage;
 import com.fiply.groups.internal.AdminGroupSeries;
 import com.fiply.groups.internal.AdminGroupSeriesService;
 import com.fiply.groups.internal.AdminGroupService;
+import com.fiply.groups.internal.AdminGroupSort;
 import com.fiply.groups.internal.AdminGroupStats;
 import com.fiply.groups.internal.AdminGroupView;
+import com.fiply.groups.internal.AdminInvitationSeries;
+import com.fiply.groups.internal.AdminInvitationSeriesService;
 import com.fiply.groups.internal.GroupCommandService;
 import com.fiply.groups.internal.GroupQueryService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,6 +23,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -43,22 +48,39 @@ class AdminGroupController {
 
     private final AdminGroupService adminGroupService;
     private final AdminGroupSeriesService adminGroupSeriesService;
+    private final AdminInvitationSeriesService adminInvitationSeriesService;
     private final GroupQueryService queryService;
     private final GroupCommandService commandService;
 
     @Operation(summary = "Search groups",
-            description = "Newest first. The query matches part of the name, case aside, a whole invite code "
-                    + "or a whole group id; memberId keeps only the groups that player is in.")
-    @ApiResponse(responseCode = "403", description = "The caller is not an admin")
+            description = "Newest first unless sorted otherwise. The query matches part of the name, case aside, a "
+                    + "whole invite code or a whole group id; memberId keeps only the groups that player is in. "
+                    + "Filters add up.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "A filter, the sort or the direction has a wrong value"),
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin")
+    })
     @GetMapping("/groups")
     AdminGroupPage groups(
             @Parameter(description = "Part of a name, an invite code or a group id")
             @RequestParam(required = false) String query,
             @Parameter(description = "Only the groups this account is in") @RequestParam(required = false)
             UUID memberId,
+            @Parameter(description = "Only groups playing this competition now, by its apiId", example = "39")
+            @RequestParam(required = false) Long leagueApiId,
+            @Parameter(description = "Only groups with at least this many members")
+            @RequestParam(required = false) Integer minMembers,
+            @Parameter(description = "Only groups with at most this many members; 1 finds the lonely ones")
+            @RequestParam(required = false) Integer maxMembers,
+            @Parameter(description = "true: only groups with a competition in play; false: only groups without one")
+            @RequestParam(required = false) Boolean playing,
+            @Parameter(description = "What to order by") @RequestParam(defaultValue = "CREATED") AdminGroupSort sort,
+            @Parameter(description = "ASC or DESC; without it NAME goes from A, the others from the newest or "
+                    + "the biggest") @RequestParam(required = false) Sort.Direction direction,
             @Parameter(description = "How many to skip") @RequestParam(defaultValue = "0") int offset,
             @Parameter(description = "How many to return, 1..200") @RequestParam(defaultValue = "50") int limit) {
-        return adminGroupService.search(query, memberId, offset, limit);
+        return adminGroupService.search(new AdminGroupFilter(query, memberId, leagueApiId, minMembers, maxMembers,
+                playing, sort, direction), offset, limit);
     }
 
     @Operation(summary = "One group", description = "Members, invite code and every season it tracks or tracked.")
@@ -231,5 +253,26 @@ class AdminGroupController {
                     + "falls back to DAY for a longer one", example = "HOUR")
             @RequestParam(defaultValue = "DAY") StatsGrain grain) {
         return adminGroupSeriesService.series(from, to, grain);
+    }
+
+    @Operation(summary = "Invitations over a range of days",
+            description = "Invitations sent, accepted, declined and withdrawn, and players who came with a group's "
+                    + "code, per day between from and to, both included. Only counts are kept, never who invited "
+                    + "whom. Without from the range is the last 30 days; to never lies past today, and a range "
+                    + "longer than 731 days keeps its last 731.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "A date is not YYYY-MM-DD or grain is not DAY or HOUR"),
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin")
+    })
+    @GetMapping("/stats/invitations/series")
+    AdminInvitationSeries invitations(
+            @Parameter(description = "First day", example = "2027-01-01")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @Parameter(description = "Last day", example = "2027-01-31")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @Parameter(description = "DAY or HOUR; HOUR splits a range of up to seven days into hours and "
+                    + "falls back to DAY for a longer one", example = "HOUR")
+            @RequestParam(defaultValue = "DAY") StatsGrain grain) {
+        return adminInvitationSeriesService.series(from, to, grain);
     }
 }

@@ -3,12 +3,18 @@ package com.fiply.users.internal.web;
 import com.fiply.shared.StatsGrain;
 import com.fiply.users.internal.AdminAccountService;
 import com.fiply.users.internal.AdminRoleService;
+import com.fiply.users.internal.AdminUserFilter;
 import com.fiply.users.internal.AdminUserPage;
+import com.fiply.users.internal.AdminUserReturns;
+import com.fiply.users.internal.AdminUserReturnsService;
 import com.fiply.users.internal.AdminUserSeries;
 import com.fiply.users.internal.AdminUserService;
+import com.fiply.users.internal.AdminUserSort;
 import com.fiply.users.internal.AdminUserStats;
 import com.fiply.users.internal.AdminUserView;
+import com.fiply.users.internal.domain.ClientKind;
 import com.fiply.users.internal.domain.UserGlobalRole;
+import com.fiply.users.internal.domain.UserStatus;
 import com.fiply.users.internal.identity.EmailAddress;
 import com.fiply.users.internal.port.CurrentUserPort;
 import com.fiply.users.internal.web.dto.ChangeLoginRequest;
@@ -26,6 +32,7 @@ import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -51,21 +58,39 @@ import java.util.UUID;
 class AdminUserController {
 
     private final AdminUserService adminUserService;
+    private final AdminUserReturnsService adminUserReturnsService;
     private final AdminAccountService adminAccountService;
     private final AdminRoleService adminRoleService;
     private final CurrentUserPort currentUserPort;
 
     @Operation(summary = "Search accounts",
-            description = "Newest first, deleted accounts left out. The query matches part of the e-mail or the "
-                    + "name, case aside, or a whole account id; without one every account is listed.")
-    @ApiResponse(responseCode = "403", description = "The caller is not an admin")
+            description = "Newest first unless sorted otherwise, deleted accounts left out unless status asks for "
+                    + "them. The query matches part of the e-mail or the name, case aside, or a whole account id; "
+                    + "without one every account is listed. Filters add up.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "A filter, the sort or the direction has an unknown value"),
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin")
+    })
     @GetMapping("/users")
     AdminUserPage users(
             @Parameter(description = "Part of an e-mail or a name, or a whole account id")
             @RequestParam(required = false) String query,
+            @Parameter(description = "Only accounts in this state; DELETED lists the anonymised ones")
+            @RequestParam(required = false) UserStatus status,
+            @Parameter(description = "Only accounts with this role") @RequestParam(required = false)
+            UserGlobalRole role,
+            @Parameter(description = "Only accounts last seen on this client") @RequestParam(required = false)
+            ClientKind client,
+            @Parameter(description = "true: only accounts that chose a name; false: only those that did not")
+            @RequestParam(required = false) Boolean named,
+            @Parameter(description = "What to order by; accounts without the value come last")
+            @RequestParam(defaultValue = "CREATED") AdminUserSort sort,
+            @Parameter(description = "ASC or DESC; without it NAME goes from A, the others from the newest or "
+                    + "the highest") @RequestParam(required = false) Sort.Direction direction,
             @Parameter(description = "How many to skip") @RequestParam(defaultValue = "0") int offset,
             @Parameter(description = "How many to return, 1..200") @RequestParam(defaultValue = "50") int limit) {
-        return adminUserService.search(query, offset, limit);
+        return adminUserService.search(
+                new AdminUserFilter(query, status, role, client, named, sort, direction), offset, limit);
     }
 
     @Operation(summary = "One account",
@@ -242,6 +267,25 @@ class AdminUserController {
                     + "falls back to DAY for a longer one", example = "HOUR")
             @RequestParam(defaultValue = "DAY") StatsGrain grain) {
         return adminUserService.series(from, to, grain);
+    }
+
+    @Operation(summary = "Accounts that came back",
+            description = "Of the accounts created between from and to, both included, how many were last seen 1, 7 "
+                    + "and 30 days after sign-up or later. An account counts only once it is that old. Deleted "
+                    + "accounts count, demo ones do not. Visits are recorded since 2026-11-07, so for accounts "
+                    + "created earlier the numbers are too low. Without from the range is the last 30 days, which "
+                    + "leaves almost nobody for the 30-day entry: ask for a longer one.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "A date is not YYYY-MM-DD"),
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin")
+    })
+    @GetMapping("/stats/users/returns")
+    AdminUserReturns returns(
+            @Parameter(description = "First day", example = "2026-11-01")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @Parameter(description = "Last day", example = "2026-11-30")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return adminUserReturnsService.returns(from, to);
     }
 
     @Schema(description = "The role to set, confirmed with the calling admin's code.")

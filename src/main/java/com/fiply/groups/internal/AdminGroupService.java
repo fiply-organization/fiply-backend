@@ -58,7 +58,8 @@ public class AdminGroupService {
     }
 
     @Transactional(readOnly = true)
-    public AdminGroupPage search(String query, UUID memberId, int offset, int limit) {
+    public AdminGroupPage search(AdminGroupFilter filter, int offset, int limit) {
+        String query = filter.query();
         StringBuilder where = new StringBuilder(" where true");
         List<Object> params = new ArrayList<>();
         if (query != null && !query.isBlank()) {
@@ -67,9 +68,26 @@ public class AdminGroupService {
             params.add(query.trim().toUpperCase(Locale.ROOT));
             params.add(query.trim().toLowerCase(Locale.ROOT));
         }
-        if (memberId != null) {
+        if (filter.memberId() != null) {
             where.append(" and exists (select 1 from group_members m where m.group_id = g.id and m.user_id = ?)");
-            params.add(memberId);
+            params.add(filter.memberId());
+        }
+        if (filter.leagueApiId() != null) {
+            where.append(" and exists (select 1 from group_leagues gl where gl.group_id = g.id"
+                    + " and gl.finished_at is null and gl.league_api_id = ?)");
+            params.add(filter.leagueApiId());
+        }
+        if (filter.playing() != null) {
+            where.append(filter.playing() ? " and exists" : " and not exists")
+                    .append(" (select 1 from group_leagues gl where gl.group_id = g.id and gl.finished_at is null)");
+        }
+        if (filter.minMembers() != null) {
+            where.append(" and (select count(*) from group_members m where m.group_id = g.id) >= ?");
+            params.add(filter.minMembers());
+        }
+        if (filter.maxMembers() != null) {
+            where.append(" and (select count(*) from group_members m where m.group_id = g.id) <= ?");
+            params.add(filter.maxMembers());
         }
         long total = Objects.requireNonNull(jdbcTemplate.queryForObject(
                 "select count(*) from groups g" + where, Long.class, params.toArray()));
@@ -77,6 +95,7 @@ public class AdminGroupService {
         pageParams.add(Math.max(offset, 0));
         pageParams.add(Math.clamp(limit, 1, MAX_PAGE));
         List<RawRow> rows = jdbcTemplate.query("""
+                        select * from (
                         select g.id, g.name, g.created_at,
                                (select count(*) from group_members m where m.group_id = g.id) as member_count,
                                (select m.user_id from group_members m
@@ -84,10 +103,8 @@ public class AdminGroupService {
                                array(select gl.league_api_id from group_leagues gl
                                       where gl.group_id = g.id and gl.finished_at is null
                                       order by gl.league_api_id) as league_api_ids
-                        from groups g""" + where + """
-                         order by g.created_at desc, g.id
-                         offset ? limit ?
-                        """,
+                        from groups g""" + where + ") found order by " + filter.sort().orderBy(filter.direction())
+                        + " offset ? limit ?",
                 (row, rowNum) -> new RawRow(row.getObject("id", UUID.class), row.getString("name"),
                         row.getLong("member_count"), row.getObject("owner_id", UUID.class),
                         longs(row, "league_api_ids"), row.getObject("created_at", OffsetDateTime.class)),

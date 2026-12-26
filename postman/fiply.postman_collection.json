@@ -4266,6 +4266,42 @@
                   "disabled": true
                 },
                 {
+                  "key": "leagueApiId",
+                  "value": "{{competitionId}}",
+                  "description": "Only groups playing this competition now, by its apiId",
+                  "disabled": true
+                },
+                {
+                  "key": "minMembers",
+                  "value": "",
+                  "description": "Only groups with at least this many members",
+                  "disabled": true
+                },
+                {
+                  "key": "maxMembers",
+                  "value": "",
+                  "description": "Only groups with at most this many members; 1 finds the lonely ones",
+                  "disabled": true
+                },
+                {
+                  "key": "playing",
+                  "value": "",
+                  "description": "true: only groups with a competition in play; false: only groups without one",
+                  "disabled": true
+                },
+                {
+                  "key": "sort",
+                  "value": "CREATED",
+                  "description": "What to order by One of: CREATED, MEMBERS, NAME",
+                  "disabled": true
+                },
+                {
+                  "key": "direction",
+                  "value": "ASC",
+                  "description": "ASC or DESC; without it NAME goes from A, the others from the newest or the biggest One of: ASC, DESC",
+                  "disabled": true
+                },
+                {
                   "key": "offset",
                   "value": "0",
                   "description": "How many to skip",
@@ -4279,7 +4315,7 @@
                 }
               ]
             },
-            "description": "Newest first. The query matches part of the name, case aside, a whole invite code or a whole group id; memberId keeps only the groups that player is in.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+            "description": "Newest first unless sorted otherwise. The query matches part of the name, case aside, a whole invite code or a whole group id; memberId keeps only the groups that player is in. Filters add up.\n\nResponses:\n- **200** OK\n- **400** A filter, the sort or the direction has a wrong value\n- **403** The caller is not an admin"
           },
           "response": []
         },
@@ -4645,7 +4681,7 @@
                 "jobs"
               ]
             },
-            "description": "Each job that has run at least once, from its lock: when it last started, until when it holds the lock and on which instance. Football sync jobs can be started by hand through /api/admin/sync/jobs; the others only run on their schedule.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+            "description": "Each job that has run at least once, from its lock: when it last started, until when it holds the lock and on which instance, plus how its last finished run went and when the next one is due. A problem a job deals with by itself, like one competition skipped, is only in the logs. Football sync jobs can be started by hand through /api/admin/sync/jobs; the others only run on their schedule.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
           },
           "response": []
         },
@@ -4988,6 +5024,48 @@
           "response": []
         },
         {
+          "name": "Invitations over a range of days",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/stats/invitations/series",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "stats",
+                "invitations",
+                "series"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2027-01-01",
+                  "description": "First day",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "2027-01-31",
+                  "description": "Last day",
+                  "disabled": true
+                },
+                {
+                  "key": "grain",
+                  "value": "HOUR",
+                  "description": "DAY or HOUR; HOUR splits a range of up to seven days into hours and falls back to DAY for a longer one One of: DAY, HOUR",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Invitations sent, accepted, declined and withdrawn, and players who came with a group's code, per day between from and to, both included. Only counts are kept, never who invited whom. Without from the range is the last 30 days; to never lies past today, and a range longer than 731 days keeps its last 731.\n\nResponses:\n- **200** OK\n- **400** A date is not YYYY-MM-DD or grain is not DAY or HOUR\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
           "name": "Predictions and settlement in numbers",
           "request": {
             "method": "GET",
@@ -5089,6 +5167,42 @@
               ]
             },
             "description": "Responses:\n- **200** OK\n- **403** The caller is not an admin"
+          },
+          "response": []
+        },
+        {
+          "name": "Accounts that came back",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/stats/users/returns",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "stats",
+                "users",
+                "returns"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-11-01",
+                  "description": "First day",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "2026-11-30",
+                  "description": "Last day",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Of the accounts created between from and to, both included, how many were last seen 1, 7 and 30 days after sign-up or later. An account counts only once it is that old. Deleted accounts count, demo ones do not. Visits are recorded since 2026-11-07, so for accounts created earlier the numbers are too low. Without from the range is the last 30 days, which leaves almost nobody for the 30-day entry: ask for a longer one.\n\nResponses:\n- **200** OK\n- **400** A date is not YYYY-MM-DD\n- **403** The caller is not an admin"
           },
           "response": []
         },
@@ -5264,6 +5378,42 @@
                   "disabled": true
                 },
                 {
+                  "key": "status",
+                  "value": "ACTIVE",
+                  "description": "Only accounts in this state; DELETED lists the anonymised ones One of: ACTIVE, SUSPENDED, DELETED",
+                  "disabled": true
+                },
+                {
+                  "key": "role",
+                  "value": "USER",
+                  "description": "Only accounts with this role One of: USER, ADMIN",
+                  "disabled": true
+                },
+                {
+                  "key": "client",
+                  "value": "ANDROID",
+                  "description": "Only accounts last seen on this client One of: ANDROID, IOS, WEB, OTHER",
+                  "disabled": true
+                },
+                {
+                  "key": "named",
+                  "value": "",
+                  "description": "true: only accounts that chose a name; false: only those that did not",
+                  "disabled": true
+                },
+                {
+                  "key": "sort",
+                  "value": "CREATED",
+                  "description": "What to order by; accounts without the value come last One of: CREATED, LAST_SEEN, POINTS, NAME",
+                  "disabled": true
+                },
+                {
+                  "key": "direction",
+                  "value": "ASC",
+                  "description": "ASC or DESC; without it NAME goes from A, the others from the newest or the highest One of: ASC, DESC",
+                  "disabled": true
+                },
+                {
                   "key": "offset",
                   "value": "0",
                   "description": "How many to skip",
@@ -5277,7 +5427,7 @@
                 }
               ]
             },
-            "description": "Newest first, deleted accounts left out. The query matches part of the e-mail or the name, case aside, or a whole account id; without one every account is listed.\n\nResponses:\n- **200** OK\n- **403** The caller is not an admin"
+            "description": "Newest first unless sorted otherwise, deleted accounts left out unless status asks for them. The query matches part of the e-mail or the name, case aside, or a whole account id; without one every account is listed. Filters add up.\n\nResponses:\n- **200** OK\n- **400** A filter, the sort or the direction has an unknown value\n- **403** The caller is not an admin"
           },
           "response": []
         },

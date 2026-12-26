@@ -17,12 +17,15 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Service
@@ -41,14 +44,43 @@ public class AdminUserService {
     private String displayZone;
 
     @Transactional(readOnly = true)
-    public AdminUserPage search(String query, int offset, int limit) {
-        String pattern = "%" + (query == null ? "" : query.trim().toLowerCase(Locale.ROOT)) + "%";
-        UUID exact = asUuid(query);
-        String exactId = exact == null ? null : exact.toString();
-        int size = Math.clamp(limit, 1, MAX_PAGE);
-        List<User> users = userRepository.searchForAdmin(pattern, exactId, Math.max(offset, 0), size);
-        return new AdminUserPage(userRepository.countForAdmin(pattern, exactId),
-                users.stream().map(user -> view(user, List.of())).toList());
+    public AdminUserPage search(AdminUserFilter filter, int offset, int limit) {
+        StringBuilder where = new StringBuilder();
+        List<Object> params = new ArrayList<>();
+        if (filter.status() == null) {
+            where.append(" where u.status <> 'DELETED'");
+        } else {
+            where.append(" where u.status = ?");
+            params.add(filter.status().name());
+        }
+        if (filter.query() != null && !filter.query().isBlank()) {
+            String query = filter.query().trim().toLowerCase(Locale.ROOT);
+            where.append(" and (cast(u.id as text) = ? or lower(u.email) like ? or lower(u.login) like ?)");
+            params.addAll(List.of(query, "%" + query + "%", "%" + query + "%"));
+        }
+        if (filter.role() != null) {
+            where.append(" and u.role = ?");
+            params.add(filter.role().name());
+        }
+        if (filter.client() != null) {
+            where.append(" and u.last_seen_client = ?");
+            params.add(filter.client().name());
+        }
+        if (filter.named() != null) {
+            where.append(" and u.login_generated = ?");
+            params.add(!filter.named());
+        }
+        long total = Objects.requireNonNull(jdbcTemplate.queryForObject(
+                "select count(*) from users u" + where, Long.class, params.toArray()));
+        params.add(Math.max(offset, 0));
+        params.add(Math.clamp(limit, 1, MAX_PAGE));
+        List<UUID> ids = jdbcTemplate.queryForList("select u.id from users u" + where
+                + " order by " + filter.sort().orderBy(filter.direction()) + " offset ? limit ?",
+                UUID.class, params.toArray());
+        Map<UUID, User> users = userRepository.findByIdIn(ids).stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
+        return new AdminUserPage(total, ids.stream().map(users::get).filter(Objects::nonNull)
+                .map(user -> view(user, List.of())).toList());
     }
 
     @Transactional(readOnly = true)
@@ -175,14 +207,6 @@ public class AdminUserService {
 
     private static long sinceDay(List<AdminUserStats.SignUpDay> days, LocalDate from) {
         return days.stream().filter(day -> !day.day().isBefore(from)).mapToLong(AdminUserStats.SignUpDay::accounts).sum();
-    }
-
-    private static UUID asUuid(String query) {
-        try {
-            return query == null ? null : UUID.fromString(query.trim());
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
     }
 
     private static AdminUserView view(User user, List<Provider> providers) {
