@@ -53,6 +53,7 @@ public class GroupCommandService {
     private final InvitationBlockGuard blockGuard;
     private final NoGroupPushes noGroupPushes;
     private final GroupEntries entries;
+    private final GroupInviters inviters;
 
     @Transactional
     public UUID createGroup(String name, List<Long> leagueApiIds) {
@@ -218,6 +219,7 @@ public class GroupCommandService {
         inviteBudget.spendOne(me);
         invitationRepository.save(MemberInvitation.of(group, inviteeId, me, OffsetDateTime.now(clock)));
         entries.record(GroupEntries.Kind.INVITATION_SENT);
+        inviters.remember(me);
         eventPublisher.publishEvent(new MemberInvited(group.getId(), group.getName(), inviteeId, me));
     }
 
@@ -370,6 +372,7 @@ public class GroupCommandService {
         });
         groupRepository.forgetCreator(userId);
         noGroupPushes.forget(userId);
+        inviters.forget(userId);
     }
 
     private void passOnOrDiscard(GroupMember owner) {

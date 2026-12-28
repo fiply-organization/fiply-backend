@@ -4,6 +4,10 @@ import com.fiply.groups.RulesetPoints;
 import com.fiply.shared.game.CompetitionSeason;
 import com.fiply.shared.game.SeasonMarketType;
 
+import org.jspecify.annotations.Nullable;
+
+import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -26,6 +30,11 @@ public interface GroupContextPort {
     int seasonMarketPoints(SeasonMarketType type, boolean decidedByFinal);
 
     RulesetPoints defaultRuleset();
+
+    GroupActivity activityAmong(Collection<UUID> userIds);
+
+    record GroupActivity(Set<UUID> members, Set<UUID> inviters, @Nullable OffsetDateTime invitersCountedFrom) {
+    }
 
     record GroupRef(UUID id, String name) {
     }

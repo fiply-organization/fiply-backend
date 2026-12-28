@@ -64,6 +64,11 @@ class UsersApiImpl implements UsersApi {
         return Set.copyOf(userRepository.findPlayerIdsCreatedBefore(createdBefore, among));
     }
 
+    @Override
+    public Set<UUID> findAccountsCreatedBetween(OffsetDateTime from, OffsetDateTime until) {
+        return Set.copyOf(userRepository.findAccountIdsCreatedBetween(from, until));
+    }
+
     private static UserRef toRef(User user) {
         return new UserRef(user.getId(), user.getLogin(), user.getAvatar());
     }

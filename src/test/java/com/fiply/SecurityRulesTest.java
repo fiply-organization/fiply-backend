@@ -465,6 +465,7 @@ class SecurityRulesTest {
         List<String> reads = List.of("/api/admin/users", "/api/admin/stats/users", "/api/admin/groups",
                 "/api/admin/stats/groups", "/api/admin/stats/predictions", "/api/admin/stats/push",
                 "/api/admin/stats/users/returns", "/api/admin/stats/invitations/series",
+                "/api/admin/stats/activation?from=2026-11-01&to=2026-11-30",
                 "/api/admin/users?sort=LAST_SEEN&direction=ASC&status=ACTIVE&client=IOS&named=true&role=USER",
                 "/api/admin/groups?sort=MEMBERS&direction=ASC&minMembers=1&maxMembers=5&playing=true&leagueApiId=39",
                 "/api/admin/jobs", "/api/admin/stats/users/series", "/api/admin/stats/groups/series",
