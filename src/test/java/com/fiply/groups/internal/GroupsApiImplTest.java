@@ -55,13 +55,16 @@ class GroupsApiImplTest {
     @Mock
     GroupRankProvider rankProvider;
 
+    @Mock
+    GroupActivationQuery activationQuery;
+
     GroupsApiImpl groupsApi;
 
     @BeforeEach
     void setUp() {
         groupsApi = new GroupsApiImpl(groupRepository, seasonMemberRepository, pointRulesetRepository,
                 userDirectoryPort,
-                Optional.of(rankProvider));
+                Optional.of(rankProvider), activationQuery);
     }
 
     @Test
@@ -157,7 +160,7 @@ class GroupsApiImplTest {
         when(userDirectoryPort.profiles(anyCollection())).thenReturn(Map.of());
         GroupsApiImpl withoutRanking = new GroupsApiImpl(groupRepository, seasonMemberRepository, pointRulesetRepository,
                 userDirectoryPort,
-                Optional.empty());
+                Optional.empty(), activationQuery);
 
         assertThat(withoutRanking.userGroups(USER_ID).getFirst().myRank())
                 .as("groups keeps working on its own once whoever ranks players is somewhere else")

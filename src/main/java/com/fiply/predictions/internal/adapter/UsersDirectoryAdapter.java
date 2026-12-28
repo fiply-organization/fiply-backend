@@ -6,6 +6,7 @@ import com.fiply.users.UsersApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
@@ -38,6 +39,11 @@ class UsersDirectoryAdapter implements UserDirectoryPort {
     @Override
     public Set<UUID> demoPlayerIds() {
         return usersApi.demoPlayerIds();
+    }
+
+    @Override
+    public Set<UUID> accountsCreatedBetween(OffsetDateTime from, OffsetDateTime until) {
+        return usersApi.findAccountsCreatedBetween(from, until);
     }
 
     private static PlayerProfile toProfile(UserRef user) {

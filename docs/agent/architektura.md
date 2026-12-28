@@ -93,6 +93,9 @@ Błąd, który job sam łapie (np. jedna pominięta liga), zostaje tylko w logac
 **Zaproszenia i wejścia do grup** (`/api/admin/stats/invitations/series`, 2026-12-26): `group_invitations` kasuje wiersz
 po odpowiedzi, więc liczby pochodzą z `group_entry_events` (`V67`) — sam rodzaj i czas, **bez id gracza i grupy**, dlatego
 bez kontrybutora RODO. Kto miał zaproszenie, a wszedł kodem, liczy się jako przyjęte. Kod i link są nierozróżnialne.
+**Lejek aktywacji** (`/api/admin/stats/activation`, 2026-12-28) stoi w `predictions`, bo tylko ten moduł widzi i typy, i grupy,
+i konta. Kto zaprosił, trzyma `group_inviters` (`V69`: gracz i data pierwszego zaproszenia, z kontrybutorem RODO i kasowaniem
+z kontem). Wpis robi zaproszenie z aplikacji albo otwarcie linku gracza (`?from=`) przez kogoś innego; historii sprzed `V69` nie ma.
 **Powroty** (`/api/admin/stats/users/returns`): „wrócił po N dniach **lub później**”, bo znamy tylko `last_seen_at`.
 Analityka panelu (2026-12-17) to `/api/admin/stats/{users,groups,predictions}/series?from&to` — każdy moduł liczy
 swoje dni w `app.display-zone` z żywych tabel (nic nie jest przycinane, więc historia sięga pierwszego konta), a zakres

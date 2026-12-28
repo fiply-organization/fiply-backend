@@ -20,4 +20,6 @@ public interface UsersApi {
     Set<UUID> demoPlayerIds();
 
     Set<UUID> findPlayersCreatedBefore(OffsetDateTime createdBefore, Collection<UUID> among);
+
+    Set<UUID> findAccountsCreatedBetween(OffsetDateTime from, OffsetDateTime until);
 }

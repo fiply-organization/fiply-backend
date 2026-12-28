@@ -1,5 +1,6 @@
 package com.fiply.groups.internal;
 
+import com.fiply.groups.GroupActivation;
 import com.fiply.groups.GroupInfo;
 import com.fiply.groups.GroupMemberPreview;
 import com.fiply.groups.GroupRankProvider;
@@ -21,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +43,12 @@ class GroupsApiImpl implements GroupsApi {
     private final PointRulesetRepository pointRulesetRepository;
     private final UserDirectoryPort userDirectoryPort;
     private final Optional<GroupRankProvider> rankProvider;
+    private final GroupActivationQuery activationQuery;
+
+    @Override
+    public GroupActivation activationAmong(Collection<UUID> userIds) {
+        return activationQuery.among(userIds);
+    }
 
     @Override
     public List<GroupInfo> userGroups(UUID userId) {

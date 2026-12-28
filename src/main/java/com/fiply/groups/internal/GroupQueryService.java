@@ -41,6 +41,7 @@ public class GroupQueryService {
     private final CurrentUserPort currentUserPort;
     private final CompetitionCalendar competitionCalendar;
     private final WrongInviteCodes wrongInviteCodes;
+    private final GroupInviters inviters;
     private final MemberInvitationRepository invitationRepository;
     private final InvitationBlockGuard blockGuard;
 
@@ -104,7 +105,7 @@ public class GroupQueryService {
                 .toList();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public GroupInvitation invitation(String code, String from) {
         UUID userId = currentUserPort.currentUserId();
         wrongInviteCodes.requireNotLocked(userId);
@@ -123,6 +124,9 @@ public class GroupQueryService {
         UUID inviter = from == null || from.isBlank() ? null : memberRepository.findByGroupAndShareToken(group, from)
                 .map(GroupMember::getUserId)
                 .orElse(null);
+        if (inviter != null && !inviter.equals(userId)) {
+            inviters.remember(inviter);
+        }
         Map<UUID, UserDirectoryPort.PlayerProfile> profiles = userDirectoryPort.profiles(
                 inviter == null ? preview : Stream.concat(preview.stream(), Stream.of(inviter)).distinct().toList());
         long memberCount = memberRepository.countByGroup(group);

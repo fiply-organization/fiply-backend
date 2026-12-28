@@ -1,5 +1,6 @@
 package com.fiply.predictions.internal.adapter;
 
+import com.fiply.groups.GroupActivation;
 import com.fiply.groups.GroupsApi;
 import com.fiply.groups.RulesetPoints;
 import com.fiply.groups.SeasonMarketScoring;
@@ -9,6 +10,7 @@ import com.fiply.shared.game.SeasonMarketType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -60,5 +62,11 @@ class GroupsContextAdapter implements GroupContextPort {
     @Override
     public Set<Long> leaguesTrackedByAnyGroup(UUID userId) {
         return groupsApi.leaguesTrackedByAnyGroupOf(userId);
+    }
+
+    @Override
+    public GroupActivity activityAmong(Collection<UUID> userIds) {
+        GroupActivation activation = groupsApi.activationAmong(userIds);
+        return new GroupActivity(activation.members(), activation.inviters(), activation.invitersCountedFrom());
     }
 }

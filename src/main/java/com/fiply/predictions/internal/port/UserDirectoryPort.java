@@ -2,6 +2,7 @@ package com.fiply.predictions.internal.port;
 
 import com.fiply.users.Avatar;
 
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
@@ -16,6 +17,8 @@ public interface UserDirectoryPort {
     boolean isActive(UUID userId);
 
     Set<UUID> demoPlayerIds();
+
+    Set<UUID> accountsCreatedBetween(OffsetDateTime from, OffsetDateTime until);
 
     record PlayerProfile(UUID id, String login, Avatar avatar) {
     }

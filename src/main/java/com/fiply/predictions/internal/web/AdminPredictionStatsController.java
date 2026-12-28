@@ -1,6 +1,8 @@
 package com.fiply.predictions.internal.web;
 
 import com.fiply.shared.StatsGrain;
+import com.fiply.predictions.internal.AdminActivationFunnel;
+import com.fiply.predictions.internal.AdminActivationFunnelService;
 import com.fiply.predictions.internal.AdminPredictionSeries;
 import com.fiply.predictions.internal.AdminPredictionSeriesService;
 import com.fiply.predictions.internal.AdminPredictionStats;
@@ -25,6 +27,7 @@ class AdminPredictionStatsController {
 
     private final AdminPredictionStatsService statsService;
     private final AdminPredictionSeriesService seriesService;
+    private final AdminActivationFunnelService activationFunnelService;
 
     @Operation(summary = "Predictions and settlement in numbers",
             description = "Bets still unsettled three hours after kickoff point at a sync or settlement problem.")
@@ -54,5 +57,27 @@ class AdminPredictionStatsController {
                     + "falls back to DAY for a longer one", example = "HOUR")
             @RequestParam(defaultValue = "DAY") StatsGrain grain) {
         return seriesService.series(from, to, grain);
+    }
+
+    @Operation(summary = "Activation funnel of new accounts",
+            description = "Of the accounts created between from and to, both included, how many placed a prediction, "
+                    + "are in a group (their own counts) and invited somebody to one. Every number is about the same "
+                    + "accounts, and what they did counts whenever they did it, also after the range. Inviting means "
+                    + "sending an invitation in the app or sharing a personal link that another signed-in player "
+                    + "opened; a link nobody opened and a bare code are not seen. Somebody who has left all "
+                    + "their groups does not count as in one. Deleted and demo accounts are left out. Without from "
+                    + "the range is the last 30 days; to never lies past today, and a range longer than 731 days "
+                    + "keeps its last 731.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "400", description = "A date is not YYYY-MM-DD"),
+            @ApiResponse(responseCode = "403", description = "The caller is not an admin")
+    })
+    @GetMapping("/api/admin/stats/activation")
+    AdminActivationFunnel activation(
+            @Parameter(description = "First day", example = "2026-11-01")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @Parameter(description = "Last day", example = "2026-11-30")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return activationFunnelService.funnel(from, to);
     }
 }

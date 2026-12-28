@@ -49,6 +49,9 @@ class GroupInvitationIntegrationTest {
     AdminInvitationSeriesService invitationSeriesService;
 
     @Autowired
+    GroupInviters inviters;
+
+    @Autowired
     JdbcTemplate jdbcTemplate;
 
     @Autowired
@@ -64,6 +67,7 @@ class GroupInvitationIntegrationTest {
     void cleanUp() {
         SecurityContextHolder.clearContext();
         redis.delete(redis.keys("groups:invites:*"));
+        jdbcTemplate.update("delete from group_inviters where user_id::text like 'b1e%'");
         jdbcTemplate.update("delete from group_invitations where group_id in (select id from groups where name like 'INVITE %')");
         jdbcTemplate.update("delete from group_members where group_id in (select id from groups where name like 'INVITE %')");
         jdbcTemplate.update("delete from groups where name like 'INVITE %'");
@@ -124,6 +128,40 @@ class GroupInvitationIntegrationTest {
             assertThat(e.reason()).isEqualTo(reason);
             assertThat(e.limit()).isEqualTo(limit);
         });
+    }
+
+    @Test
+    void anInviterIsRememberedAfterTheAnswer_andForgottenWithTheAccount() {
+        UUID groupId = groupWithOwnerAndMember();
+        signedInAs(MEMBER);
+        commandService.invite(groupId, INVITEE);
+        signedInAs(INVITEE);
+        commandService.declineInvitation(groupId);
+
+        assertThat(inviters.firstInvitedAt(MEMBER)).isPresent();
+        assertThat(inviters.firstInvitedAt(OWNER)).isEmpty();
+
+        commandService.forgetMember(MEMBER);
+
+        assertThat(inviters.firstInvitedAt(MEMBER)).isEmpty();
+    }
+
+    @Test
+    void aSharedLinkCountsOnceSomebodyElseOpensIt() {
+        UUID groupId = groupWithOwnerAndMember();
+        String code = jdbcTemplate.queryForObject("select invite_code from groups where id = ?", String.class, groupId);
+        String token = jdbcTemplate.queryForObject(
+                "select share_token from group_members where group_id = ? and user_id = ?", String.class, groupId, MEMBER);
+        signedInAs(MEMBER);
+        queryService.invitation(code, token);
+        signedInAs(OUTSIDER);
+        queryService.invitation(code, null);
+
+        assertThat(inviters.firstInvitedAt(MEMBER)).isEmpty();
+
+        queryService.invitation(code, token);
+
+        assertThat(inviters.firstInvitedAt(MEMBER)).isPresent();
     }
 
     @Test

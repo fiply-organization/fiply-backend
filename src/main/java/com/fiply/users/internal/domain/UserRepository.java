@@ -45,6 +45,15 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     List<UUID> findPlayerIdsCreatedBefore(@Param("createdBefore") java.time.OffsetDateTime createdBefore,
                                           @Param("among") java.util.Collection<UUID> among);
 
+    @Query("""
+            select u.id from User u
+            where u.createdAt >= :from
+              and u.createdAt < :until
+              and u.status <> com.fiply.users.internal.domain.UserStatus.DELETED
+              and u.demo = false
+            """)
+    List<UUID> findAccountIdsCreatedBetween(@Param("from") OffsetDateTime from, @Param("until") OffsetDateTime until);
+
     @Modifying
     @Query("""
             update User u

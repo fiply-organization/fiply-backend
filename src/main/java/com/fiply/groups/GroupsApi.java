@@ -2,6 +2,7 @@ package com.fiply.groups;
 
 import com.fiply.shared.game.CompetitionSeason;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -26,4 +27,6 @@ public interface GroupsApi {
     Optional<GroupStandingScope> standingScope(UUID userId, UUID groupId, CompetitionSeason season);
 
     RulesetPoints defaultRuleset();
+
+    GroupActivation activationAmong(Collection<UUID> userIds);
 }
