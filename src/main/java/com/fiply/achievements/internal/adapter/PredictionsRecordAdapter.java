@@ -7,6 +7,7 @@ import com.fiply.predictions.PlayerRecordApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Component
@@ -21,6 +22,11 @@ class PredictionsRecordAdapter implements PlayerRecordPort {
         PlayerRecordApi.PlayerRecord record = playerRecordApi.recordOf(userId);
         return new PlayerRecord(record.settledBets(), record.exactScores(),
                 record.seasonMarketHits(), record.points());
+    }
+
+    @Override
+    public long matchesWithPoints(UUID userId, OffsetDateTime from, OffsetDateTime until) {
+        return playerRecordApi.matchesWithPoints(userId, from, until);
     }
 
     @Override

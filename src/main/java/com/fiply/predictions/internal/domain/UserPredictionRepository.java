@@ -217,6 +217,14 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
     PlayerRecordApi.PlayerRecord recordOf(@Param("userId") UUID userId);
 
     @Query("""
+            select count(distinct p.fixtureApiId) from UserPrediction p
+            where p.userId = :userId and p.scope = com.fiply.shared.game.PredictionScope.MATCH
+              and p.kickoffAt >= :from and p.kickoffAt < :until and p.globalPoints > 0
+            """)
+    long countMatchesWithPoints(@Param("userId") UUID userId, @Param("from") OffsetDateTime from,
+                                @Param("until") OffsetDateTime until);
+
+    @Query("""
             select new com.fiply.predictions.internal.domain.PredictionTally(
                 coalesce(sum(case when p.result in (com.fiply.predictions.internal.domain.PredictionResult.WON,
                                                     com.fiply.predictions.internal.domain.PredictionResult.LOST)

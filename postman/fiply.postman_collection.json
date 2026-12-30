@@ -6133,6 +6133,67 @@
       ]
     },
     {
+      "name": "Monthly badges",
+      "description": "One challenge a month, the same for every player. Badges carry no points and no push, and one that was earned is never taken away.",
+      "item": [
+        {
+          "name": "My monthly badges",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/badges",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "badges"
+              ]
+            },
+            "description": "The running challenge with my progress, and the badges I have earned. A match belongs to the month it kicks off in, so the badge of a month can still arrive after its end, when the last matches are settled. Void bets and season markets do not count.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        },
+        {
+          "name": "Mark badges as seen",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/badges/seen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "badges",
+                "seen"
+              ]
+            },
+            "description": "Sets seen on the earned badges with these keys. Sending a key twice, or one that is not earned, changes nothing.\n\nResponses:\n- **204** Marked\n- **400** keys is missing, empty or too long",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"keys\": [\n    \"2027-01\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Petitions",
       "description": "Fan petitions on the public website: a signature counter and signing with an email confirmation (double opt-in). Signers are not Fiply accounts.",
       "item": [
