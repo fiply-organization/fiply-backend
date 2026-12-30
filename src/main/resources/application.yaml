@@ -233,6 +233,11 @@ app:
       cron: ${RANK_ANNOUNCEMENTS_CRON:0 0 10 * * *}
       reminder-days: ${RANK_ACT_REMINDER_DAYS:3}
       audience-days: ${RANK_ACT_START_AUDIENCE_DAYS:30}
+  badges:
+    challenges:
+      - month: "2027-01"
+        type: MATCHES_WITH_POINTS
+        target: ${BADGE_2027_01_TARGET:10}
   oauth:
     google:
       client-ids: ${GOOGLE_CLIENT_IDS:}

@@ -219,6 +219,11 @@ class SecurityRulesTest {
                         + "00000000-0000-0000-0000-000000000002"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/achievements")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/me/badges")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/me/badges/seen")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"keys\":[\"2027-01\"]}"))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/me/friends")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/users/00000000-0000-0000-0000-000000000002/report")
                         .contentType(MediaType.APPLICATION_JSON)

@@ -13,6 +13,17 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
 **zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
 
+### Rozstrzygnięte: odznaka miesiąca (2026-12-31, prośba Patryka)
+
+Jedno wyzwanie na miesiąc, wspólne dla wszystkich, osobne od `/api/me/achievements`. Bez punktów i bez pusha.
+
+- Wyzwania są w `app.badges.challenges` (`application.yaml`); cel stycznia zmienia `BADGE_2027_01_TARGET`.
+  Celu nie zmieniamy w trakcie miesiąca. Nowy rodzaj to wartość `BadgeChallengeType` z własnym licznikiem.
+- Miesiąc wyznacza `kickoff_at` w `app.display-zone`, więc odznaka może wpaść już po jego końcu.
+- Przyszłego miesiąca `GET /api/me/badges` nie zwraca; bez wyzwania `current` to `null`.
+- Odznakę nadaje listener rozliczenia, a gdy ktoś doszedł do celu przed wdrożeniem, pierwszy odczyt (`mine()`),
+  dlatego ten GET zapisuje. Zdobytej nie odbiera korekta wyniku, a pasek zostaje pełny.
+
 ### Rozstrzygnięte: Fiply Elite jako pula z dziennym top 100 (2026-12-18, K172, decyzja usera i Patryka) — nie podważaj
 
 Zastępuje „`MASTER` to sufit z paskiem najwyżej 100” z 2026-09-29 (niżej). Model jak Master/Challenger w LoL-u.

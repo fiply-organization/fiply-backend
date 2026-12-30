@@ -38,6 +38,8 @@ migracje `V1`–`V23`, 38 tabel (36 aplikacyjnych + `event_publication` Modulith
 - **`V8` (achievements)** — `user_achievements` (`UNIQUE (user_id, code)`). **Tabeli odznak NIE MA**
   i nie powinno być: katalog to enum `Achievement`, dokładnie z tego samego powodu co przy
   `season_markets` (§4 wyżej) — tabela byłaby stanem do seedowania, który rozjeżdża się z kodem.
+  Od `V70` także `player_badges` (zdobyte odznaki miesiąca z `earned_at` i `seen_at`, unikat na
+  `(user_id, sport, badge_key)`). Wyzwania miesięcy też nie mają tabeli: są w `app.badges.challenges`.
 - **`V9` (friends)** — `friendships` (jeden wiersz na parę: zaproszenie ma `accepted_at = NULL`,
   znajomość ma datę; unikat na `(LEAST, GREATEST)` obu id, więc para nie ma dwóch wierszy w dwóch
   kierunkach) i `friend_links` (kod osobistego linku, jeden na gracza, powstaje przy pierwszym odczycie).

@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Service
@@ -18,5 +19,11 @@ class PlayerRecordApiImpl implements PlayerRecordApi {
     @Transactional(readOnly = true)
     public PlayerRecord recordOf(UUID userId) {
         return repository.recordOf(userId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long matchesWithPoints(UUID userId, OffsetDateTime from, OffsetDateTime until) {
+        return repository.countMatchesWithPoints(userId, from, until);
     }
 }
