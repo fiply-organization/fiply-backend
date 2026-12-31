@@ -36,8 +36,7 @@ public record PushMessage(
     }
 
     public static PushMessage announcement(UUID userId, String title, String body) {
-        return richOnly(userId, PushCategory.ANNOUNCEMENT,
-                PushText.of("push_v2_announcement_title", List.of(title), "push_v2_announcement_body", List.of(body)),
+        return richOnly(userId, PushCategory.ANNOUNCEMENT, PushText.announcement(title, body),
                 Map.of("type", "ANNOUNCEMENT")).requiringPushTexts(PushTexts.ANNOUNCEMENTS);
     }
 

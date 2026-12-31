@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,6 +29,8 @@ class BadgesIntegrationTest {
     private static final Instant MID_JANUARY = Instant.parse("2027-01-15T12:00:00Z");
     private static final Instant FEBRUARY = Instant.parse("2027-01-31T23:00:00Z");
     private static final long FIRST_FIXTURE = 978001;
+
+    private final List<Object> published = new ArrayList<>();
 
     @Autowired
     PlayerBadgeRepository repository;
@@ -63,7 +66,7 @@ class BadgesIntegrationTest {
         BadgeProperties properties = new BadgeProperties(List.of(
                 new Challenge(YearMonth.of(2027, 1), BadgeChallengeType.MATCHES_WITH_POINTS, 2),
                 new Challenge(YearMonth.of(2027, 2), BadgeChallengeType.MATCHES_WITH_POINTS, 3)));
-        return new BadgeService(repository, playerRecordPort, () -> PLAYER, properties,
+        return new BadgeService(repository, playerRecordPort, () -> PLAYER, properties, published::add,
                 Clock.fixed(now, ZoneOffset.UTC), "Europe/Warsaw");
     }
 
@@ -134,6 +137,20 @@ class BadgesIntegrationTest {
             assertThat(badge.key()).isEqualTo("2027-01");
             assertThat(badge.seen()).isFalse();
         });
+    }
+
+    @Test
+    void earningABadgeIsAnnouncedOnceAndNeverForOneAlreadyStored() {
+        scored(FIRST_FIXTURE, "2027-01-02T15:00:00Z");
+        award(MID_JANUARY);
+        assertThat(published).as("one match of two is not a badge yet").isEmpty();
+
+        scored(FIRST_FIXTURE + 1, "2027-01-03T15:00:00Z");
+        award(MID_JANUARY);
+        award(MID_JANUARY.plusSeconds(60));
+        viewAt(MID_JANUARY.plusSeconds(120));
+
+        assertThat(published).containsExactly(new BadgeEarned(PLAYER, YearMonth.of(2027, 1)));
     }
 
     @Test

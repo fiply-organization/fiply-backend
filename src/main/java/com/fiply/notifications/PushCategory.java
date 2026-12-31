@@ -10,5 +10,6 @@ public enum PushCategory {
     NO_GROUP,
     MATCH_LINEUPS,
     RANKS,
+    BADGES,
     ANNOUNCEMENT
 }
