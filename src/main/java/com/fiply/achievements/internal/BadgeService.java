@@ -9,6 +9,7 @@ import com.fiply.achievements.internal.port.CurrentUserPort;
 import com.fiply.achievements.internal.port.PlayerRecordPort;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,16 +34,18 @@ public class BadgeService {
     private final PlayerRecordPort playerRecordPort;
     private final CurrentUserPort currentUserPort;
     private final BadgeProperties properties;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private final ZoneId zone;
 
     BadgeService(PlayerBadgeRepository repository, PlayerRecordPort playerRecordPort, CurrentUserPort currentUserPort,
-                 BadgeProperties properties, Clock clock,
+                 BadgeProperties properties, ApplicationEventPublisher eventPublisher, Clock clock,
                  @Value("${app.display-zone:Europe/Warsaw}") String displayZone) {
         this.repository = repository;
         this.playerRecordPort = playerRecordPort;
         this.currentUserPort = currentUserPort;
         this.properties = properties;
+        this.eventPublisher = eventPublisher;
         this.clock = clock;
         this.zone = ZoneId.of(displayZone);
     }
@@ -113,6 +116,7 @@ public class BadgeService {
     private void award(UUID userId, Challenge challenge) {
         if (repository.earn(UUID.randomUUID(), userId, FOOTBALL, challenge.key(), challenge.type().name(),
                 challenge.target(), OffsetDateTime.now(clock)) > 0) {
+            eventPublisher.publishEvent(new BadgeEarned(userId, challenge.month()));
             log.info("Player {} earned the badge of {}", userId, challenge.key());
         }
     }

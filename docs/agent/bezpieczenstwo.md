@@ -482,10 +482,12 @@ opcjonalny, tylko `pushTexts >= 2`; `RankNotifier` i `RankAnnouncementJob` w `ra
 założeniu konta, tylko między 10:15 a 19:15 czasu Warszawy, dla aktywnych z wybraną nazwą, którzy nadal nie są
 w żadnej grupie. Idzie wyłącznie na `pushTexts >= 5` (`PushTexts.NO_GROUP`), a `NotificationsApi.reachable` pomija
 resztę **przed** zapisem do `no_group_pushes`, żeby stary build nie zużył jedynej szansy. Zapis idzie przed wysyłką
-(najwyżej raz, nie co najmniej raz). Osobnego przełącznika nie ma: wyłącza go `groupInvites`. **Pusha o odznace nie ma** (decyzja aplikacji 71, przyjęta 2026-10-05 — jego
-przełącznik `achievements` zastąpił `groups`), a pusha o otwarciu rynku **nie będzie**. Dokładając kategorię, dokładasz **wartość enuma, kolumnę, pole w `PushSwitches`
+(najwyżej raz, nie co najmniej raz). Osobnego przełącznika nie ma: wyłącza go `groupInvites`. Od 2026-12-31 jest **push o odznace miesiąca** (kategoria
+`BADGES`, przełącznik `badges`, w `PUT` opcjonalny, tylko `pushTexts >= 4`, `data.type = BADGE_EARNED` z `badgeKey`;
+`BadgeNotifier` w `achievements`, tekst składa backend w kluczach `push_v2_announcement_*`). O odznakach
+z `/api/me/achievements` pusha nie ma (decyzja aplikacji 71), a pusha o otwarciu rynku **nie będzie**. Dokładając kategorię, dokładasz **wartość enuma, kolumnę, pole w `PushSwitches`
 i w kontrakcie ustawień naraz** — `allows(...)` jest `switch`em bez `default`, więc kompilator przypomni
-o reszcie. Pola w `PUT` są wymagane wszystkie poza `groupInvites`, `matchLineups` i `ranks`: nowy przełącznik dokładaj jako
+o reszcie. Pola w `PUT` są wymagane wszystkie poza `groupInvites`, `matchLineups`, `ranks` i `badges`: nowy przełącznik dokładaj jako
 opcjonalny (brak pola = bez zmian), inaczej wydana aplikacja dostanie 400 przy zapisie ustawień.
 Wyłączenie obu wycisza push **bez wyrejestrowywania urządzenia** — po ponownym włączeniu
 po prostu działa.

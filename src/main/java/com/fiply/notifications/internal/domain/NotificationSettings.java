@@ -47,6 +47,9 @@ public class NotificationSettings {
     @Column(nullable = false)
     private boolean ranks;
 
+    @Column(nullable = false)
+    private boolean badges;
+
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
@@ -72,6 +75,9 @@ public class NotificationSettings {
         if (switches.ranks() != null) {
             this.ranks = switches.ranks();
         }
+        if (switches.badges() != null) {
+            this.badges = switches.badges();
+        }
         this.updatedAt = now;
     }
 
@@ -85,6 +91,7 @@ public class NotificationSettings {
             case GROUP_INVITED, NO_GROUP -> groupInvites;
             case MATCH_LINEUPS -> matchLineups;
             case RANKS -> ranks;
+            case BADGES -> badges;
             case ANNOUNCEMENT -> true;
         };
     }

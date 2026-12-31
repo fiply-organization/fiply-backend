@@ -124,7 +124,7 @@ class NotificationDeliveryIntegrationTest {
     void turningGoalsOffLeavesTheResultNotificationAlone() {
         signedIn();
         registrationService.register(TOKEN, DevicePlatform.ANDROID, null);
-        registrationService.changeSettings(new PushSwitches(true, false, true, true, true, true, true, true));
+        registrationService.changeSettings(new PushSwitches(true, false, true, true, true, true, true, true, true));
 
         notifications.send(List.of(message(PushCategory.MATCH_GOAL), message(PushCategory.MATCH_RESULT)));
 
@@ -138,8 +138,8 @@ class NotificationDeliveryIntegrationTest {
     void turningRanksOffKeepsTheOtherSwitchesAndAnOlderAppLeavesItAlone() {
         signedIn();
         registrationService.register(TOKEN, DevicePlatform.ANDROID, null);
-        registrationService.changeSettings(new PushSwitches(true, true, true, true, true, true, true, false));
-        registrationService.changeSettings(new PushSwitches(true, true, true, true, true, null, null, null));
+        registrationService.changeSettings(new PushSwitches(true, true, true, true, true, true, true, false, true));
+        registrationService.changeSettings(new PushSwitches(true, true, true, true, true, null, null, null, null));
 
         notifications.send(List.of(message(PushCategory.RANKS), message(PushCategory.MATCH_RESULT)));
 
@@ -150,10 +150,26 @@ class NotificationDeliveryIntegrationTest {
     }
 
     @Test
+    void turningBadgesOffSilencesOnlyBadgesAndAnOlderAppLeavesItAlone() {
+        signedIn();
+        assertThat(registrationService.settings().badges()).isTrue();
+        registrationService.register(TOKEN, DevicePlatform.ANDROID, null);
+        registrationService.changeSettings(new PushSwitches(true, true, true, true, true, true, true, true, false));
+        registrationService.changeSettings(new PushSwitches(true, true, true, true, true, true, true, true, null));
+
+        notifications.send(List.of(message(PushCategory.BADGES), message(PushCategory.RANKS)));
+
+        assertThat(pushSender.sent).extracting(PushSender.Delivery::titleKey)
+                .containsExactly(titleKeyOf(PushCategory.RANKS));
+        assertThat(registrationService.settings().badges()).isFalse();
+    }
+
+    @Test
     void turningEverythingOffSilencesTheDeviceWithoutUnregisteringIt() {
         signedIn();
         registrationService.register(TOKEN, DevicePlatform.ANDROID, null);
-        registrationService.changeSettings(new PushSwitches(false, false, false, false, false, false, false, false));
+        registrationService.changeSettings(new PushSwitches(false, false, false, false, false, false, false, false,
+                false));
 
         notifications.send(List.of(message(PushCategory.MATCH_GOAL), message(PushCategory.MATCH_RESULT)));
 

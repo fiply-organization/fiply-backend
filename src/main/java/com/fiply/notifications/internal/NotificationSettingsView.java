@@ -17,12 +17,13 @@ public record NotificationSettingsView(
         @Schema(description = "The line-ups of a match the player bet on are out, so the scorer and assist bets "
                 + "can still be changed before kickoff") boolean matchLineups,
         @Schema(description = "Ranks and seasons: the first rank of a season, a move to another metal, the start "
-                + "of an act, its last days and its end") boolean ranks
+                + "of an act, its last days and its end") boolean ranks,
+        @Schema(description = "The player earned the badge of a month") boolean badges
 ) {
 
     static NotificationSettingsView allowingEverything() {
         PushSwitches on = PushSwitches.allOn();
         return new NotificationSettingsView(on.matchStart(), on.matchGoals(), on.matchResults(), on.friends(),
-                on.groups(), on.groupInvites(), on.matchLineups(), on.ranks());
+                on.groups(), on.groupInvites(), on.matchLineups(), on.ranks(), on.badges());
     }
 }

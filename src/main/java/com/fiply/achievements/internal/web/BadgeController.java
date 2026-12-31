@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @Tag(name = "Monthly badges", description = "One challenge a month, the same for every player. Badges carry no "
-        + "points and no push, and one that was earned is never taken away.")
+        + "points. Earning one sends a single push with data.type BADGE_EARNED and data.badgeKey, and one that was earned is never taken away.")
 @RestController
 @RequestMapping("/api/me/badges")
 @RequiredArgsConstructor
