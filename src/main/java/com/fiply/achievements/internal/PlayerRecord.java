@@ -1,13 +1,14 @@
 package com.fiply.achievements.internal;
 
-public record PlayerRecord(long settledBets, long exactScores, long seasonMarketHits, long points) {
+public record PlayerRecord(long scorers, long exactScores, long assists, long cards, long matches) {
 
-    public long of(AchievementMetric metric) {
-        return switch (metric) {
-            case SETTLED_BETS -> settledBets;
+    public long of(AchievementKey key) {
+        return switch (key) {
+            case SCORERS -> scorers;
             case EXACT_SCORES -> exactScores;
-            case SEASON_MARKET_HITS -> seasonMarketHits;
-            case POINTS -> points;
+            case ASSISTS -> assists;
+            case CARDS -> cards;
+            case MATCHES -> matches;
         };
     }
 }

@@ -11,6 +11,6 @@ public interface PlayerRecordApi {
 
     long scorersHit(UUID userId, OffsetDateTime from, OffsetDateTime until);
 
-    record PlayerRecord(long settledBets, long exactScores, long seasonMarketHits, long points) {
+    record PlayerRecord(long scorers, long exactScores, long assists, long cards, long matches) {
     }
 }

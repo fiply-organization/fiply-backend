@@ -107,6 +107,17 @@ public class BadgeService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public PlayerBadgesView of(UUID userId) {
+        if (!playerRecordPort.isActive(userId)) {
+            throw new PlayerNotVisibleException(userId);
+        }
+        return new PlayerBadgesView(earnedBy(userId).stream()
+                .map(badge -> new PlayerBadgesView.PlayerEarnedBadge(badge.key(), badge.sport(), badge.type(),
+                        badge.target(), badge.earnedAt()))
+                .toList());
+    }
+
     @Transactional
     public void forget(UUID userId) {
         repository.lockPlayer(userId);

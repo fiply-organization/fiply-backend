@@ -63,7 +63,7 @@ jedno — zmień oba (i tabelę w `docs/agent/architektura.md`).
 | `friends` | `shared`, `users`, `notifications`, `blocks` | znajomi — dają wyłącznie zakładkę „Znajomi" w rankingu |
 | `notifications` | `shared` | **wyłącznie dostarczanie** pushy i rejestr urządzeń |
 | `ranks` | `shared`, `predictions`, `notifications` | drabinka 27 progów, pasek dywizji, sezony rang, zdarzenia i pushe rang |
-| `achievements` | `shared`, `predictions`, `notifications` | odznaki, bez punktów; push tylko o odznace miesiąca |
+| `achievements` | `shared`, `predictions`, `notifications` | osiągnięcia (5 liczników po 7 poziomów) i odznaka miesiąca, bez punktów; push tylko o odznace miesiąca |
 | `moderation` | `shared`, `users`, `config` | zgłoszenia graczy, ich podgląd dla ADMIN-a i mail o nowym zgłoszeniu (przez `config.mail`); kary: ostrzeżenia (`/api/me/warnings`), blokada czasowa jest w `users` |
 | `blocks` | `shared`, `users` | blokowanie graczy (Apple 1.2): blokada działa w obie strony i zamyka zaproszenia do znajomych i do grup |
 | `petitions` | `shared`, `config` | petycje kibiców ze strony: licznik i podpis z double opt-in; podpisujący to nie konta |

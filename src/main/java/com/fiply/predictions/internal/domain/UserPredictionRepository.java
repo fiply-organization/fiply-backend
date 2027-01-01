@@ -202,17 +202,20 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
 
     @Query("""
             select new com.fiply.predictions.PlayerRecordApi$PlayerRecord(
-                coalesce(sum(case when p.result in (com.fiply.predictions.internal.domain.PredictionResult.WON,
-                                                    com.fiply.predictions.internal.domain.PredictionResult.LOST)
-                                  then 1L else 0L end), 0L),
-                coalesce(sum(case when p.outcome = com.fiply.shared.game.PredictionOutcome.EXACT_HIT
-                                  then 1L else 0L end), 0L),
-                coalesce(sum(case when p.marketType is not null
-                                   and p.result = com.fiply.predictions.internal.domain.PredictionResult.WON
-                                  then 1L else 0L end), 0L),
-                coalesce(sum(p.globalPoints), 0L))
+                count(case when p.betType = com.fiply.shared.game.BetType.SCORER
+                            and p.result = com.fiply.predictions.internal.domain.PredictionResult.WON
+                            and p.predictedPlayerApiId is not null then 1 end),
+                count(case when p.outcome = com.fiply.shared.game.PredictionOutcome.EXACT_HIT then 1 end),
+                count(case when p.betType = com.fiply.shared.game.BetType.ASSIST
+                            and p.result = com.fiply.predictions.internal.domain.PredictionResult.WON
+                            and p.predictedPlayerApiId is not null then 1 end),
+                count(case when p.betType = com.fiply.shared.game.BetType.CARDS
+                            and p.result = com.fiply.predictions.internal.domain.PredictionResult.WON then 1 end),
+                count(distinct case when p.result in (com.fiply.predictions.internal.domain.PredictionResult.WON,
+                                                      com.fiply.predictions.internal.domain.PredictionResult.LOST)
+                                    then p.fixtureApiId end))
             from UserPrediction p
-            where p.userId = :userId
+            where p.userId = :userId and p.scope = com.fiply.shared.game.PredictionScope.MATCH
             """)
     PlayerRecordApi.PlayerRecord recordOf(@Param("userId") UUID userId);
 

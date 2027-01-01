@@ -20,8 +20,8 @@ class PredictionsRecordAdapter implements PlayerRecordPort {
     @Override
     public PlayerRecord of(UUID userId) {
         PlayerRecordApi.PlayerRecord record = playerRecordApi.recordOf(userId);
-        return new PlayerRecord(record.settledBets(), record.exactScores(),
-                record.seasonMarketHits(), record.points());
+        return new PlayerRecord(record.scorers(), record.exactScores(), record.assists(), record.cards(),
+                record.matches());
     }
 
     @Override
