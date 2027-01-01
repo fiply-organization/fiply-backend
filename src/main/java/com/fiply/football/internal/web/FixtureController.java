@@ -43,12 +43,16 @@ class FixtureController {
     private static final Comparator<PlayerCandidate> CANDIDATE_ORDER =
             Comparator.comparingInt((PlayerCandidate candidate) ->
                             reported(candidate.seasonGoals()) + reported(candidate.seasonAssists())).reversed()
-                    .thenComparingInt(candidate -> POSITION_RANK.getOrDefault(candidate.position(), UNKNOWN_POSITION_RANK))
+                    .thenComparingInt(candidate -> positionRank(candidate.position()))
                     .thenComparing(PlayerCandidate::shirtNumber, Comparator.nullsLast(Comparator.naturalOrder()));
 
     private static final Comparator<PlayerCandidate> ASSIST_ORDER =
             Comparator.comparingInt((PlayerCandidate candidate) -> reported(candidate.seasonAssists())).reversed()
                     .thenComparing(CANDIDATE_ORDER);
+
+    private static int positionRank(String position) {
+        return position == null ? UNKNOWN_POSITION_RANK : POSITION_RANK.getOrDefault(position, UNKNOWN_POSITION_RANK);
+    }
 
     private static int reported(Integer value) {
         return value == null ? 0 : value;

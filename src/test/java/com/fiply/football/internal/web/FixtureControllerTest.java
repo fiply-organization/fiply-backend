@@ -125,6 +125,21 @@ class FixtureControllerTest {
     }
 
     @Test
+    void candidates_playerWithoutPosition_ranksAfterKnownPositions() throws Exception {
+        when(footballApi.fixtureSquads(555L)).thenReturn(Optional.of(List.of(
+                candidate(5L, "Newcomer", null, null, 0, 0),
+                candidate(1L, "Keeper", "Goalkeeper", 1, 0, 0)
+        )));
+
+        mockMvc.perform(get("/api/fixtures/555/candidates"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.scorerOrder[0]").value(1))
+                .andExpect(jsonPath("$.scorerOrder[1]").value(5))
+                .andExpect(jsonPath("$.assistOrder[0]").value(1))
+                .andExpect(jsonPath("$.assistOrder[1]").value(5));
+    }
+
+    @Test
     void candidates_unknownFixture_returnsNotFound() throws Exception {
 
         mockMvc.perform(get("/api/fixtures/999/candidates"))
