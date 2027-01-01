@@ -11,5 +11,7 @@ public interface PlayerRecordPort {
 
     long matchesWithPoints(UUID userId, OffsetDateTime from, OffsetDateTime until);
 
+    long scorersHit(UUID userId, OffsetDateTime from, OffsetDateTime until);
+
     boolean isActive(UUID userId);
 }

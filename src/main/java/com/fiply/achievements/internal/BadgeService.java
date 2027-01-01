@@ -126,6 +126,7 @@ public class BadgeService {
         OffsetDateTime until = startOf(challenge.month().plusMonths(1));
         return switch (challenge.type()) {
             case MATCHES_WITH_POINTS -> playerRecordPort.matchesWithPoints(userId, from, until);
+            case SCORERS_HIT -> playerRecordPort.scorersHit(userId, from, until);
         };
     }
 

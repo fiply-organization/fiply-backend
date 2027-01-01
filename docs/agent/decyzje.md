@@ -17,8 +17,10 @@ Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycię
 
 Jedno wyzwanie na miesiąc, wspólne dla wszystkich, osobne od `/api/me/achievements`. Bez punktów.
 
-- Wyzwania są w `app.badges.challenges` (`application.yaml`); cel stycznia zmienia `BADGE_2027_01_TARGET`.
+- Wyzwania są w `app.badges.challenges` (`application.yaml`); cele zmieniają `BADGE_2027_01_TARGET` i `BADGE_2027_02_TARGET`.
   Celu nie zmieniamy w trakcie miesiąca. Nowy rodzaj to wartość `BadgeChallengeType` z własnym licznikiem.
+- **Luty 2027: `SCORERS_HIT`, cel 5** (2027-01-01, ustalone z Patrykiem na danych z grudnia). Liczy się tylko trafiony
+  zawodnik; trafione „brak strzelca” daje punkty jak dotąd, ale nie posuwa odznaki.
 - Miesiąc wyznacza `kickoff_at` w `app.display-zone`, więc odznaka może wpaść już po jego końcu.
 - Przyszłego miesiąca `GET /api/me/badges` nie zwraca; bez wyzwania `current` to `null`.
 - Odznakę nadaje listener rozliczenia, a gdy ktoś doszedł do celu przed wdrożeniem, pierwszy odczyt (`mine()`),
