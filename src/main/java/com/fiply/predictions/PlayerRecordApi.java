@@ -9,6 +9,8 @@ public interface PlayerRecordApi {
 
     long matchesWithPoints(UUID userId, OffsetDateTime from, OffsetDateTime until);
 
+    long scorersHit(UUID userId, OffsetDateTime from, OffsetDateTime until);
+
     record PlayerRecord(long settledBets, long exactScores, long seasonMarketHits, long points) {
     }
 }

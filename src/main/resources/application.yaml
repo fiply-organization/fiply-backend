@@ -238,6 +238,9 @@ app:
       - month: "2027-01"
         type: MATCHES_WITH_POINTS
         target: ${BADGE_2027_01_TARGET:10}
+      - month: "2027-02"
+        type: SCORERS_HIT
+        target: ${BADGE_2027_02_TARGET:5}
   oauth:
     google:
       client-ids: ${GOOGLE_CLIENT_IDS:}

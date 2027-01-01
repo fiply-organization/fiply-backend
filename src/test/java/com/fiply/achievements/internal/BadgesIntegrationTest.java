@@ -28,6 +28,7 @@ class BadgesIntegrationTest {
     private static final UUID PLAYER = UUID.fromString("97e00000-0000-0000-0000-0000000000b1");
     private static final Instant MID_JANUARY = Instant.parse("2027-01-15T12:00:00Z");
     private static final Instant FEBRUARY = Instant.parse("2027-01-31T23:00:00Z");
+    private static final Instant MID_FEBRUARY = Instant.parse("2027-02-15T12:00:00Z");
     private static final long FIRST_FIXTURE = 978001;
 
     private final List<Object> published = new ArrayList<>();
@@ -88,6 +89,19 @@ class BadgesIntegrationTest {
                 """, PLAYER, fixture, type,
                 type.equals("EXACT_SCORE") ? 1 : null, type.equals("EXACT_SCORE") ? 0 : null,
                 type.equals("EXACT_SCORE") ? null : 940001, result, outcome, points, kickoff);
+    }
+
+    private void scorerBet(long fixture, String kickoff, Integer player, String result, String outcome, int points) {
+        bet(fixture, "SCORER", kickoff, result, outcome, points);
+        jdbcTemplate.update("update user_predictions set predicted_player_api_id = ? "
+                + "where user_id = ? and fixture_api_id = ? and bet_type = 'SCORER'", player, PLAYER, fixture);
+    }
+
+    private BadgeService scorersIn(Instant now, int target) {
+        BadgeProperties properties = new BadgeProperties(List.of(
+                new Challenge(YearMonth.of(2027, 2), BadgeChallengeType.SCORERS_HIT, target)));
+        return new BadgeService(repository, playerRecordPort, () -> PLAYER, properties, published::add,
+                Clock.fixed(now, ZoneOffset.UTC), "Europe/Warsaw");
     }
 
     private void scored(long fixture, String kickoff) {
@@ -220,11 +234,39 @@ class BadgesIntegrationTest {
     }
 
     @Test
-    void theApplicationShipsTheJanuaryChallenge() {
-        assertThat(shippedProperties.challenges()).singleElement().satisfies(challenge -> {
-            assertThat(challenge.month()).isEqualTo(YearMonth.of(2027, 1));
-            assertThat(challenge.type()).isEqualTo(BadgeChallengeType.MATCHES_WITH_POINTS);
-            assertThat(challenge.target()).isEqualTo(10);
-        });
+    void onlyAHitPlayerCountsForTheScorersChallenge() {
+        scorerBet(FIRST_FIXTURE, "2027-01-31T22:59:00Z", 940001, "WON", "HIT", 2);
+        scorerBet(FIRST_FIXTURE + 1, "2027-01-31T23:00:00Z", 940001, "WON", "HIT", 2);
+        scorerBet(FIRST_FIXTURE + 2, "2027-02-10T15:00:00Z", null, "WON", "HIT", 2);
+        scorerBet(FIRST_FIXTURE + 3, "2027-02-11T15:00:00Z", 940001, "LOST", "MISS", 0);
+        scorerBet(FIRST_FIXTURE + 4, "2027-02-12T15:00:00Z", 940001, "VOID", "VOID", 0);
+        bet(FIRST_FIXTURE + 5, "ASSIST", "2027-02-13T15:00:00Z", "WON", "HIT", 2);
+        scored(FIRST_FIXTURE + 6, "2027-02-14T15:00:00Z");
+        scorerBet(FIRST_FIXTURE + 7, "2027-02-28T23:00:00Z", 940001, "WON", "HIT", 2);
+
+        BadgesView view = transaction.execute(status -> scorersIn(MID_FEBRUARY, 2).mine());
+
+        assertThat(view.current().type()).isEqualTo(BadgeChallengeType.SCORERS_HIT);
+        assertThat(view.current().progress())
+                .as("only the player hit at Warsaw midnight on 1 February counts")
+                .isEqualTo(1);
+        assertThat(view.earned()).isEmpty();
+    }
+
+    @Test
+    void enoughHitScorersEarnTheBadge() {
+        scorerBet(FIRST_FIXTURE, "2027-02-02T15:00:00Z", 940001, "WON", "HIT", 2);
+        scorerBet(FIRST_FIXTURE + 1, "2027-02-03T15:00:00Z", 940001, "WON", "HIT", 2);
+
+        transaction.executeWithoutResult(status -> scorersIn(MID_FEBRUARY, 2).awardEarned(PLAYER));
+
+        assertThat(published).containsExactly(new BadgeEarned(PLAYER, YearMonth.of(2027, 2)));
+    }
+
+    @Test
+    void theApplicationShipsTheJanuaryAndFebruaryChallenges() {
+        assertThat(shippedProperties.challenges()).containsExactly(
+                new Challenge(YearMonth.of(2027, 1), BadgeChallengeType.MATCHES_WITH_POINTS, 10),
+                new Challenge(YearMonth.of(2027, 2), BadgeChallengeType.SCORERS_HIT, 5));
     }
 }

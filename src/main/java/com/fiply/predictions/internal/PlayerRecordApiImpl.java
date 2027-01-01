@@ -26,4 +26,10 @@ class PlayerRecordApiImpl implements PlayerRecordApi {
     public long matchesWithPoints(UUID userId, OffsetDateTime from, OffsetDateTime until) {
         return repository.countMatchesWithPoints(userId, from, until);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long scorersHit(UUID userId, OffsetDateTime from, OffsetDateTime until) {
+        return repository.countScorersHit(userId, from, until);
+    }
 }

@@ -30,6 +30,11 @@ class PredictionsRecordAdapter implements PlayerRecordPort {
     }
 
     @Override
+    public long scorersHit(UUID userId, OffsetDateTime from, OffsetDateTime until) {
+        return playerRecordApi.scorersHit(userId, from, until);
+    }
+
+    @Override
     public boolean isActive(UUID userId) {
         return playerFormApi.isActive(userId);
     }

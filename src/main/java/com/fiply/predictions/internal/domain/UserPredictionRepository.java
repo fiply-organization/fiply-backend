@@ -225,6 +225,16 @@ public interface UserPredictionRepository extends JpaRepository<UserPrediction, 
                                 @Param("until") OffsetDateTime until);
 
     @Query("""
+            select count(p) from UserPrediction p
+            where p.userId = :userId and p.betType = com.fiply.shared.game.BetType.SCORER
+              and p.result = com.fiply.predictions.internal.domain.PredictionResult.WON
+              and p.predictedPlayerApiId is not null
+              and p.kickoffAt >= :from and p.kickoffAt < :until
+            """)
+    long countScorersHit(@Param("userId") UUID userId, @Param("from") OffsetDateTime from,
+                         @Param("until") OffsetDateTime until);
+
+    @Query("""
             select new com.fiply.predictions.internal.domain.PredictionTally(
                 coalesce(sum(case when p.result in (com.fiply.predictions.internal.domain.PredictionResult.WON,
                                                     com.fiply.predictions.internal.domain.PredictionResult.LOST)
