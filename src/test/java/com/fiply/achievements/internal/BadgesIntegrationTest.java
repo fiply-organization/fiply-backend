@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @IntegrationTest
 class BadgesIntegrationTest {
@@ -231,6 +232,20 @@ class BadgesIntegrationTest {
         award(MID_JANUARY);
 
         assertThat(repository.findByUserIdOrderByBadgeKeyDesc(PLAYER)).isEmpty();
+        assertThatThrownBy(() -> at(MID_JANUARY).of(PLAYER)).isInstanceOf(PlayerNotVisibleException.class);
+    }
+
+    @Test
+    void anotherPlayerSeesOnlyEarnedBadges() {
+        scored(FIRST_FIXTURE, "2027-01-02T15:00:00Z");
+        assertThat(at(MID_JANUARY).of(PLAYER).earned()).isEmpty();
+
+        scored(FIRST_FIXTURE + 1, "2027-01-03T15:00:00Z");
+        award(MID_JANUARY);
+
+        assertThat(at(MID_JANUARY).of(PLAYER).earned()).containsExactly(new PlayerBadgesView.PlayerEarnedBadge(
+                "2027-01", "football", BadgeChallengeType.MATCHES_WITH_POINTS, 2,
+                MID_JANUARY.atOffset(ZoneOffset.UTC)));
     }
 
     @Test

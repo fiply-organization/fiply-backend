@@ -722,7 +722,7 @@ z samym UUID (przegląd 2026-08-23).
 **Skasowane dane nie mogą odrosnąć.** Typy usuniętego gracza zostają i rozliczają się dalej, więc
 `UserPointsRecalculatedEvent` przychodzi także po `UserDeletedEvent` (albo przed nim, bo oba idą async).
 `ranks` odbudowywał wtedy rangę i w globalnym rankingu pojawiał się `deleted_…` (zgłoszenie 2026-11-07).
-Tak samo odrastały odznaki. Dlatego `RankService.recalculate` i `AchievementService.unlockEarned` dla
+Tak samo odrastały odznaki. Dlatego `RankService.recalculate` i `AchievementService.awardEarned` dla
 nieaktywnego gracza tylko kasują, a `forget` bierze tę samą blokadę gracza, żeby przeliczenie, które zaczęło się
 przed usunięciem, nie zapisało nic po sprzątaniu. Dawne wiersze skasowała `V39__ranks_achievements_forget_deleted_players`. **Listener, który na zdarzeniu o punktach albo typach coś
 zakłada, sprawdza, czy gracz jest aktywny.**

@@ -13,6 +13,21 @@ Wydzielone z `CLAUDE.md` 2026-10-11 bez zmian treści. Numery paragrafów (§) z
 Pytanie „**rynek rozstrzygnięty** — pokazywać punkty i faktycznego zwycięzcę jak przy meczach?"
 **zamknął kod**: `SeasonMarketView` niesie `status = RESOLVED`, `result`, `outcome` i `points`.
 
+### Rozstrzygnięte: osiągnięcia z poziomami (2027-01-01, ustalone z Patrykiem)
+
+Zastępują 12 dawnych osiągnięć z 2026-08-30 (niżej), których aplikacja nigdy nie pokazywała. Bez punktów i bez pusha.
+
+- Na start pięć: `SCORERS`, `EXACT_SCORES`, `ASSISTS`, `CARDS`, `MATCHES`. Następne dochodzą jako nowy `AchievementKey`;
+  „Stały bywalec” razem z serią tygodni, bo liczą to samo.
+- Progi są w `app.achievements.thresholds` (`ACHIEVEMENT_<KLUCZ>_THRESHOLDS`), wyliczone z danych produkcji dla kogoś,
+  kto typuje ok. 5 meczów tygodniowo: poziom 3 po ok. 10 miesiącach, poziom 7 po ponad 5 latach.
+- Trafione „brak strzelca” i „brak asystenta” się nie liczą, tylko trafiony zawodnik. Liczą się wszystkie rozliczone
+  typy meczowe od początku; VOID i rynki sezonowe nie.
+- Poziomu nie odbiera ani korekta wyniku, ani podniesienie progu. Zaległe poziomy nadaje pierwszy odczyt, także
+  cudzego profilu, więc te GET-y zapisują i nie trzeba było niczego przeliczać przy wdrożeniu.
+- Cudzy profil (`/api/users/{id}/achievements` i `/badges`) widzi każdy zalogowany, jak rangę: tylko zdobyte, bez licznika.
+  Odczyt cudzych odznak niczego nie nadaje, bo nadanie odznaki wysyła push.
+
 ### Rozstrzygnięte: odznaka miesiąca (2026-12-31, prośba Patryka)
 
 Jedno wyzwanie na miesiąc, wspólne dla wszystkich, osobne od `/api/me/achievements`. Bez punktów.
@@ -481,7 +496,7 @@ Zostaje z tego akapitu tylko to, że `/api/scoring-rules` jest publiczne i nie z
 **Odznaki nic nie dają i to jest ich definicja.** `Achievement.rewardPoints` z pierwotnego modelu
 nie wraca — waluty w projekcie nie ma, a odznaka przyznająca punkty przestałaby być wyróżnieniem
 i stałaby się drugą, równoległą punktacją do zbalansowania. Odznaka jest **progiem na jednym
-liczniku** (`AchievementMetric`: rozliczone typy, dokładne wyniki, trafione rynki sezonowe, punkty),
+liczniku** (od 2027-01-01 `AchievementKey`, na górze pliku),
 dzięki czemu postęp zawsze da się policzyć i pokazać paskiem, a lista nie potrzebuje żadnej logiki
 poza porównaniem.
 
@@ -496,7 +511,6 @@ Cztery rzeczy, które o nim trzeba wiedzieć:
 - **Zapis to `INSERT … ON CONFLICT DO NOTHING`**, nie „sprawdź i wstaw". Listener jest `@Async`,
   więc dwie dostawy tego samego zdarzenia potrafią się minąć między odczytem a zapisem; jedna
   instrukcja zamyka to bez łapania wyjątku (ta sama zasada co w §13 o wartowniku kolejności).
-  Wiersze **czytamy projekcją** (`UnlockedBadge`), więc encja jest tylko deklaracją tabeli.
 - **Zdobytej odznaki nie odbieramy.** `unlocked_at` zostaje, nawet gdy licznik później spadnie —
   inaczej korekta VAR potrafiłaby zabrać komuś odznakę sprzed roku.
 

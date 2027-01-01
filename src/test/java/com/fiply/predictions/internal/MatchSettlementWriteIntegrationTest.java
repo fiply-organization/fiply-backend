@@ -53,7 +53,7 @@ class MatchSettlementWriteIntegrationTest {
         jdbcTemplate.update("delete from rank_changes where user_id = ?", PLAYER);
         jdbcTemplate.update("delete from rank_days where user_id = ?", PLAYER);
         jdbcTemplate.update("delete from player_rank_seasons where user_id = ?", PLAYER);
-        jdbcTemplate.update("delete from user_achievements where user_id = ?", PLAYER);
+        jdbcTemplate.update("delete from player_achievement_levels where user_id = ?", PLAYER);
         jdbcTemplate.update("delete from users where id = ?", PLAYER);
     }
 

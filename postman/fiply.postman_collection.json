@@ -3148,10 +3148,10 @@
     },
     {
       "name": "Achievements",
-      "description": "Badges the player has earned and how far they are from the rest. Badges carry no points: they recognise what a player has done, they do not change the game.",
+      "description": "Long-term goals with up to seven levels each. They carry no points, send no push, and a level once earned is never taken away.",
       "item": [
         {
-          "name": "My badges",
+          "name": "My achievements",
           "request": {
             "method": "GET",
             "header": [],
@@ -3166,7 +3166,70 @@
                 "achievements"
               ]
             },
-            "description": "Every badge in the game in a fixed order, each with whether it is earned, when, and how far along the player is. Badges are worked out after a match is settled, so a badge earned by the latest result appears once that settlement has been processed.\n\nResponses:\n- **200** OK"
+            "description": "Every achievement in a fixed order, started or not, with my count and my level. All my settled bets count, also those from before achievements existed. Void bets and season markets do not count. Skip an item whose key this version of the app does not know.\n\nResponses:\n- **200** OK"
+          },
+          "response": []
+        },
+        {
+          "name": "Mark achievement levels as seen",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/achievements/seen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "achievements",
+                "seen"
+              ]
+            },
+            "description": "Raises seenLevel of each achievement sent to the given level, never above the earned one and never down. Sending the same level twice, or an unknown key, changes nothing.\n\nResponses:\n- **204** Marked\n- **400** items is missing, empty or too long, or an item has no key or a level below 1",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"key\": \"SCORERS\",\n      \"level\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Another player's achievements",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/:userId/achievements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":userId",
+                "achievements"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The player"
+                }
+              ]
+            },
+            "description": "For any player, like the rank: only achievements with at least one level, in the same order as my own, with the earned levels and without the count. Empty for a player with none. Skip an item whose key this version of the app does not know.\n\nResponses:\n- **200** OK\n- **404** No such player, or the account was deleted"
           },
           "response": []
         }
@@ -6218,6 +6281,34 @@
                 }
               }
             }
+          },
+          "response": []
+        },
+        {
+          "name": "Another player's monthly badges",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/:userId/badges",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":userId",
+                "badges"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "description": "The player"
+                }
+              ]
+            },
+            "description": "For any player, like the rank: only the badges already earned. Empty for a player with none.\n\nResponses:\n- **200** OK\n- **404** No such player, or the account was deleted"
           },
           "response": []
         }

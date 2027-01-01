@@ -14,7 +14,7 @@ class AchievementListener {
 
     @ApplicationModuleListener
     void onPointsRecalculated(UserPointsRecalculatedEvent event) {
-        achievementService.unlockEarned(event.userId());
+        achievementService.awardEarned(event.userId());
     }
 
     @ApplicationModuleListener

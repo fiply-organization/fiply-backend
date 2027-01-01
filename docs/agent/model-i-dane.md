@@ -35,8 +35,10 @@ migracje `V1`–`V23`, 38 tabel (36 aplikacyjnych + `event_publication` Modulith
   od zera** (§11, 2026-09-29), więc zmiana wzoru nie wymaga migracji danych.
   Od `V54` także `rank_events` (zdarzenia do modala z `seen_at`; awanse i pierwsza ranga synchronizowane przy
   przeliczeniu, końce aktów dopisuje job) i `rank_announcements` (które ogłoszenie aktu już poszło, §11 2026-12-10).
-- **`V8` (achievements)** — `user_achievements` (`UNIQUE (user_id, code)`). **Tabeli odznak NIE MA**
-  i nie powinno być: katalog to enum `Achievement`, dokładnie z tego samego powodu co przy
+- **`V72` (achievements)** — `player_achievement_levels` (jeden wiersz na zdobyty poziom, z `earned_at` i `seen_at`,
+  unikat na `(user_id, achievement_key, level)`). `user_achievements` z `V8` jest **wycofana**: nikt jej nie czyta,
+  usunięcie konta dalej ją czyści, a skasować ją trzeba osobną migracją w następnym wdrożeniu (§9). **Tabeli osiągnięć NIE MA**
+  i nie powinno być: katalog to enum `AchievementKey`, progi są w `app.achievements.thresholds`, dokładnie z tego samego powodu co przy
   `season_markets` (§4 wyżej) — tabela byłaby stanem do seedowania, który rozjeżdża się z kodem.
   Od `V70` także `player_badges` (zdobyte odznaki miesiąca z `earned_at` i `seen_at`, unikat na
   `(user_id, sport, badge_key)`). Wyzwania miesięcy też nie mają tabeli: są w `app.badges.challenges`.
